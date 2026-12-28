@@ -1,0 +1,42 @@
+class_name MoveCommand
+extends Command
+
+const SPACING := 1.8
+
+var unit_ids: PackedInt32Array
+var target: Vector3
+var queued: bool
+
+
+func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_target: Vector3, p_queued := false) -> void:
+	super(p_player_id)
+	unit_ids = p_unit_ids
+	target = p_target
+	queued = p_queued
+
+
+func execute(game: Match) -> void:
+	var units := own_units(game, unit_ids)
+	if units.is_empty():
+		return
+	var center := Vector3.ZERO
+	for unit in units:
+		center += unit.global_position / units.size()
+	var forward := (target - center) * Vector3(1, 0, 1)
+	forward = forward.normalized() if forward.length() > 0.1 else Vector3.FORWARD
+	var right := forward.cross(Vector3.UP)
+
+	# Rows are filled front to back by the units already closest to the front, and
+	# left to right within a row, so units rarely cross each other.
+	units.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return a.global_position.dot(forward) > b.global_position.dot(forward))
+	var columns := ceili(sqrt(units.size()))
+	var rows := ceili(float(units.size()) / columns)
+	for row in rows:
+		var line := units.slice(row * columns, (row + 1) * columns)
+		line.sort_custom(func(a: Unit, b: Unit) -> bool:
+			return a.global_position.dot(right) < b.global_position.dot(right))
+		for i in line.size():
+			var offset := right * (i - (line.size() - 1) / 2.0) - forward * (row - (rows - 1) / 2.0)
+			var slot := game.navigation.closest_point(target + offset * SPACING)
+			line[i].issue_order(UnitOrder.move(slot), queued)

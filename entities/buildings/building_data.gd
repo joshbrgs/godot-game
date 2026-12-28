@@ -1,0 +1,17 @@
+class_name BuildingData
+extends Resource
+
+@export var id: StringName
+@export var display_name: String
+@export var scene: PackedScene
+## Footprint in build-grid cells before rotation.
+@export var size := Vector2i(2, 2)
+@export var height := 4.0
+## Seconds of work for one builder with a build power of 1.
+@export var build_time := 10.0
+## Largest ground height difference allowed under the footprint, in metres.
+@export var max_unevenness := 1.0
+
+
+func rotated_size(turns: int) -> Vector2i:
+	return size if turns % 2 == 0 else Vector2i(size.y, size.x)

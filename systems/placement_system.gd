@@ -1,0 +1,70 @@
+class_name PlacementSystem
+extends Node
+## The build grid: which cells are taken, and whether a building may go somewhere.
+
+enum Result { OK, OUT_OF_BOUNDS, OCCUPIED, ENEMY_UNITS, TOO_STEEP }
+
+const CELL := float(Terrain.SPACING)
+
+var _game: Match
+var _occupied: Dictionary[Vector2i, int] = {}
+
+
+func setup(game: Match) -> void:
+	_game = game
+
+
+static func describe(result: Result) -> String:
+	match result:
+		Result.OUT_OF_BOUNDS: return "Outside the map"
+		Result.OCCUPIED: return "Something is already built here"
+		Result.ENEMY_UNITS: return "Enemy units are in the way"
+		Result.TOO_STEEP: return "Ground is too steep"
+	return ""
+
+
+## Cells covered by a building whose footprint is centred as near as possible to [param point].
+func cells_at(data: BuildingData, point: Vector3, turns: int) -> Rect2i:
+	var size := data.rotated_size(turns)
+	var corner := Vector2(point.x, point.z) / CELL - Vector2(size) / 2.0
+	return Rect2i(Vector2i(corner.round()), size)
+
+
+func cells_to_world(cells: Rect2i) -> Rect2:
+	return Rect2(Vector2(cells.position) * CELL, Vector2(cells.size) * CELL)
+
+
+func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Result:
+	var cells := Rect2i(cell, data.rotated_size(turns))
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			var result := check_cell(Vector2i(x, y))
+			if result != Result.OK:
+				return result
+	var area := cells_to_world(cells)
+	for unit in _game.entities.all_units():
+		if unit.owner_id != player_id and area.has_point(Vector2(unit.global_position.x, unit.global_position.z)):
+			return Result.ENEMY_UNITS
+	var heights := _game.terrain.height_range(area)
+	if heights.y - heights.x > data.max_unevenness:
+		return Result.TOO_STEEP
+	return Result.OK
+
+
+## Only what can be decided for a single cell: map bounds and occupancy.
+func check_cell(cell: Vector2i) -> Result:
+	if not _game.terrain.bounds().encloses(cells_to_world(Rect2i(cell, Vector2i.ONE))):
+		return Result.OUT_OF_BOUNDS
+	return Result.OCCUPIED if _occupied.has(cell) else Result.OK
+
+
+func reserve(cells: Rect2i, entity_id: int) -> void:
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			_occupied[Vector2i(x, y)] = entity_id
+
+
+func release(cells: Rect2i) -> void:
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			_occupied.erase(Vector2i(x, y))

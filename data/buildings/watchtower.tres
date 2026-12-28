@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"watchtower"
+display_name = "Watchtower"
+scene = ExtResource("2")
+size = Vector2i(1, 1)
+height = 6.0
+build_time = 6.0
+max_unevenness = 1.5

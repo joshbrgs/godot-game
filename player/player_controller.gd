@@ -1,0 +1,272 @@
+class_name PlayerController
+extends Node
+## Turns local input into selection changes and [Command]s.
+##
+## Mouse and gamepad share everything through [method pointer]: the mouse position,
+## or the centre of the screen on a gamepad, where the camera moves instead.
+
+const LAYER_GROUND := 1
+const LAYER_ENTITIES := 2 | 4
+const DRAG_THRESHOLD := 8.0
+const DOUBLE_TAP_TIME := 0.35
+## Holding select on a gamepad for this long starts painting units.
+const PAINT_DELAY := 0.25
+const PAINT_RADIUS := 90.0
+const PICK_RADIUS_MOUSE := 14.0
+const PICK_RADIUS_GAMEPAD := 45.0
+
+@export var game: Match
+@export var rig: CameraRig
+
+var using_gamepad := false
+
+var _select_held := false
+var _select_time := 0.0
+var _drag_start := Vector2.ZERO
+var _last_tap_time := -INF
+var _last_tap_type: StringName
+var _build_index := 0
+
+@onready var selection: Selection = $Selection
+@onready var ghost: PlacementGhost = $PlacementGhost
+
+
+func pointer() -> Vector2:
+	if using_gamepad:
+		return get_viewport().get_visible_rect().get_center()
+	return get_viewport().get_mouse_position()
+
+
+## The mouse drag rectangle, or an empty one when not dragging.
+func drag_rect() -> Rect2:
+	if using_gamepad or not _select_held or pointer().distance_to(_drag_start) < DRAG_THRESHOLD:
+		return Rect2()
+	return Rect2(_drag_start, pointer() - _drag_start).abs()
+
+
+func is_painting() -> bool:
+	return using_gamepad and _select_held and _select_time >= PAINT_DELAY
+
+
+func begin_placement(data: BuildingData) -> void:
+	if selection.unit_ids(true).is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select a builder first")
+		return
+	_select_held = false
+	_build_index = game.buildings.find(data)
+	ghost.start(data)
+
+
+func _input(event: InputEvent) -> void:
+	# Runs before the GUI so that device switching is noticed even over buttons.
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion
+			and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
+		_set_gamepad(true)
+	elif event is InputEventMouse or event is InputEventKey:
+		_set_gamepad(false)
+
+
+func _process(delta: float) -> void:
+	if ghost.is_active():
+		if selection.unit_ids(true).is_empty():
+			ghost.stop()
+		else:
+			var ground: Variant = _ground_under_pointer()
+			ghost.visible = ground != null
+			if ground != null:
+				ghost.update(game, ground, Match.LOCAL_PLAYER)
+	if _select_held:
+		_select_time += delta
+		if is_painting():
+			var center := pointer()
+			selection.add(_own_units_where(func(at: Vector2) -> bool:
+				return at.distance_to(center) <= PAINT_RADIUS))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo() or _handle_control_group(event):
+		return
+	if event.is_action_pressed(&"cancel"):
+		if ghost.is_active():
+			ghost.stop()
+		else:
+			selection.replace([])
+	elif event.is_action_pressed(&"build_menu"):
+		_cycle_building(1 if ghost.is_active() else 0)
+	elif ghost.is_active() and _handle_placement(event):
+		pass
+	elif event.is_action_pressed(&"select"):
+		_select_held = true
+		_select_time = 0.0
+		_drag_start = pointer()
+	elif event.is_action_released(&"select") and _select_held:
+		_finish_select()
+	elif event.is_action_pressed(&"order"):
+		_issue_order()
+	elif event.is_action_pressed(&"stop"):
+		game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
+	elif event.is_action_pressed(&"demolish"):
+		for item in selection.items():
+			if item.entity is Building:
+				game.commands.submit(DemolishCommand.new(Match.LOCAL_PLAYER, item.entity_id))
+	elif event.is_action_pressed(&"select_army"):
+		selection.replace(_own_units_where(func(_at: Vector2) -> bool: return true, false))
+	elif event.is_action_pressed(&"select_screen"):
+		selection.replace(_own_units_where(func(_at: Vector2) -> bool: return true))
+
+
+func _handle_placement(event: InputEvent) -> bool:
+	if event.is_action_pressed(&"select"):
+		_confirm_placement()
+	elif event.is_action_pressed(&"order"):
+		ghost.stop()
+	elif event.is_action_pressed(&"build_rotate"):
+		ghost.turns = (ghost.turns + 1) % 4
+	elif event.is_action_pressed(&"build_next"):
+		_cycle_building(1)
+	elif event.is_action_pressed(&"build_prev"):
+		_cycle_building(-1)
+	else:
+		return false
+	return true
+
+
+func _confirm_placement() -> void:
+	var ground: Variant = _ground_under_pointer()
+	if ground == null:
+		return
+	# The pointer may have moved since the ghost was last drawn.
+	ghost.update(game, ground, Match.LOCAL_PLAYER)
+	if ghost.result != PlacementSystem.Result.OK:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, PlacementSystem.describe(ghost.result))
+		return
+	var queued := Input.is_action_pressed(&"queue")
+	game.commands.submit(BuildCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(true),
+			ghost.data.id, ghost.cells.position, ghost.turns, queued))
+	if not queued:
+		ghost.stop()
+
+
+func _cycle_building(step: int) -> void:
+	begin_placement(game.buildings[posmod(_build_index + step, game.buildings.size())])
+
+
+func _handle_control_group(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.physical_keycode < KEY_0 or key.physical_keycode > KEY_9:
+		return false
+	var index := key.physical_keycode - KEY_0
+	if key.is_command_or_control_pressed():
+		selection.store_group(index)
+	else:
+		selection.recall_group(index)
+	return true
+
+
+func _finish_select() -> void:
+	var box := drag_rect()
+	var painted := is_painting()
+	_select_held = false
+	if painted:
+		return
+	var adding := Input.is_action_pressed(&"queue")
+	if box.has_area():
+		var units := _own_units_where(func(at: Vector2) -> bool: return box.has_point(at))
+		if adding:
+			selection.add(units)
+		else:
+			selection.replace(units)
+		return
+
+	var picked := _pick()
+	if picked == null:
+		if not adding:
+			selection.replace([])
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var double_tap := now - _last_tap_time < DOUBLE_TAP_TIME and _last_tap_type == picked.type_id
+	_last_tap_time = now
+	_last_tap_type = picked.type_id
+	if double_tap and picked.entity is Unit and picked.owner_id == Match.LOCAL_PLAYER:
+		var same_type := _own_units_where(func(_at: Vector2) -> bool: return true).filter(
+				func(item: Selectable) -> bool: return item.type_id == picked.type_id)
+		selection.add(same_type)
+	elif adding and picked.owner_id == Match.LOCAL_PLAYER:
+		selection.toggle(picked)
+	else:
+		selection.replace([picked])
+
+
+func _issue_order() -> void:
+	var ids := selection.unit_ids()
+	if ids.is_empty():
+		return
+	var queued := Input.is_action_pressed(&"queue")
+	var picked := _pick()
+	var building := picked.entity as Building if picked else null
+	if building and building.owner_id == Match.LOCAL_PLAYER and not building.is_complete():
+		game.commands.submit(AssistBuildCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
+		return
+	var ground: Variant = _ground_under_pointer()
+	if ground != null:
+		game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, ground, queued))
+
+
+## What the pointer is on, or else the nearest own unit within a forgiving radius.
+func _pick() -> Selectable:
+	var hit := _raycast(LAYER_ENTITIES)
+	if hit:
+		var unit := hit.collider as Unit
+		return unit.selectable if unit else (hit.collider as Building).selectable
+	var center := pointer()
+	var best: Selectable = null
+	var best_distance := PICK_RADIUS_GAMEPAD if using_gamepad else PICK_RADIUS_MOUSE
+	for item in _own_units_where(func(at: Vector2) -> bool: return at.distance_to(center) < best_distance):
+		var distance := _screen_position(item.entity).distance_to(center)
+		if distance < best_distance:
+			best = item
+			best_distance = distance
+	return best
+
+
+## Own units whose screen position passes [param test].
+func _own_units_where(test: Callable, on_screen_only := true) -> Array[Selectable]:
+	var result: Array[Selectable] = []
+	var screen := get_viewport().get_visible_rect()
+	for unit in game.entities.all_units():
+		if unit.owner_id != Match.LOCAL_PLAYER:
+			continue
+		if on_screen_only:
+			if rig.camera.is_position_behind(unit.global_position):
+				continue
+			var at := _screen_position(unit)
+			if not screen.has_point(at) or not test.call(at):
+				continue
+		result.append(unit.selectable)
+	return result
+
+
+func _screen_position(entity: Node3D) -> Vector2:
+	return rig.camera.unproject_position(entity.global_position + Vector3.UP * 0.8)
+
+
+## Vector3, or null when the pointer is off the map.
+func _ground_under_pointer() -> Variant:
+	var hit := _raycast(LAYER_GROUND)
+	return hit.position if hit else null
+
+
+func _raycast(mask: int) -> Dictionary:
+	var from := rig.camera.project_ray_origin(pointer())
+	var to := from + rig.camera.project_ray_normal(pointer()) * 500.0
+	return game.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(from, to, mask))
+
+
+func _set_gamepad(active: bool) -> void:
+	if using_gamepad == active:
+		return
+	using_gamepad = active
+	rig.using_gamepad = active
+	_select_held = false
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if active else Input.MOUSE_MODE_VISIBLE

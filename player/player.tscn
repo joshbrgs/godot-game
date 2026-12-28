@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/player_controller.gd" id="1"]
+[ext_resource type="Script" path="res://player/selection.gd" id="2"]
+[ext_resource type="Script" path="res://player/placement_ghost.gd" id="3"]
+
+[sub_resource type="BoxMesh" id="box"]
+resource_local_to_scene = true
+
+[sub_resource type="StandardMaterial3D" id="box_mat"]
+resource_local_to_scene = true
+transparency = 1
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="tile_mat"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+no_depth_test = true
+
+[sub_resource type="PlaneMesh" id="tile"]
+material = SubResource("tile_mat")
+size = Vector2(1.85, 1.85)
+
+[sub_resource type="MultiMesh" id="tiles"]
+transform_format = 1
+use_colors = true
+mesh = SubResource("tile")
+
+[node name="PlayerController" type="Node"]
+script = ExtResource("1")
+
+[node name="Selection" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="PlacementGhost" type="Node3D" parent="."]
+physics_interpolation_mode = 2
+visible = false
+script = ExtResource("3")
+
+[node name="Box" type="MeshInstance3D" parent="PlacementGhost"]
+material_override = SubResource("box_mat")
+cast_shadow = 0
+mesh = SubResource("box")
+
+[node name="Tiles" type="MultiMeshInstance3D" parent="PlacementGhost"]
+cast_shadow = 0
+multimesh = SubResource("tiles")
