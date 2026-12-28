@@ -10,5 +10,6 @@ display_name = "Keep"
 scene = ExtResource("2")
 size = Vector2i(4, 4)
 height = 7.0
+max_health = 2000.0
 build_time = 20.0
 max_unevenness = 1.5

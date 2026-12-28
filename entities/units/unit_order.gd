@@ -14,6 +14,20 @@ static func move(to: Vector3) -> UnitOrder:
 	return order
 
 
+static func attack_move(to: Vector3) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"AttackMove"
+	order.position = to
+	return order
+
+
+static func attack(enemy_id: int) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Attack"
+	order.target_id = enemy_id
+	return order
+
+
 static func build(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Build"

@@ -6,13 +6,17 @@ const SPACING := 1.8
 var unit_ids: PackedInt32Array
 var target: Vector3
 var queued: bool
+## Fight enemies met on the way.
+var aggressive: bool
 
 
-func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_target: Vector3, p_queued := false) -> void:
+func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_target: Vector3,
+		p_queued := false, p_aggressive := false) -> void:
 	super(p_player_id)
 	unit_ids = p_unit_ids
 	target = p_target
 	queued = p_queued
+	aggressive = p_aggressive
 
 
 func execute(game: Match) -> void:
@@ -38,5 +42,6 @@ func execute(game: Match) -> void:
 			return a.global_position.dot(right) < b.global_position.dot(right))
 		for i in line.size():
 			var offset := right * (i - (line.size() - 1) / 2.0) - forward * (row - (rows - 1) / 2.0)
-			var slot := game.navigation.closest_point(target + offset * SPACING)
-			line[i].issue_order(UnitOrder.move(slot), queued)
+			var slot := game.navigation.clamp_to_navmesh(target + offset * SPACING)
+			var fights := aggressive and line[i].data.attack != null
+			line[i].issue_order(UnitOrder.attack_move(slot) if fights else UnitOrder.move(slot), queued)

@@ -67,6 +67,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	# Polled because a trigger sends many events per pull.
+	if Input.is_action_just_pressed(&"attack_move") and not ghost.is_active():
+		_issue_move(true)
 	if ghost.is_active():
 		if selection.unit_ids(true).is_empty():
 			ghost.stop()
@@ -202,18 +205,28 @@ func _issue_order() -> void:
 	if ids.is_empty():
 		return
 	var queued := Input.is_action_pressed(&"queue")
-	var picked := _pick()
+	var picked := _pick(true)
+	if picked and picked.owner_id != Match.LOCAL_PLAYER:
+		game.commands.submit(AttackCommand.new(Match.LOCAL_PLAYER, ids, picked.entity_id, queued))
+		return
 	var building := picked.entity as Building if picked else null
 	if building and building.owner_id == Match.LOCAL_PLAYER and not building.is_complete():
 		game.commands.submit(AssistBuildCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
 		return
+	_issue_move(false)
+
+
+func _issue_move(aggressive: bool) -> void:
+	var ids := selection.unit_ids()
 	var ground: Variant = _ground_under_pointer()
-	if ground != null:
-		game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, ground, queued))
+	if ground != null and not ids.is_empty():
+		game.commands.submit(MoveCommand.new(
+				Match.LOCAL_PLAYER, ids, ground, Input.is_action_pressed(&"queue"), aggressive))
 
 
-## What the pointer is on, or else the nearest own unit within a forgiving radius.
-func _pick() -> Selectable:
+## What the pointer is on, or else the nearest unit within a forgiving radius: an enemy
+## when picking something to attack, otherwise one of ours.
+func _pick(enemies := false) -> Selectable:
 	var hit := _raycast(LAYER_ENTITIES)
 	if hit:
 		var unit := hit.collider as Unit
@@ -221,7 +234,7 @@ func _pick() -> Selectable:
 	var center := pointer()
 	var best: Selectable = null
 	var best_distance := PICK_RADIUS_GAMEPAD if using_gamepad else PICK_RADIUS_MOUSE
-	for item in _own_units_where(func(at: Vector2) -> bool: return at.distance_to(center) < best_distance):
+	for item in _units_where(func(at: Vector2) -> bool: return at.distance_to(center) < best_distance, enemies):
 		var distance := _screen_position(item.entity).distance_to(center)
 		if distance < best_distance:
 			best = item
@@ -231,10 +244,14 @@ func _pick() -> Selectable:
 
 ## Own units whose screen position passes [param test].
 func _own_units_where(test: Callable, on_screen_only := true) -> Array[Selectable]:
+	return _units_where(test, false, on_screen_only)
+
+
+func _units_where(test: Callable, enemies: bool, on_screen_only := true) -> Array[Selectable]:
 	var result: Array[Selectable] = []
 	var screen := get_viewport().get_visible_rect()
 	for unit in game.entities.all_units():
-		if unit.owner_id != Match.LOCAL_PLAYER:
+		if (unit.owner_id != Match.LOCAL_PLAYER) != enemies:
 			continue
 		if on_screen_only:
 			if rig.camera.is_position_behind(unit.global_position):

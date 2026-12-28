@@ -3,7 +3,8 @@
 A fantasy real-time strategy game in the spirit of Halo Wars, but with bases you can
 build anywhere. Godot 4.8, typed GDScript. Everything is gray-box for now.
 
-Open the project in Godot and press F5 to play the sandbox map.
+Open the project in Godot and press F5 to play the sandbox map. In it, F2 sends an enemy wave
+and F3 restarts.
 
 ## Controls
 
@@ -11,7 +12,8 @@ Open the project in Godot and press F5 to play the sandbox map.
 |---|---|---|
 | Camera | WASD / arrows / screen edge, Q/E, wheel | Left stick, right stick |
 | Select | Click, drag, double-click for same type | A, hold A to paint, double-tap |
-| Move, help build | Right-click | X |
+| Move, attack, help build | Right-click | X |
+| Attack-move (fight on the way) | F | RT |
 | Add to selection / queue orders | Shift | LT |
 | Build menu (with a worker) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
 | Cancel | Esc | B |
@@ -22,9 +24,9 @@ Open the project in Godot and press F5 to play the sandbox map.
 ## Layout
 
     core/        event bus, commands, state machine
-    components/  reusable parts: Mover, Selectable
+    components/  reusable parts: Mover, Health, Attacker, Selectable
     entities/    units and buildings, with their data classes
-    systems/     Match and what it owns: terrain, navigation, placement, entities, commands
+    systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
     player/      camera, input, selection, placement ghost
     data/        unit and building stats (.tres)
     ui/  maps/  tests/
@@ -44,6 +46,14 @@ Cells are reserved when a site is placed, but it only blocks movement once a bui
 so distant sites can't be used as instant walls. The navmesh is split into 32 m chunks and only
 the affected ones are re-baked, on a background thread. See `systems/navigation_system.gd`.
 
+## Combat
+
+Spearmen beat riders, riders beat archers, archers beat spearmen. The numbers are the damage
+`multipliers` in `data/units/*.tres`; `test_counter_triangle` fails if a change breaks this.
+
+Idle units defend themselves within a leash and then return. A plain move ignores enemies; an
+attack-move doesn't. If a target is walled off, units break through the nearest building.
+
 ## Tests
 
     godot --headless --path . --import      # once after cloning
@@ -55,7 +65,7 @@ Add `-- test_name` to run just some of them.
 
 - [x] Camera, selection, move orders
 - [x] Free placement and navmesh updates
-- [ ] Combat and counters (with a spatial grid; also spread path requests over several ticks)
+- [x] Combat and counters
 - [ ] Economy, production, population
 - [ ] Basic AI opponent
 - [ ] Fog of war, heroes, god powers, second faction

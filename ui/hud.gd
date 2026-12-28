@@ -1,8 +1,8 @@
 extends CanvasLayer
 
 const NOTICE_TIME := 2.5
-const HELP_MOUSE := "Click/drag: select   Right-click: order   Shift: add/queue   B: build   R: rotate   X: stop   Del: demolish   Tab: army   WASD, Q/E, wheel: camera"
-const HELP_GAMEPAD := "A: select (hold to paint)   X: order   LT: add/queue   Y: build   D-pad: cycle/rotate/stop   LB: army   RB: on screen   B: cancel"
+const HELP_MOUSE := "Click/drag: select   Right-click: move/attack   F: attack-move   Shift: add/queue   B: build   R: rotate   X: stop   Del: demolish   Tab: army   WASD, Q/E, wheel: camera"
+const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack   RT: attack-move   LT: add/queue   Y: build   D-pad: cycle/rotate/stop   LB: army   RB: on screen   B: cancel"
 
 @export var game: Match
 @export var controller: PlayerController
@@ -57,6 +57,11 @@ func _describe_selection() -> String:
 	var parts := PackedStringArray()
 	for label in counts:
 		parts.append("%d × %s" % [counts[label], label] if counts[label] > 1 else label)
+	var only := controller.selection.items()
+	if only.size() == 1:
+		var health := game.entities.get_health(only[0].entity_id)
+		if health:
+			parts.append("%d / %d" % [ceili(health.current), health.maximum])
 	return "   ".join(parts)
 
 

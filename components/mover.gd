@@ -3,6 +3,10 @@ extends NavigationAgent3D
 ## Moves its parent along the navmesh with avoidance, and keeps it on the navmesh
 ## even when a building appears on top of it.
 ##
+## Of NavigationAgent3D only the avoidance is used. Its own path following measures in 3D,
+## and the baked navmesh floats up to half a metre above the terrain, so it either never
+## reaches waypoints or cuts corners into walls. This follows paths on the ground plane.
+##
 ## Deliberately avoids move_and_slide(): the navmesh already keeps units out of
 ## obstacles, and physics sweeps for whole armies are expensive on weak hardware.
 
@@ -12,6 +16,13 @@ signal arrived
 const STUCK_TIME := 1.0
 const STUCK_DISTANCE := 0.3
 const TURN_SPEED := 10.0
+const ARRIVE_DISTANCE := 0.3
+const WAYPOINT_DISTANCE := 0.35
+## A waypoint also counts once passed, if avoidance pushed us no further off than this.
+const WAYPOINT_PASS_DISTANCE := 1.5
+## When stuck further than this from the end, look for a new path before giving up.
+const RETRY_DISTANCE := 4.0
+const MAX_RETRIES := 8
 
 var speed := 5.0
 var terrain: Terrain
@@ -19,26 +30,42 @@ var navigation: NavigationSystem
 
 var _body: Node3D
 var _moving := false
-var _navmesh_changed := true
-var _stuck_origin := Vector3.ZERO
+var _target := Vector3.ZERO
+var _path := PackedVector3Array()
+## Index of the waypoint being walked to.
+var _waypoint := 0
+## Waiting for our turn to search. Meanwhile, keep walking the way we were.
+var _path_pending := false
+var _retries := 0
+var _heading := Vector3.ZERO
+var _off_navmesh := true
 var _stuck_timer := 0.0
+var _closest := INF
 
 
 func _ready() -> void:
 	_body = get_parent()
+	# The agent ignores velocities until it has been given some target. It is never asked
+	# for a path, so this doesn't trigger a search.
+	target_position = Vector3.ZERO
 	velocity_computed.connect(_on_velocity_computed)
 	NavigationServer3D.map_changed.connect(_on_map_changed)
 
 
 func _exit_tree() -> void:
 	NavigationServer3D.map_changed.disconnect(_on_map_changed)
+	if _path_pending:
+		navigation.cancel_path(self)
 
 
 func move_to(target: Vector3) -> void:
-	target_position = target
+	if not _moving:
+		_heading = Vector3.ZERO
+	_target = target
 	_moving = true
-	_stuck_timer = 0.0
-	_stuck_origin = _body.global_position
+	_retries = 0
+	_reset_stuck()
+	_request_path()
 
 
 func stop() -> void:
@@ -49,6 +76,24 @@ func is_moving() -> bool:
 	return _moving
 
 
+## False while waiting for a path, when it is not yet known where it will lead.
+func has_path() -> bool:
+	return not _path_pending
+
+
+## Whether the latest path leads to within [param tolerance] of [param point].
+func path_ends_near(point: Vector3, tolerance: float) -> bool:
+	return not _path.is_empty() and ((point - _path[-1]) * Vector3(1, 0, 1)).length() <= tolerance
+
+
+## Called by [NavigationSystem] when it is this unit's turn.
+func update_path() -> void:
+	_path_pending = false
+	if _moving:
+		_path = NavigationServer3D.map_get_path(navigation.map, _body.global_position, _target, true)
+		_waypoint = 1
+
+
 func face(point: Vector3, delta: float) -> void:
 	_turn_towards(point - _body.global_position, delta)
 
@@ -56,19 +101,55 @@ func face(point: Vector3, delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not _navmesh_ready():
 		return
-	var desired := Vector3.ZERO
-	if _moving:
-		# Also refreshes the path, so it has to come before get_final_position().
-		var next := get_next_path_position()
-		# Compare on the ground plane: the baked navmesh floats up to half a metre above
-		# the terrain, which the agent's own 3D arrival check can never close.
-		var remaining := _flat_offset(get_final_position()).length()
-		if remaining <= target_desired_distance or is_navigation_finished() or _is_stuck(delta):
-			_moving = false
-			arrived.emit()
-		else:
-			desired = _flat_offset(next).normalized() * minf(speed, remaining / delta)
-	velocity = desired
+	if _moving and not _path_pending:
+		_heading = _follow_path(delta)
+	# While waiting for a path, keep going the way we were.
+	velocity = _heading if _moving else Vector3.ZERO
+
+
+func _follow_path(delta: float) -> Vector3:
+	if _path.is_empty():
+		return _arrive()
+	var last := _path.size() - 1
+	while _waypoint < last and _has_reached(_waypoint):
+		_waypoint += 1
+		_reset_stuck()
+	var remaining := _flat_offset(_path[last]).length()
+	if remaining <= ARRIVE_DISTANCE:
+		return _arrive()
+	var to_waypoint := _flat_offset(_path[mini(_waypoint, last)])
+	if _is_stuck(delta, to_waypoint.length()):
+		if remaining < RETRY_DISTANCE or _retries >= MAX_RETRIES:
+			return _arrive()
+		_retries += 1
+		_reset_stuck()
+		_request_path()
+	return to_waypoint.normalized() * minf(speed, remaining / delta)
+
+
+func _has_reached(index: int) -> bool:
+	var offset := _flat_offset(_path[index])
+	if offset.length() <= WAYPOINT_DISTANCE:
+		return true
+	var leg := (_path[index] - _path[index - 1]) * Vector3(1, 0, 1)
+	return offset.length() <= WAYPOINT_PASS_DISTANCE and offset.dot(leg) <= 0.0
+
+
+func _arrive() -> Vector3:
+	_moving = false
+	arrived.emit()
+	return Vector3.ZERO
+
+
+func _request_path() -> void:
+	if not _path_pending:
+		_path_pending = true
+		navigation.request_path(self)
+
+
+func _reset_stuck() -> void:
+	_stuck_timer = 0.0
+	_closest = INF
 
 
 func _flat_offset(to: Vector3) -> Vector3:
@@ -79,9 +160,11 @@ func _navmesh_ready() -> bool:
 	return NavigationServer3D.map_get_iteration_id(get_navigation_map()) > 0
 
 
-func _is_stuck(delta: float) -> bool:
-	if _body.global_position.distance_to(_stuck_origin) > STUCK_DISTANCE:
-		_stuck_origin = _body.global_position
+## Only getting closer to the current waypoint counts as progress; circling a spot that
+## other units are standing on does not.
+func _is_stuck(delta: float, to_waypoint: float) -> bool:
+	if to_waypoint < _closest - STUCK_DISTANCE:
+		_closest = to_waypoint
 		_stuck_timer = 0.0
 	_stuck_timer += delta
 	return _stuck_timer > STUCK_TIME
@@ -89,14 +172,16 @@ func _is_stuck(delta: float) -> bool:
 
 func _on_map_changed(map: RID) -> void:
 	if map == get_navigation_map():
-		_navmesh_changed = true
+		_off_navmesh = true # Maybe; check again.
+		if _moving:
+			_request_path()
 
 
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	if not _navmesh_ready():
 		return
 	safe_velocity.y = 0.0
-	if safe_velocity.length() < 0.05 and not _navmesh_changed:
+	if safe_velocity.length() < 0.05 and not _off_navmesh:
 		return
 	var delta := get_physics_process_delta_time()
 	var from := _body.global_position
@@ -105,7 +190,7 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	on_mesh.y = from.y
 	# A unit caught under a new building is far off the mesh: walk it out rather than teleport.
 	var next := from.move_toward(on_mesh, speed * delta)
-	_navmesh_changed = not next.is_equal_approx(on_mesh)
+	_off_navmesh = not next.is_equal_approx(on_mesh)
 	next.y = terrain.height_at(next.x, next.z)
 	_body.global_position = next
 	_turn_towards(safe_velocity, delta)

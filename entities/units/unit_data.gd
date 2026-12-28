@@ -6,6 +6,14 @@ extends Resource
 @export var scene: PackedScene
 @export var speed := 5.0
 @export var radius := 0.5
+## Placeholder look, standing on the ground.
+@export var body_mesh: PrimitiveMesh
+@export var max_health := 100.0
+@export var armor := AttackData.Armor.INFANTRY
+## Leave empty for units that cannot fight.
+@export var attack: AttackData
+## How far it notices enemies, in metres.
+@export var sight := 11.0
 ## Seconds of construction contributed per second. Zero means it cannot build.
 @export var build_power := 0.0
 

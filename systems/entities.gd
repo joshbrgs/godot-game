@@ -18,6 +18,7 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 	unit.global_position = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
 	unit.reset_physics_interpolation()
 	unit.setup(_game, data, _take_id(), owner_id)
+	unit.health.died.connect(remove.bind(unit.entity_id))
 	_units[unit.entity_id] = unit
 	return unit
 
@@ -28,6 +29,7 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	add_child(building)
 	building.setup(_game, data, _take_id(), owner_id, Rect2i(cell, data.rotated_size(turns)))
 	building.reset_physics_interpolation()
+	building.health.died.connect(remove.bind(building.entity_id))
 	_buildings[building.entity_id] = building
 	_game.placement.reserve(building.cells, building.entity_id)
 	building.construction_started.connect(
@@ -55,6 +57,19 @@ func get_unit(id: int) -> Unit:
 ## Null when the building no longer exists.
 func get_building(id: int) -> Building:
 	return _buildings.get(id)
+
+
+## The targetable part of a unit or building. Null when it no longer exists.
+func get_health(id: int) -> Health:
+	if _units.has(id):
+		return _units[id].health
+	if _buildings.has(id):
+		return _buildings[id].health
+	return null
+
+
+func all_buildings() -> Array[Building]:
+	return _buildings.values()
 
 
 func all_units() -> Array[Unit]:

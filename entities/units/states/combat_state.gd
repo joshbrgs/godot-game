@@ -1,0 +1,74 @@
+class_name CombatState
+extends UnitState
+## Shared by every state that can fight: pick a target, chase it, hit it.
+
+const CHASE_INTERVAL := 0.3
+## Give up on a target with no path to it after this long.
+const UNREACHABLE_TIME := 1.0
+
+var _target_id := 0
+## Enemies found to be unreachable, skipped until this state is entered again.
+var _ignored: Dictionary[int, bool] = {}
+var _goal := Vector3.INF
+var _chase_timer := 0.0
+var _unreachable_time := 0.0
+
+
+func enter(_context: Variant) -> void:
+	_ignored.clear()
+	set_target(null)
+
+
+func set_target(target: Health) -> void:
+	_target_id = target.entity_id if target else 0
+	_goal = Vector3.INF
+	_chase_timer = 0.0
+	_unreachable_time = 0.0
+
+
+## Null when there is none or it is gone.
+func current_target() -> Health:
+	return unit.game.entities.get_health(_target_id)
+
+
+## Looks for something to fight, or something closer than a target still being chased.
+func search() -> void:
+	if not unit.attacker.may_search():
+		return
+	var current := current_target()
+	if current and unit.attacker.in_range(current):
+		return
+	var found := unit.attacker.find_target(unit.data.sight, _ignored)
+	if found and found.entity_id != _target_id:
+		set_target(found)
+
+
+## Chases and hits [param target]. Returns false once it turns out to be unreachable.
+func fight(target: Health, delta: float) -> bool:
+	var mover := unit.mover
+	if unit.attacker.in_range(target):
+		mover.stop()
+		mover.face(target.entity.global_position, delta)
+		unit.attacker.strike(target)
+		_unreachable_time = 0.0
+		return true
+
+	_chase_timer -= delta
+	var goal := target.approach_point(unit.global_position, unit.data.radius + 0.2)
+	if _chase_timer <= 0.0 and (not mover.is_moving() or goal.distance_to(_goal) > 1.0):
+		mover.move_to(goal)
+		_goal = goal
+		_chase_timer = CHASE_INTERVAL
+	# Being stuck in a crowd around the target is fine; having no path to it is not.
+	var tolerance := unit.attacker.attack.reach + unit.data.radius * 2 + 1.0
+	if mover.has_path():
+		if mover.path_ends_near(goal, tolerance):
+			_unreachable_time = 0.0
+		elif not mover.is_moving():
+			_unreachable_time += delta
+	return _unreachable_time < UNREACHABLE_TIME
+
+
+func ignore_target() -> void:
+	_ignored[_target_id] = true
+	set_target(null)

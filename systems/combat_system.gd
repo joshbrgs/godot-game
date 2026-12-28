@@ -1,0 +1,107 @@
+class_name CombatSystem
+extends MultiMeshInstance3D
+## Target search, damage, and projectiles. All projectiles are drawn as one multimesh.
+
+const MAX_PROJECTILES := 256
+const GRID_INTERVAL := 3
+## Arc height per metre of flight.
+const ARC := 0.12
+
+
+class Projectile:
+	var attack: AttackData
+	var attacker_id: int
+	var target_id: int
+	var from: Vector3
+	var to: Vector3
+	var duration: float
+	var time := 0.0
+
+	func position_at(at_time: float) -> Vector3:
+		var t := clampf(at_time / duration, 0.0, 1.0)
+		return from.lerp(to, t) + Vector3.UP * sin(t * PI) * from.distance_to(to) * ARC
+
+
+var _game: Match
+var _grid := SpatialGrid.new()
+var _projectiles: Array[Projectile] = []
+
+
+func setup(game: Match) -> void:
+	_game = game
+	multimesh.instance_count = MAX_PROJECTILES
+	multimesh.visible_instance_count = 0
+
+
+## Nearest enemy within [param radius]. Units come before buildings, since they fight back.
+func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}) -> Health:
+	var best: Health = null
+	var best_distance := radius
+	for id in _grid.query(from, radius):
+		var unit := _game.entities.get_unit(id)
+		if unit == null or unit.owner_id == owner_id or ignored.has(id):
+			continue
+		var distance := unit.health.distance_to(from)
+		if distance <= best_distance:
+			best = unit.health
+			best_distance = distance
+	return best if best else find_building(owner_id, from, radius, ignored)
+
+
+func find_building(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}) -> Health:
+	var best: Health = null
+	var best_distance := radius
+	for building in _game.entities.all_buildings():
+		if building.owner_id == owner_id or ignored.has(building.entity_id):
+			continue
+		var distance := building.distance_to(from)
+		if distance <= best_distance:
+			best = building.health
+			best_distance = distance
+	return best
+
+
+func hit(attack: AttackData, attacker_id: int, target: Health) -> void:
+	target.take_damage(attack.damage_against(target.armor), attacker_id)
+
+
+## Projectiles home in on their target, so a shot only misses if the target dies first.
+func launch(attack: AttackData, attacker_id: int, from: Vector3, target: Health) -> void:
+	var projectile := Projectile.new()
+	projectile.attack = attack
+	projectile.attacker_id = attacker_id
+	projectile.target_id = target.entity_id
+	projectile.from = from
+	projectile.to = target.aim_point()
+	projectile.duration = maxf(from.distance_to(projectile.to) / attack.projectile_speed, 0.05)
+	_projectiles.append(projectile)
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.get_physics_frames() % GRID_INTERVAL == 0:
+		_grid.rebuild(_game.entities.all_units())
+	var flying: Array[Projectile] = []
+	for projectile in _projectiles:
+		var target := _game.entities.get_health(projectile.target_id)
+		if target:
+			projectile.to = target.aim_point()
+		projectile.time += delta
+		if projectile.time < projectile.duration:
+			flying.append(projectile)
+		elif target:
+			hit(projectile.attack, projectile.attacker_id, target)
+	_projectiles = flying
+
+
+func _process(_delta: float) -> void:
+	var ahead := Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
+	var count := mini(_projectiles.size(), MAX_PROJECTILES)
+	multimesh.visible_instance_count = count
+	for i in count:
+		var projectile := _projectiles[i]
+		var at := projectile.position_at(projectile.time + ahead)
+		var direction := projectile.position_at(projectile.time + ahead + 0.02) - at
+		var facing := Basis.IDENTITY
+		if direction.length() > 0.001 and absf(direction.normalized().y) < 0.99:
+			facing = Basis.looking_at(direction)
+		multimesh.set_instance_transform(i, Transform3D(facing, at))

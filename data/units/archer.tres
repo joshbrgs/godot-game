@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+
+[sub_resource type="CylinderMesh" id="body"]
+top_radius = 0.1
+bottom_radius = 0.45
+height = 1.7
+radial_segments = 10
+rings = 1
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 10.0
+cooldown = 1.4
+reach = 10.0
+projectile_speed = 22.0
+multipliers = Dictionary[int, float]({0: 2.0, 1: 0.6, 3: 0.25})
+
+[resource]
+script = ExtResource("1")
+id = &"archer"
+display_name = "Archer"
+scene = ExtResource("2")
+speed = 5.5
+build_power = 0.0
+max_health = 65.0
+armor = 2
+radius = 0.5
+body_mesh = SubResource("body")
+attack = SubResource("attack")

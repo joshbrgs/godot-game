@@ -9,6 +9,8 @@ signal completed
 ## Gap between footprint edge and visible walls.
 const MARGIN := 0.2
 const FOUNDATION_DEPTH := 3.0
+## Share of full health a site has before any work is done; the rest comes with progress.
+const SITE_HEALTH := 0.1
 
 var data: BuildingData
 var entity_id: int
@@ -19,7 +21,11 @@ var cells: Rect2i
 var footprint: Rect2
 
 var _work := 0.0
+var _target_id := 0
+var _entities: Entities
 
+@onready var health: Health = $Health
+@onready var attacker: Attacker = $Attacker
 @onready var selectable: Selectable = $Selectable
 @onready var _body: MeshInstance3D = $Body
 @onready var _foundation: MeshInstance3D = $Foundation
@@ -51,7 +57,22 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_shape.shape = box
 	_shape.position.y = data.height / 2
 	selectable.setup(self, entity_id, owner_id, data.id, footprint.size.length() / 2)
+	health.setup(self, entity_id, owner_id, data.max_health, AttackData.Armor.BUILDING, 0.0, data.height / 2)
+	health.current = data.max_health * SITE_HEALTH
+	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, 0.0, data.height)
+	($HealthBar as HealthBar).setup(health, selectable, data.height + 0.8, footprint.size.x)
+	_entities = game.entities
+	set_physics_process(false) # Until it is complete and can shoot.
 	_update_body()
+
+
+func _physics_process(_delta: float) -> void:
+	var target := _entities.get_health(_target_id)
+	if target and attacker.in_range(target):
+		attacker.strike(target)
+	elif attacker.may_search():
+		target = attacker.find_target(attacker.attack.reach)
+		_target_id = target.entity_id if target else 0
 
 
 func is_started() -> bool:
@@ -71,10 +92,12 @@ func add_work(seconds: float) -> void:
 		return
 	var was_started := is_started()
 	_work += seconds
+	health.heal(seconds / data.build_time * data.max_health * (1.0 - SITE_HEALTH))
 	_update_body()
 	if not was_started:
 		construction_started.emit()
 	if is_complete():
+		set_physics_process(data.attack != null)
 		completed.emit()
 
 

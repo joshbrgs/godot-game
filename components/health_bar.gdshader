@@ -1,0 +1,14 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_disabled, shadows_disabled;
+
+instance uniform float fill = 1.0;
+
+void vertex() {
+	// Always face the camera, whichever way the unit is turned.
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+
+void fragment() {
+	vec3 full = mix(vec3(0.75, 0.06, 0.04), vec3(0.12, 0.65, 0.12), smoothstep(0.2, 0.7, fill));
+	ALBEDO = UV.x < fill ? full : vec3(0.02);
+}

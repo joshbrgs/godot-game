@@ -4,6 +4,11 @@
 [ext_resource type="Script" path="res://components/selectable.gd" id="2"]
 [ext_resource type="Material" path="res://components/selection_ring.tres" id="3"]
 
+[ext_resource type="Script" path="res://components/health.gd" id="4"]
+[ext_resource type="Script" path="res://components/attacker.gd" id="5"]
+[ext_resource type="Script" path="res://components/health_bar.gd" id="6"]
+[ext_resource type="Material" path="res://components/health_bar.tres" id="7"]
+
 [sub_resource type="StandardMaterial3D" id="stone"]
 albedo_color = Color(0.42, 0.4, 0.38, 1)
 
@@ -25,3 +30,15 @@ visible = false
 material_override = ExtResource("3")
 cast_shadow = 0
 script = ExtResource("2")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("4")
+
+[node name="Attacker" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="HealthBar" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("7")
+cast_shadow = 0
+script = ExtResource("6")

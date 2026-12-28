@@ -13,6 +13,7 @@ var _player_materials: Array[StandardMaterial3D] = []
 @onready var navigation: NavigationSystem = $NavigationSystem
 @onready var placement: PlacementSystem = $PlacementSystem
 @onready var entities: Entities = $Entities
+@onready var combat: CombatSystem = $CombatSystem
 @onready var commands: CommandQueue = $CommandQueue
 
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 	navigation.setup(terrain)
 	placement.setup(self)
 	entities.setup(self)
+	combat.setup(self)
 	commands.setup(self)
 
 

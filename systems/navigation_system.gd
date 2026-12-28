@@ -10,12 +10,16 @@ const CHUNK_SIZE := 32.0
 ## Must exceed the agent radius.
 const BORDER := 2.0
 const AGENT_RADIUS := 0.5
+## Path searches allowed per tick. Spreads out mass orders and the re-pathing after a
+## building changes the map; the last unit of a big army waits a few ticks, unnoticeably.
+const PATHS_PER_TICK := 20
 
 ## Each match has its own map. Sharing the world's default map would let a finished match's
 ## background update overlap the next match's setup and leave the map stuck.
 var map: RID
 
 var _terrain: Terrain
+var _path_queue: Array[Mover] = []
 var _regions: Dictionary[Vector2i, NavigationRegion3D] = {}
 var _obstacles: Dictionary[int, Rect2] = {}
 var _dirty: Dictionary[Vector2i, bool] = {}
@@ -25,7 +29,7 @@ var _baking: Dictionary[Vector2i, bool] = {}
 ## Bakes the whole map before returning, so units never see a partial navmesh.
 func setup(terrain: Terrain) -> void:
 	_terrain = terrain
-	map = NavigationServer3D.map_create()
+	map = create_map()
 	# Apply the first update in one go; see _on_map_changed().
 	NavigationServer3D.map_set_use_async_iterations(map, false)
 	NavigationServer3D.map_set_active(map, true)
@@ -43,6 +47,26 @@ func setup(terrain: Terrain) -> void:
 		region.set_navigation_map(map)
 		add_child(region)
 		_regions[chunk] = region
+
+
+## A navigation map with the project's edge-merging settings, which only the world's
+## default map gets on its own.
+static func create_map() -> RID:
+	var new_map := NavigationServer3D.map_create()
+	NavigationServer3D.map_set_merge_rasterizer_cell_scale(new_map,
+			ProjectSettings.get_setting("navigation/3d/merge_rasterizer_cell_scale"))
+	NavigationServer3D.map_set_edge_connection_margin(new_map,
+			ProjectSettings.get_setting("navigation/3d/default_edge_connection_margin"))
+	return new_map
+
+
+## Queues [method Mover.update_path] for when there is budget.
+func request_path(mover: Mover) -> void:
+	_path_queue.append(mover)
+
+
+func cancel_path(mover: Mover) -> void:
+	_path_queue.erase(mover)
 
 
 func set_obstacle(id: int, area: Rect2) -> void:
@@ -81,6 +105,10 @@ func clamp_to_navmesh(point: Vector3) -> Vector3:
 
 
 func _physics_process(_delta: float) -> void:
+	var due := _path_queue.slice(0, PATHS_PER_TICK)
+	_path_queue = _path_queue.slice(PATHS_PER_TICK)
+	for mover in due:
+		mover.update_path()
 	for chunk: Vector2i in _dirty.keys():
 		# A chunk changed mid-bake stays dirty and is baked again afterwards.
 		if not _baking.has(chunk):

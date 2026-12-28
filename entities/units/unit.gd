@@ -10,6 +10,8 @@ var owner_id: int
 var _orders: Array[UnitOrder] = []
 
 @onready var mover: Mover = $Mover
+@onready var health: Health = $Health
+@onready var attacker: Attacker = $Attacker
 @onready var selectable: Selectable = $Selectable
 @onready var _states: StateMachine = $StateMachine
 @onready var _body_mesh: MeshInstance3D = $Body
@@ -28,6 +30,12 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	mover.max_speed = data.speed
 	mover.radius = data.radius
 	selectable.setup(self, entity_id, owner_id, data.id, data.radius + 0.2)
+	var top := data.body_mesh.get_aabb().size.y
+	health.setup(self, entity_id, owner_id, data.max_health, data.armor, data.radius, top / 2)
+	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
+	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
+	_body_mesh.mesh = data.body_mesh
+	_body_mesh.position.y = top / 2
 	_body_mesh.material_override = game.get_player_material(owner_id)
 	_states.transition(&"Idle")
 

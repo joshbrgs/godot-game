@@ -2,6 +2,13 @@
 
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+
+[sub_resource type="CapsuleMesh" id="body"]
+radius = 0.35
+height = 1.4
+radial_segments = 12
+rings = 3
 
 [resource]
 script = ExtResource("1")
@@ -10,3 +17,7 @@ display_name = "Worker"
 scene = ExtResource("2")
 speed = 5.0
 build_power = 1.0
+max_health = 50.0
+armor = 0
+radius = 0.5
+body_mesh = SubResource("body")

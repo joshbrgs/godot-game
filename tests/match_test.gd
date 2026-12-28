@@ -1,0 +1,97 @@
+class_name MatchTest
+extends Node
+## Base for test suites. Every method starting with "test_" gets a fresh sandbox match.
+
+const SANDBOX := preload("res://maps/sandbox.tscn")
+
+var game: Match
+var controller: PlayerController
+var failures := 0
+
+
+func start_match() -> void:
+	game = SANDBOX.instantiate()
+	add_child(game)
+	controller = game.get_node("PlayerController")
+	await _navmesh_settled()
+
+
+func end_match() -> void:
+	game.queue_free()
+	await get_tree().process_frame
+
+
+func _check(condition: bool, what: String) -> void:
+	if not condition:
+		failures += 1
+		printerr("  failed: ", what)
+
+
+func _ids(type_id: StringName) -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	for unit in game.entities.all_units():
+		if unit.owner_id == 0 and unit.data.id == type_id:
+			ids.append(unit.entity_id)
+	return ids
+
+
+func _first_building() -> Building:
+	for child in game.entities.get_children():
+		if child is Building and (child as Building).owner_id == 0:
+			return child
+	return null
+
+
+func _path_crosses(building: Building) -> bool:
+	return _path_crosses_area(building.footprint)
+
+
+## Whether the route from north to south of the origin runs through [param area].
+func _path_crosses_area(area: Rect2) -> bool:
+	var path := NavigationServer3D.map_get_path(
+			game.navigation.map, Vector3(0, 0, -9), Vector3(0, 0, 9), true)
+	for i in path.size() - 1:
+		for step in 21:
+			var at := path[i].lerp(path[i + 1], step / 20.0)
+			if area.has_point(Vector2(at.x, at.z)):
+				return true
+	return false
+
+
+func _all_idle(ids: PackedInt32Array) -> bool:
+	for id in ids:
+		if not game.entities.get_unit(id).is_idle():
+			return false
+	return true
+
+
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z))
+
+
+func _ticks(count: int) -> void:
+	for i in count:
+		await get_tree().physics_frame
+
+
+func _until(condition: Callable, game_seconds: float) -> void:
+	await _ticks(1)
+	for i in int(game_seconds * 30):
+		if condition.call():
+			return
+		await get_tree().physics_frame
+
+
+func _navmesh_settled() -> void:
+	await _ticks(2)
+	while game.navigation.is_busy():
+		await get_tree().physics_frame
+	# The server applies region changes asynchronously: wait until it goes quiet.
+	var map := game.navigation.map
+	var iteration := -1
+	var quiet_since := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - quiet_since < 60:
+		if NavigationServer3D.map_get_iteration_id(map) != iteration:
+			iteration = NavigationServer3D.map_get_iteration_id(map)
+			quiet_since = Time.get_ticks_msec()
+		await get_tree().physics_frame

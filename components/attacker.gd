@@ -1,0 +1,57 @@
+class_name Attacker
+extends Node
+## Finds targets and hits them. Moving into range is up to whoever owns this.
+
+## Ticks between target searches; spread over units by entity id.
+const SEARCH_INTERVAL := 8
+
+var attack: AttackData
+
+var _combat: CombatSystem
+var _entity: Node3D
+var _entity_id: int
+var _owner_id: int
+var _radius: float
+var _muzzle_height: float
+var _cooldown := 0.0
+
+
+func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
+		p_attack: AttackData, radius: float, muzzle_height: float) -> void:
+	_combat = combat
+	_entity = entity
+	_entity_id = entity_id
+	_owner_id = owner_id
+	attack = p_attack
+	_radius = radius
+	_muzzle_height = muzzle_height
+	set_physics_process(attack != null)
+
+
+func _physics_process(delta: float) -> void:
+	_cooldown = maxf(_cooldown - delta, 0.0)
+
+
+## Whether this tick is this entity's turn to look for targets.
+func may_search() -> bool:
+	return attack != null and (Engine.get_physics_frames() + _entity_id) % SEARCH_INTERVAL == 0
+
+
+## Nearest enemy within [param sight], or null.
+func find_target(sight: float, ignored: Dictionary[int, bool] = {}) -> Health:
+	return _combat.find_target(_owner_id, _entity.global_position, sight, ignored)
+
+
+func in_range(target: Health) -> bool:
+	return target.distance_to(_entity.global_position) - _radius <= attack.reach
+
+
+## Attacks if ready. Assumes the target is in range.
+func strike(target: Health) -> void:
+	if _cooldown > 0.0:
+		return
+	_cooldown = attack.cooldown
+	if attack.projectile_speed > 0.0:
+		_combat.launch(attack, _entity_id, _entity.global_position + Vector3.UP * _muzzle_height, target)
+	else:
+		_combat.hit(attack, _entity_id, target)

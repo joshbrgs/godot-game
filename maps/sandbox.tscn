@@ -16,6 +16,22 @@
 [ext_resource type="Resource" path="res://data/units/soldier.tres" id="14"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="15"]
 
+[ext_resource type="Resource" path="res://data/units/archer.tres" id="16"]
+[ext_resource type="Resource" path="res://data/units/rider.tres" id="17"]
+[ext_resource type="Script" path="res://systems/combat_system.gd" id="18"]
+
+[sub_resource type="StandardMaterial3D" id="arrow_material"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.85, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="arrow"]
+material = SubResource("arrow_material")
+size = Vector3(0.09, 0.09, 0.9)
+
+[sub_resource type="MultiMesh" id="arrows"]
+transform_format = 1
+mesh = SubResource("arrow")
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.13, 0.15, 0.19, 1)
@@ -27,6 +43,8 @@ ambient_light_energy = 0.6
 script = ExtResource("1")
 worker = ExtResource("13")
 soldier = ExtResource("14")
+archer = ExtResource("16")
+rider = ExtResource("17")
 buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -52,6 +70,13 @@ script = ExtResource("3")
 
 [node name="PlacementSystem" type="Node" parent="."]
 script = ExtResource("4")
+
+[node name="CombatSystem" type="MultiMeshInstance3D" parent="."]
+physics_interpolation_mode = 2
+cast_shadow = 0
+custom_aabb = AABB(-64, -10, -64, 128, 60, 128)
+multimesh = SubResource("arrows")
+script = ExtResource("18")
 
 [node name="CommandQueue" type="Node" parent="."]
 script = ExtResource("6")
