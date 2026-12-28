@@ -10,6 +10,7 @@ const ARC := 0.12
 
 class Projectile:
 	var attack: AttackData
+	var multiplier: float
 	var attacker_id: int
 	var target_id: int
 	var from: Vector3
@@ -61,13 +62,14 @@ func find_building(owner_id: int, from: Vector3, radius: float, ignored: Diction
 	return best
 
 
-func hit(attack: AttackData, attacker_id: int, target: Health) -> void:
-	target.take_damage(attack.damage_against(target.armor), attacker_id)
+func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float) -> void:
+	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 
 
 ## Projectiles home in on their target, so a shot only misses if the target dies first.
-func launch(attack: AttackData, attacker_id: int, from: Vector3, target: Health) -> void:
+func launch(attack: AttackData, attacker_id: int, from: Vector3, target: Health, multiplier: float) -> void:
 	var projectile := Projectile.new()
+	projectile.multiplier = multiplier
 	projectile.attack = attack
 	projectile.attacker_id = attacker_id
 	projectile.target_id = target.entity_id
@@ -89,7 +91,7 @@ func _physics_process(delta: float) -> void:
 		if projectile.time < projectile.duration:
 			flying.append(projectile)
 		elif target:
-			hit(projectile.attack, projectile.attacker_id, target)
+			hit(projectile.attack, projectile.attacker_id, target, projectile.multiplier)
 	_projectiles = flying
 
 

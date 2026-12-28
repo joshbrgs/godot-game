@@ -20,9 +20,10 @@ trying things out; F2 sends an enemy wave.
 | Attack-move (fight on the way) | F | RT |
 | Add to selection / queue orders | Shift | LT |
 | Build menu (with a worker) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
-| Train (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
+| Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
 | Rally point (with a building) | Right-click | X |
 | Cancel | Esc | B |
+| Skill trees | T or the button | Press right stick |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
@@ -35,9 +36,10 @@ trying things out; F2 sends an enemy wave.
     fog/         fog of war: vision grids, remembered buildings, ground shader
     economy/     accounts, costs, income, resource sites
     entities/    units and buildings, with their data classes
+    progression/ building tiers, skills, research
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
     player/      camera, input, selection, placement ghost
-    data/        unit and building stats (.tres)
+    data/        unit, building and skill stats (.tres)
     ui/  maps/  tests/
 
 ## Rules of the codebase
@@ -71,10 +73,33 @@ are listed on the map's Forest node.
 Costs are paid when ordering. Cancelled training and sites nobody has started on are refunded
 in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60.
 
+## Upgrades and skills
+
+Buildings are upgraded with gold, one tier at a time; training there pauses meanwhile.
+
+| Building | Tier 2 | Tier 3 |
+|---|---|---|
+| Keep | Stronghold: +2 workers, +10 population | Citadel: the same again |
+| Barracks | War Hall: Rider, Ironguard | Siege Works: Siege Ram (needs a Stronghold) |
+| Market | Trading Hall: +50% income | |
+| Shrine | Sanctum: Stormcaller, +50% income (needs a Stronghold) | |
+| Watchtower | Bastion: +75% health (needs a Stronghold) | |
+
+There are three skill trees (army, economy, buildings), each researching one skill at a time.
+Later skills need earlier ones, and some need a Stronghold or Citadel. Bonuses apply at once to
+everything the player owns.
+
+Tiers are `BuildingTier` resources inside `data/buildings/*.tres`. Skills are `Technology`
+resources in `data/technologies`; a new one also has to be added to the ResearchSystem node in
+`maps/sandbox.tscn`, and then shows up in the panel by itself. Stats that skills can change go
+through `ResearchSystem.multiplier()`, so read those from the unit or building, not from its data.
+
 ## Combat
 
 Spearmen beat riders, riders beat archers, archers beat spearmen. The numbers are the damage
 `multipliers` in `data/units/*.tres`; `test_counter_triangle` fails if a change breaks this.
+
+Ironguards are sturdy all-rounders that Stormcallers melt. Siege Rams only attack buildings.
 
 Idle units defend themselves within a leash and then return. A plain move ignores enemies; an
 attack-move doesn't. If a target is walled off, units break through the nearest building.
@@ -109,5 +134,5 @@ Add `-- test_name` to run just some of them.
 - [x] Basic AI opponent, victory and defeat
 - [x] Fog of war
 - [x] Wood, manual gathering, worker limit
-- [ ] Building tiers, skill trees
+- [x] Building tiers, skill trees
 - [ ] Heroes, god powers, second faction

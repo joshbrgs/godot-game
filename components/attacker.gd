@@ -6,6 +6,9 @@ extends Node
 const SEARCH_INTERVAL := 8
 
 var attack: AttackData
+## Includes upgrades, unlike the values in [member attack].
+var reach := 0.0
+var damage_multiplier := 1.0
 
 var _combat: CombatSystem
 var _entity: Node3D
@@ -23,6 +26,7 @@ func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
 	_entity_id = entity_id
 	_owner_id = owner_id
 	attack = p_attack
+	reach = attack.reach if attack else 0.0
 	_radius = radius
 	_muzzle_height = muzzle_height
 	set_physics_process(attack != null)
@@ -39,11 +43,13 @@ func may_search() -> bool:
 
 ## Nearest enemy within [param sight], or null.
 func find_target(sight: float, ignored: Dictionary[int, bool] = {}) -> Health:
+	if attack.siege:
+		return _combat.find_building(_owner_id, _entity.global_position, sight, ignored)
 	return _combat.find_target(_owner_id, _entity.global_position, sight, ignored)
 
 
 func in_range(target: Health) -> bool:
-	return target.distance_to(_entity.global_position) - _radius <= attack.reach
+	return target.distance_to(_entity.global_position) - _radius <= reach
 
 
 ## Attacks if ready. Assumes the target is in range.
@@ -52,6 +58,6 @@ func strike(target: Health) -> void:
 		return
 	_cooldown = attack.cooldown
 	if attack.projectile_speed > 0.0:
-		_combat.launch(attack, _entity_id, _entity.global_position + Vector3.UP * _muzzle_height, target)
+		_combat.launch(attack, _entity_id, _entity.global_position + Vector3.UP * _muzzle_height, target, damage_multiplier)
 	else:
-		_combat.hit(attack, _entity_id, target)
+		_combat.hit(attack, _entity_id, target, damage_multiplier)

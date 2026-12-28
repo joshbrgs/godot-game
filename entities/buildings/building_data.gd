@@ -16,6 +16,8 @@ extends Resource
 @export var is_drop_off := false
 ## Population room it adds when finished.
 @export var housing := 0
+## What it can be upgraded to, in order.
+@export var upgrades: Array[BuildingTier] = []
 @export var income_kind := ResourceSite.Kind.GOLD
 ## Per second on open ground; see [EconomySystem] for sites and crowding.
 @export var income := 0.0

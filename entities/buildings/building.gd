@@ -24,12 +24,15 @@ var _work := 0.0
 var _target_id := 0
 var _in_view := true
 var _entities: Entities
+var _research: ResearchSystem
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
 @onready var producer: Producer = $Producer
+@onready var upgrader: Upgrader = $Upgrader
 @onready var selectable: Selectable = $Selectable
 @onready var _body: MeshInstance3D = $Body
+@onready var _health_bar: Node3D = $HealthBar
 @onready var _foundation: MeshInstance3D = $Foundation
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 
@@ -60,10 +63,15 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_shape.position.y = data.height / 2
 	selectable.setup(self, entity_id, owner_id, data.id, footprint.size.length() / 2)
 	health.setup(self, entity_id, owner_id, data.max_health, AttackData.Armor.BUILDING, 0.0, data.height / 2)
-	health.current = data.max_health * SITE_HEALTH
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, 0.0, data.height)
 	($HealthBar as HealthBar).setup(health, selectable, data.height + 0.8, footprint.size.x)
 	_entities = game.entities
+	_research = game.research
+	upgrader.setup(data)
+	upgrader.upgraded.connect(refresh_stats)
+	upgrader.upgraded.connect(game.economy.refresh_income)
+	refresh_stats()
+	health.current = health.maximum * SITE_HEALTH
 	producer.setup(game, self)
 	set_physics_process(false) # Until it is complete and can shoot.
 	_update_body()
@@ -74,8 +82,49 @@ func _physics_process(_delta: float) -> void:
 	if target and attacker.in_range(target):
 		attacker.strike(target)
 	elif attacker.may_search():
-		target = attacker.find_target(attacker.attack.reach)
+		target = attacker.find_target(attacker.reach)
 		_target_id = target.entity_id if target else 0
+
+
+## Call when the owner's research or this building's tier changes.
+func refresh_stats() -> void:
+	var tier_bonus := 1.0
+	for tier in upgrader.reached():
+		tier_bonus += tier.health_bonus
+	health.set_maximum(data.max_health * tier_bonus * _multiplier(TechEffect.Stat.HEALTH))
+	if data.attack:
+		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE)
+	_update_body()
+
+
+## Its name at the current tier.
+func title() -> String:
+	var reached := upgrader.reached()
+	return reached[-1].display_name if reached else data.display_name
+
+
+## Units that can be trained at the current tier.
+func trainable() -> Array[UnitData]:
+	var units := data.trains.duplicate()
+	for tier in upgrader.reached():
+		units.append_array(tier.trains)
+	return units
+
+
+func housing() -> int:
+	var total := data.housing
+	for tier in upgrader.reached():
+		total += tier.housing
+	return total
+
+
+## What tiers and research multiply the income by.
+func income_multiplier() -> float:
+	var total := 1.0
+	for tier in upgrader.reached():
+		total += tier.income_bonus
+	return total * _multiplier(TechEffect.Stat.INCOME)
 
 
 func is_started() -> bool:
@@ -95,7 +144,7 @@ func add_work(seconds: float) -> void:
 		return
 	var was_started := is_started()
 	_work += seconds
-	health.heal(seconds / data.build_time * data.max_health * (1.0 - SITE_HEALTH))
+	health.heal(seconds / data.build_time * health.maximum * (1.0 - SITE_HEALTH))
 	_update_body()
 	if not was_started:
 		construction_started.emit()
@@ -111,11 +160,12 @@ func is_in_view() -> bool:
 
 
 func set_in_view(in_view: bool) -> void:
-	if in_view and not _in_view:
-		_in_view = true
-		_update_body()
+	var changed := in_view != _in_view
 	_in_view = in_view
-	($HealthBar as Node3D).position.y = data.height + 0.8 if in_view else -100.0
+	if changed:
+		_update_body()
+		if not in_view:
+			_health_bar.position.y = -100.0
 
 
 ## A copy of how it looks now, without any behaviour.
@@ -162,6 +212,13 @@ func approach_point(from: Vector3, gap: float) -> Vector3:
 func _update_body() -> void:
 	if not _in_view:
 		return
-	var amount := maxf(progress(), 0.05)
+	# Placeholder look: each tier is taller.
+	var tier_scale := 1.0 + 0.2 * (upgrader.tier - 1)
+	var amount := maxf(progress(), 0.05) * tier_scale
+	_health_bar.position.y = data.height * tier_scale + 0.8
 	_body.scale.y = amount
 	_body.position.y = data.height * amount / 2
+
+
+func _multiplier(stat: TechEffect.Stat) -> float:
+	return _research.multiplier(owner_id, stat, data.id)

@@ -16,7 +16,7 @@ const POPULATION_LIMIT := 60
 ## Gold per second everyone gets, so that nobody can spend themselves into a dead end.
 const BASIC_INCOME := 1.0
 
-## Workers a player can have, including those in training.
+## Workers a player can have, including those in training. Keep upgrades raise it.
 const WORKER_LIMIT := 8
 
 @export var starting_gold := 400
@@ -102,6 +102,7 @@ func refresh_income() -> void:
 	for building in _game.entities.all_buildings():
 		if building.is_complete():
 			var income := income_at(building.data, building.footprint, building.owner_id, building.entity_id)
+			income *= building.income_multiplier()
 			if building.data.income_kind == ResourceSite.Kind.GOLD:
 				_accounts[building.owner_id].gold_income += income
 			else:
@@ -124,12 +125,36 @@ func population_cap(player_id: int) -> int:
 	var total := 0
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id and building.is_complete():
-			total += building.data.housing
+			total += building.housing()
 	return mini(total, POPULATION_LIMIT)
 
 
-func worker_limit(_player_id: int) -> int:
-	return WORKER_LIMIT
+func worker_limit(player_id: int) -> int:
+	var extra := 0
+	for building in _game.entities.all_buildings():
+		if building.owner_id == player_id:
+			var slots := 0
+			for tier in building.upgrader.reached():
+				slots += tier.worker_slots
+			extra = maxi(extra, slots) # Several keeps don't add up.
+	return WORKER_LIMIT + extra
+
+
+## Tier of the player's best finished keep; 0 without one.
+func base_tier(player_id: int) -> int:
+	var best := 0
+	for building in _game.entities.all_buildings():
+		if building.owner_id == player_id and building.data.is_base and building.is_complete():
+			best = maxi(best, building.upgrader.tier)
+	return best
+
+
+## What a keep of that tier is called.
+func base_tier_name(tier: int) -> String:
+	for data in _game.buildings:
+		if data.is_base:
+			return data.display_name if tier <= 1 else data.upgrades[tier - 2].display_name
+	return ""
 
 
 ## Living workers plus those in training.

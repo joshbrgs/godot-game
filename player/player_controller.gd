@@ -19,6 +19,12 @@ const PICK_RADIUS_GAMEPAD := 45.0
 @export var rig: CameraRig
 
 var using_gamepad := false
+## While a menu is open, input goes there instead of to the world.
+var menu_open := false:
+	set(value):
+		menu_open = value
+		_select_held = false
+		rig.set_process(not menu_open)
 
 var _select_held := false
 var _select_time := 0.0
@@ -49,31 +55,47 @@ func is_painting() -> bool:
 	return using_gamepad and _select_held and _select_time >= PAINT_DELAY
 
 
-## Own finished buildings in the selection that train units.
-func selected_producers() -> Array[Building]:
+## Own finished buildings in the selection.
+func selected_buildings() -> Array[Building]:
 	var result: Array[Building] = []
 	for item in selection.items():
 		var building := item.entity as Building
-		if (building and building.owner_id == Match.LOCAL_PLAYER
-				and building.is_complete() and building.data.trains):
+		if building and building.owner_id == Match.LOCAL_PLAYER and building.is_complete():
 			result.append(building)
 	return result
 
 
-## What the selected buildings can train between them.
-func trainable() -> Array[UnitData]:
-	var result: Array[UnitData] = []
-	for building in selected_producers():
-		for unit in building.data.trains:
-			if unit not in result:
-				result.append(unit)
-	return result
+## Those of them that train units.
+func selected_producers() -> Array[Building]:
+	return selected_buildings().filter(func(b: Building) -> bool: return not b.trainable().is_empty())
 
 
-## The unit that the train button would train.
-func highlighted_unit() -> UnitData:
-	var options := trainable()
+## What the selected buildings offer between them: [UnitData] to train, then
+## [BuildingTier] to upgrade to.
+func building_options() -> Array[Resource]:
+	var units: Array[Resource] = []
+	var tiers: Array[Resource] = []
+	for building in selected_buildings():
+		for unit in building.trainable():
+			if unit not in units:
+				units.append(unit)
+		var tier := building.upgrader.next()
+		if tier and not building.upgrader.is_upgrading() and tier not in tiers:
+			tiers.append(tier)
+	return units + tiers
+
+
+## The option that the train button would pick.
+func highlighted_option() -> Resource:
+	var options := building_options()
 	return options[posmod(_train_index, options.size())] if options else null
+
+
+func choose(option: Resource) -> void:
+	if option is UnitData:
+		train(option)
+	elif option is BuildingTier:
+		upgrade(option)
 
 
 ## Trains at whichever selected building has the shortest queue.
@@ -85,6 +107,14 @@ func train(unit: UnitData) -> void:
 			best = building
 	if best:
 		game.commands.submit(TrainCommand.new(Match.LOCAL_PLAYER, best.entity_id, unit.id))
+
+
+## Upgrades one of the selected buildings at a time.
+func upgrade(tier: BuildingTier) -> void:
+	for building in selected_buildings():
+		if building.upgrader.next() == tier and not building.upgrader.is_upgrading():
+			game.commands.submit(UpgradeCommand.new(Match.LOCAL_PLAYER, building.entity_id))
+			return
 
 
 func begin_placement(data: BuildingData) -> void:
@@ -107,7 +137,7 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	# Polled because a trigger sends many events per pull.
-	if Input.is_action_just_pressed(&"attack_move") and not ghost.is_active():
+	if Input.is_action_just_pressed(&"attack_move") and not menu_open and not ghost.is_active():
 		_issue_move(true)
 	if ghost.is_active():
 		if selection.unit_ids(true).is_empty():
@@ -135,7 +165,7 @@ func _drop_hidden_from_selection() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_echo() or _handle_control_group(event):
+	if menu_open or event.is_echo() or _handle_control_group(event):
 		return
 	if event.is_action_pressed(&"cancel"):
 		if ghost.is_active():
@@ -143,8 +173,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			selection.replace([])
 	elif event.is_action_pressed(&"build_menu"):
-		if selected_producers() and selection.unit_ids(true).is_empty():
-			train(highlighted_unit())
+		if building_options() and selection.unit_ids(true).is_empty():
+			choose(highlighted_option())
 		else:
 			_cycle_building(1 if ghost.is_active() else 0)
 	elif ghost.is_active() and _handle_placement(event):
@@ -162,7 +192,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"build_prev"):
 		_train_index -= 1
 	elif event.is_action_pressed(&"stop"):
-		for building in selected_producers():
+		for building in selected_buildings():
 			game.commands.submit(CancelTrainingCommand.new(Match.LOCAL_PLAYER, building.entity_id))
 		game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
 	elif event.is_action_pressed(&"demolish"):

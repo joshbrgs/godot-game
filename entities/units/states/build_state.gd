@@ -24,7 +24,7 @@ func physics_update(delta: float) -> void:
 	if distance > 0.0 and distance <= REACH:
 		unit.mover.stop()
 		unit.mover.face(building.global_position, delta)
-		building.add_work(unit.data.build_power * delta)
+		building.add_work(unit.build_speed() * delta)
 	elif not unit.mover.is_moving():
 		EventBus.notice.emit(unit.owner_id, "Builder can't reach the site")
 		unit.finish_order()

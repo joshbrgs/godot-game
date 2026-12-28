@@ -1,14 +1,14 @@
 extends CanvasLayer
 
 const NOTICE_TIME := 2.5
-const HELP_MOUSE := "Click/drag: select   Right-click: move/attack/gather   F: attack-move   Shift: add/queue   B: build/train   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   Tab: army   WASD, Q/E, wheel: camera"
-const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: attack-move   LT: add/queue   Y: build/train   D-pad: choose/rotate/stop   LB: army   RB: on screen   B: cancel"
+const HELP_MOUSE := "Click/drag: select   Right-click: move/attack/gather   F: attack-move   Shift: add/queue   B: build/train/upgrade   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   T: skills   Tab: army   WASD, Q/E, wheel: camera"
+const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: attack-move   LT: add/queue   Y: build/train/upgrade   D-pad: choose/rotate/stop   LB: army   RB: on screen   Right stick: skills   B: cancel"
 
 @export var game: Match
 @export var controller: PlayerController
 
 var _notice_left := 0.0
-## What the bar offers now: [BuildingData] or [UnitData], one per button.
+## What the bar offers now, one per button: [BuildingData], [UnitData] or [BuildingTier].
 var _options: Array[Resource] = []
 
 @onready var _help: Label = %Help
@@ -28,6 +28,9 @@ func _ready() -> void:
 	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.notice.connect(_on_notice)
 	EventBus.match_ended.connect(_on_match_ended)
+	%SkillsButton.pressed.connect(%SkillTree.toggle)
+	# The match is this node's parent, so its own nodes are ready only after this one.
+	game.ready.connect(%SkillTree.setup.bind(game, controller))
 	_rebuild_bar()
 
 
@@ -52,7 +55,7 @@ func _describe_selection() -> String:
 		var building := item.entity as Building
 		var label: String
 		if building:
-			label = building.data.display_name
+			label = building.title() if building.is_in_view() else building.data.display_name
 			if building.is_in_view() and not building.is_complete():
 				label += " (%d%%)" % (building.progress() * 100)
 		else:
@@ -70,6 +73,9 @@ func _describe_selection() -> String:
 		if building and building.owner_id == Match.LOCAL_PLAYER and building.producer.queue():
 			parts.append("Training %s %d%% (%d queued)" % [building.producer.queue()[0].display_name,
 					building.producer.progress() * 100, building.producer.queue().size()])
+		if building and building.owner_id == Match.LOCAL_PLAYER and building.upgrader.is_upgrading():
+			parts.append("Upgrading to %s: %d%%" % [
+					building.upgrader.next().display_name, building.upgrader.progress() * 100])
 	return "   ".join(parts)
 
 
@@ -77,13 +83,13 @@ func _on_selection_changed(_selected: Array[Selectable]) -> void:
 	_rebuild_bar()
 
 
-## Workers offer buildings; otherwise, selected buildings offer the units they train.
+## Workers offer buildings; otherwise, selected buildings offer units and upgrades.
 func _wanted_options() -> Array[Resource]:
 	var wanted: Array[Resource] = []
 	if not controller.selection.unit_ids(true).is_empty():
 		wanted.assign(game.buildings)
 	else:
-		wanted.assign(controller.trainable())
+		wanted.assign(controller.building_options())
 	return wanted
 
 
@@ -94,7 +100,8 @@ func _rebuild_bar() -> void:
 		old.queue_free()
 	for option in _options:
 		var button := Button.new()
-		button.text = "%s\n%s" % [option.display_name, option.cost.describe().replace(", ", "\n") if option.cost else "free"]
+		var action := "Upgrade: " if option is BuildingTier else ""
+		button.text = "%s%s\n%s" % [action, option.display_name, option.cost.describe().replace(", ", "\n") if option.cost else "free"]
 		button.custom_minimum_size = Vector2(120, 84)
 		button.add_theme_font_size_override(&"font_size", 15)
 		# Gamepad buttons drive the world, never GUI focus.
@@ -102,7 +109,7 @@ func _rebuild_bar() -> void:
 		if option is BuildingData:
 			button.pressed.connect(controller.begin_placement.bind(option))
 		else:
-			button.pressed.connect(controller.train.bind(option))
+			button.pressed.connect(controller.choose.bind(option))
 		_build_bar.add_child(button)
 
 
@@ -110,7 +117,7 @@ func _update_bar() -> void:
 	if _options != _wanted_options(): # E.g. a selected barracks was just finished.
 		_rebuild_bar()
 	var account := game.economy.account(Match.LOCAL_PLAYER)
-	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_unit()
+	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_option()
 	for i in _options.size():
 		var button: Button = _build_bar.get_child(i)
 		button.disabled = not account.can_afford(_options[i].cost)

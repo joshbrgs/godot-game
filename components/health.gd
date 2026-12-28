@@ -53,6 +53,13 @@ func heal(amount: float) -> void:
 		changed.emit()
 
 
+## Keeps the same share of health.
+func set_maximum(value: float) -> void:
+	current *= value / maximum
+	maximum = value
+	changed.emit()
+
+
 func aim_point() -> Vector3:
 	return entity.global_position + Vector3.UP * _aim_height
 

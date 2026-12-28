@@ -5,12 +5,44 @@
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
 [ext_resource type="Resource" path="res://data/units/worker.tres" id="31"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
 gold = 300
 wood = 200
 essence = 0
+
+[sub_resource type="Resource" id="tier_cost_2"]
+script = ExtResource("20")
+gold = 300
+wood = 0
+essence = 0
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_2")
+display_name = "Stronghold"
+time = 30.0
+housing = 10
+worker_slots = 2
+health_bonus = 0.4
+
+[sub_resource type="Resource" id="tier_cost_3"]
+script = ExtResource("20")
+gold = 600
+wood = 0
+essence = 0
+
+[sub_resource type="Resource" id="tier_3"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_3")
+display_name = "Citadel"
+time = 45.0
+base_tier = 2
+housing = 10
+worker_slots = 2
+health_bonus = 0.4
 
 [resource]
 script = ExtResource("1")
@@ -28,3 +60,4 @@ is_base = true
 is_drop_off = true
 housing = 20
 trains = Array[ExtResource("30")]([ExtResource("31")])
+upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])

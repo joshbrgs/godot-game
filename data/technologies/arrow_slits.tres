@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 75
+wood = 75
+essence = 0
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 0
+amount = 0.25
+applies_to = Array[StringName]([&"watchtower"])
+
+[resource]
+script = ExtResource("1")
+id = &"arrow_slits"
+display_name = "Arrow Slits"
+description = "Watchtower damage +25%"
+branch = 2
+cost = SubResource("cost")
+time = 25.0
+base_tier = 1
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="BoxMesh" id="body"]
+size = Vector3(1.3, 1.3, 2.6)
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 70.0
+cooldown = 2.5
+reach = 1.0
+siege = true
+multipliers = Dictionary[int, float]({0: 0.1, 1: 0.1, 2: 0.1, 4: 0.1})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 120
+wood = 150
+essence = 0
+
+[resource]
+script = ExtResource("1")
+id = &"ram"
+display_name = "Siege Ram"
+scene = ExtResource("2")
+speed = 3.2
+max_health = 320.0
+armor = 4
+radius = 0.9
+train_time = 18.0
+population = 3
+body_mesh = SubResource("body")
+attack = SubResource("attack")
+cost = SubResource("cost")

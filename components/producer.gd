@@ -26,11 +26,12 @@ func setup(game: Match, building: Building) -> void:
 	var front := Vector3(building.global_position.x, 0, building.footprint.end.y + 4.0)
 	set_rally(game.navigation.closest_point(front))
 	building.selectable.visibility_changed.connect(_refresh_flag)
+	building.upgrader.upgraded.connect(_refresh_flag)
 	_refresh_flag()
 
 
 func can_train(unit: UnitData) -> bool:
-	return _building.is_complete() and unit in _building.data.trains
+	return _building.is_complete() and unit in _building.trainable()
 
 
 func set_rally(point: Vector3) -> void:
@@ -72,6 +73,8 @@ func cancel_last() -> UnitData:
 
 
 func _physics_process(delta: float) -> void:
+	if _building.upgrader.is_upgrading():
+		return
 	_elapsed += delta
 	if _elapsed < _queue[0].train_time:
 		return
@@ -95,5 +98,5 @@ func _spawn(data: UnitData) -> void:
 
 
 func _refresh_flag() -> void:
-	_flag.visible = _building.selectable.visible and not _building.data.trains.is_empty() \
+	_flag.visible = _building.selectable.visible and not _building.trainable().is_empty() \
 			and _building.owner_id == Match.LOCAL_PLAYER

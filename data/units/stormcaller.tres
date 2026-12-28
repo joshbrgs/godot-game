@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="PrismMesh" id="body"]
+size = Vector3(0.9, 2.0, 0.9)
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 24.0
+cooldown = 2.0
+reach = 8.5
+projectile_speed = 18.0
+multipliers = Dictionary[int, float]({4: 2.75, 3: 0.4})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 100
+wood = 0
+essence = 40
+
+[resource]
+script = ExtResource("1")
+id = &"stormcaller"
+display_name = "Stormcaller"
+scene = ExtResource("2")
+speed = 5.0
+max_health = 80.0
+armor = 2
+radius = 0.5
+train_time = 14.0
+population = 2
+body_mesh = SubResource("body")
+attack = SubResource("attack")
+cost = SubResource("cost")

@@ -91,15 +91,18 @@ func _navmesh_settled() -> void:
 	await _ticks(2)
 	while game.navigation.is_busy():
 		await get_tree().physics_frame
-	# The server applies region changes asynchronously: wait until it goes quiet.
+	# The server applies region changes asynchronously: wait until it goes quiet. That takes
+	# real time, during which a fast simulation would run far ahead, so the match is paused.
+	get_tree().paused = true
 	var map := game.navigation.map
 	var iteration := -1
 	var quiet_since := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - quiet_since < 60:
+	while Time.get_ticks_msec() - quiet_since < 250:
 		if NavigationServer3D.map_get_iteration_id(map) != iteration:
 			iteration = NavigationServer3D.map_get_iteration_id(map)
 			quiet_since = Time.get_ticks_msec()
 		await get_tree().physics_frame
+	get_tree().paused = false
 
 
 ## Removes everything, for tests that set up their own fight.

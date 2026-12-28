@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://components/health_bar.gd" id="6"]
 [ext_resource type="Material" path="res://components/health_bar.tres" id="7"]
 [ext_resource type="Script" path="res://components/producer.gd" id="8"]
+[ext_resource type="Script" path="res://components/upgrader.gd" id="9"]
 
 [sub_resource type="CylinderMesh" id="flag"]
 top_radius = 0.35
@@ -50,6 +51,9 @@ visible = false
 material_override = ExtResource("7")
 cast_shadow = 0
 script = ExtResource("6")
+
+[node name="Upgrader" type="Node" parent="."]
+script = ExtResource("9")
 
 [node name="Producer" type="Node3D" parent="."]
 script = ExtResource("8")

@@ -18,7 +18,7 @@ damage = 10.0
 cooldown = 1.4
 reach = 10.0
 projectile_speed = 22.0
-multipliers = Dictionary[int, float]({0: 2.0, 1: 0.6, 3: 0.25})
+multipliers = Dictionary[int, float]({0: 2.0, 1: 0.6, 3: 0.25, 4: 0.8})
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")

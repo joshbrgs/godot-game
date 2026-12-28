@@ -145,7 +145,7 @@ func _gather(units: Array[Unit]) -> void:
 	var rally := _rally_point()
 	_send(units, rally)
 	for building in _ai.buildings():
-		if (building.is_complete() and building.data.trains and not building.data.is_base
+		if (building.is_complete() and building.trainable() and not building.data.is_base
 				and AiPlayer.flat_distance(building.producer.rally, rally) > 3.0):
 			_ai.submit(RallyCommand.new(_ai.player_id, building.entity_id, rally))
 

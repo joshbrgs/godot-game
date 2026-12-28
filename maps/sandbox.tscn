@@ -20,6 +20,23 @@
 [ext_resource type="Script" path="res://fog/fog_system.gd" id="24"]
 [ext_resource type="Script" path="res://economy/forest.gd" id="25"]
 [ext_resource type="Resource" path="res://data/buildings/storehouse.tres" id="26"]
+[ext_resource type="Script" path="res://progression/research_system.gd" id="60"]
+[ext_resource type="Script" path="res://progression/technology.gd" id="61"]
+[ext_resource type="Resource" path="res://data/technologies/sharpened_steel.tres" id="70"]
+[ext_resource type="Resource" path="res://data/technologies/fletching.tres" id="71"]
+[ext_resource type="Resource" path="res://data/technologies/hardened_mail.tres" id="72"]
+[ext_resource type="Resource" path="res://data/technologies/longbows.tres" id="73"]
+[ext_resource type="Resource" path="res://data/technologies/runeforged_arms.tres" id="74"]
+[ext_resource type="Resource" path="res://data/technologies/broad_axes.tres" id="75"]
+[ext_resource type="Resource" path="res://data/technologies/deep_mining.tres" id="76"]
+[ext_resource type="Resource" path="res://data/technologies/pack_frames.tres" id="77"]
+[ext_resource type="Resource" path="res://data/technologies/trade_roads.tres" id="78"]
+[ext_resource type="Resource" path="res://data/technologies/guild_charters.tres" id="79"]
+[ext_resource type="Resource" path="res://data/technologies/masonry.tres" id="80"]
+[ext_resource type="Resource" path="res://data/technologies/arrow_slits.tres" id="81"]
+[ext_resource type="Resource" path="res://data/technologies/fortification.tres" id="82"]
+[ext_resource type="Resource" path="res://data/technologies/high_platforms.tres" id="83"]
+[ext_resource type="Resource" path="res://data/technologies/wardstones.tres" id="84"]
 [ext_resource type="Resource" path="res://data/units/worker.tres" id="13"]
 [ext_resource type="Resource" path="res://data/units/soldier.tres" id="14"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="15"]
@@ -154,6 +171,10 @@ physics_interpolation_mode = 2
 custom_aabb = AABB(-64, -10, -64, 128, 60, 128)
 script = ExtResource("25")
 groves = PackedVector3Array(6, 7, 41, -28, 6, 10, 28, 5, 8, -30, 6, -24, -4, 6, -54, -12, 5, -24, 24, 6, -40, -52, 6, -16, -40, 6, 8, -8, 7, 50, 54, 6, 28, 52, 6, -30)
+
+[node name="ResearchSystem" type="Node" parent="."]
+script = ExtResource("60")
+technologies = Array[ExtResource("61")]([ExtResource("70"), ExtResource("71"), ExtResource("72"), ExtResource("73"), ExtResource("74"), ExtResource("75"), ExtResource("76"), ExtResource("77"), ExtResource("78"), ExtResource("79"), ExtResource("80"), ExtResource("81"), ExtResource("82"), ExtResource("83"), ExtResource("84")])
 
 [node name="FogSystem" type="Node3D" parent="."]
 script = ExtResource("24")

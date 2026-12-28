@@ -43,7 +43,7 @@ func search() -> void:
 	var current := current_target()
 	if current and unit.attacker.in_range(current):
 		return
-	var found := unit.attacker.find_target(unit.data.sight, _ignored)
+	var found := unit.attacker.find_target(maxf(unit.data.sight, unit.attacker.reach), _ignored)
 	if found and found.entity_id != _target_id:
 		set_target(found)
 
@@ -65,7 +65,7 @@ func fight(target: Health, delta: float) -> bool:
 		_goal = goal
 		_chase_timer = CHASE_INTERVAL
 	# Being stuck in a crowd around the target is fine; having no path to it is not.
-	var tolerance := unit.attacker.attack.reach + unit.data.radius * 2 + 1.0
+	var tolerance := unit.attacker.reach + unit.data.radius * 2 + 1.0
 	if mover.has_path():
 		if mover.path_ends_near(goal, tolerance):
 			_unreachable_time = 0.0

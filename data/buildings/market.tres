@@ -3,12 +3,27 @@
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
 gold = 75
 wood = 75
 essence = 0
+
+[sub_resource type="Resource" id="tier_cost_2"]
+script = ExtResource("20")
+gold = 150
+wood = 0
+essence = 0
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_2")
+display_name = "Trading Hall"
+time = 20.0
+health_bonus = 0.3
+income_bonus = 0.5
 
 [resource]
 script = ExtResource("1")
@@ -24,3 +39,4 @@ cost = SubResource("cost")
 is_drop_off = true
 income = 1.0
 income_kind = 0
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])

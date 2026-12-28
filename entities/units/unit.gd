@@ -33,8 +33,6 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	mover.terrain = game.terrain
 	mover.navigation = game.navigation
 	mover.set_navigation_map(game.navigation.map)
-	mover.speed = data.speed
-	mover.max_speed = data.speed
 	mover.radius = data.radius
 	selectable.setup(self, entity_id, owner_id, data.id, data.radius + 0.2)
 	var top := data.body_mesh.get_aabb().size.y
@@ -44,7 +42,18 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	_body_mesh.mesh = data.body_mesh
 	_body_mesh.position.y = top / 2
 	_body_mesh.material_override = game.get_player_material(owner_id)
+	refresh_stats()
 	_states.transition(&"Idle")
+
+
+## Call when the owner's research changes.
+func refresh_stats() -> void:
+	health.set_maximum(data.max_health * _multiplier(TechEffect.Stat.HEALTH))
+	if data.attack:
+		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE)
+	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED)
+	mover.max_speed = mover.speed
 
 
 func issue_order(new_order: UnitOrder, queued := false) -> void:
@@ -72,12 +81,17 @@ func is_idle() -> bool:
 	return _states.current.name == &"Idle"
 
 
-func gather_speed(_kind: ResourceSite.Kind) -> float:
-	return data.gather_rate
+func build_speed() -> float:
+	return data.build_power * _multiplier(TechEffect.Stat.BUILD_SPEED)
+
+
+func gather_speed(kind: ResourceSite.Kind) -> float:
+	return data.gather_rate * _multiplier(TechEffect.Stat.GATHER_WOOD
+			if kind == ResourceSite.Kind.WOOD else TechEffect.Stat.GATHER_GOLD)
 
 
 func cargo_room() -> float:
-	return data.carry_capacity - cargo
+	return data.carry_capacity * _multiplier(TechEffect.Stat.CARRY) - cargo
 
 
 func set_cargo(kind: ResourceSite.Kind, amount: float) -> void:
@@ -94,3 +108,7 @@ func _start(new_order: UnitOrder) -> void:
 		_states.transition(order.state, order)
 	else:
 		_states.transition(&"Idle")
+
+
+func _multiplier(stat: TechEffect.Stat) -> float:
+	return game.research.multiplier(owner_id, stat, data.id)

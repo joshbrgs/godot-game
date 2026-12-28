@@ -44,5 +44,5 @@ func _go_home() -> void:
 
 ## Hit from beyond sight: go after the attacker instead of standing there.
 func _on_damaged(attacker_id: int) -> void:
-	if unit.data.attack and not _returning and current_target() == null:
+	if unit.data.attack and not unit.data.attack.siege and not _returning and current_target() == null:
 		set_target(unit.game.entities.get_health(attacker_id))

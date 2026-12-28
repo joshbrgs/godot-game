@@ -17,6 +17,7 @@ var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 @onready var combat: CombatSystem = $CombatSystem
 @onready var economy: EconomySystem = $EconomySystem
 @onready var forest: Forest = $Forest
+@onready var research: ResearchSystem = $ResearchSystem
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var commands: CommandQueue = $CommandQueue
@@ -35,6 +36,7 @@ func _ready() -> void:
 	entities.setup(self)
 	combat.setup(self)
 	economy.setup(self, player_colors.size())
+	research.setup(self, player_colors.size())
 	forest.setup(self)
 	fog.setup(self, player_colors.size())
 	victory.setup(self)

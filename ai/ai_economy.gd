@@ -43,6 +43,10 @@ class Project:
 	var deadline: float
 
 
+## Army strength to keep up with before upgrades and skills come first.
+const ARMY_PER_MINUTE := 200.0
+const MAX_WANTED_ARMY := 1600.0
+
 var _ai: AiPlayer
 var _placer: AiPlacer
 ## The best purchase that we can't afford yet.
@@ -95,6 +99,9 @@ func _affords_beside_savings(cost: Cost) -> bool:
 func _options() -> Array[Option]:
 	var options: Array[Option] = []
 	_add_units(options)
+	if not _ai.army.under_attack:
+		_add_upgrades(options)
+		_add_research(options)
 	if _free_worker(Vector3.ZERO) and _projects.size() < MAX_SITES_UNDER_CONSTRUCTION:
 		_add_buildings(options)
 	# Without essence income, saving for something that needs more would block everything.
@@ -106,7 +113,7 @@ func _add_units(options: Array[Option]) -> void:
 	var economy := _ai.game.economy
 	var room := economy.population_cap(_ai.player_id) - economy.population(_ai.player_id)
 	for building in _ai.buildings():
-		if not building.is_complete() or building.data.trains.is_empty():
+		if not building.is_complete() or building.trainable().is_empty():
 			continue
 		if building.data.is_base:
 			var worker := building.data.trains[0]
@@ -115,15 +122,53 @@ func _add_units(options: Array[Option]) -> void:
 				# One worker comes before anything, then a first market (0.9), then the rest.
 				var score := 0.95 if workers == 0 else 0.85 if workers < 5 else 0.62
 				options.append(Option.new(score, worker.cost, _train.bind(building, worker)))
-		elif building.producer.queue().size() < TRAINING_QUEUE:
-			var unit := _best_unit(building.data.trains)
+		elif building.producer.queue().size() < TRAINING_QUEUE and not building.upgrader.is_upgrading():
+			var unit := _best_unit(building.trainable())
 			if room >= unit.population:
 				var score := 0.55
 				if _ai.army.under_attack:
 					score = 1.0
-				elif AiPlayer.strength(_ai.units()) < _ai.intel.strength():
+				elif AiPlayer.strength(_ai.units()) < maxf(_ai.intel.strength(), _wanted_strength()):
 					score = 0.7
 				options.append(Option.new(score, unit.cost, _train.bind(building, unit)))
+
+
+func _add_upgrades(options: Array[Option]) -> void:
+	var base_tier := _ai.game.economy.base_tier(_ai.player_id)
+	var markets := _count(&"market")
+	var offered: Dictionary[BuildingData, bool] = {}
+	for building in _ai.buildings():
+		var tier := building.upgrader.next()
+		if (tier == null or not building.is_complete() or building.upgrader.is_upgrading()
+				or base_tier < tier.base_tier or offered.has(building.data)):
+			continue
+		offered[building.data] = true # One of each kind at a time.
+		var second := building.upgrader.tier == 1
+		var score := 0.0
+		match building.data.id:
+			&"keep": score = 0.6 if second else 0.52
+			&"barracks": score = 0.66 if second else 0.56
+			&"market": score = 0.57
+			&"shrine": score = 0.54
+			&"watchtower": score = 0.3
+		if markets >= 2:
+			options.append(Option.new(score, tier.cost, _upgrade.bind(building)))
+
+
+## The economy pays back over time, so it comes first; towers matter least.
+func _add_research(options: Array[Option]) -> void:
+	var research := _ai.game.research
+	for technology in research.technologies:
+		if research.status(_ai.player_id, technology) != ResearchSystem.Status.AVAILABLE:
+			continue
+		var score: float = [0.58, 0.64, 0.42][technology.branch] - 0.02 * research.depth(technology)
+		if _count(&"market") >= 2:
+			options.append(Option.new(score, technology.cost, _research.bind(technology)))
+
+
+## Army to have before spending on upgrades and skills.
+func _wanted_strength() -> float:
+	return minf(ARMY_PER_MINUTE * _ai.time / 60.0, MAX_WANTED_ARMY)
 
 
 func _add_buildings(options: Array[Option]) -> void:
@@ -175,6 +220,14 @@ func _build(data: BuildingData, cell: Vector2i) -> void:
 
 func _train(building: Building, unit: UnitData) -> void:
 	_ai.submit(TrainCommand.new(_ai.player_id, building.entity_id, unit.id))
+
+
+func _upgrade(building: Building) -> void:
+	_ai.submit(UpgradeCommand.new(_ai.player_id, building.entity_id))
+
+
+func _research(technology: Technology) -> void:
+	_ai.submit(ResearchCommand.new(_ai.player_id, technology.id))
 
 
 func _place_on_site(data: BuildingData) -> Variant:
@@ -364,9 +417,14 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 		enemies.assign(choices)
 	var own := _ai.units()
 	var best: UnitData = null
+	var rams := own.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.siege).size()
 	var best_score := -INF
 	for choice in choices:
 		if choice.cost.essence > _ai.account().essence:
+			continue
+		if choice.attack.siege: # Useful in small numbers, with an army to protect them.
+			if rams < 2 and AiPlayer.strength(own) > 900.0:
+				return choice
 			continue
 		var score := 0.0
 		for enemy in enemies:
