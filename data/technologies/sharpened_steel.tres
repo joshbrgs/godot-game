@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
-[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
 
 [sub_resource type="Resource" id="cost"]
-script = ExtResource("20")
+script = ExtResource("3")
 gold = 100
 wood = 50
 essence = 0
@@ -14,15 +14,16 @@ essence = 0
 script = ExtResource("2")
 stat = 0
 amount = 0.15
-applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"ram"])
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"sellsword"])
 
 [resource]
 script = ExtResource("1")
 id = &"sharpened_steel"
 display_name = "Sharpened Steel"
 description = "Melee damage +15%"
-branch = 0
+building = &"barracks"
+tier = 1
+shared = true
 cost = SubResource("cost")
 time = 25.0
-base_tier = 1
 effects = Array[ExtResource("2")]([SubResource("effect_0")])

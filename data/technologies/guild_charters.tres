@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
-[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
 
 [sub_resource type="Resource" id="cost"]
-script = ExtResource("20")
+script = ExtResource("3")
 gold = 200
 wood = 100
 essence = 0
@@ -27,9 +27,10 @@ script = ExtResource("1")
 id = &"guild_charters"
 display_name = "Guild Charters"
 description = "Workers move +20% and build +40% faster"
-branch = 1
+building = &"keep"
+tier = 3
+shared = true
 cost = SubResource("cost")
 time = 35.0
 requires = Array[StringName]([&"pack_frames"])
-base_tier = 2
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])

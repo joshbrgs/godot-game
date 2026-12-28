@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
-[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
 
 [sub_resource type="Resource" id="cost"]
-script = ExtResource("20")
+script = ExtResource("3")
 gold = 200
 wood = 150
 essence = 0
@@ -20,10 +20,11 @@ applies_to = Array[StringName]([&"keep", &"barracks", &"market", &"shrine", &"wa
 script = ExtResource("1")
 id = &"fortification"
 display_name = "Fortification"
-description = "Building health +25%"
-branch = 2
+description = "Health of all buildings +25%"
+building = &"storehouse"
+tier = 1
+shared = true
 cost = SubResource("cost")
 time = 35.0
 requires = Array[StringName]([&"masonry"])
-base_tier = 2
 effects = Array[ExtResource("2")]([SubResource("effect_0")])

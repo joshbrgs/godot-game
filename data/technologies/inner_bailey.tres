@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 250
+wood = 250
+essence = 0
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 2
+amount = 0.4
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+stat = 0
+amount = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"inner_bailey"
+display_name = "Inner Bailey"
+description = "Health +40%, damage +50%"
+building = &"keep"
+tier = 3
+shared = false
+cost = SubResource("cost")
+time = 40.0
+requires = Array[StringName]([&"arrow_galleries"])
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])

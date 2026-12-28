@@ -1,19 +1,13 @@
 class_name ResearchSystem
 extends Node
-## What each player has researched, is researching, and gains from it.
-## Each tree works on one technology at a time.
+## Every technology there is, and which shared ones each player has. The work itself, and
+## whatever only concerns a single building, is up to that building's [Upgrader].
 
 enum Status { DONE, ACTIVE, AVAILABLE, BUSY, LOCKED }
 
 
-class Progress:
-	var technology: Technology
-	var elapsed := 0.0
-
-
 class PlayerResearch:
 	var done: Dictionary[StringName, bool] = {}
-	var active: Dictionary[Technology.Branch, Progress] = {}
 	## Total bonus by stat, then by unit or building id.
 	var bonuses: Dictionary[TechEffect.Stat, Dictionary] = {}
 
@@ -37,47 +31,33 @@ func get_technology(id: StringName) -> Technology:
 	return null
 
 
-## Its row in the tree, starting at 0.
-func depth(technology: Technology) -> int:
-	var deepest := 0
-	for id in technology.requires:
-		deepest = maxi(deepest, depth(get_technology(id)) + 1)
-	return deepest
+## The tree of one kind of building.
+func tree(building_id: StringName) -> Array[Technology]:
+	return technologies.filter(func(t: Technology) -> bool: return t.building == building_id)
 
 
-func status(player_id: int, technology: Technology) -> Status:
-	var player := _players[player_id]
-	if player.done.has(technology.id):
+func is_done(building: Building, technology: Technology) -> bool:
+	return building.upgrader.has(technology) or _players[building.owner_id].done.has(technology.id)
+
+
+func status(building: Building, technology: Technology) -> Status:
+	if is_done(building, technology):
 		return Status.DONE
-	var active: Progress = player.active.get(technology.branch)
-	if active and active.technology == technology:
+	if building.upgrader.project == technology:
 		return Status.ACTIVE
-	if missing(player_id, technology) != "":
+	if missing(building, technology) != "":
 		return Status.LOCKED
-	return Status.BUSY if active else Status.AVAILABLE
+	return Status.BUSY if building.upgrader.is_working() or _is_worked_on(building.owner_id, technology) else Status.AVAILABLE
 
 
 ## Names what has to come first, or is empty.
-func missing(player_id: int, technology: Technology) -> String:
+func missing(building: Building, technology: Technology) -> String:
+	if building.upgrader.tier < technology.tier:
+		return building.data.upgrades[technology.tier - 2].display_name
 	for id in technology.requires:
-		if not _players[player_id].done.has(id):
+		if not is_done(building, get_technology(id)):
 			return get_technology(id).display_name
-	if _game.economy.base_tier(player_id) < technology.base_tier:
-		return _game.economy.base_tier_name(technology.base_tier)
 	return ""
-
-
-## From 0 to 1.
-func progress(player_id: int, tree: Technology.Branch) -> float:
-	var active: Progress = _players[player_id].active.get(tree)
-	return active.elapsed / active.technology.time if active else 0.0
-
-
-## The cost must have been paid already.
-func start(player_id: int, technology: Technology) -> void:
-	var active := Progress.new()
-	active.technology = technology
-	_players[player_id].active[technology.branch] = active
 
 
 ## What to multiply a basic value by.
@@ -86,8 +66,8 @@ func multiplier(player_id: int, stat: TechEffect.Stat, id: StringName) -> float:
 	return 1.0 + by_id.get(id, 0.0)
 
 
+## Gives a player a shared technology.
 func complete(player_id: int, technology: Technology) -> void:
-	_players[player_id].active.erase(technology.branch)
 	_gain(_players[player_id], technology)
 	for unit in _game.entities.all_units():
 		if unit.owner_id == player_id:
@@ -96,28 +76,17 @@ func complete(player_id: int, technology: Technology) -> void:
 		if building.owner_id == player_id:
 			building.refresh_stats()
 	_game.economy.refresh_income()
-	EventBus.notice.emit(player_id, "%s researched" % technology.display_name)
 
 
 func save_state() -> Array:
-	var states := []
-	for player in _players:
-		var active := {}
-		for each: Progress in player.active.values():
-			active[each.technology.id] = each.elapsed
-		states.append({done = player.done.keys(), active = active})
-	return states
+	return _players.map(func(player: PlayerResearch) -> Array: return player.done.keys())
 
 
 ## Call before there are any units or buildings, because their stats depend on it.
 func load_state(states: Array) -> void:
 	for player_id in states.size():
-		for id: StringName in states[player_id].done:
+		for id: StringName in states[player_id]:
 			_gain(_players[player_id], get_technology(id))
-		for id: StringName in states[player_id].active:
-			var technology := get_technology(id)
-			start(player_id, technology)
-			_players[player_id].active[technology.branch].elapsed = states[player_id].active[id]
 
 
 func _gain(player: PlayerResearch, technology: Technology) -> void:
@@ -128,9 +97,7 @@ func _gain(player: PlayerResearch, technology: Technology) -> void:
 			by_id[id] = by_id.get(id, 0.0) + effect.amount
 
 
-func _physics_process(delta: float) -> void:
-	for player_id in _players.size():
-		for active: Progress in _players[player_id].active.values():
-			active.elapsed += delta
-			if active.elapsed >= active.technology.time:
-				complete(player_id, active.technology)
+## Shared ones are only paid for once, however many buildings could do it.
+func _is_worked_on(player_id: int, technology: Technology) -> bool:
+	return technology.shared and _game.entities.all_buildings().any(func(b: Building) -> bool:
+		return b.owner_id == player_id and b.upgrader.project == technology)

@@ -84,7 +84,7 @@ func building_options() -> Array[Resource]:
 			if unit not in units:
 				units.append(unit)
 		var tier := building.upgrader.next()
-		if tier and not building.upgrader.is_upgrading() and tier not in tiers:
+		if tier and not building.upgrader.is_working() and tier not in tiers:
 			tiers.append(tier)
 	return units + tiers
 
@@ -116,7 +116,7 @@ func train(unit: UnitData) -> void:
 ## Upgrades one of the selected buildings at a time.
 func upgrade(tier: BuildingTier) -> void:
 	for building in selected_buildings():
-		if building.upgrader.next() == tier and not building.upgrader.is_upgrading():
+		if building.upgrader.next() == tier and not building.upgrader.is_working():
 			game.commands.submit(UpgradeCommand.new(Match.LOCAL_PLAYER, building.entity_id))
 			return
 

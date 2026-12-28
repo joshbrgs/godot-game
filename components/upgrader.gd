@@ -1,14 +1,20 @@
 class_name Upgrader
 extends Node
-## Raises a building through its tiers. Training pauses while it works.
+## Works on a building's upgrade tree, one project at a time: its next tier, or a technology.
+## Training pauses for a new tier, but not for a technology.
 
-signal upgraded
+## A project was finished.
+signal upgraded(project: Resource)
 
 ## 1 when built.
 var tier := 1
+## The [BuildingTier] or [Technology] in progress, or null.
+var project: Resource
 
 var _data: BuildingData
 var _elapsed := 0.0
+## Finished work on this building alone.
+var _own: Dictionary[StringName, Technology] = {}
 
 
 func setup(data: BuildingData) -> void:
@@ -16,7 +22,7 @@ func setup(data: BuildingData) -> void:
 	set_physics_process(false)
 
 
-## The next upgrade, or null at the top.
+## The next tier, or null at the top.
 func next() -> BuildingTier:
 	return _data.upgrades[tier - 1] if tier <= _data.upgrades.size() else null
 
@@ -25,45 +31,95 @@ func reached() -> Array[BuildingTier]:
 	return _data.upgrades.slice(0, tier - 1)
 
 
+func is_working() -> bool:
+	return project != null
+
+
+## Whether it is working on a new tier.
 func is_upgrading() -> bool:
-	return is_physics_processing()
+	return project is BuildingTier
 
 
 ## From 0 to 1.
 func progress() -> float:
-	return _elapsed / next().time if is_upgrading() else 0.0
+	return _elapsed / project.time if project else 0.0
 
 
 ## The cost must have been paid already.
-func start() -> void:
+func start(new_project: Resource) -> void:
+	project = new_project
 	_elapsed = 0.0
 	set_physics_process(true)
 
 
 func cancel() -> void:
+	project = null
 	set_physics_process(false)
 
 
-func finish() -> void:
-	set_physics_process(false)
+## Completes the next tier at once.
+func finish_tier() -> void:
+	cancel()
 	tier += 1
-	upgraded.emit()
+	upgraded.emit(reached()[-1])
+
+
+func has(technology: Technology) -> bool:
+	return _own.has(technology.id)
+
+
+## What work on this building adds to a stat, as a share of its basic value.
+func bonus(stat: TechEffect.Stat) -> float:
+	var total := 0.0
+	for technology: Technology in _own.values():
+		for effect in technology.effects:
+			if effect.stat == stat:
+				total += effect.amount
+	return total
+
+
+## The building's own weapon, or one that was added to it. Null if it can't shoot.
+func attack() -> AttackData:
+	if _data.attack:
+		return _data.attack
+	for technology: Technology in _own.values():
+		if technology.attack:
+			return technology.attack
+	return null
+
+
+func gain(technology: Technology) -> void:
+	_own[technology.id] = technology
+
+
+func save_state() -> Dictionary:
+	return {
+		tier = tier,
+		own = _own.keys(),
+		technology = (project as Technology).id if project is Technology else &"",
+		elapsed = _elapsed if project else -1.0,
+	}
+
+
+## Doesn't tell anyone, unlike finishing something.
+func load_state(state: Dictionary, research: ResearchSystem) -> void:
+	tier = state.tier
+	for id: StringName in state.own:
+		gain(research.get_technology(id))
+	if state.elapsed >= 0.0:
+		start(research.get_technology(state.technology) if state.technology else next())
+		_elapsed = state.elapsed
 
 
 func _physics_process(delta: float) -> void:
 	_elapsed += delta
-	if _elapsed >= next().time:
-		finish()
-
-
-func save_state() -> Dictionary:
-	return {tier = tier, elapsed = _elapsed if is_upgrading() else -1.0}
-
-
-func load_state(state: Dictionary) -> void:
-	if state.tier > tier:
-		tier = state.tier
-		upgraded.emit()
-	if state.elapsed >= 0.0:
-		start()
-		_elapsed = state.elapsed
+	if _elapsed < project.time:
+		return
+	if project is BuildingTier:
+		finish_tier()
+		return
+	var technology: Technology = project
+	cancel()
+	if not technology.shared:
+		gain(technology)
+	upgraded.emit(technology)

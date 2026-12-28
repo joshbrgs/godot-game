@@ -42,8 +42,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -48)
 script = ExtResource("22")
 kind = 0
 
-[node name="GoldSouthWest" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 52)
+[node name="GoldSouthEast" type="Node3D" parent="EconomySystem"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 44)
 script = ExtResource("22")
 kind = 0
 

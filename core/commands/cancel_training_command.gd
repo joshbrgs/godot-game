@@ -1,6 +1,6 @@
 class_name CancelTrainingCommand
 extends Command
-## Cancels a running upgrade, or else the most recently queued unit, for a full refund.
+## Cancels the work on an upgrade, or else the most recently queued unit, for a full refund.
 
 var building_id: int
 
@@ -14,8 +14,8 @@ func execute(game: Match) -> void:
 	var building := game.entities.get_building(building_id)
 	if building == null or building.owner_id != player_id:
 		return
-	if building.upgrader.is_upgrading():
-		game.economy.account(player_id).refund(building.upgrader.next().cost)
+	if building.upgrader.is_working():
+		game.economy.account(player_id).refund(building.upgrader.project.cost)
 		building.upgrader.cancel()
 		return
 	var cancelled := building.producer.cancel_last()

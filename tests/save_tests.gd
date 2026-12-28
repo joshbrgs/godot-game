@@ -10,7 +10,12 @@ func end_match() -> void:
 
 func test_everything_survives() -> void:
 	game.research.complete(0, game.research.get_technology(&"hardened_mail"))
-	game.research.start(1, game.research.get_technology(&"hardened_mail"))
+	var stronghold := game.get_building_data(&"keep")
+	game.entities.spawn_building(stronghold, 1, Vector2i(-16, -20), 0).add_work(stronghold.build_time)
+	for technology: StringName in [&"thick_walls", &"arrow_galleries"]:
+		_newest_keep(1).upgrader.gain(game.research.get_technology(technology))
+	_newest_keep(1).refresh_stats()
+	_newest_keep(1).upgrader.start(game.research.get_technology(&"broad_axes"))
 	var ids := _ids(&"soldier")
 	var veteran := game.entities.get_unit(ids[0])
 	veteran.squad.learn(200.0)
@@ -21,7 +26,7 @@ func test_everything_survives() -> void:
 	var cell := game.placement.cells_at(game.get_building_data(&"barracks"), Vector3(12, 0, 22), 0).position
 	game.commands.submit(BuildCommand.new(0, PackedInt32Array([workers[0]]), &"barracks", cell))
 	var keep: Building = game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == 0)[0]
-	keep.upgrader.start()
+	keep.upgrader.start(keep.upgrader.next())
 	keep.producer.enqueue(game.worker)
 	keep.producer.set_rally(Vector3(3, 0, 12))
 	await _ticks(90)
@@ -32,6 +37,7 @@ func test_everything_survives() -> void:
 	var saved := await _reload()
 	_compare(saved, game.save_state(), "match")
 	var loaded := game.entities.get_unit(ids[0])
+	_check(_newest_keep(1).attacker.attack != null and _newest_keep(1).upgrader.is_working(), "buildings keep their upgrades")
 	_check(loaded.squad.alive == 4 and loaded.squad.rank == 2, "squads keep losses and rank")
 	_check((loaded.get_node("RankBadge") as Node3D).visible, "and wear their badge")
 	_check(is_equal_approx(loaded.health.maximum, 100.0 / 6 * 4 * 1.15 * 1.24), "and what research gave them")
@@ -167,3 +173,8 @@ func _compare(a: Variant, b: Variant, where: String) -> void:
 		_check(a == b or a.distance_to(b) < 0.01, "%s: %s became %s" % [where, a, b])
 	else:
 		_check(str(a) == str(b), "%s: %s became %s" % [where, str(a).left(80), str(b).left(80)])
+
+
+func _newest_keep(player_id: int) -> Building:
+	return game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return b.owner_id == player_id and b.data.is_base)[-1]

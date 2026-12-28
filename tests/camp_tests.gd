@@ -11,7 +11,7 @@ func test_buildings_stay_near_keeps() -> void:
 	_check(game.placement.check(game.get_building_data(&"storehouse"), far, 0, 0) == PlacementSystem.Result.OK, "but storehouses go anywhere")
 	_check(game.placement.check(game.get_building_data(&"keep"), far, 0, 0) == PlacementSystem.Result.OK, "and so do keeps")
 	var keep := game.placement.keeps_of(0)[0]
-	keep.upgrader.finish()
+	keep.upgrader.finish_tier()
 	_check(game.placement.check(market, far, 0, 0) == PlacementSystem.Result.OK, "a stronghold covers more land")
 	game.entities.remove(keep.entity_id)
 	_check(game.placement.check(market, far, 0, 0) == PlacementSystem.Result.TOO_FAR, "nothing without a keep")

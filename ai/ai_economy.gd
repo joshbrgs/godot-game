@@ -155,7 +155,7 @@ func _add_upgrades(options: Array[Option]) -> void:
 	var offered: Dictionary[BuildingData, bool] = {}
 	for building in _ai.buildings():
 		var tier := building.upgrader.next()
-		if (tier == null or not building.is_complete() or building.upgrader.is_upgrading()
+		if (tier == null or not building.is_complete() or building.upgrader.is_working()
 				or base_tier < tier.base_tier or offered.has(building.data)):
 			continue
 		offered[building.data] = true # One of each kind at a time.
@@ -171,15 +171,29 @@ func _add_upgrades(options: Array[Option]) -> void:
 			options.append(Option.new(score, tier.cost, _upgrade.bind(building)))
 
 
-## The economy pays back over time, so it comes first; towers matter least.
+## The economy pays back over time, so it comes first; work on single buildings matters least.
 func _add_research(options: Array[Option]) -> void:
+	if _count(&"market") < 2:
+		return
 	var research := _ai.game.research
-	for technology in research.technologies:
-		if research.status(_ai.player_id, technology) != ResearchSystem.Status.AVAILABLE:
+	var offered: Dictionary[Technology, bool] = {}
+	for building in _ai.buildings():
+		if not building.is_complete() or building.upgrader.is_working():
 			continue
-		var score: float = [0.58, 0.64, 0.42][technology.branch] - 0.02 * research.depth(technology)
-		if _count(&"market") >= 2:
-			options.append(Option.new(score, technology.cost, _research.bind(technology)))
+		for technology in research.tree(building.data.id):
+			if offered.has(technology) or research.status(building, technology) != ResearchSystem.Status.AVAILABLE:
+				continue
+			offered[technology] = true # In one place at a time.
+			options.append(Option.new(_research_score(technology), technology.cost, _research.bind(building, technology)))
+
+
+func _research_score(technology: Technology) -> float:
+	var score := 0.38
+	if technology.effects.any(func(e: TechEffect) -> bool: return e.stat == TechEffect.Stat.INCOME):
+		score = 0.61
+	elif technology.shared:
+		score = {&"keep": 0.64, &"barracks": 0.58, &"shrine": 0.5}.get(technology.building, 0.42)
+	return score - 0.02 * (technology.tier - 1)
 
 
 ## Army to have before spending on upgrades and skills.
@@ -246,8 +260,8 @@ func _upgrade(building: Building) -> void:
 	_ai.submit(UpgradeCommand.new(_ai.player_id, building.entity_id))
 
 
-func _research(technology: Technology) -> void:
-	_ai.submit(ResearchCommand.new(_ai.player_id, technology.id))
+func _research(building: Building, technology: Technology) -> void:
+	_ai.submit(ResearchCommand.new(_ai.player_id, building.entity_id, technology.id))
 
 
 func _place_on_site(data: BuildingData) -> Variant:

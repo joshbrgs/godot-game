@@ -75,7 +75,7 @@ func test_construction_out_of_sight_stays_secret() -> void:
 	_check(building.visible and body.scale.y == before, "looks the way we last saw it")
 	await _look_at(building.global_position + Vector3(0, 0, 8))
 	_check(is_equal_approx(body.scale.y, 1.0), "up to date after another look")
-	building.upgrader.finish()
+	building.upgrader.finish_tier()
 	await _ticks(10)
 	_check(is_equal_approx(body.scale.y, 1.0), "upgrades stay secret too")
 

@@ -68,6 +68,7 @@ func change_owner(building: Building, owner_id: int) -> void:
 	state.id = _next_id
 	state.owner = owner_id
 	state.producer.queue = []
+	state.upgrader.elapsed = -1.0 # Whatever it was working on is lost.
 	load_building(state)
 	_game.fog.remember(before, _buildings[state.id])
 

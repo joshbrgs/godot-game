@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
-[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
 
 [sub_resource type="Resource" id="cost"]
-script = ExtResource("20")
+script = ExtResource("3")
 gold = 150
 wood = 100
 essence = 0
@@ -20,10 +20,11 @@ applies_to = Array[StringName]([&"market"])
 script = ExtResource("1")
 id = &"trade_roads"
 display_name = "Trade Roads"
-description = "Market income +25%"
-branch = 1
+description = "Income of all markets +25%"
+building = &"market"
+tier = 2
+shared = true
 cost = SubResource("cost")
 time = 30.0
-requires = Array[StringName]([&"deep_mining"])
-base_tier = 2
+requires = Array[StringName]([&"weighing_house"])
 effects = Array[ExtResource("2")]([SubResource("effect_0")])

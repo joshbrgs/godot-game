@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 [ext_resource type="Script" path="res://ui/pointer_overlay.gd" id="2"]
-[ext_resource type="PackedScene" path="res://ui/skill_tree.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://ui/upgrade_panel.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="4"]
 [ext_resource type="Script" path="res://ui/minimap.gd" id="5"]
 [ext_resource type="Shader" path="res://shaders/minimap.gdshader" id="6"]
@@ -21,7 +21,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2")
 
-[node name="SkillTree" parent="." instance=ExtResource("3")]
+[node name="UpgradePanel" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
 visible = false
 
@@ -67,11 +67,11 @@ mouse_filter = 2
 theme_override_constants/separation = 36
 alignment = 2
 
-[node name="SkillsButton" type="Button" parent="Margin/Rows/Resources"]
+[node name="UpgradesButton" type="Button" parent="Margin/Rows/Resources"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
-text = "Skills"
+text = "Upgrades"
 
 [node name="Gold" type="Label" parent="Margin/Rows/Resources"]
 unique_name_in_owner = true

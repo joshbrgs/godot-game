@@ -1,8 +1,8 @@
 extends CanvasLayer
 
 const NOTICE_TIME := 2.5
-const HELP_MOUSE := "Click/drag: select   Right-click: move/attack/gather   F: attack-move   Shift: add/queue   B: build/train/upgrade   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   T: skills   Tab: army   H: home   Esc: menu   WASD, Q/E, wheel: camera"
-const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: attack-move   LT: add/queue   Y: build/train/upgrade   D-pad: choose/rotate/stop   LB: army   RB: on screen   Right stick: skills   Left stick: home   Start: menu   B: cancel"
+const HELP_MOUSE := "Click/drag: select   Right-click: move/attack/gather   F: attack-move   Shift: add/queue   B: build/train/upgrade   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   T: upgrades   Tab: army   H: home   Esc: menu   WASD, Q/E, wheel: camera"
+const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: attack-move   LT: add/queue   Y: build/train/upgrade   D-pad: choose/rotate/stop   LB: army   RB: on screen   Right stick: upgrades   Left stick: home   Start: menu   B: cancel"
 
 @export var game: Match
 @export var controller: PlayerController
@@ -30,9 +30,9 @@ func _ready() -> void:
 	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.notice.connect(_on_notice)
 	EventBus.match_ended.connect(_on_match_ended)
-	%SkillsButton.pressed.connect(%SkillTree.toggle)
+	%UpgradesButton.pressed.connect(%UpgradePanel.toggle)
 	# The match is this node's parent, so its own nodes are ready only after this one.
-	game.ready.connect(%SkillTree.setup.bind(game, controller))
+	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
 	game.ready.connect(%Minimap.setup.bind(game, controller))
 	_rebuild_bar()
 
@@ -84,9 +84,9 @@ func _describe_selection() -> String:
 		if building and building.owner_id == Match.LOCAL_PLAYER and building.producer.queue():
 			parts.append("Training %s %d%% (%d queued)" % [building.producer.queue()[0].display_name,
 					building.producer.progress() * 100, building.producer.queue().size()])
-		if building and building.owner_id == Match.LOCAL_PLAYER and building.upgrader.is_upgrading():
-			parts.append("Upgrading to %s: %d%%" % [
-					building.upgrader.next().display_name, building.upgrader.progress() * 100])
+		if building and building.owner_id == Match.LOCAL_PLAYER and building.upgrader.is_working():
+			parts.append("Working on %s: %d%%" % [
+					building.upgrader.project.display_name, building.upgrader.progress() * 100])
 	return "   ".join(parts)
 
 

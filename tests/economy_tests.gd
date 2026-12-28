@@ -67,7 +67,7 @@ func test_building_costs_and_refunds() -> void:
 func test_training_spawns_at_rally_point() -> void:
 	var account := _account()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
-	barracks.upgrader.finish() # Riders need a War Hall.
+	barracks.upgrader.finish_tier() # Riders need a War Hall.
 	account.gold = 1000
 	account.wood = 1000
 	account.essence = 100
@@ -110,7 +110,7 @@ func test_training_limits() -> void:
 
 func test_big_units_never_exceed_population() -> void:
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
-	barracks.upgrader.finish()
+	barracks.upgrader.finish_tier()
 	_account().gold = 10000
 	_account().essence = 1000
 	while game.economy.population(0) < game.economy.population_cap(0) - 1:

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 75
+wood = 50
+essence = 0
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 9
+amount = 0.4
+
+[resource]
+script = ExtResource("1")
+id = &"open_tab"
+display_name = "Open Tab"
+description = "Sellswords arrive 40% faster"
+building = &"tavern"
+tier = 1
+shared = false
+cost = SubResource("cost")
+time = 20.0
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

@@ -19,8 +19,8 @@ func execute(game: Match) -> void:
 		return
 	var account := game.economy.account(player_id)
 	account.refund(building.data.cost, REFUND * building.health.fraction() if building.is_started() else 1.0)
-	if building.upgrader.is_upgrading():
-		account.refund(building.upgrader.next().cost)
+	if building.upgrader.is_working():
+		account.refund(building.upgrader.project.cost)
 	for unit in building.producer.queue():
 		account.refund(unit.cost)
 	game.entities.remove(building_id)

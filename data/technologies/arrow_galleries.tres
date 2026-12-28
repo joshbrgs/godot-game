@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="4"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 150
+wood = 150
+essence = 0
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("4")
+damage = 16.0
+cooldown = 1.0
+reach = 13.0
+projectile_speed = 25.0
+
+[resource]
+script = ExtResource("1")
+id = &"arrow_galleries"
+display_name = "Arrow Galleries"
+description = "Shoots at enemies"
+building = &"keep"
+tier = 2
+shared = false
+cost = SubResource("cost")
+time = 30.0
+requires = Array[StringName]([&"thick_walls"])
+attack = SubResource("attack")

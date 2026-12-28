@@ -27,6 +27,7 @@ var _in_view := true
 var _shown := 0.0
 var _entities: Entities
 var _research: ResearchSystem
+var _economy: EconomySystem
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
@@ -70,8 +71,8 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_entities = game.entities
 	_research = game.research
 	upgrader.setup(data)
-	upgrader.upgraded.connect(refresh_stats)
-	upgrader.upgraded.connect(game.economy.refresh_income)
+	upgrader.upgraded.connect(_on_upgraded)
+	_economy = game.economy
 	refresh_stats()
 	health.current = health.maximum * SITE_HEALTH
 	producer.setup(game, self)
@@ -94,8 +95,11 @@ func refresh_stats() -> void:
 	for tier in upgrader.reached():
 		tier_bonus += tier.health_bonus
 	health.set_maximum(data.max_health * tier_bonus * _multiplier(TechEffect.Stat.HEALTH))
-	if data.attack:
-		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
+	attacker.attack = upgrader.attack()
+	if attacker.attack:
+		attacker.set_physics_process(true)
+		set_physics_process(is_complete())
+		attacker.reach = attacker.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE)
 	_update_body()
 
@@ -126,7 +130,11 @@ func build_radius() -> float:
 	var total := data.build_radius
 	for tier in upgrader.reached():
 		total += tier.build_radius
-	return total
+	return total * (1.0 + upgrader.bonus(TechEffect.Stat.BUILD_RADIUS))
+
+
+func train_speed() -> float:
+	return _multiplier(TechEffect.Stat.TRAIN_SPEED)
 
 
 ## [param progress_made] goes from 0 to 1; 0 hides it.
@@ -164,7 +172,7 @@ func add_work(seconds: float) -> void:
 	if not was_started:
 		construction_started.emit()
 	if is_complete():
-		set_physics_process(data.attack != null)
+		set_physics_process(attacker.attack != null)
 		completed.emit()
 
 
@@ -214,7 +222,9 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	if state.work > 0.0:
 		add_work(state.work)
-	upgrader.load_state(state.upgrader)
+	upgrader.load_state(state.upgrader, _research)
+	refresh_stats()
+	producer.refresh()
 	producer.load_state(state.producer)
 	health.restore(state.health)
 	attacker.cooldown_left = state.cooldown
@@ -251,6 +261,15 @@ func approach_point(from: Vector3, gap: float) -> Vector3:
 	return Vector3(point.x, from.y, point.y)
 
 
+func _on_upgraded(project: Resource) -> void:
+	var technology := project as Technology
+	if technology and technology.shared:
+		_research.complete(owner_id, technology)
+	refresh_stats()
+	_economy.refresh_income()
+	EventBus.notice.emit(owner_id, "%s finished" % project.display_name)
+
+
 func _update_body() -> void:
 	if not _in_view:
 		return
@@ -268,4 +287,4 @@ func _show_walls(amount: float) -> void:
 
 
 func _multiplier(stat: TechEffect.Stat) -> float:
-	return _research.multiplier(owner_id, stat, data.id)
+	return _research.multiplier(owner_id, stat, data.id) + upgrader.bonus(stat)

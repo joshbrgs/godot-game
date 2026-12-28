@@ -15,9 +15,9 @@ func execute(game: Match) -> void:
 	if building == null or building.owner_id != player_id or not building.is_complete():
 		return
 	var tier := building.upgrader.next()
-	if tier == null or building.upgrader.is_upgrading():
+	if tier == null or building.upgrader.is_working():
 		return
 	if game.economy.base_tier(player_id) < tier.base_tier:
 		EventBus.notice.emit(player_id, "Needs a %s first" % game.economy.base_tier_name(tier.base_tier))
 	elif game.economy.try_spend(player_id, tier.cost):
-		building.upgrader.start()
+		building.upgrader.start(tier)

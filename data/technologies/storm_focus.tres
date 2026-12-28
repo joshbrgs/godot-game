@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 150
+wood = 0
+essence = 40
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 0
+amount = 0.25
+applies_to = Array[StringName]([&"stormcaller"])
+
+[resource]
+script = ExtResource("1")
+id = &"storm_focus"
+display_name = "Storm Focus"
+description = "Stormcaller damage +25%"
+building = &"shrine"
+tier = 2
+shared = true
+cost = SubResource("cost")
+time = 30.0
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

@@ -2,21 +2,15 @@
 
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
-[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
 
 [sub_resource type="Resource" id="cost"]
-script = ExtResource("20")
-gold = 200
+script = ExtResource("3")
+gold = 150
 wood = 0
-essence = 60
+essence = 40
 
 [sub_resource type="Resource" id="effect_0"]
-script = ExtResource("2")
-stat = 0
-amount = 0.3
-applies_to = Array[StringName]([&"watchtower"])
-
-[sub_resource type="Resource" id="effect_1"]
 script = ExtResource("2")
 stat = 8
 amount = 0.25
@@ -26,10 +20,11 @@ applies_to = Array[StringName]([&"shrine"])
 script = ExtResource("1")
 id = &"wardstones"
 display_name = "Wardstones"
-description = "Watchtower damage +30%, shrine income +25%"
-branch = 2
+description = "Income of all shrines +25%"
+building = &"shrine"
+tier = 2
+shared = true
 cost = SubResource("cost")
-time = 45.0
-requires = Array[StringName]([&"fortification", &"high_platforms"])
-base_tier = 3
-effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])
+time = 30.0
+requires = Array[StringName]([&"attunement"])
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

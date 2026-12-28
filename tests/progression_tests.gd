@@ -31,14 +31,14 @@ func test_upgrade_unlocks_units() -> void:
 
 func test_keep_tier_gates_and_rewards() -> void:
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
-	barracks.upgrader.finish()
+	barracks.upgrader.finish_tier()
 	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
 	await _ticks(2)
 	_check(not barracks.upgrader.is_upgrading(), "Siege Works needs a Stronghold")
 	var keep := game.economy.nearest_drop_off(0, Vector3.ZERO)
 	var workers := game.economy.worker_limit(0)
 	var housing := game.economy.population_cap(0)
-	keep.upgrader.finish()
+	keep.upgrader.finish_tier()
 	_check(game.economy.worker_limit(0) == workers + 2, "room for more workers")
 	_check(game.economy.population_cap(0) == housing + 10, "and more population")
 	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
@@ -63,23 +63,33 @@ func test_upgrade_pauses_training_and_can_be_cancelled() -> void:
 	_check(game.economy.account(0).gold >= gold + 300.0, "for a full refund")
 
 
-func test_research_order_and_effect() -> void:
+func test_training_counts_for_the_whole_army() -> void:
 	var soldier := game.entities.get_unit(_ids(&"soldier")[0])
 	soldier.health.take_damage(40.0, 0) # Leaves 60 of 100, so four soldiers of six.
-	_research(&"hardened_mail")
+	var first := _finished(&"barracks", Vector3(8, 0, -4))
+	var second := _finished(&"barracks", Vector3(-8, 0, -4))
+	_research(first, &"hardened_mail")
 	await _ticks(2)
-	_check(_status(&"hardened_mail") == ResearchSystem.Status.LOCKED, "needs Sharpened Steel")
-	_research(&"sharpened_steel")
-	_research(&"fletching")
-	_research(&"masonry")
+	_check(_status(first, &"hardened_mail") == ResearchSystem.Status.LOCKED, "needs a War Hall")
+	first.upgrader.finish_tier()
+	_check(_status(first, &"hardened_mail") == ResearchSystem.Status.LOCKED, "and Sharpened Steel")
+	_research(first, &"sharpened_steel")
+	_research(first, &"fletching")
 	await _ticks(2)
-	_check(_status(&"sharpened_steel") == ResearchSystem.Status.ACTIVE, "started")
-	_check(_status(&"fletching") == ResearchSystem.Status.BUSY, "one at a time per tree")
-	_check(_status(&"masonry") == ResearchSystem.Status.ACTIVE, "but trees run side by side")
-	await _until(func() -> bool: return _status(&"sharpened_steel") == ResearchSystem.Status.DONE, 30.0)
+	_check(_status(first, &"sharpened_steel") == ResearchSystem.Status.ACTIVE, "started")
+	_check(_status(first, &"fletching") == ResearchSystem.Status.BUSY, "one at a time in a building")
+	var gold := game.economy.account(0).gold
+	_research(second, &"sharpened_steel")
+	await _ticks(2)
+	_check(not second.upgrader.is_working() and game.economy.account(0).gold >= gold, "nobody pays twice")
+	_research(second, &"fletching")
+	await _ticks(2)
+	_check(second.upgrader.is_working(), "but buildings work side by side")
+	await _until(func() -> bool: return _status(first, &"sharpened_steel") == ResearchSystem.Status.DONE, 30.0)
+	_check(_status(second, &"sharpened_steel") == ResearchSystem.Status.DONE, "done everywhere")
 	_check(is_equal_approx(soldier.attacker.damage_multiplier, 1.15 * 4 / 6), "spears hit harder")
-	_research(&"hardened_mail")
-	await _until(func() -> bool: return _status(&"hardened_mail") == ResearchSystem.Status.DONE, 35.0)
+	_research(first, &"hardened_mail")
+	await _until(func() -> bool: return _status(first, &"hardened_mail") == ResearchSystem.Status.DONE, 35.0)
 	_check(is_equal_approx(soldier.health.maximum, 115.0 * 4 / 6), "more health")
 	_check(is_equal_approx(soldier.health.current, 60.0 * 1.15), "but wounds stay (%s)" % soldier.health.current)
 	var recruit := game.entities.spawn_unit(game.get("soldier"), 0, Vector3.ZERO)
@@ -88,22 +98,66 @@ func test_research_order_and_effect() -> void:
 	_check(is_equal_approx(enemy.health.maximum, 100.0), "enemies don't")
 
 
+func test_work_on_a_building_stays_there() -> void:
+	var first := _finished(&"barracks", Vector3(8, 0, -4))
+	var second := _finished(&"barracks", Vector3(-8, 0, -4))
+	first.producer.enqueue(game.get("soldier"))
+	second.producer.enqueue(game.get("soldier"))
+	_research(first, &"drill_yard")
+	await _ticks(30)
+	_check(first.producer.progress() > 0.0, "training goes on meanwhile")
+	await _until(func() -> bool: return not first.upgrader.is_working(), 30.0)
+	_check(is_equal_approx(first.train_speed(), 1.3) and is_equal_approx(second.train_speed(), 1.0), "only one is faster")
+	_check(_status(second, &"drill_yard") == ResearchSystem.Status.AVAILABLE, "the other can still do it")
+	var tower := _finished(&"watchtower", Vector3(0, 0, -8))
+	_research(first, &"arrow_slits")
+	await _ticks(2)
+	_check(not first.upgrader.is_working(), "not in a building it doesn't belong to")
+	_finish(tower, &"high_platforms")
+	_check(is_equal_approx(tower.attacker.reach, tower.data.attack.reach * 1.15), "towers see further")
+	_research(tower, &"arrow_slits")
+	await _ticks(2)
+	var gold := game.economy.account(0).gold
+	game.commands.submit(CancelTrainingCommand.new(0, tower.entity_id))
+	await _ticks(2)
+	_check(not tower.upgrader.is_working() and game.economy.account(0).gold >= gold + 30.0, "cancelled for a refund")
+
+
+func test_a_keep_can_learn_to_shoot() -> void:
+	_clear()
+	var keep := _finished(&"keep", Vector3(0, 0, 0))
+	var land := keep.build_radius()
+	var enemy := game.entities.spawn_unit(game.get("worker"), 1, Vector3(0, 0, 9))
+	await _ticks(90)
+	_check(enemy.health.fraction() == 1.0, "harmless as built")
+	_finish(keep, &"arrow_galleries")
+	_finish(keep, &"surveyors")
+	_check(is_equal_approx(keep.build_radius(), land * 1.2), "more land")
+	var id := enemy.entity_id
+	await _until(func() -> bool: return game.entities.get_unit(id) == null, 15.0)
+	_check(game.entities.get_unit(id) == null, "deadly afterwards")
+
+
 func test_technologies_are_sound() -> void:
-	var ids: Array[StringName] = [&"worker", &"soldier", &"archer", &"rider", &"ironguard", &"ram", &"stormcaller"]
-	for building in game.buildings:
-		ids.append(building.id)
+	var ids: Array[StringName] = [&"worker", &"soldier", &"archer", &"rider", &"ironguard", &"ram", &"stormcaller", &"sellsword"]
+	var kinds: Dictionary[StringName, BuildingData] = {}
+	for data in game.get("_all_building_data").call():
+		kinds[data.id] = data
+		ids.append(data.id)
 	var research := game.research
-	for i in research.technologies.size(): # Each round unlocks at least one more.
-		for technology in research.technologies:
-			if _status(technology.id) == ResearchSystem.Status.AVAILABLE:
-				research.complete(0, technology)
-		if i == 2:
-			game.economy.nearest_drop_off(0, Vector3.ZERO).upgrader.finish()
-			game.economy.nearest_drop_off(0, Vector3.ZERO).upgrader.finish()
+	var seen: Dictionary[StringName, bool] = {}
 	for technology in research.technologies:
-		_check(_status(technology.id) == ResearchSystem.Status.DONE, "%s is reachable" % technology.id)
-		_check(not technology.effects.is_empty(), "%s does something" % technology.id)
+		_check(not seen.has(technology.id), "%s is there once" % technology.id)
+		seen[technology.id] = true
+		_check(kinds.has(technology.building), "%s has a building" % technology.id)
+		_check(technology.tier <= kinds[technology.building].upgrades.size() + 1, "%s has a tier" % technology.id)
+		_check(technology.attack != null or not technology.effects.is_empty(), "%s does something" % technology.id)
+		for id in technology.requires:
+			var needed := research.get_technology(id)
+			_check(needed != null and needed.building == technology.building and needed.tier <= technology.tier,
+					"%s needs something from its own tree" % technology.id)
 		for effect in technology.effects:
+			_check(effect.applies_to.is_empty() != technology.shared, "%s says who benefits, if shared" % technology.id)
 			for id in effect.applies_to:
 				_check(id in ids, "%s affects something real (%s)" % [technology.id, id])
 
@@ -136,12 +190,18 @@ func test_new_units_have_a_role() -> void:
 		_check(_living(weak) == 0 and _living(strong) > 0, "%s beats %s" % [fight[0], fight[2]])
 
 
-func _research(id: StringName) -> void:
-	game.commands.submit(ResearchCommand.new(0, id))
+func _research(building: Building, id: StringName) -> void:
+	game.commands.submit(ResearchCommand.new(0, building.entity_id, id))
 
 
-func _status(id: StringName) -> ResearchSystem.Status:
-	return game.research.status(0, game.research.get_technology(id))
+func _status(building: Building, id: StringName) -> ResearchSystem.Status:
+	return game.research.status(building, game.research.get_technology(id))
+
+
+## At once, whatever it needs.
+func _finish(building: Building, id: StringName) -> void:
+	building.upgrader.gain(game.research.get_technology(id))
+	building.refresh_stats()
 
 
 func _living(ids: PackedInt32Array) -> int:

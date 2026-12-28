@@ -2,28 +2,27 @@
 
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
-[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
 
 [sub_resource type="Resource" id="cost"]
-script = ExtResource("20")
-gold = 100
-wood = 100
+script = ExtResource("3")
+gold = 40
+wood = 40
 essence = 0
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")
 stat = 1
 amount = 0.15
-applies_to = Array[StringName]([&"watchtower"])
 
 [resource]
 script = ExtResource("1")
 id = &"high_platforms"
 display_name = "High Platforms"
-description = "Watchtower range +15%"
-branch = 2
+description = "Range +15%"
+building = &"watchtower"
+tier = 1
+shared = false
 cost = SubResource("cost")
-time = 30.0
-requires = Array[StringName]([&"arrow_slits"])
-base_tier = 1
+time = 15.0
 effects = Array[ExtResource("2")]([SubResource("effect_0")])

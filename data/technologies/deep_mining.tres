@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
-[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
 
 [sub_resource type="Resource" id="cost"]
-script = ExtResource("20")
+script = ExtResource("3")
 gold = 40
 wood = 75
 essence = 0
@@ -21,8 +21,9 @@ script = ExtResource("1")
 id = &"deep_mining"
 display_name = "Deep Mining"
 description = "Mining speed +30%"
-branch = 1
+building = &"keep"
+tier = 1
+shared = true
 cost = SubResource("cost")
 time = 20.0
-base_tier = 1
 effects = Array[ExtResource("2")]([SubResource("effect_0")])

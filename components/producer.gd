@@ -25,9 +25,9 @@ func setup(game: Match, building: Building) -> void:
 	# In front, towards the default camera.
 	var front := Vector3(building.global_position.x, 0, building.footprint.end.y + 4.0)
 	set_rally(game.navigation.closest_point(front))
-	building.selectable.visibility_changed.connect(_refresh_flag)
-	building.upgrader.upgraded.connect(_refresh_flag)
-	_refresh_flag()
+	building.selectable.visibility_changed.connect(refresh)
+	building.upgrader.upgraded.connect(refresh.unbind(1))
+	refresh()
 
 
 func can_train(unit: UnitData) -> bool:
@@ -92,7 +92,7 @@ func load_state(state: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	if _building.upgrader.is_upgrading():
 		return
-	_elapsed += delta
+	_elapsed += delta * _building.train_speed()
 	if _elapsed < _queue[0].train_time:
 		return
 	_elapsed = 0.0
@@ -114,6 +114,7 @@ func _spawn(data: UnitData) -> void:
 	unit.issue_order(UnitOrder.attack_move(target) if data.attack else UnitOrder.move(target))
 
 
-func _refresh_flag() -> void:
+## Call when what can be trained here has changed.
+func refresh() -> void:
 	_flag.visible = _building.selectable.visible and not _building.trainable().is_empty() \
 			and _building.owner_id == Match.LOCAL_PLAYER

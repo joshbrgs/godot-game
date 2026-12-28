@@ -24,7 +24,7 @@ trying things out; F2 sends an enemy wave.
 | Cancel | Esc | B |
 | Look at a keep | H, or click the minimap | Press left stick |
 | Menu (pauses) | Esc with nothing selected, F10 | Start |
-| Skill trees | T or the button | Press right stick |
+| Upgrades | T or the button | Press right stick |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
@@ -37,10 +37,10 @@ trying things out; F2 sends an enemy wave.
     fog/         fog of war: vision grids, remembered buildings, ground shader
     economy/     accounts, costs, income, resource sites
     entities/    units and buildings, with their data classes
-    progression/ building tiers, skills, research
+    progression/ building tiers, upgrade trees, research
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
     player/      camera, input, selection, placement ghost
-    data/        unit, building and skill stats (.tres)
+    data/        unit, building and upgrade stats (.tres)
     ui/  maps/  tests/
 
 ## Rules of the codebase
@@ -107,7 +107,7 @@ Costs are paid when ordering. Cancelled training and sites nobody has started on
 in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60 in
 the valley and 80 to 120 on generated maps, by size.
 
-## Upgrades and skills
+## Upgrades
 
 Buildings are upgraded with gold, one tier at a time; training there pauses meanwhile.
 
@@ -119,14 +119,19 @@ Buildings are upgraded with gold, one tier at a time; training there pauses mean
 | Shrine | Sanctum: Stormcaller, +50% income (needs a Stronghold) | |
 | Watchtower | Bastion: +75% health (needs a Stronghold) | |
 
-There are three skill trees (army, economy, buildings), each researching one skill at a time.
-Later skills need earlier ones, and some need a Stronghold or Citadel. Bonuses apply at once to
-everything the player owns.
+Every kind of building has its own upgrade tree on top of its tiers (T, the right stick, or the
+Upgrades button). A building works on one thing at a time; training only pauses for a new tier.
 
-Tiers are `BuildingTier` resources inside `data/buildings/*.tres`. Skills are `Technology`
+- **Shared** upgrades, such as Sharpened Steel, are done once and count for everything the player
+  owns, even if that building is lost later.
+- **Work on the building itself**, such as Arrow Galleries, which let a keep shoot, counts only for
+  the one it was done to, and is lost with it.
+
+Tiers are `BuildingTier` resources inside `data/buildings/*.tres`. The rest are `Technology`
 resources in `data/technologies`; a new one also has to be added to the ResearchSystem node in
-`maps/sandbox.tscn`, and then shows up in the panel by itself. Stats that skills can change go
-through `ResearchSystem.multiplier()`, so read those from the unit or building, not from its data.
+`maps/match.tscn`, and then shows up in the panel by itself. `Upgrader` does the work and keeps what
+belongs to its building; `ResearchSystem` keeps what is shared. Read stats that upgrades can change
+from the unit or building, not from its data.
 
 ## Combat
 
@@ -173,12 +178,11 @@ Add `-- test_name` to run just some of them.
 - [x] Basic AI opponent, victory and defeat
 - [x] Fog of war
 - [x] Wood, manual gathering, worker limit
-- [x] Building tiers, skill trees
+- [x] Building tiers, an upgrade tree for every kind of building
 - [x] Generated maps up to 1 km across with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
 - [x] Buildings near keeps only, neutral camps to capture
-- [ ] An upgrade tree for each building
 - [ ] Walls with towers and gates, siege units
 - [ ] Boats
 - [ ] Heroes, god powers, second faction
