@@ -27,6 +27,18 @@ transform_format = 1
 use_colors = true
 mesh = SubResource("tile")
 
+[sub_resource type="StandardMaterial3D" id="border_mat"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.9, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="mark"]
+material = SubResource("border_mat")
+size = Vector3(0.35, 0.6, 0.35)
+
+[sub_resource type="MultiMesh" id="border"]
+transform_format = 1
+mesh = SubResource("mark")
+
 [node name="PlayerController" type="Node"]
 script = ExtResource("1")
 
@@ -46,3 +58,8 @@ mesh = SubResource("box")
 [node name="Tiles" type="MultiMeshInstance3D" parent="PlacementGhost"]
 cast_shadow = 0
 multimesh = SubResource("tiles")
+
+[node name="Border" type="MultiMeshInstance3D" parent="PlacementGhost"]
+top_level = true
+cast_shadow = 0
+multimesh = SubResource("border")

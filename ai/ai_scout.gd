@@ -64,11 +64,11 @@ func save_state() -> Dictionary:
 
 
 func load_state(state: Dictionary) -> void:
-	_lay_out_points() # For the step between them.
 	_unit_id = state.unit
 	_replace_at = state.replace_at
 	_goal = state.goal
 	if state.last_seen:
+		_lay_out_points() # For the step between them.
 		_last_seen.assign(state.last_seen)
 
 

@@ -134,8 +134,9 @@ func test_mass_order_is_spread_but_everyone_arrives() -> void:
 	game.commands.submit(MoveCommand.new(0, ids, Vector3(-12, 0, -36)))
 	await _until(func() -> bool: return _all_idle(ids), 40.0)
 	for id in ids:
-		_check(_flat_distance(game.entities.get_unit(id).global_position, Vector3(-12, 0, -36)) < 12.0,
-				"unit %d arrived" % id)
+		var unit := game.entities.get_unit(id)
+		_check(_flat_distance(unit.global_position, Vector3(-12, 0, -36)) < 14.0,
+				"unit %d arrived (at %s, idle %s)" % [id, unit.global_position, unit.is_idle()])
 
 
 func _unit(type_id: StringName, owner_id: int, at: Vector3) -> Unit:

@@ -74,7 +74,9 @@ func _describe_selection() -> String:
 	if only.size() == 1:
 		var building := only[0].entity as Building
 		var health := game.entities.get_health(only[0].entity_id)
-		if health and (building == null or building.is_in_view()):
+		if building and building.data.capturable and building.owner_id != Match.LOCAL_PLAYER:
+			parts.append("Beat its guards, then stay next to it to take it")
+		elif health and (building == null or building.is_in_view()):
 			parts.append("%d / %d" % [ceili(health.current - 0.01), ceili(health.maximum - 0.01)])
 			var unit := only[0].entity as Unit
 			if unit and unit.squad.size > 1:

@@ -8,6 +8,8 @@ const SIZES: Dictionary[String, int] = {
 	"Large (several evenings)": 768,
 	"Huge (days)": 1024,
 }
+## Per player, by map size.
+const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 100, 768: 120, 1024: 120}
 const MAX_OPPONENTS := 5
 
 ## Used by the next match that starts.

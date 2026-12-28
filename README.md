@@ -65,6 +65,17 @@ What keeps large maps fast: the ground, trees and navmesh are split into blocks;
 trips share the middle of their route (`NavigationSystem.find_path()`); and a new building only
 re-routes units whose way it affects.
 
+## Land and camps
+
+Keeps and storehouses can be built anywhere. Everything else has to be within reach of a finished
+keep (`build_radius`), and each keep upgrade widens that. Posts mark the border while placing.
+
+Neutral camps (`data/camps/`) guard an Old Mine (gold), a Forgotten Shrine (essence) or a Wayside
+Tavern (homes and Sellswords for hire). Beat the guards, then keep fighting units next to the
+building for 8 seconds to take it (`CaptureSystem`). These buildings can't be destroyed, and enemies
+can take them back. Camps further from the players' starts are stronger. Neutrals are simply one
+more player without a keep (`Match.neutral`).
+
 ## Saving
 
 Each match has a save made from the pause menu and an automatic one, made every three minutes and
@@ -93,7 +104,8 @@ Trees are data in `Forest`, not nodes. They take up build cells but don't block 
 are listed on the map's Forest node.
 
 Costs are paid when ordering. Cancelled training and sites nobody has started on are refunded
-in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60.
+in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60 in
+the valley and 80 to 120 on generated maps, by size.
 
 ## Upgrades and skills
 
@@ -165,7 +177,7 @@ Add `-- test_name` to run just some of them.
 - [x] Generated maps up to 1 km across with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
-- [ ] Buildings near keeps only, neutral camps to capture
+- [x] Buildings near keeps only, neutral camps to capture
 - [ ] An upgrade tree for each building
 - [ ] Walls with towers and gates, siege units
 - [ ] Boats

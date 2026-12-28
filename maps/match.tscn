@@ -1,5 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://systems/capture_system.gd" id="90"]
+[ext_resource type="Script" path="res://economy/camp_data.gd" id="91"]
+[ext_resource type="Resource" path="res://data/camps/mine_camp.tres" id="92"]
+[ext_resource type="Resource" path="res://data/camps/tavern_camp.tres" id="93"]
+[ext_resource type="Resource" path="res://data/camps/shrine_camp.tres" id="94"]
 [ext_resource type="Script" path="res://systems/autosave.gd" id="85"]
 [ext_resource type="Script" path="res://systems/match.gd" id="1"]
 [ext_resource type="Script" path="res://systems/terrain.gd" id="2"]
@@ -71,6 +76,7 @@ soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
 buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26")])
+camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
@@ -112,6 +118,9 @@ script = ExtResource("24")
 
 [node name="VictorySystem" type="Node" parent="."]
 script = ExtResource("23")
+
+[node name="CaptureSystem" type="Node" parent="."]
+script = ExtResource("90")
 
 [node name="Autosave" type="Node" parent="."]
 script = ExtResource("85")

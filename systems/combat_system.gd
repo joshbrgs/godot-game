@@ -3,6 +3,8 @@ extends MultiMeshInstance3D
 ## Target search, damage, and projectiles. All projectiles are drawn as one multimesh.
 
 const MAX_PROJECTILES := 256
+## Side of the squares that buildings are sorted into, in metres.
+const BUILDING_CELL := 16.0
 const GRID_INTERVAL := 3
 ## Arc height per metre of flight.
 const ARC := 0.12
@@ -25,6 +27,9 @@ class Projectile:
 
 var _game: Match
 var _grid := SpatialGrid.new()
+## Buildings that can be attacked, by every square they touch.
+var _building_grid: Dictionary[Vector2i, Array] = {}
+var _building_grid_version := -1
 var _projectiles: Array[Projectile] = []
 
 
@@ -51,10 +56,19 @@ func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionar
 	return best if best else find_building(owner_id, from, radius, ignored)
 
 
+func units_near(point: Vector3, radius: float) -> Array[Unit]:
+	var found: Array[Unit] = []
+	for id in _grid.query(point, radius):
+		var unit := _game.entities.get_unit(id)
+		if unit:
+			found.append(unit)
+	return found
+
+
 func find_building(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}) -> Health:
 	var best: Health = null
 	var best_distance := radius
-	for building in _game.entities.all_buildings():
+	for building in _buildings_near(from, radius):
 		if building.owner_id == owner_id or ignored.has(building.entity_id):
 			continue
 		var distance := building.distance_to(from)
@@ -62,6 +76,32 @@ func find_building(owner_id: int, from: Vector3, radius: float, ignored: Diction
 			best = building.health
 			best_distance = distance
 	return best
+
+
+## May contain the same one more than once, and some that are a little too far.
+func _buildings_near(point: Vector3, radius: float) -> Array[Building]:
+	if _building_grid_version != _game.entities.building_changes:
+		_building_grid_version = _game.entities.building_changes
+		_building_grid.clear()
+		for building in _game.entities.all_buildings():
+			if not building.data.capturable:
+				for cell in _cells_in(building.footprint):
+					_building_grid.get_or_add(cell, []).append(building)
+	var found: Array[Building] = []
+	for cell in _cells_in(Rect2(point.x, point.z, 0, 0).grow(radius)):
+		if _building_grid.has(cell):
+			found.append_array(_building_grid[cell])
+	return found
+
+
+func _cells_in(area: Rect2) -> Array[Vector2i]:
+	var from := Vector2i((area.position / BUILDING_CELL).floor())
+	var to := Vector2i((area.end / BUILDING_CELL).floor())
+	var cells: Array[Vector2i] = []
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			cells.append(Vector2i(x, y))
+	return cells
 
 
 func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float) -> void:

@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR }
 
 const CELL := float(Terrain.SPACING)
 
@@ -22,6 +22,7 @@ static func describe(result: Result) -> String:
 		Result.WATER: return "Can't build on water"
 		Result.TREES: return "Trees are in the way: chop them first"
 		Result.ENEMY_UNITS: return "Enemy units are in the way"
+		Result.TOO_FAR: return "Too far from a finished keep"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -52,7 +53,23 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	var heights := _game.terrain.height_range(area)
 	if heights.y - heights.x > data.max_unevenness:
 		return Result.TOO_STEEP
+	if not data.stands_alone and not is_in_reach(area.get_center(), player_id):
+		return Result.TOO_FAR
 	return Result.OK
+
+
+## Whether one of the player's finished keeps covers this spot on the ground plane.
+func is_in_reach(point: Vector2, player_id: int) -> bool:
+	for keep in keeps_of(player_id):
+		if keep.footprint.get_center().distance_to(point) <= keep.build_radius():
+			return true
+	return false
+
+
+## Finished ones only.
+func keeps_of(player_id: int) -> Array[Building]:
+	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return b.owner_id == player_id and b.data.is_base and b.is_complete())
 
 
 ## Only what can be decided for a single cell: map bounds, exploration and occupancy.

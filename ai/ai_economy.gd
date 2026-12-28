@@ -193,28 +193,32 @@ func _add_buildings(options: Array[Option]) -> void:
 	var shrines := _count(&"shrine")
 	var economy := _ai.game.economy
 
-	if markets < 6:
-		var score: float = [0.9, 0.75, 0.68, 0.58, 0.5, 0.4][markets]
+	var keeps := _count(&"keep")
+	if markets < 3 + 3 * keeps:
+		var score: float = [0.9, 0.75, 0.68, 0.58, 0.5, 0.4][mini(markets, 5)]
 		_add_building(options, score, &"market", _place_on_site)
 		# Bare ground earns little, so prefer an army while the scout looks for more veins.
 		_add_building(options, 0.89 if markets == 0 else 0.35, &"market", _place_in_base)
 	if barracks == 0:
 		_add_building(options, 0.8, &"barracks", _place_in_base)
-	elif barracks < 3 and _ai.account().gold_income >= 6.0 * barracks:
+	elif barracks < 2 + keeps and _ai.account().gold_income >= 6.0 * barracks:
 		_add_building(options, 0.5, &"barracks", _place_in_base)
 	var trees: Variant = _nearest_trees()
 	if trees != null and _walk_from(trees) > LONG_WALK:
 		_add_building(options, 0.86, &"storehouse", _place_near_trees)
-	if shrines < 2 and markets >= 1:
+	if shrines < 1 + keeps and markets >= 1:
 		_add_building(options, 0.65 if shrines == 0 else 0.4, &"shrine", _place_on_site)
-	if _count(&"watchtower") < mini(markets - 1, 4):
+	if _count(&"watchtower") < mini(markets - 1, 2 + 2 * keeps):
 		_add_building(options, 0.48, &"watchtower", _place_outpost)
 
 	var cap := economy.population_cap(_ai.player_id)
-	if cap < EconomySystem.POPULATION_LIMIT and cap - economy.population(_ai.player_id) < 5:
-		_add_building(options, 0.72, &"barracks" if barracks < 3 else &"keep", _place_in_base)
-	elif _count(&"keep") < 2:
+	if cap < economy.population_limit and cap - economy.population(_ai.player_id) < 5:
+		_add_building(options, 0.72, &"barracks" if barracks < 2 + keeps else &"keep", _place_in_base)
+	elif keeps < 2:
 		_add_building(options, 0.3, &"keep", _place_in_base)
+	# More land means more income, which matters more once home is built up.
+	if markets >= 2 and barracks >= 1 and keeps < 2 + _ai.game.terrain.size / 256:
+		_add_building(options, 0.6 if markets >= 3 else 0.5, &"keep", _place_expansion)
 
 
 ## [param place] takes the building's data and returns a cell, or null if there is none.
@@ -254,6 +258,10 @@ func _place_in_base(data: BuildingData) -> Variant:
 	return _placer.find_cell_near(data, _ai.home().global_position, _is_avoided)
 
 
+func _place_expansion(data: BuildingData) -> Variant:
+	return _placer.find_expansion_cell(data, _is_avoided)
+
+
 ## Next to whichever income building is closest to the enemy.
 func _place_outpost(data: BuildingData) -> Variant:
 	var enemy := _ai.intel.enemy_home()
@@ -289,7 +297,8 @@ func _review_projects() -> void:
 		if not building.is_complete() and not _projects.has(building.entity_id):
 			var project := Project.new()
 			project.position = building.global_position
-			project.deadline = _ai.time + PROJECT_TIMEOUT
+			project.deadline = (_ai.time + PROJECT_TIMEOUT
+					+ AiPlayer.flat_distance(building.global_position, _ai.home().global_position) / 3.0)
 			_projects[building.entity_id] = project
 	for id: int in _projects.keys():
 		var building := _ai.game.entities.get_building(id)
@@ -371,8 +380,11 @@ func _wood_share() -> float:
 
 func _nearest_trees() -> Variant:
 	var forest := _ai.game.forest
-	var cell: Variant = forest.nearest(_ai.player_id, _ai.home().global_position, GATHER_RADIUS)
-	return forest.position_of(cell) if cell != null else null
+	for keep in _ai.game.placement.keeps_of(_ai.player_id):
+		var cell: Variant = forest.nearest(_ai.player_id, keep.global_position, GATHER_RADIUS)
+		if cell != null:
+			return forest.position_of(cell)
+	return null
 
 
 ## One that isn't built on and that workers can walk home from.

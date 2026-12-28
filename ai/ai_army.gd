@@ -10,11 +10,18 @@ const RECALL_RADIUS := 45.0
 const LEG := 16.0
 const SKIRMISH_RADIUS := 20.0
 
+## Raid a camp when this much stronger than its guards.
+const RAID_ODDS := 1.6
+const MIN_RAID := 240.0
+const RAID_TIMEOUT := 180.0
+
 var under_attack := false
 
 var _ai: AiPlayer
 var _force: Dictionary[int, bool] = {}
 var _target_id := 0
+## When to give up on taking a camp; 0 when not out to do so.
+var _raid_until := 0.0
 var _waves := 0
 ## Where the force is looking for something to attack.
 var _search_goal := Vector3.INF
@@ -27,7 +34,7 @@ func _init(ai: AiPlayer) -> void:
 
 
 func is_attacking() -> bool:
-	return not _force.is_empty()
+	return not _force.is_empty() and _raid_until == 0.0
 
 
 func waves_launched() -> int:
@@ -50,19 +57,24 @@ func think() -> void:
 		if force and AiPlayer.flat_distance(_center(force), threat) < RECALL_RADIUS:
 			reserve.append_array(force)
 			force.clear()
-			_force.clear()
+			_disband()
 		_send(reserve, threat)
 	else:
 		_gather(reserve)
 		if force.is_empty() and _is_ready_to_attack(reserve):
 			_launch(reserve)
 			force = reserve
+		elif force.is_empty():
+			var camp := _pick_camp(reserve)
+			if camp:
+				_raid(reserve, camp)
+				force = reserve
 	if force:
 		_advance(force)
 
 
 func save_state() -> Dictionary:
-	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent}
+	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent, raid_until = _raid_until}
 
 
 func load_state(state: Dictionary) -> void:
@@ -71,6 +83,7 @@ func load_state(state: Dictionary) -> void:
 	_target_id = state.target
 	_waves = state.waves
 	_search_goal = state.goal
+	_raid_until = state.raid_until
 	_sent.assign(state.sent)
 
 
@@ -80,7 +93,7 @@ func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
 	var economy := _ai.game.economy
 	var population := economy.population(_ai.player_id)
 	var wanted := _ai.first_attack_strength + _waves * _ai.attack_growth
-	return AiPlayer.strength(reserve) >= wanted or population >= EconomySystem.POPULATION_LIMIT - 2
+	return AiPlayer.strength(reserve) >= wanted or population >= economy.population_limit - 2
 
 
 func _launch(units: Array[Unit]) -> void:
@@ -91,16 +104,52 @@ func _launch(units: Array[Unit]) -> void:
 		_force[unit.entity_id] = true
 
 
+## Sends them to take a neutral building.
+func _raid(units: Array[Unit], camp: BuildingSighting) -> void:
+	_raid_until = _ai.time + RAID_TIMEOUT
+	_target_id = camp.entity_id
+	for unit in units:
+		_force[unit.entity_id] = true
+
+
+func _disband() -> void:
+	_force.clear()
+	_raid_until = 0.0
+
+
+## The nearest camp that we would surely beat, on our side of the map. Null if there is none.
+func _pick_camp(reserve: Array[Unit]) -> BuildingSighting:
+	var ours := AiPlayer.strength(reserve)
+	if ours < MIN_RAID:
+		return null
+	var home := _ai.home().global_position
+	var enemy := _ai.intel.enemy_home()
+	var best: BuildingSighting = null
+	var best_distance := INF
+	for building in _ai.intel.buildings():
+		var distance := building.distance_to(home)
+		if (building.owner_id != _ai.game.neutral or distance >= best_distance
+				or _ai.intel.strength_near(building.position, SKIRMISH_RADIUS) * RAID_ODDS > ours):
+			continue
+		if enemy == null or enemy.distance_to(building.position) > distance:
+			best = building
+			best_distance = distance
+	return best
+
+
 func _advance(force: Array[Unit]) -> void:
 	var center := _center(force)
 	var ours := AiPlayer.strength(force)
 	var theirs := _ai.intel.strength_near(center, SKIRMISH_RADIUS)
 	if theirs > ours * 2.0:
-		_force.clear()
+		_disband()
 		_send(force, _rally_point(), false)
 		return
 
 	var target := _ai.game.fog.recall_building(_ai.player_id, _target_id)
+	if _raid_until > 0.0 and (target == null or _ai.time > _raid_until):
+		_disband() # It is ours, or somebody else's.
+		return
 	if target == null:
 		target = _pick_target(center, ours)
 	# Without anything to attack, go and look for it.
@@ -129,6 +178,8 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	var best: BuildingSighting = null
 	var best_score := -INF
 	for building in _ai.intel.buildings():
+		if building.owner_id == _ai.game.neutral:
+			continue
 		var score := 10.0
 		if building.data.is_base:
 			score = 80.0 if dominant else 20.0

@@ -76,6 +76,10 @@ func is_known(player_id: int, target: Health) -> bool:
 	return can_see(player_id, target.entity.global_position)
 
 
+func remember(player_id: int, building: Building) -> void:
+	_visions[player_id].known[building.entity_id] = BuildingSighting.of(building)
+
+
 func known_buildings(player_id: int) -> Array[BuildingSighting]:
 	return _visions[player_id].known.values()
 

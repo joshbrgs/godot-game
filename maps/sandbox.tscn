@@ -47,6 +47,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 52)
 script = ExtResource("22")
 kind = 0
 
+[node name="LeyHomeSouth" type="Node3D" parent="EconomySystem"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 36)
+script = ExtResource("22")
+kind = 1
+
+[node name="LeyHomeNorth" type="Node3D" parent="EconomySystem"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -34)
+script = ExtResource("22")
+kind = 1
+
 [node name="LeyCentre" type="Node3D" parent="EconomySystem"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -8)
 script = ExtResource("22")

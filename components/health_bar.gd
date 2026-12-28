@@ -18,6 +18,14 @@ func setup(health: Health, selectable: Selectable, height: float, width: float) 
 	_refresh()
 
 
+## Shows something else than health for a while; 0 goes back.
+func show_progress(amount: float) -> void:
+	_refresh()
+	if amount > 0.0:
+		visible = true
+		set_instance_shader_parameter(&"fill", amount)
+
+
 func _refresh() -> void:
 	visible = _selectable.visible or _health.current < _health.maximum
 	set_instance_shader_parameter(&"fill", _health.fraction())

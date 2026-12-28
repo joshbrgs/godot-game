@@ -17,7 +17,7 @@ func start_match() -> void:
 
 
 func test_must_explore_before_building() -> void:
-	var market := game.get_building_data(&"market")
+	var market := game.get_building_data(&"storehouse") # Needs no keep nearby.
 	var cell := game.placement.cells_at(market, Vector3(-52, 0, 20), 0).position
 	_check(game.placement.check(market, cell, 0, 0) == PlacementSystem.Result.UNEXPLORED, "unexplored at first")
 	await _look_at(Vector3(-52, 0, 20))

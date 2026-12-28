@@ -19,4 +19,5 @@ max_health = 350.0
 build_time = 5.0
 max_unevenness = 1.2
 is_drop_off = true
+stands_alone = true
 cost = SubResource("cost")

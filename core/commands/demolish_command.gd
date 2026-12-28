@@ -15,7 +15,7 @@ func _init(p_player_id: int, p_building_id: int) -> void:
 
 func execute(game: Match) -> void:
 	var building := game.entities.get_building(building_id)
-	if building == null or building.owner_id != player_id:
+	if building == null or building.owner_id != player_id or building.data.capturable:
 		return
 	var account := game.economy.account(player_id)
 	account.refund(building.data.cost, REFUND * building.health.fraction() if building.is_started() else 1.0)

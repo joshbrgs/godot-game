@@ -17,6 +17,11 @@ func execute(game: Match) -> void:
 	var target := game.entities.get_health(target_id)
 	if target == null or target.owner_id == player_id or not game.fog.is_known(player_id, target):
 		return
+	var building := target.entity as Building
 	for unit in own_units(game, unit_ids):
-		if unit.data.attack:
+		if building and building.data.capturable:
+			# Nothing to attack but its guards: go and stand next to it.
+			var beside := game.navigation.closest_point(building.approach_point(unit.global_position, unit.data.radius + 1.0))
+			unit.issue_order(UnitOrder.attack_move(beside) if unit.data.attack else UnitOrder.move(beside), queued)
+		elif unit.data.attack:
 			unit.issue_order(UnitOrder.attack(target_id), queued)

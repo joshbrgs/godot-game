@@ -13,6 +13,8 @@ const AGENT_RADIUS := 0.5
 ## Path searches allowed per tick, where a long one counts for several. Spreads out mass
 ## orders; the last unit of a big army waits a few ticks, unnoticeably.
 const PATH_BUDGET := 20
+## Nor for more than this many microseconds, unless a single one takes longer.
+const PATH_TIME := 6000
 const TRUNK_COST := 10
 
 ## Routes longer than this share their middle part, called a trunk, with others that go the
@@ -176,7 +178,9 @@ func _physics_process(delta: float) -> void:
 			_changes.erase(area)
 	_spent = 0
 	var served := 0
-	while served < _path_queue.size() and _spent < PATH_BUDGET:
+	var started := Time.get_ticks_usec()
+	while (served < _path_queue.size() and _spent < PATH_BUDGET
+			and Time.get_ticks_usec() - started < PATH_TIME):
 		_spent += 1
 		_path_queue[served].update_path()
 		served += 1

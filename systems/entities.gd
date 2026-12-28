@@ -3,6 +3,9 @@ extends Node3D
 ## Spawns, removes and looks up everything that has an entity id.
 
 var _game: Match
+## Goes up whenever a building appears or goes, for anything that caches them.
+var building_changes := 0
+
 var _next_id := 1
 var _units: Dictionary[int, Unit] = {}
 var _buildings: Dictionary[int, Building] = {}
@@ -32,6 +35,7 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	building.reset_physics_interpolation()
 	building.health.died.connect(remove.bind(building.entity_id))
 	_buildings[building.entity_id] = building
+	building_changes += 1
 	_game.fog.on_building_spawned(building)
 	_game.placement.reserve(building.cells, building.entity_id)
 	building.construction_started.connect(
@@ -47,11 +51,25 @@ func remove(id: int) -> void:
 	elif _buildings.has(id):
 		var building := _buildings[id]
 		_buildings.erase(id)
+		building_changes += 1
 		_game.placement.release(building.cells)
 		_game.navigation.remove_obstacle(id)
 		_game.fog.on_building_removed(building)
 		building.queue_free()
 		_game.economy.refresh_income()
+
+
+## Replaces a building by the same one in other hands. It gets a new id, so that orders,
+## selections and everyone's memories of it end or go stale as if it were another one.
+func change_owner(building: Building, owner_id: int) -> void:
+	var state := building.save_state()
+	var before := building.owner_id
+	remove(building.entity_id)
+	state.id = _next_id
+	state.owner = owner_id
+	state.producer.queue = []
+	load_building(state)
+	_game.fog.remember(before, _buildings[state.id])
 
 
 ## Null when the unit no longer exists.

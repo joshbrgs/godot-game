@@ -38,6 +38,30 @@ func find_site_cell(data: BuildingData, avoided: Callable) -> Variant:
 	return _best_with_route(data, candidates, scores)
 
 
+## Room for a keep next to resources that none of ours covers yet.
+func find_expansion_cell(data: BuildingData, avoided: Callable) -> Variant:
+	var game := _ai.game
+	var home := _ai.home().global_position
+	var enemy := _ai.intel.enemy_home()
+	var open := game.economy.sites().filter(func(site: ResourceSite) -> bool:
+		return (game.fog.is_explored(_ai.player_id, site.position)
+				and game.placement.building_id_at(site.position) == 0
+				and not game.placement.is_in_reach(Vector2(site.position.x, site.position.z), _ai.player_id)
+				and not avoided.call(site.position) and not is_dangerous(site.position)
+				and (enemy == null or AiPlayer.flat_distance(enemy.position, site.position)
+						> AiPlayer.flat_distance(home, site.position))))
+	var worth := func(site: ResourceSite) -> float:
+		var others := open.filter(func(o: ResourceSite) -> bool:
+			return AiPlayer.flat_distance(o.position, site.position) < data.build_radius - 10.0)
+		return others.size() * 40.0 - AiPlayer.flat_distance(home, site.position)
+	open.sort_custom(func(a: ResourceSite, b: ResourceSite) -> bool: return worth.call(a) > worth.call(b))
+	for site: ResourceSite in open.slice(0, 2):
+		var cell: Variant = find_cell_near(data, site.position, avoided)
+		if cell != null:
+			return cell
+	return null
+
+
 func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable) -> Variant:
 	var enemy := _ai.intel.enemy_home()
 	var to_enemy := (enemy.position - center).normalized() if enemy else Vector3.ZERO

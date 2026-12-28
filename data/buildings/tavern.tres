@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
+[ext_resource type="Resource" path="res://data/units/sellsword.tres" id="31"]
+
+[resource]
+script = ExtResource("1")
+id = &"tavern"
+display_name = "Wayside Tavern"
+scene = ExtResource("2")
+size = Vector2i(3, 3)
+height = 3.5
+capturable = true
+housing = 5
+trains = Array[ExtResource("30")]([ExtResource("31")])

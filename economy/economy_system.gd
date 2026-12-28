@@ -12,13 +12,14 @@ const SNAP_RADIUS := 4.0
 ## How close to a vein or tree an order has to be to mean it.
 const MINE_CLICK_RADIUS := 4.0
 const TREE_CLICK_RADIUS := 2.5
-const POPULATION_LIMIT := 60
 ## Gold per second everyone gets, so that nobody can spend themselves into a dead end.
 const BASIC_INCOME := 1.0
 
 ## Workers a player can have, including those in training. Keep upgrades raise it.
 const WORKER_LIMIT := 8
 
+## Most units a player can have, however many homes.
+@export var population_limit := 60
 @export var starting_gold := 400
 @export var starting_wood := 200
 @export var starting_essence := 50
@@ -126,7 +127,7 @@ func population_cap(player_id: int) -> int:
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id and building.is_complete():
 			total += building.housing()
-	return mini(total, POPULATION_LIMIT)
+	return mini(total, population_limit)
 
 
 func worker_limit(player_id: int) -> int:

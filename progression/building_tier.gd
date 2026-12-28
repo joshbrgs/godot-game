@@ -12,6 +12,8 @@ extends Resource
 @export var housing := 0
 ## Raises how many workers the player can have.
 @export var worker_slots := 0
+## Added to [member BuildingData.build_radius].
+@export var build_radius := 0.0
 ## Shares of the basic value: 0.5 is 50% more.
 @export var health_bonus := 0.0
 @export var income_bonus := 0.0

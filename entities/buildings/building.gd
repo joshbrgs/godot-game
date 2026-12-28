@@ -121,6 +121,19 @@ func housing() -> int:
 	return total
 
 
+## How far from its middle other buildings may be placed. Zero unless it is a keep.
+func build_radius() -> float:
+	var total := data.build_radius
+	for tier in upgrader.reached():
+		total += tier.build_radius
+	return total
+
+
+## [param progress_made] goes from 0 to 1; 0 hides it.
+func show_capture(progress_made: float) -> void:
+	($HealthBar as HealthBar).show_progress(progress_made)
+
+
 ## What tiers and research multiply the income by.
 func income_multiplier() -> float:
 	var total := 1.0

@@ -27,6 +27,8 @@ var army: AiArmy
 var time := 0.0
 
 var _next_think := 0.0
+## It plans for the army and the economy in turns, to spread the work over time.
+var _economy_next := false
 
 
 func _ready() -> void:
@@ -48,10 +50,17 @@ func _physics_process(delta: float) -> void:
 	time += delta
 	if time < _next_think:
 		return
-	_next_think = time + think_interval
-	intel.update()
-	army.think() # First, because spending depends on whether we are under attack.
-	economy.think()
+	if _next_think == 0.0:
+		# So that several AIs don't all think at the same moment.
+		_next_think = time + think_interval / 2.0 * player_id / game.player_count
+		return
+	_next_think = time + think_interval / 2.0
+	if _economy_next:
+		economy.think()
+	else:
+		intel.update()
+		army.think()
+	_economy_next = not _economy_next
 
 
 func _tune(interval: float, attack_time: float, strength_wanted: float, growth: float) -> void:
@@ -71,6 +80,7 @@ func save_state() -> Dictionary:
 	return {
 		time = time,
 		next_think = _next_think,
+		economy_next = _economy_next,
 		intel = intel.save_state(),
 		scout = scout.save_state(),
 		economy = economy.save_state(),
@@ -81,6 +91,7 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	time = state.time
 	_next_think = state.next_think
+	_economy_next = state.economy_next
 	intel.load_state(state.intel)
 	scout.load_state(state.scout)
 	economy.load_state(state.economy)

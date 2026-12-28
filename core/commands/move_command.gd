@@ -1,7 +1,8 @@
 class_name MoveCommand
 extends Command
 
-const SPACING := 1.8
+## Room between neighbours in a formation, in metres.
+const GAP := 0.4
 
 var unit_ids: PackedInt32Array
 var target: Vector3
@@ -24,7 +25,9 @@ func execute(game: Match) -> void:
 	if units.is_empty():
 		return
 	var center := Vector3.ZERO
+	var spacing := 0.0
 	for unit in units:
+		spacing = maxf(spacing, unit.data.radius * 2.0 + GAP)
 		center += unit.global_position / units.size()
 	var forward := (target - center) * Vector3(1, 0, 1)
 	forward = forward.normalized() if forward.length() > 0.1 else Vector3.FORWARD
@@ -42,6 +45,6 @@ func execute(game: Match) -> void:
 			return a.global_position.dot(right) < b.global_position.dot(right))
 		for i in line.size():
 			var offset := right * (i - (line.size() - 1) / 2.0) - forward * (row - (rows - 1) / 2.0)
-			var slot := game.navigation.clamp_to_navmesh(target + offset * SPACING)
+			var slot := game.navigation.clamp_to_navmesh(target + offset * spacing)
 			var fights := aggressive and line[i].data.attack != null
 			line[i].issue_order(UnitOrder.attack_move(slot) if fights else UnitOrder.move(slot), queued)

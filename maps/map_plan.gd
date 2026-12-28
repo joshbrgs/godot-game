@@ -17,6 +17,9 @@ const START_CLEARING := 26.0
 const SITE_SPACING := 22.0
 ## Square metres of map for each resource site, grove and lake.
 const AREA_PER_SITE := 3600.0
+const AREA_PER_CAMP := 14000.0
+const CAMP_KINDS := 3
+const CAMP_SPACING := 45.0
 const AREA_PER_GROVE := 2000.0
 const AREA_PER_LAKE := 26000.0
 
@@ -24,6 +27,10 @@ var size: int
 var starts: Array[Vector3] = []
 var gold := PackedVector3Array()
 var ley := PackedVector3Array()
+## Neutral camps. x and z are the middle, y is the level from 1 to 3.
+var camps := PackedVector3Array()
+## What each of them holds; see [member Match.camps].
+var camp_kinds := PackedInt32Array()
 ## x and z are the middle, y is the radius.
 var groves := PackedVector3Array()
 var fords := PackedVector3Array()
@@ -62,6 +69,7 @@ func _init(p_size: int, players: int, map_seed: int) -> void:
 	_add_lakes()
 	_add_home_resources(first)
 	_add_sites()
+	_add_camps()
 	_add_groves()
 	_shape_ground(map_seed)
 
@@ -164,13 +172,29 @@ func _add_sites() -> void:
 		func(at: Vector2, _angle: float) -> void: _add_site(list, at))
 
 
+## A mine, a tavern and a shrine in turns. Further from home they are better guarded.
+func _add_camps() -> void:
+	for n in maxi(roundi(size * size / AREA_PER_CAMP / _players), 1):
+		_place_in_slices(_players, func(at: Vector2) -> bool:
+			return (_is_inside(at, 16.0) and _shore_at(at) > 14.0 and not _is_near_start(at, 58.0)
+					and _road_at(at) == 0.0 and _distance_to(gold, at) > SITE_SPACING
+					and _distance_to(ley, at) > SITE_SPACING and _distance_to(camps, at) > CAMP_SPACING),
+		func(at: Vector2, _angle: float) -> void:
+			_cut_pass(at)
+			_flatten(at, 10.0, 18.0)
+			var level := clampi(int(_distance_to(PackedVector3Array(starts), at) / 58.0), 1, 3)
+			camps.append(Vector3(_even(at.x), level, _even(at.y)))
+			camp_kinds.append(n % CAMP_KINDS))
+
+
 func _add_groves() -> void:
 	for n in roundi(size * size / AREA_PER_GROVE / _players):
 		var radius := _random.randf_range(5.0, 9.0)
 		_place_in_slices(_players, func(at: Vector2) -> bool:
 			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.5 and not _is_near_start(at, 30.0)
 					and _road_at(at) == 0.0 and _distance_to(groves, at) > radius + 8.0
-					and _distance_to(gold, at) > radius + 3.0 and _distance_to(ley, at) > radius + 3.0),
+					and _distance_to(gold, at) > radius + 3.0 and _distance_to(camps, at) > radius + 11.0
+					and _distance_to(ley, at) > radius + 3.0),
 		func(at: Vector2, _angle: float) -> void: _add_grove(at, radius))
 
 

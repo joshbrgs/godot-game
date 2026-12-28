@@ -12,6 +12,12 @@ extends Resource
 @export var trains: Array[UnitData] = []
 ## A player who has none of these left loses.
 @export var is_base := false
+## Other buildings may be placed this close to it once it is finished, in metres.
+@export var build_radius := 0.0
+## Can be placed far from any keep.
+@export var stands_alone := false
+## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
+@export var capturable := false
 ## Whether workers can bring resources here.
 @export var is_drop_off := false
 ## Population room it adds when finished.

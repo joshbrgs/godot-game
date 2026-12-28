@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CampData" format=3]
+
+[ext_resource type="Script" path="res://economy/camp_data.gd" id="1"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/buildings/old_mine.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/troll.tres" id="4"]
+[ext_resource type="Resource" path="res://data/units/bandit.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+building = ExtResource("3")
+leader = ExtResource("4")
+guards = Array[ExtResource("2")]([ExtResource("5")])

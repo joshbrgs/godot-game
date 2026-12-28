@@ -13,6 +13,7 @@ func _ready() -> void:
 		_add_site(ResourceSite.Kind.ESSENCE, at)
 	($Forest as Forest).groves = plan.groves
 	super()
+	economy.population_limit = MatchSettings.POPULATION_LIMITS[settings.size]
 	for player_id in player_count:
 		if player_id != LOCAL_PLAYER:
 			var ai := AiPlayer.new()
@@ -25,6 +26,8 @@ func _ready() -> void:
 	for player_id in player_count:
 		var keep := plan.starts[player_id]
 		_start_base(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
+	for i in plan.camps.size():
+		_place_camp(camps[plan.camp_kinds[i]], plan.camps[i] * Vector3(1, 0, 1), int(plan.camps[i].y))
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 
