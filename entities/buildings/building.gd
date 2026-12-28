@@ -26,6 +26,7 @@ var _entities: Entities
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
+@onready var producer: Producer = $Producer
 @onready var selectable: Selectable = $Selectable
 @onready var _body: MeshInstance3D = $Body
 @onready var _foundation: MeshInstance3D = $Foundation
@@ -62,6 +63,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, 0.0, data.height)
 	($HealthBar as HealthBar).setup(health, selectable, data.height + 0.8, footprint.size.x)
 	_entities = game.entities
+	producer.setup(game, self)
 	set_physics_process(false) # Until it is complete and can shoot.
 	_update_body()
 

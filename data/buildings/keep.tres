@@ -2,6 +2,14 @@
 
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
+[ext_resource type="Resource" path="res://data/units/worker.tres" id="31"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 400
+essence = 0
 
 [resource]
 script = ExtResource("1")
@@ -13,3 +21,6 @@ height = 7.0
 max_health = 2000.0
 build_time = 20.0
 max_unevenness = 1.5
+cost = SubResource("cost")
+housing = 20
+trains = Array[ExtResource("30")]([ExtResource("31")])

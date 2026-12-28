@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 125
+essence = 0
+
+[resource]
+script = ExtResource("1")
+id = &"shrine"
+display_name = "Shrine"
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 5.0
+max_health = 400.0
+build_time = 10.0
+max_unevenness = 1.0
+cost = SubResource("cost")
+income = 0.2
+income_kind = 1

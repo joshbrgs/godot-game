@@ -138,14 +138,6 @@ func test_mass_order_is_spread_but_everyone_arrives() -> void:
 				"unit %d arrived" % id)
 
 
-## Removes everything, for tests that set up their own fight.
-func _clear() -> void:
-	for unit in game.entities.all_units():
-		game.entities.remove(unit.entity_id)
-	for building in game.entities.all_buildings():
-		game.entities.remove(building.entity_id)
-
-
 func _unit(type_id: StringName, owner_id: int, at: Vector3) -> Unit:
 	return game.entities.spawn_unit(game.get(type_id), owner_id, at)
 

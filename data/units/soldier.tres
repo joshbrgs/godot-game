@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 
 [sub_resource type="CapsuleMesh" id="body"]
 radius = 0.45
@@ -18,6 +19,11 @@ reach = 0.8
 projectile_speed = 0.0
 multipliers = Dictionary[int, float]({1: 2.0, 3: 0.75})
 
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 60
+essence = 0
+
 [resource]
 script = ExtResource("1")
 id = &"soldier"
@@ -30,3 +36,5 @@ armor = 0
 radius = 0.5
 body_mesh = SubResource("body")
 attack = SubResource("attack")
+cost = SubResource("cost")
+train_time = 7.0

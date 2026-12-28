@@ -34,6 +34,7 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	_game.placement.reserve(building.cells, building.entity_id)
 	building.construction_started.connect(
 			_game.navigation.set_obstacle.bind(building.entity_id, building.footprint))
+	building.completed.connect(_game.economy.refresh_income)
 	return building
 
 
@@ -47,6 +48,7 @@ func remove(id: int) -> void:
 		_game.placement.release(building.cells)
 		_game.navigation.remove_obstacle(id)
 		building.queue_free()
+		_game.economy.refresh_income()
 
 
 ## Null when the unit no longer exists.

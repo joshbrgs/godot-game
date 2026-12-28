@@ -28,6 +28,8 @@ func execute(game: Match) -> void:
 	if result != PlacementSystem.Result.OK:
 		EventBus.notice.emit(player_id, PlacementSystem.describe(result))
 		return
+	if not game.economy.try_spend(player_id, data.cost):
+		return
 	var building := game.entities.spawn_building(data, player_id, cell, turns)
 	for unit: Unit in builders:
 		unit.issue_order(UnitOrder.build(building.entity_id), queued)

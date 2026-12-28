@@ -7,6 +7,14 @@ extends Resource
 ## Footprint in build-grid cells before rotation.
 @export var size := Vector2i(2, 2)
 @export var height := 4.0
+@export var cost: Cost
+## Units that can be trained here.
+@export var trains: Array[UnitData] = []
+## Population room it adds when finished.
+@export var housing := 0
+@export var income_kind := ResourceSite.Kind.GOLD
+## Per second on open ground; see [EconomySystem] for sites and crowding.
+@export var income := 0.0
 ## Seconds of work for one builder with a build power of 1.
 @export var build_time := 10.0
 @export var max_health := 500.0

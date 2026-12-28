@@ -3,12 +3,18 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 
 [sub_resource type="CapsuleMesh" id="body"]
 radius = 0.35
 height = 1.4
 radial_segments = 12
 rings = 3
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 50
+essence = 0
 
 [resource]
 script = ExtResource("1")
@@ -21,3 +27,5 @@ max_health = 50.0
 armor = 0
 radius = 0.5
 body_mesh = SubResource("body")
+cost = SubResource("cost")
+train_time = 6.0

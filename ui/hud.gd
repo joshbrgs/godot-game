@@ -1,38 +1,37 @@
 extends CanvasLayer
 
 const NOTICE_TIME := 2.5
-const HELP_MOUSE := "Click/drag: select   Right-click: move/attack   F: attack-move   Shift: add/queue   B: build   R: rotate   X: stop   Del: demolish   Tab: army   WASD, Q/E, wheel: camera"
-const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack   RT: attack-move   LT: add/queue   Y: build   D-pad: cycle/rotate/stop   LB: army   RB: on screen   B: cancel"
+const HELP_MOUSE := "Click/drag: select   Right-click: move/attack   F: attack-move   Shift: add/queue   B: build/train   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   Tab: army   WASD, Q/E, wheel: camera"
+const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack   RT: attack-move   LT: add/queue   Y: build/train   D-pad: choose/rotate/stop   LB: army   RB: on screen   B: cancel"
 
 @export var game: Match
 @export var controller: PlayerController
 
 var _notice_left := 0.0
+## What the bar offers now: [BuildingData] or [UnitData], one per button.
+var _options: Array[Resource] = []
 
 @onready var _help: Label = %Help
 @onready var _info: Label = %Info
 @onready var _notice: Label = %Notice
 @onready var _build_bar: HBoxContainer = %BuildBar
+@onready var _gold: Label = %Gold
+@onready var _essence: Label = %Essence
+@onready var _population: Label = %Population
 
 
 func _ready() -> void:
 	%PointerOverlay.controller = controller
 	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.notice.connect(_on_notice)
-	for data in game.buildings:
-		var button := Button.new()
-		button.text = data.display_name
-		button.custom_minimum_size = Vector2(120, 48)
-		# Gamepad buttons drive the world, never GUI focus.
-		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(controller.begin_placement.bind(data))
-		_build_bar.add_child(button)
-	_build_bar.hide()
+	_rebuild_bar()
 
 
 func _process(delta: float) -> void:
 	_help.text = HELP_GAMEPAD if controller.using_gamepad else HELP_MOUSE
 	_info.text = _describe_selection()
+	_update_resources()
+	_update_bar()
 	_notice_left -= delta
 	if _notice_left <= 0.0:
 		_notice.text = ""
@@ -42,7 +41,7 @@ func _process(delta: float) -> void:
 
 func _describe_selection() -> String:
 	if controller.ghost.is_active():
-		return "Placing: %s" % controller.ghost.data.display_name
+		return _describe_placement()
 	var counts: Dictionary[String, int] = {}
 	for item in controller.selection.items():
 		var building := item.entity as Building
@@ -62,11 +61,76 @@ func _describe_selection() -> String:
 		var health := game.entities.get_health(only[0].entity_id)
 		if health:
 			parts.append("%d / %d" % [ceili(health.current), health.maximum])
+		var building := only[0].entity as Building
+		if building and building.producer.queue():
+			parts.append("Training %s %d%% (%d queued)" % [building.producer.queue()[0].display_name,
+					building.producer.progress() * 100, building.producer.queue().size()])
 	return "   ".join(parts)
 
 
 func _on_selection_changed(_selected: Array[Selectable]) -> void:
-	_build_bar.visible = not controller.selection.unit_ids(true).is_empty()
+	_rebuild_bar()
+
+
+## Workers offer buildings; otherwise, selected buildings offer the units they train.
+func _wanted_options() -> Array[Resource]:
+	var wanted: Array[Resource] = []
+	if not controller.selection.unit_ids(true).is_empty():
+		wanted.assign(game.buildings)
+	else:
+		wanted.assign(controller.trainable())
+	return wanted
+
+
+func _rebuild_bar() -> void:
+	_options = _wanted_options()
+	for old in _build_bar.get_children():
+		_build_bar.remove_child(old)
+		old.queue_free()
+	for option in _options:
+		var button := Button.new()
+		button.text = "%s\n%s" % [option.display_name, option.cost.describe() if option.cost else "free"]
+		button.custom_minimum_size = Vector2(130, 58)
+		button.add_theme_font_size_override(&"font_size", 15)
+		# Gamepad buttons drive the world, never GUI focus.
+		button.focus_mode = Control.FOCUS_NONE
+		if option is BuildingData:
+			button.pressed.connect(controller.begin_placement.bind(option))
+		else:
+			button.pressed.connect(controller.train.bind(option))
+		_build_bar.add_child(button)
+
+
+func _update_bar() -> void:
+	if _options != _wanted_options(): # E.g. a selected barracks was just finished.
+		_rebuild_bar()
+	var account := game.economy.account(Match.LOCAL_PLAYER)
+	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_unit()
+	for i in _options.size():
+		var button: Button = _build_bar.get_child(i)
+		button.disabled = not account.can_afford(_options[i].cost)
+		button.modulate = Color(1.0, 0.9, 0.55) if _options[i] == highlighted else Color.WHITE
+
+
+func _update_resources() -> void:
+	var account := game.economy.account(Match.LOCAL_PLAYER)
+	_gold.text = "Gold %d (+%.1f/s)" % [account.gold, account.gold_income]
+	_essence.text = "Essence %d (+%.1f/s)" % [account.essence, account.essence_income]
+	_population.text = "Population %d / %d" % [
+		game.economy.population(Match.LOCAL_PLAYER), game.economy.population_cap(Match.LOCAL_PLAYER)]
+
+
+func _describe_placement() -> String:
+	var data := controller.ghost.data
+	var text := "Placing: %s" % data.display_name
+	if data.income > 0.0:
+		var area := game.placement.cells_to_world(controller.ghost.cells)
+		var site := game.economy.site_in(data, area)
+		text += "   +%.1f %s/s on %s" % [
+			game.economy.income_at(data, area, Match.LOCAL_PLAYER),
+			"gold" if data.income_kind == ResourceSite.Kind.GOLD else "essence",
+			ResourceSite.NAMES[site.kind] if site else "open ground"]
+	return text
 
 
 func _on_notice(player_id: int, text: String) -> void:

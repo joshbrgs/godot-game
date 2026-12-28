@@ -35,11 +35,13 @@ func _ids(type_id: StringName) -> PackedInt32Array:
 	return ids
 
 
-func _first_building() -> Building:
-	for child in game.entities.get_children():
-		if child is Building and (child as Building).owner_id == 0:
-			return child
-	return null
+## Player 0's most recently placed building.
+func _newest_building() -> Building:
+	var newest: Building = null
+	for building in game.entities.all_buildings():
+		if building.owner_id == 0 and (newest == null or building.entity_id > newest.entity_id):
+			newest = building
+	return newest
 
 
 func _path_crosses(building: Building) -> bool:
@@ -95,3 +97,11 @@ func _navmesh_settled() -> void:
 			iteration = NavigationServer3D.map_get_iteration_id(map)
 			quiet_since = Time.get_ticks_msec()
 		await get_tree().physics_frame
+
+
+## Removes everything, for tests that set up their own fight.
+func _clear() -> void:
+	for unit in game.entities.all_units():
+		game.entities.remove(unit.entity_id)
+	for building in game.entities.all_buildings():
+		game.entities.remove(building.entity_id)

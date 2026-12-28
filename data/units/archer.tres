@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 
 [sub_resource type="CylinderMesh" id="body"]
 top_radius = 0.1
@@ -19,6 +20,11 @@ reach = 10.0
 projectile_speed = 22.0
 multipliers = Dictionary[int, float]({0: 2.0, 1: 0.6, 3: 0.25})
 
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 75
+essence = 0
+
 [resource]
 script = ExtResource("1")
 id = &"archer"
@@ -31,3 +37,5 @@ armor = 2
 radius = 0.5
 body_mesh = SubResource("body")
 attack = SubResource("attack")
+cost = SubResource("cost")
+train_time = 8.0

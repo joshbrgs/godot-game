@@ -4,6 +4,9 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var scene: PackedScene
+@export var cost: Cost
+@export var train_time := 8.0
+@export var population := 1
 @export var speed := 5.0
 @export var radius := 0.5
 ## Placeholder look, standing on the ground.

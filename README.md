@@ -16,6 +16,8 @@ and F3 restarts.
 | Attack-move (fight on the way) | F | RT |
 | Add to selection / queue orders | Shift | LT |
 | Build menu (with a worker) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
+| Train (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
+| Rally point (with a building) | Right-click | X |
 | Cancel | Esc | B |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
@@ -24,7 +26,8 @@ and F3 restarts.
 ## Layout
 
     core/        event bus, commands, state machine
-    components/  reusable parts: Mover, Health, Attacker, Selectable
+    components/  reusable parts: Mover, Health, Attacker, Producer, Selectable
+    economy/     accounts, costs, income, resource sites
     entities/    units and buildings, with their data classes
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
     player/      camera, input, selection, placement ghost
@@ -46,6 +49,15 @@ Cells are reserved when a site is placed, but it only blocks movement once a bui
 so distant sites can't be used as instant walls. The navmesh is split into 32 m chunks and only
 the affected ones are re-baked, on a background thread. See `systems/navigation_system.gd`.
 
+## Economy
+
+Gold comes from markets and essence from shrines. Both work on any ground, but earn 4x on a
+gold vein or ley line. Off a site, buildings of the same kind within 16 m share one income, so
+spreading out pays and packing together doesn't. Riders and watchtowers need essence.
+
+Costs are paid when ordering. Cancelled training and sites nobody has started on are refunded
+in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60.
+
 ## Combat
 
 Spearmen beat riders, riders beat archers, archers beat spearmen. The numbers are the damage
@@ -66,6 +78,6 @@ Add `-- test_name` to run just some of them.
 - [x] Camera, selection, move orders
 - [x] Free placement and navmesh updates
 - [x] Combat and counters
-- [ ] Economy, production, population
+- [x] Economy, production, population
 - [ ] Basic AI opponent
 - [ ] Fog of war, heroes, god powers, second faction

@@ -29,7 +29,7 @@ func is_active() -> bool:
 
 
 func update(game: Match, point: Vector3, player_id: int) -> void:
-	cells = game.placement.cells_at(data, point, turns)
+	cells = game.placement.cells_at(data, game.economy.snap(data, point), turns)
 	result = game.placement.check(data, cells.position, turns, player_id)
 	var area := game.placement.cells_to_world(cells)
 	var center := area.get_center()

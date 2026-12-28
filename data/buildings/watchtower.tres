@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -10,6 +11,11 @@ damage = 12.0
 cooldown = 1.2
 reach = 12.0
 projectile_speed = 25.0
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 100
+essence = 20
 
 [resource]
 script = ExtResource("1")
@@ -22,3 +28,4 @@ max_health = 450.0
 attack = SubResource("attack")
 build_time = 6.0
 max_unevenness = 1.5
+cost = SubResource("cost")

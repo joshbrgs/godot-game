@@ -26,6 +26,7 @@ var _drag_start := Vector2.ZERO
 var _last_tap_time := -INF
 var _last_tap_type: StringName
 var _build_index := 0
+var _train_index := 0
 
 @onready var selection: Selection = $Selection
 @onready var ghost: PlacementGhost = $PlacementGhost
@@ -46,6 +47,44 @@ func drag_rect() -> Rect2:
 
 func is_painting() -> bool:
 	return using_gamepad and _select_held and _select_time >= PAINT_DELAY
+
+
+## Own finished buildings in the selection that train units.
+func selected_producers() -> Array[Building]:
+	var result: Array[Building] = []
+	for item in selection.items():
+		var building := item.entity as Building
+		if (building and building.owner_id == Match.LOCAL_PLAYER
+				and building.is_complete() and building.data.trains):
+			result.append(building)
+	return result
+
+
+## What the selected buildings can train between them.
+func trainable() -> Array[UnitData]:
+	var result: Array[UnitData] = []
+	for building in selected_producers():
+		for unit in building.data.trains:
+			if unit not in result:
+				result.append(unit)
+	return result
+
+
+## The unit that the train button would train.
+func highlighted_unit() -> UnitData:
+	var options := trainable()
+	return options[posmod(_train_index, options.size())] if options else null
+
+
+## Trains at whichever selected building has the shortest queue.
+func train(unit: UnitData) -> void:
+	var best: Building = null
+	for building in selected_producers():
+		if building.producer.can_train(unit) and (best == null
+				or building.producer.queue().size() < best.producer.queue().size()):
+			best = building
+	if best:
+		game.commands.submit(TrainCommand.new(Match.LOCAL_PLAYER, best.entity_id, unit.id))
 
 
 func begin_placement(data: BuildingData) -> void:
@@ -95,7 +134,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			selection.replace([])
 	elif event.is_action_pressed(&"build_menu"):
-		_cycle_building(1 if ghost.is_active() else 0)
+		if selected_producers() and selection.unit_ids(true).is_empty():
+			train(highlighted_unit())
+		else:
+			_cycle_building(1 if ghost.is_active() else 0)
 	elif ghost.is_active() and _handle_placement(event):
 		pass
 	elif event.is_action_pressed(&"select"):
@@ -106,7 +148,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_finish_select()
 	elif event.is_action_pressed(&"order"):
 		_issue_order()
+	elif event.is_action_pressed(&"build_next"):
+		_train_index += 1
+	elif event.is_action_pressed(&"build_prev"):
+		_train_index -= 1
 	elif event.is_action_pressed(&"stop"):
+		for building in selected_producers():
+			game.commands.submit(CancelTrainingCommand.new(Match.LOCAL_PLAYER, building.entity_id))
 		game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
 	elif event.is_action_pressed(&"demolish"):
 		for item in selection.items():
@@ -203,6 +251,7 @@ func _finish_select() -> void:
 func _issue_order() -> void:
 	var ids := selection.unit_ids()
 	if ids.is_empty():
+		_set_rally()
 		return
 	var queued := Input.is_action_pressed(&"queue")
 	var picked := _pick(true)
@@ -214,6 +263,13 @@ func _issue_order() -> void:
 		game.commands.submit(AssistBuildCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
 		return
 	_issue_move(false)
+
+
+func _set_rally() -> void:
+	var ground: Variant = _ground_under_pointer()
+	if ground != null:
+		for building in selected_producers():
+			game.commands.submit(RallyCommand.new(Match.LOCAL_PLAYER, building.entity_id, ground))
 
 
 func _issue_move(aggressive: bool) -> void:

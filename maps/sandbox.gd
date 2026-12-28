@@ -12,6 +12,7 @@ const CAMP := Vector3(-12, 0, -40)
 
 func _ready() -> void:
 	super()
+	_place_finished(&"keep", 0, Vector3(0, 0, 22))
 	_spawn_row(worker, 0, Vector3(0, 0, 6), 3)
 	_spawn_row(soldier, 0, Vector3(0, 0, 10), 6)
 	_spawn_row(archer, 0, Vector3(0, 0, 12), 6)
@@ -20,8 +21,8 @@ func _ready() -> void:
 	_spawn_row(soldier, 1, CAMP + Vector3(0, 0, 5), 5)
 	_spawn_row(archer, 1, CAMP + Vector3(0, 0, 3), 4)
 	_spawn_row(rider, 1, CAMP + Vector3(0, 0, 7), 3)
-	_place_finished(&"barracks", CAMP + Vector3(0, 0, -3))
-	_place_finished(&"watchtower", CAMP + Vector3(7, 0, 4))
+	_place_finished(&"barracks", 1, CAMP + Vector3(0, 0, -3))
+	_place_finished(&"watchtower", 1, CAMP + Vector3(7, 0, 4))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -43,8 +44,8 @@ func _spawn_row(data: UnitData, owner_id: int, center: Vector3, count: int) -> P
 	return ids
 
 
-func _place_finished(id: StringName, at: Vector3) -> void:
+func _place_finished(id: StringName, owner_id: int, at: Vector3) -> void:
 	var data := get_building_data(id)
 	var cells := placement.cells_at(data, at, 0)
-	var building := entities.spawn_building(data, 1, cells.position, 0)
+	var building := entities.spawn_building(data, owner_id, cells.position, 0)
 	building.add_work(data.build_time)
