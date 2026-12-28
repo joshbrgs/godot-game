@@ -65,7 +65,7 @@ func test_upgrade_pauses_training_and_can_be_cancelled() -> void:
 
 func test_research_order_and_effect() -> void:
 	var soldier := game.entities.get_unit(_ids(&"soldier")[0])
-	soldier.health.current = soldier.health.maximum / 2
+	soldier.health.take_damage(40.0, 0) # Leaves 60 of 100, so four soldiers of six.
 	_research(&"hardened_mail")
 	await _ticks(2)
 	_check(_status(&"hardened_mail") == ResearchSystem.Status.LOCKED, "needs Sharpened Steel")
@@ -77,11 +77,11 @@ func test_research_order_and_effect() -> void:
 	_check(_status(&"fletching") == ResearchSystem.Status.BUSY, "one at a time per tree")
 	_check(_status(&"masonry") == ResearchSystem.Status.ACTIVE, "but trees run side by side")
 	await _until(func() -> bool: return _status(&"sharpened_steel") == ResearchSystem.Status.DONE, 30.0)
-	_check(is_equal_approx(soldier.attacker.damage_multiplier, 1.15), "spears hit harder")
+	_check(is_equal_approx(soldier.attacker.damage_multiplier, 1.15 * 4 / 6), "spears hit harder")
 	_research(&"hardened_mail")
 	await _until(func() -> bool: return _status(&"hardened_mail") == ResearchSystem.Status.DONE, 35.0)
-	_check(is_equal_approx(soldier.health.maximum, 115.0), "more health")
-	_check(soldier.health.fraction() < 0.6, "but wounds stay (%s)" % soldier.health.fraction())
+	_check(is_equal_approx(soldier.health.maximum, 115.0 * 4 / 6), "more health")
+	_check(is_equal_approx(soldier.health.current, 60.0 * 1.15), "but wounds stay (%s)" % soldier.health.current)
 	var recruit := game.entities.spawn_unit(game.get("soldier"), 0, Vector3.ZERO)
 	_check(is_equal_approx(recruit.health.maximum, 115.0), "new units get it too")
 	var enemy := game.entities.spawn_unit(game.get("soldier"), 1, Vector3(0, 0, -20))

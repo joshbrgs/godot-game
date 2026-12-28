@@ -63,6 +63,9 @@ func _describe_selection() -> String:
 				label += " (%d%%)" % (building.progress() * 100)
 		else:
 			label = (item.entity as Unit).data.display_name
+			var squad := (item.entity as Unit).squad
+			if squad.rank > 0:
+				label += " (%s)" % squad.rank_name()
 		counts[label] = counts.get(label, 0) + 1
 	var parts := PackedStringArray()
 	for label in counts:
@@ -72,7 +75,10 @@ func _describe_selection() -> String:
 		var building := only[0].entity as Building
 		var health := game.entities.get_health(only[0].entity_id)
 		if health and (building == null or building.is_in_view()):
-			parts.append("%d / %d" % [ceili(health.current), health.maximum])
+			parts.append("%d / %d" % [ceili(health.current - 0.01), ceili(health.maximum - 0.01)])
+			var unit := only[0].entity as Unit
+			if unit and unit.squad.size > 1:
+				parts.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
 		if building and building.owner_id == Match.LOCAL_PLAYER and building.producer.queue():
 			parts.append("Training %s %d%% (%d queued)" % [building.producer.queue()[0].display_name,
 					building.producer.progress() * 100, building.producer.queue().size()])

@@ -9,8 +9,11 @@ extends Resource
 @export var population := 1
 @export var speed := 5.0
 @export var radius := 0.5
-## Placeholder look, standing on the ground.
+## Placeholder look of one soldier, standing on the ground.
 @export var body_mesh: PrimitiveMesh
+## How many make up the unit. Price, health and damage are for all of them together.
+@export var soldiers := 1
+@export var soldier_scale := 1.0
 @export var max_health := 100.0
 @export var armor := AttackData.Armor.INFANTRY
 ## Leave empty for units that cannot fight.

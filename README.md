@@ -115,6 +115,11 @@ Spearmen beat riders, riders beat archers, archers beat spearmen. The numbers ar
 
 Ironguards are sturdy all-rounders that Stormcallers melt. Siege Rams only attack buildings.
 
+Units are squads of up to six soldiers that share one health pool and one path (`Squad`). As it
+empties, soldiers fall for good: the squad keeps its lower health and damage. Destroying enemies
+earns experience, and with it ranks from Private to Captain. Each rank adds 12% health and 8%
+damage, and shows as a chevron.
+
 Idle units defend themselves within a leash and then return. A plain move ignores enemies; an
 attack-move doesn't. If a target is walled off, units break through the nearest building.
 
@@ -150,7 +155,7 @@ Add `-- test_name` to run just some of them.
 - [x] Wood, manual gathering, worker limit
 - [x] Building tiers, skill trees
 - [x] Generated maps up to 1 km across with rivers and lakes, minimap, menus
-- [ ] Squads with experience and ranks
+- [x] Squads with experience and ranks
 - [ ] Saving and loading
 - [ ] Buildings near keeps only, neutral camps to capture
 - [ ] An upgrade tree for each building

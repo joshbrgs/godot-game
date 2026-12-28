@@ -65,7 +65,16 @@ func find_building(owner_id: int, from: Vector3, radius: float, ignored: Diction
 
 
 func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float) -> void:
+	var squad := (target.entity as Unit).squad if target.entity is Unit else null
+	var before := squad.alive if squad else 0
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
+	var attacker := _game.entities.get_unit(attacker_id)
+	if attacker == null:
+		return
+	if squad:
+		attacker.squad.learn(squad.value_of(before - squad.alive))
+	elif target.is_dead():
+		attacker.squad.learn((target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
 
 
 ## Projectiles home in on their target, so a shot only misses if the target dies first.

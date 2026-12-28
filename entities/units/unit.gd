@@ -19,9 +19,9 @@ var _orders: Array[UnitOrder] = []
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
 @onready var selectable: Selectable = $Selectable
+@onready var squad: Squad = $Squad
 @onready var _states: StateMachine = $StateMachine
 @onready var _cargo_mesh: MeshInstance3D = $Cargo
-@onready var _body_mesh: MeshInstance3D = $Body
 
 
 ## Call after adding to the tree.
@@ -35,23 +35,26 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	mover.set_navigation_map(game.navigation.map)
 	mover.radius = data.radius
 	selectable.setup(self, entity_id, owner_id, data.id, data.radius + 0.2)
-	var top := data.body_mesh.get_aabb().size.y
+	var top := data.body_mesh.get_aabb().size.y * data.soldier_scale
 	health.setup(self, entity_id, owner_id, data.max_health, data.armor, data.radius, top / 2)
+	# Before the health bar, which shows the result.
+	squad.setup(data, health, game.get_player_material(owner_id))
+	squad.soldiers_lost.connect(refresh_stats)
+	squad.promoted.connect(_on_promoted)
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
-	_body_mesh.mesh = data.body_mesh
-	_body_mesh.position.y = top / 2
-	_body_mesh.material_override = game.get_player_material(owner_id)
+	($RankBadge as RankBadge).setup(squad, top + 1.2)
+	($Nose as MeshInstance3D).visible = data.soldiers == 1
 	refresh_stats()
 	_states.transition(&"Idle")
 
 
-## Call when the owner's research changes.
+## Call when the owner's research or the squad changes.
 func refresh_stats() -> void:
-	health.set_maximum(data.max_health * _multiplier(TechEffect.Stat.HEALTH))
+	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier())
 	if data.attack:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
-		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE)
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier()
 	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED)
 	mover.max_speed = mover.speed
 
@@ -100,6 +103,11 @@ func set_cargo(kind: ResourceSite.Kind, amount: float) -> void:
 	cargo_kind = kind
 	cargo = amount
 	_cargo_mesh.visible = amount > 0.0
+
+
+func _on_promoted() -> void:
+	refresh_stats()
+	EventBus.notice.emit(owner_id, "%s promoted to %s" % [data.display_name, squad.rank_name()])
 
 
 func _start(new_order: UnitOrder) -> void:
