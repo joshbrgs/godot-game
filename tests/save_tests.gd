@@ -1,0 +1,169 @@
+extends MatchTest
+## Saving and loading. The main check: a loaded match saves to exactly what it was loaded from.
+
+
+func end_match() -> void:
+	MatchSave.pending = {}
+	if is_instance_valid(game):
+		await super()
+
+
+func test_everything_survives() -> void:
+	game.research.complete(0, game.research.get_technology(&"hardened_mail"))
+	game.research.start(1, game.research.get_technology(&"hardened_mail"))
+	var ids := _ids(&"soldier")
+	var veteran := game.entities.get_unit(ids[0])
+	veteran.squad.learn(200.0)
+	veteran.health.take_damage(50.0, 0)
+	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ids[1]]), Vector3(10, 0, 10)))
+	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ids[1]]), Vector3(-10, 0, 10), true, true))
+	var workers := _ids(&"worker")
+	var cell := game.placement.cells_at(game.get_building_data(&"barracks"), Vector3(12, 0, 22), 0).position
+	game.commands.submit(BuildCommand.new(0, PackedInt32Array([workers[0]]), &"barracks", cell))
+	var keep: Building = game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == 0)[0]
+	keep.upgrader.start()
+	keep.producer.enqueue(game.worker)
+	keep.producer.set_rally(Vector3(3, 0, 12))
+	await _ticks(90)
+	var site := _newest_building()
+	var site_id := site.entity_id
+	_check(site.data.id == &"barracks", "a building site to save")
+
+	var saved := await _reload()
+	_compare(saved, game.save_state(), "match")
+	var loaded := game.entities.get_unit(ids[0])
+	_check(loaded.squad.alive == 4 and loaded.squad.rank == 2, "squads keep losses and rank")
+	_check((loaded.get_node("RankBadge") as Node3D).visible, "and wear their badge")
+	_check(is_equal_approx(loaded.health.maximum, 100.0 / 6 * 4 * 1.15 * 1.24), "and what research gave them")
+	await _navmesh_settled()
+	await _until(func() -> bool: return _all_idle(PackedInt32Array([ids[1]])), 15.0)
+	_check(_flat_distance(game.entities.get_unit(ids[1]).global_position, Vector3(-10, 0, 10)) < 2.0, "orders are carried out")
+	await _until(func() -> bool: return game.entities.get_building(site_id).is_complete(), 40.0)
+	_check(game.entities.get_building(site_id).is_complete(), "building goes on")
+	_check(game.entities.spawn_unit(game.worker, 0, Vector3.ZERO).entity_id > site_id, "no id is used twice")
+
+
+func test_gathering_goes_on() -> void:
+	var tree: Vector2i = game.forest.nearest(0, Vector3(0, 0, 22), 60.0)
+	var at := game.forest.position_of(tree)
+	game.commands.submit(GatherCommand.new(0, _ids(&"worker"), ResourceSite.Kind.WOOD, at))
+	var wood := game.economy.account(0).wood
+	await _until(func() -> bool: return game.economy.account(0).wood > wood, 60.0)
+	var trees := game.forest.count()
+	wood = game.economy.account(0).wood
+	await _reload()
+	_check(game.forest.count() == trees and is_equal_approx(game.economy.account(0).wood, wood), "same trees, same wood")
+	await _navmesh_settled()
+	await _until(func() -> bool: return game.economy.account(0).wood > wood + 20.0, 60.0)
+	_check(game.economy.account(0).wood > wood + 20.0, "workers carry on")
+
+
+func test_fog_and_memories_survive() -> void:
+	await super.end_match()
+	map = SKIRMISH
+	await start_match()
+	map = SANDBOX
+	game.get_node("AiPlayer").process_mode = PROCESS_MODE_DISABLED
+	# See an unfinished tower, leave, and let it be finished; see another and let it be destroyed.
+	var tower := game.get_building_data(&"watchtower")
+	var kept := game.entities.spawn_building(tower, 1, Vector2i(-14, -2), 0)
+	var lost := game.entities.spawn_building(tower, 1, Vector2i(-18, -2), 0)
+	kept.add_work(tower.build_time * 0.5)
+	lost.add_work(tower.build_time * 0.5)
+	var scout := game.entities.spawn_unit(game.rider, 0, kept.global_position + Vector3(0, 0, 6))
+	await _ticks(10)
+	game.entities.remove(scout.entity_id)
+	await _ticks(10)
+	kept.add_work(tower.build_time)
+	var lost_id := lost.entity_id
+	var kept_id := kept.entity_id
+	game.entities.remove(lost_id)
+	await _ticks(10)
+	_check(game.fog._ghosts.has(lost_id), "a stand-in to save")
+	var known := game.fog.known_buildings(0).size()
+	var seen_as := kept._shown
+
+	var saved := await _reload()
+	_compare(saved, game.save_state(), "match")
+	kept = game.entities.get_building(kept_id)
+	_check(game.fog.known_buildings(0).size() == known and game.fog._ghosts.has(lost_id), "both remembered")
+	_check(kept.is_complete() and kept.visible and is_equal_approx(kept._shown, seen_as), "secrets stay secret")
+	_check(game.placement.building_id_at(Vector3(-35, 0, -3)) == 0, "nothing stands where the lost one was")
+	game.entities.spawn_unit(game.rider, 0, kept.global_position + Vector3(0, 0, 6))
+	await _ticks(10)
+	_check(game.fog._ghosts.is_empty() and kept._shown == 1.0, "until seen again")
+
+
+func test_ai_match_continues() -> void:
+	await super.end_match()
+	var settings := MatchSettings.new()
+	settings.size = 256
+	settings.opponents = 2
+	settings.difficulty = AiPlayer.Difficulty.HARD
+	settings.map_seed = 4
+	MatchSettings.current = settings
+	map = preload("res://maps/realm.tscn")
+	await start_match()
+	map = SANDBOX
+	await _ticks(30 * 100)
+	var saved := await _reload()
+	_check(MatchSettings.current != settings and MatchSettings.current.map_seed == 4, "settings come from the file")
+	_compare(saved, game.save_state(), "match")
+	await _navmesh_settled()
+	var size := func() -> int: return game.entities.all_buildings().size() + game.entities.all_units().size()
+	var before: int = size.call()
+	await _until(func() -> bool: return size.call() >= before + 8, 90.0)
+	_check(size.call() >= before + 8, "AIs keep growing")
+
+
+func test_bad_files_are_refused() -> void:
+	game.save_name = "test-bad"
+	_check(MatchSave.write(game, false) == OK, "written")
+	var path := MatchSave.path_for(game, false)
+	_check(MatchSave.list().any(func(h: Dictionary) -> bool: return h.path == path), "listed")
+	var bytes := FileAccess.get_file_as_bytes(path)
+	for damaged: PackedByteArray in [PackedByteArray(), "not a save".to_utf8_buffer(), bytes.slice(0, 20)]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_buffer(damaged)
+		file.close()
+		_check(MatchSave.prepare(path) == "" and MatchSave.pending.is_empty(), "%d bytes refused" % damaged.size())
+	DirAccess.remove_absolute(path)
+	_check(not game.autosave.is_possible(), "tests don't leave autosaves behind")
+
+
+## Saves to disk, throws the match away and loads it. Returns what was saved.
+func _reload() -> Dictionary:
+	game.save_name = "test-%d" % get_instance_id()
+	game.fog.update_all() # Loading does so too, and units have moved since the last time.
+	var path := MatchSave.path_for(game, false)
+	_check(MatchSave.write(game, false) == OK, "saved")
+	await super.end_match()
+	var scene := MatchSave.prepare(path)
+	DirAccess.remove_absolute(path)
+	_check(scene != "", "readable")
+	var saved := MatchSave.pending.duplicate(true)
+	game = (load(scene) as PackedScene).instantiate()
+	add_child(game)
+	controller = game.get_node("PlayerController")
+	return saved
+
+
+func _compare(a: Variant, b: Variant, where: String) -> void:
+	if where.ends_with("camera") or where.contains(".orders."):
+		return # Moves by itself; a worker's order follows the tree it is at.
+	if a is Dictionary and b is Dictionary:
+		_check(a.size() == b.size(), "%s: %d entries became %d" % [where, a.size(), b.size()])
+		for key in a:
+			_check(b.has(key), "%s lost %s" % [where, key])
+			if b.has(key):
+				_compare(a[key], b[key], "%s.%s" % [where, key])
+	elif a is Array and b is Array:
+		_check(a.size() == b.size(), "%s: %d items became %d" % [where, a.size(), b.size()])
+		for i in mini(a.size(), b.size()):
+			_compare(a[i], b[i], "%s.%d" % [where, i])
+	elif a is float and b is float:
+		_check(absf(a - b) < 0.001 or a == b, "%s: %s became %s" % [where, a, b])
+	elif a is Vector3 and b is Vector3:
+		_check(a == b or a.distance_to(b) < 0.01, "%s: %s became %s" % [where, a, b])
+	else:
+		_check(str(a) == str(b), "%s: %s became %s" % [where, str(a).left(80), str(b).left(80)])

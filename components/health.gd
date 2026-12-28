@@ -60,6 +60,12 @@ func set_maximum(value: float) -> void:
 	changed.emit()
 
 
+## Sets it outright, for loading a saved match.
+func restore(value: float) -> void:
+	current = value
+	changed.emit()
+
+
 func aim_point() -> Vector3:
 	return entity.global_position + Vector3.UP * _aim_height
 

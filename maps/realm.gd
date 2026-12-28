@@ -14,16 +14,25 @@ func _ready() -> void:
 	($Forest as Forest).groves = plan.groves
 	super()
 	for player_id in player_count:
-		var keep := plan.starts[player_id]
-		_start_base(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
 		if player_id != LOCAL_PLAYER:
 			var ai := AiPlayer.new()
 			ai.name = "AiPlayer%d" % player_id
 			ai.player_id = player_id
 			ai.difficulty = settings.difficulty
 			add_child(ai)
+	if _load_pending():
+		return
+	for player_id in player_count:
+		var keep := plan.starts[player_id]
+		_start_base(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
+
+
+func describe() -> String:
+	var settings := MatchSettings.current
+	return "%s, %d opponent%s" % [str(MatchSettings.SIZES.find_key(settings.size)).get_slice(" (", 0),
+			settings.opponents, "" if settings.opponents == 1 else "s"]
 
 
 func _add_site(kind: ResourceSite.Kind, at: Vector3) -> void:

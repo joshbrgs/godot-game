@@ -81,6 +81,35 @@ func all_units() -> Array[Unit]:
 	return _units.values()
 
 
+func save_state() -> Dictionary:
+	return {
+		next_id = _next_id,
+		buildings = _buildings.values().map(func(b: Building) -> Dictionary: return b.save_state()),
+		units = _units.values().map(func(u: Unit) -> Dictionary: return u.save_state()),
+	}
+
+
+## Everything keeps its id. Call [method resume_orders] afterwards.
+func load_state(state: Dictionary) -> void:
+	for each: Dictionary in state.buildings:
+		load_building(each)
+	for each: Dictionary in state.units:
+		_next_id = each.id
+		spawn_unit(_game.get_unit_data(each.type), each.owner, each.position).load_state(each)
+	_next_id = state.next_id
+
+
+func load_building(state: Dictionary) -> void:
+	var data := _game.get_building_data(state.type)
+	_next_id = state.id
+	spawn_building(data, state.owner, state.cell, state.turns).load_state(state)
+
+
+func resume_orders(state: Dictionary) -> void:
+	for each: Dictionary in state.units:
+		_units[each.id].resume_orders(each)
+
+
 func _take_id() -> int:
 	_next_id += 1
 	return _next_id - 1

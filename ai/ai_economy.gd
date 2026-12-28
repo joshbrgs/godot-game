@@ -61,6 +61,22 @@ func _init(ai: AiPlayer) -> void:
 	_placer = AiPlacer.new(ai)
 
 
+func save_state() -> Dictionary:
+	var projects := {}
+	for id in _projects:
+		projects[id] = [_projects[id].position, _projects[id].deadline]
+	return {projects = projects, avoid = _avoid}
+
+
+func load_state(state: Dictionary) -> void:
+	for id: int in state.projects:
+		var project := Project.new()
+		project.position = state.projects[id][0]
+		project.deadline = state.projects[id][1]
+		_projects[id] = project
+	_avoid.assign(state.avoid)
+
+
 func think() -> void:
 	if _ai.home() == null:
 		return

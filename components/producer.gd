@@ -72,6 +72,23 @@ func cancel_last() -> UnitData:
 	return cancelled
 
 
+func save_state() -> Dictionary:
+	return {
+		queue = _queue.map(func(unit: UnitData) -> StringName: return unit.id),
+		elapsed = _elapsed,
+		trained = _trained,
+		rally = rally,
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	for id: StringName in state.queue:
+		enqueue(_game.get_unit_data(id))
+	_elapsed = state.elapsed
+	_trained = state.trained
+	set_rally(state.rally)
+
+
 func _physics_process(delta: float) -> void:
 	if _building.upgrader.is_upgrading():
 		return

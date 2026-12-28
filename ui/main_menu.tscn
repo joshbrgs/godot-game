@@ -37,69 +37,93 @@ anchor_bottom = 1.0
 layout_mode = 2
 theme_override_styles/panel = SubResource("panel")
 
-[node name="Rows" type="VBoxContainer" parent="Center/Panel"]
+[node name="All" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel/All"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/Panel/Rows"]
+[node name="Title" type="Label" parent="Center/Panel/All/Rows"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
-text = "New match"
+text = "Godot RTS"
 horizontal_alignment = 1
 
-[node name="Size" type="Button" parent="Center/Panel/Rows"]
+[node name="Continue" type="Button" parent="Center/Panel/All/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Continue"
+
+[node name="Load" type="Button" parent="Center/Panel/All/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Load a match"
+
+[node name="Size" type="Button" parent="Center/Panel/All/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Map"
 
-[node name="Opponents" type="Button" parent="Center/Panel/Rows"]
+[node name="Opponents" type="Button" parent="Center/Panel/All/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Opponents"
 
-[node name="Difficulty" type="Button" parent="Center/Panel/Rows"]
+[node name="Difficulty" type="Button" parent="Center/Panel/All/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Difficulty"
 
-[node name="Seed" type="Button" parent="Center/Panel/Rows"]
+[node name="Seed" type="Button" parent="Center/Panel/All/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Map number"
 
-[node name="Gap" type="HSeparator" parent="Center/Panel/Rows"]
+[node name="Gap" type="HSeparator" parent="Center/Panel/All/Rows"]
 layout_mode = 2
 
-[node name="Start" type="Button" parent="Center/Panel/Rows"]
+[node name="Start" type="Button" parent="Center/Panel/All/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Start"
 
-[node name="Valley" type="Button" parent="Center/Panel/Rows"]
+[node name="Valley" type="Button" parent="Center/Panel/All/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Quick match in the valley"
 
-[node name="Quit" type="Button" parent="Center/Panel/Rows"]
+[node name="Quit" type="Button" parent="Center/Panel/All/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Quit"
 
-[node name="Loading" type="Label" parent="Center/Panel/Rows"]
+[node name="Saves" type="VBoxContainer" parent="Center/Panel/All"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Loading" type="Label" parent="Center/Panel/All"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2

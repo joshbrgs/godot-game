@@ -61,8 +61,21 @@ func think() -> void:
 		_advance(force)
 
 
+func save_state() -> Dictionary:
+	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent}
+
+
+func load_state(state: Dictionary) -> void:
+	for id: int in state.force:
+		_force[id] = true
+	_target_id = state.target
+	_waves = state.waves
+	_search_goal = state.goal
+	_sent.assign(state.sent)
+
+
 func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
-	if _ai.time < _ai.first_attack_time:
+	if _ai.time < _ai.attack_time():
 		return false
 	var economy := _ai.game.economy
 	var population := economy.population(_ai.player_id)

@@ -78,3 +78,17 @@ static func _fill_circle(target: Image, center: Vector2i, radius: float, color: 
 		target.fill_rect(Rect2i(center.x - half, center.y - y, half * 2 + 1, 1), color)
 		if y > 0:
 			target.fill_rect(Rect2i(center.x - half, center.y + y, half * 2 + 1, 1), color)
+
+
+func save_state() -> Dictionary:
+	return {
+		explored = _explored.get_data(),
+		known = known.values().map(func(each: BuildingSighting) -> Array: return each.save_state()),
+	}
+
+
+func load_state(state: Dictionary, game: Match) -> void:
+	_explored = Image.create_from_data(_size, _size, false, Image.FORMAT_RG8, state.explored)
+	for each: Array in state.known:
+		var sighting := BuildingSighting.from_state(each, game)
+		known[sighting.entity_id] = sighting

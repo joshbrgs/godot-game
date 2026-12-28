@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://systems/autosave.gd" id="85"]
 [ext_resource type="Script" path="res://systems/match.gd" id="1"]
 [ext_resource type="Script" path="res://systems/terrain.gd" id="2"]
 [ext_resource type="Script" path="res://systems/navigation_system.gd" id="3"]
@@ -111,6 +112,9 @@ script = ExtResource("24")
 
 [node name="VictorySystem" type="Node" parent="."]
 script = ExtResource("23")
+
+[node name="Autosave" type="Node" parent="."]
+script = ExtResource("85")
 
 [node name="CommandQueue" type="Node" parent="."]
 script = ExtResource("6")

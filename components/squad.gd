@@ -79,17 +79,24 @@ func learn(amount: float) -> void:
 		return
 	experience += amount
 	var before := rank
-	while rank + 1 < RANKS.size() and experience >= THRESHOLDS[rank + 1] * _data.cost.total():
-		rank += 1
+	rank = _earned_rank()
 	if rank > before:
 		promoted.emit()
 
 
-## For loading a saved match, before [method set_toughness].
+## For loading a saved match, before [method set_toughness]. Nobody is told of promotions.
 func restore(p_alive: int, p_experience: float) -> void:
 	alive = p_alive
 	multimesh.visible_instance_count = alive
-	learn(p_experience)
+	experience = p_experience
+	rank = _earned_rank()
+
+
+func _earned_rank() -> int:
+	var earned := 0
+	while earned + 1 < RANKS.size() and experience >= THRESHOLDS[earned + 1] * _data.cost.total():
+		earned += 1
+	return earned
 
 
 func _count_soldiers() -> void:

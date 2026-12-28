@@ -12,6 +12,8 @@ var _game: Match
 var _visions: Array[PlayerVision] = []
 ## Stand-ins for remembered buildings that were destroyed out of sight, by entity id.
 var _ghosts: Dictionary[int, Node3D] = {}
+## How those looked, for saving.
+var _ghost_states: Dictionary[int, Dictionary] = {}
 var _texture_before: ImageTexture
 var _texture_now: ImageTexture
 ## Everything darkened by fog.
@@ -99,6 +101,24 @@ func on_building_removed(building: Building) -> void:
 		add_child(ghost)
 		ghost.global_position = building.global_position
 		_ghosts[building.entity_id] = ghost
+		_ghost_states[building.entity_id] = building.save_state()
+
+
+func save_state() -> Dictionary:
+	return {
+		players = _visions.map(func(vision: PlayerVision) -> Dictionary: return vision.save_state()),
+		ghosts = _ghost_states.values(),
+	}
+
+
+## Call before the buildings are there, since ghosts may stand where something else is now.
+func load_state(state: Dictionary) -> void:
+	for player_id in _visions.size():
+		_visions[player_id].load_state(state.players[player_id], _game)
+	for ghost: Dictionary in state.ghosts:
+		# Losing it again leaves the same stand-in as before.
+		_game.entities.load_building(ghost)
+		_game.entities.remove(ghost.id)
 
 
 func _physics_process(_delta: float) -> void:
@@ -126,7 +146,7 @@ func _update(player_id: int) -> void:
 	for building in _game.entities.all_buildings():
 		if building.owner_id != player_id and not vision.known.has(building.entity_id) \
 				and can_see_area(player_id, building.footprint):
-			vision.known[building.entity_id] = BuildingSighting.new(building)
+			vision.known[building.entity_id] = BuildingSighting.of(building)
 	for id: int in vision.known.keys():
 		if _game.entities.get_building(id) == null and can_see_area(player_id, vision.known[id].footprint):
 			vision.known.erase(id)
@@ -170,6 +190,7 @@ func _present(vision: PlayerVision) -> void:
 		if not vision.known.has(id):
 			_ghosts[id].queue_free()
 			_ghosts.erase(id)
+			_ghost_states.erase(id)
 
 
 func _show_unit(unit: Unit) -> void:

@@ -87,13 +87,8 @@ func multiplier(player_id: int, stat: TechEffect.Stat, id: StringName) -> float:
 
 
 func complete(player_id: int, technology: Technology) -> void:
-	var player := _players[player_id]
-	player.active.erase(technology.branch)
-	player.done[technology.id] = true
-	for effect in technology.effects:
-		var by_id: Dictionary = player.bonuses.get_or_add(effect.stat, {})
-		for id in effect.applies_to:
-			by_id[id] = by_id.get(id, 0.0) + effect.amount
+	_players[player_id].active.erase(technology.branch)
+	_gain(_players[player_id], technology)
 	for unit in _game.entities.all_units():
 		if unit.owner_id == player_id:
 			unit.refresh_stats()
@@ -102,6 +97,35 @@ func complete(player_id: int, technology: Technology) -> void:
 			building.refresh_stats()
 	_game.economy.refresh_income()
 	EventBus.notice.emit(player_id, "%s researched" % technology.display_name)
+
+
+func save_state() -> Array:
+	var states := []
+	for player in _players:
+		var active := {}
+		for each: Progress in player.active.values():
+			active[each.technology.id] = each.elapsed
+		states.append({done = player.done.keys(), active = active})
+	return states
+
+
+## Call before there are any units or buildings, because their stats depend on it.
+func load_state(states: Array) -> void:
+	for player_id in states.size():
+		for id: StringName in states[player_id].done:
+			_gain(_players[player_id], get_technology(id))
+		for id: StringName in states[player_id].active:
+			var technology := get_technology(id)
+			start(player_id, technology)
+			_players[player_id].active[technology.branch].elapsed = states[player_id].active[id]
+
+
+func _gain(player: PlayerResearch, technology: Technology) -> void:
+	player.done[technology.id] = true
+	for effect in technology.effects:
+		var by_id: Dictionary = player.bonuses.get_or_add(effect.stat, {})
+		for id in effect.applies_to:
+			by_id[id] = by_id.get(id, 0.0) + effect.amount
 
 
 func _physics_process(delta: float) -> void:

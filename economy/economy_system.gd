@@ -190,6 +190,18 @@ func gatherable_at(player_id: int, point: Vector3) -> Variant:
 	return null
 
 
+## Income follows from the buildings, so only what is in store matters.
+func save_state() -> Array:
+	return _accounts.map(func(each: Account) -> Vector3: return Vector3(each.gold, each.wood, each.essence))
+
+
+func load_state(stores: Array) -> void:
+	for i in stores.size():
+		_accounts[i].gold = stores[i].x
+		_accounts[i].wood = stores[i].y
+		_accounts[i].essence = stores[i].z
+
+
 func _physics_process(delta: float) -> void:
 	for each in _accounts:
 		each.gold += each.gold_income * delta

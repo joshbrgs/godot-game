@@ -7,13 +7,15 @@ const MAIN_MENU := "res://ui/main_menu.tscn"
 var controller: PlayerController
 
 @onready var _resume: Button = %Resume
+@onready var _save: Button = %Save
 
 
 func _ready() -> void:
 	_resume.pressed.connect(close)
+	_save.pressed.connect(_on_save)
 	%Restart.pressed.connect(_leave.bind(""))
 	%MainMenu.pressed.connect(_leave.bind(MAIN_MENU))
-	%Quit.pressed.connect(func() -> void: get_tree().quit())
+	%Quit.pressed.connect(_quit)
 	hide()
 
 
@@ -21,6 +23,8 @@ func open() -> void:
 	if controller.menu_open:
 		return # The skill tree is up.
 	show()
+	_save.disabled = not controller.game.autosave.is_possible()
+	_save.text = "Save"
 	controller.menu_open = true
 	get_tree().paused = true
 	_resume.grab_focus()
@@ -45,9 +49,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _on_save() -> void:
+	_save.text = "Saved" if MatchSave.write(controller.game, false) == OK else "Could not save"
+
+
+func _quit() -> void:
+	controller.game.autosave.save()
+	get_tree().quit()
+
+
 ## To another scene, or to a fresh start of this one.
 func _leave(scene: String) -> void:
 	get_tree().paused = false
+	controller.game.autosave.save()
 	if scene:
 		get_tree().change_scene_to_file(scene)
 	else:

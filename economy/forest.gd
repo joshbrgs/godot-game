@@ -137,6 +137,27 @@ func refresh(viewed: Array[Rect2]) -> void:
 	_is_drawn = true
 
 
+## The same trees are planted every time, so this is about what was cut since.
+func save_state() -> Dictionary:
+	var remembered: Array[Vector2i] = []
+	for cell in _looks:
+		if not _wood.has(cell):
+			remembered.append(cell)
+	return {wood = _wood, remembered = remembered}
+
+
+func load_state(state: Dictionary) -> void:
+	_wood.assign(state.wood)
+	# Felled trees stay drawn while the local player hasn't noticed.
+	var kept: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in state.remembered:
+		kept[cell] = true
+	for cell: Vector2i in _looks.keys():
+		if not _wood.has(cell) and not kept.has(cell):
+			_looks.erase(cell)
+			_blocks[_block_of(cell)].indices.erase(cell)
+
+
 func _refresh_block(block: Block) -> void:
 	for cell: Vector2i in block.indices.keys():
 		var center := (Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL

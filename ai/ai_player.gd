@@ -12,7 +12,7 @@ enum Difficulty { EASY, NORMAL, HARD }
 
 ## Seconds between decisions.
 var think_interval: float
-## No attack before this many seconds.
+## No attack before this many seconds; see [method attack_time].
 var first_attack_time: float
 ## Gold value of the first attack force, and how much each later one adds.
 var first_attack_strength: float
@@ -45,9 +45,6 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if NavigationServer3D.map_get_iteration_id(game.navigation.map) == 0:
 		return # The first navmesh isn't ready yet.
-	if time == 0.0:
-		# Everything is further apart on large maps.
-		first_attack_time *= maxf(sqrt(game.terrain.size / 128.0), 1.0)
 	time += delta
 	if time < _next_think:
 		return
@@ -62,6 +59,32 @@ func _tune(interval: float, attack_time: float, strength_wanted: float, growth: 
 	first_attack_time = attack_time
 	first_attack_strength = strength_wanted
 	attack_growth = growth
+
+
+## When the first attack may start. Everything is further apart on large maps.
+func attack_time() -> float:
+	return first_attack_time * maxf(sqrt(game.terrain.size / 128.0), 1.0)
+
+
+## What it remembers and plans. The rest it can see for itself.
+func save_state() -> Dictionary:
+	return {
+		time = time,
+		next_think = _next_think,
+		intel = intel.save_state(),
+		scout = scout.save_state(),
+		economy = economy.save_state(),
+		army = army.save_state(),
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	time = state.time
+	_next_think = state.next_think
+	intel.load_state(state.intel)
+	scout.load_state(state.scout)
+	economy.load_state(state.economy)
+	army.load_state(state.army)
 
 
 func submit(command: Command) -> void:

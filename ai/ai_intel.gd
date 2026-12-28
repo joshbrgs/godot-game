@@ -38,6 +38,24 @@ func update() -> void:
 			_units.erase(id)
 
 
+func save_state() -> Dictionary:
+	var states := {}
+	for id in _units:
+		var sighting := _units[id]
+		states[id] = [sighting.data.id, sighting.position, sighting.strength, sighting.time]
+	return states
+
+
+func load_state(states: Dictionary) -> void:
+	for id: int in states:
+		var sighting := UnitSighting.new()
+		sighting.data = _ai.game.get_unit_data(states[id][0])
+		sighting.position = states[id][1]
+		sighting.strength = states[id][2]
+		sighting.time = states[id][3]
+		_units[id] = sighting
+
+
 func visible_units() -> Array[Unit]:
 	return _ai.game.entities.all_units().filter(func(u: Unit) -> bool:
 		return u.owner_id != _ai.player_id and _ai.game.fog.can_see(_ai.player_id, u.global_position))

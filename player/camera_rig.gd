@@ -73,3 +73,14 @@ func _edge_direction() -> Vector2:
 	direction.x = float(mouse.x > screen.end.x - EDGE_PIXELS) - float(mouse.x < EDGE_PIXELS)
 	direction.y = float(mouse.y > screen.end.y - EDGE_PIXELS) - float(mouse.y < EDGE_PIXELS)
 	return direction.normalized()
+
+
+func save_state() -> Dictionary:
+	return {position = position, yaw = rotation.y, zoom = _zoom}
+
+
+func load_state(state: Dictionary) -> void:
+	position = state.position
+	rotation.y = state.yaw
+	_zoom = state.zoom
+	_smooth_zoom = _zoom

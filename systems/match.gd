@@ -19,6 +19,11 @@ const PLAYER_COLORS: Array[Color] = [
 ## Set before [method _ready] to play on a generated map.
 var plan: MapPlan
 
+## Seconds, not counting pauses.
+var time_played := 0.0
+## Names this match's save files.
+var save_name := str(int(Time.get_unix_time_from_system()))
+
 var _player_materials: Array[StandardMaterial3D] = []
 var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 
@@ -33,6 +38,7 @@ var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var commands: CommandQueue = $CommandQueue
+@onready var autosave: Autosave = $Autosave
 
 
 func _ready() -> void:
@@ -54,6 +60,81 @@ func _ready() -> void:
 	fog.setup(self, player_count)
 	victory.setup(self)
 	commands.setup(self)
+	autosave.setup(self)
+
+
+func _physics_process(delta: float) -> void:
+	time_played += delta
+
+
+## For the list of saves.
+func describe() -> String:
+	return "Valley"
+
+
+## Everything that isn't the same in every match on this map, as plain values.
+func save_state() -> Dictionary:
+	commands.flush() # Orders given this tick would be lost otherwise.
+	var ais := {}
+	for ai in ai_players():
+		ais[ai.player_id] = ai.save_state()
+	return {
+		time_played = time_played,
+		save_name = save_name,
+		research = research.save_state(),
+		economy = economy.save_state(),
+		forest = forest.save_state(),
+		fog = fog.save_state(),
+		entities = entities.save_state(),
+		ais = ais,
+		camera = ($CameraRig as CameraRig).save_state(),
+	}
+
+
+## Continues the match that was chosen in the menu, if any. Otherwise returns false, and the
+## map should place the starting bases. AI players must have been added before.
+func _load_pending() -> bool:
+	if MatchSave.pending.is_empty():
+		return false
+	var state := MatchSave.pending
+	MatchSave.pending = {}
+	time_played = state.time_played
+	save_name = state.save_name
+	autosave.restart_clock()
+	research.load_state(state.research)
+	economy.load_state(state.economy)
+	forest.load_state(state.forest)
+	fog.load_state(state.fog)
+	entities.load_state(state.entities)
+	fog.update_all()
+	entities.resume_orders(state.entities) # Needs everything else to be in place.
+	for ai in ai_players():
+		if state.ais.has(ai.player_id):
+			ai.load_state(state.ais[ai.player_id])
+	($CameraRig as CameraRig).load_state(state.camera)
+	return true
+
+
+func ai_players() -> Array[AiPlayer]:
+	var found: Array[AiPlayer] = []
+	for child in get_children():
+		if child is AiPlayer:
+			found.append(child)
+	return found
+
+
+func get_unit_data(id: StringName) -> UnitData:
+	for data: UnitData in [worker, soldier, archer, rider]:
+		if data.id == id:
+			return data
+	for building in buildings:
+		var trained := building.trains.duplicate()
+		for tier in building.upgrades:
+			trained.append_array(tier.trains)
+		for data in trained:
+			if data.id == id:
+				return data
+	return null
 
 
 func get_building_data(id: StringName) -> BuildingData:

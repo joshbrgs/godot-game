@@ -9,6 +9,8 @@ var attack: AttackData
 ## Includes upgrades, unlike the values in [member attack].
 var reach := 0.0
 var damage_multiplier := 1.0
+## Seconds until the next strike.
+var cooldown_left := 0.0
 
 var _combat: CombatSystem
 var _entity: Node3D
@@ -16,7 +18,6 @@ var _entity_id: int
 var _owner_id: int
 var _radius: float
 var _muzzle_height: float
-var _cooldown := 0.0
 
 
 func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
@@ -33,7 +34,7 @@ func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
 
 
 func _physics_process(delta: float) -> void:
-	_cooldown = maxf(_cooldown - delta, 0.0)
+	cooldown_left = maxf(cooldown_left - delta, 0.0)
 
 
 ## Whether this tick is this entity's turn to look for targets.
@@ -54,9 +55,9 @@ func in_range(target: Health) -> bool:
 
 ## Attacks if ready. Assumes the target is in range.
 func strike(target: Health) -> void:
-	if _cooldown > 0.0:
+	if cooldown_left > 0.0:
 		return
-	_cooldown = attack.cooldown
+	cooldown_left = attack.cooldown
 	if attack.projectile_speed > 0.0:
 		_combat.launch(attack, _entity_id, _entity.global_position + Vector3.UP * _muzzle_height, target, damage_multiplier)
 	else:

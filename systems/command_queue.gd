@@ -16,6 +16,11 @@ func submit(command: Command) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	flush()
+
+
+## Runs what is waiting now instead of on the next tick.
+func flush() -> void:
 	var batch := _pending
 	_pending = []
 	for command in batch:

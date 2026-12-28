@@ -10,6 +10,8 @@ const CAMP := Vector3(-12, 0, -40)
 
 func _ready() -> void:
 	super()
+	if _load_pending():
+		return
 	if skirmish:
 		_start_base(0, Vector3(0, 0, 22), Vector3.FORWARD)
 		_start_base(1, Vector3(-24, 0, -44), Vector3.BACK)

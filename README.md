@@ -65,6 +65,14 @@ What keeps large maps fast: the ground, trees and navmesh are split into blocks;
 trips share the middle of their route (`NavigationSystem.find_path()`); and a new building only
 re-routes units whose way it affects.
 
+## Saving
+
+Each match has a save made from the pause menu and an automatic one, made every three minutes and
+whenever you leave. They are in `user://saves`. Every system packs its own state into plain values
+(`save_state()` / `load_state()`), and `Match` calls them in the right order. When you add
+something that changes during a match, add it there too: `save_tests` loads a match and checks
+that saving it again gives the same result. Raise `MatchSave.VERSION` if old saves stop working.
+
 ## How building anywhere works
 
 Cells are reserved when a site is placed, but it only blocks movement once a builder starts,
@@ -156,7 +164,7 @@ Add `-- test_name` to run just some of them.
 - [x] Building tiers, skill trees
 - [x] Generated maps up to 1 km across with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
-- [ ] Saving and loading
+- [x] Saving and loading
 - [ ] Buildings near keeps only, neutral camps to capture
 - [ ] An upgrade tree for each building
 - [ ] Walls with towers and gates, siege units

@@ -105,6 +105,44 @@ func set_cargo(kind: ResourceSite.Kind, amount: float) -> void:
 	_cargo_mesh.visible = amount > 0.0
 
 
+func save_state() -> Dictionary:
+	var orders := _orders.duplicate()
+	if order:
+		orders.push_front(order)
+	return {
+		id = entity_id,
+		type = data.id,
+		owner = owner_id,
+		position = global_position,
+		yaw = rotation.y,
+		alive = squad.alive,
+		experience = squad.experience,
+		health = health.current,
+		cooldown = attacker.cooldown_left,
+		cargo = cargo,
+		cargo_kind = cargo_kind,
+		orders = orders.map(func(each: UnitOrder) -> Array: return each.save_state()),
+	}
+
+
+## Without its orders, which may refer to units that aren't there yet.
+func load_state(state: Dictionary) -> void:
+	rotation.y = state.yaw
+	reset_physics_interpolation()
+	squad.restore(state.alive, state.experience)
+	refresh_stats()
+	health.restore(state.health)
+	($RankBadge as RankBadge).refresh()
+	attacker.cooldown_left = state.cooldown
+	set_cargo(state.cargo_kind, state.cargo)
+
+
+func resume_orders(state: Dictionary) -> void:
+	for each: Array in state.orders:
+		_orders.append(UnitOrder.from_state(each))
+	finish_order()
+
+
 func _on_promoted() -> void:
 	refresh_stats()
 	EventBus.notice.emit(owner_id, "%s promoted to %s" % [data.display_name, squad.rank_name()])

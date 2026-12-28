@@ -17,3 +17,14 @@ var size := 512
 var opponents := 1
 var difficulty := AiPlayer.Difficulty.NORMAL
 var map_seed := 1
+
+
+func save_state() -> Dictionary:
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed}
+
+
+func load_state(state: Dictionary) -> void:
+	size = state.size
+	opponents = state.opponents
+	difficulty = state.difficulty
+	map_seed = state.map_seed

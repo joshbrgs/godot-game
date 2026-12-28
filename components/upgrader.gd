@@ -54,3 +54,16 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	if _elapsed >= next().time:
 		finish()
+
+
+func save_state() -> Dictionary:
+	return {tier = tier, elapsed = _elapsed if is_upgrading() else -1.0}
+
+
+func load_state(state: Dictionary) -> void:
+	if state.tier > tier:
+		tier = state.tier
+		upgraded.emit()
+	if state.elapsed >= 0.0:
+		start()
+		_elapsed = state.elapsed

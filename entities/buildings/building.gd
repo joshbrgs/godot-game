@@ -23,6 +23,8 @@ var footprint: Rect2
 var _work := 0.0
 var _target_id := 0
 var _in_view := true
+## Height of the walls as they look now, as a share of the full height.
+var _shown := 0.0
 var _entities: Entities
 var _research: ResearchSystem
 
@@ -180,6 +182,33 @@ func create_ghost() -> Node3D:
 	return ghost
 
 
+func save_state() -> Dictionary:
+	return {
+		id = entity_id,
+		type = data.id,
+		owner = owner_id,
+		cell = cells.position,
+		turns = 0 if cells.size == data.rotated_size(0) else 1,
+		work = _work,
+		health = health.current,
+		cooldown = attacker.cooldown_left,
+		shown = _shown,
+		upgrader = upgrader.save_state(),
+		producer = producer.save_state(),
+	}
+
+
+func load_state(state: Dictionary) -> void:
+	if state.work > 0.0:
+		add_work(state.work)
+	upgrader.load_state(state.upgrader)
+	producer.load_state(state.producer)
+	health.restore(state.health)
+	attacker.cooldown_left = state.cooldown
+	if not _in_view:
+		_show_walls(state.shown) # As the local player last saw it.
+
+
 ## Distance from the footprint edge; zero inside.
 func distance_to(point: Vector3) -> float:
 	var flat := Vector2(point.x, point.z)
@@ -216,6 +245,11 @@ func _update_body() -> void:
 	var tier_scale := 1.0 + 0.2 * (upgrader.tier - 1)
 	var amount := maxf(progress(), 0.05) * tier_scale
 	_health_bar.position.y = data.height * tier_scale + 0.8
+	_show_walls(amount)
+
+
+func _show_walls(amount: float) -> void:
+	_shown = amount
 	_body.scale.y = amount
 	_body.position.y = data.height * amount / 2
 

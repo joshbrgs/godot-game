@@ -8,10 +8,10 @@ var _squad: Squad
 func setup(squad: Squad, height: float) -> void:
 	_squad = squad
 	position.y = height
-	squad.promoted.connect(_refresh)
-	_refresh()
+	squad.promoted.connect(refresh)
+	refresh()
 
 
-func _refresh() -> void:
+func refresh() -> void:
 	visible = _squad.rank > 0
 	set_instance_shader_parameter(&"rank", float(_squad.rank))

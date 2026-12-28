@@ -59,6 +59,19 @@ func think(soldiers: Array[Unit]) -> void:
 		_ai.submit(MoveCommand.new(_ai.player_id, PackedInt32Array([_unit_id]), _goal))
 
 
+func save_state() -> Dictionary:
+	return {unit = _unit_id, replace_at = _replace_at, goal = _goal, last_seen = _last_seen}
+
+
+func load_state(state: Dictionary) -> void:
+	_lay_out_points() # For the step between them.
+	_unit_id = state.unit
+	_replace_at = state.replace_at
+	_goal = state.goal
+	if state.last_seen:
+		_last_seen.assign(state.last_seen)
+
+
 ## Where to look next from [param from].
 func next_point(from: Vector3) -> Vector3:
 	var home := _ai.home().global_position

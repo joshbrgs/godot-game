@@ -43,3 +43,16 @@ static func gather(what: ResourceSite.Kind, near: Vector3) -> UnitOrder:
 	order.kind = what
 	order.position = near
 	return order
+
+
+func save_state() -> Array:
+	return [state, position, target_id, kind]
+
+
+static func from_state(saved: Array) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = saved[0]
+	order.position = saved[1]
+	order.target_id = saved[2]
+	order.kind = saved[3]
+	return order
