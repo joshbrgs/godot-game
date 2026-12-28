@@ -2,7 +2,7 @@ extends MatchTest
 
 
 func test_soldiers_fall_for_good() -> void:
-	_clear()
+	await _clear()
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
 	var each := unit.health.maximum / 6
 	_check(unit.squad.alive == 6, "starts with six")
@@ -20,7 +20,7 @@ func test_soldiers_fall_for_good() -> void:
 
 
 func test_kills_earn_ranks() -> void:
-	_clear()
+	await _clear()
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
 	var health := unit.health.maximum
 	for i in 3:
@@ -35,7 +35,7 @@ func test_kills_earn_ranks() -> void:
 
 
 func test_partial_kills_count() -> void:
-	_clear()
+	await _clear()
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
 	var victim := game.entities.spawn_unit(game.soldier, 1, Vector3(3, 0, 0))
 	game.combat.hit(unit.data.attack, unit.entity_id, victim.health, victim.health.maximum / 2 / 10.0)
@@ -43,7 +43,7 @@ func test_partial_kills_count() -> void:
 
 
 func test_veterans_beat_recruits() -> void:
-	_clear()
+	await _clear()
 	var veteran := game.entities.spawn_unit(game.soldier, 0, Vector3(0, 0, 3))
 	veteran.squad.learn(300.0)
 	var recruit := game.entities.spawn_unit(game.soldier, 1, Vector3(0, 0, -3))

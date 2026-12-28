@@ -39,13 +39,13 @@ func _find(id: int) -> Health:
 
 
 ## Looks for something to fight, or something closer than a target still being chased.
-func search() -> void:
+func search(radius := maxf(unit.data.sight, unit.attacker.reach)) -> void:
 	if not unit.attacker.may_search():
 		return
 	var current := current_target()
 	if current and unit.attacker.in_range(current):
 		return
-	var found := unit.attacker.find_target(maxf(unit.data.sight, unit.attacker.reach), _ignored)
+	var found := unit.attacker.find_target(radius, _ignored)
 	if found and found.entity_id != _target_id:
 		set_target(found)
 

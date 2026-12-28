@@ -35,7 +35,7 @@ func test_unfinished_keep_does_not_count() -> void:
 
 func test_sandbox_never_ends() -> void:
 	await _ticks(25)
-	_clear()
+	await _clear()
 	await _ticks(25)
 	_check(_winner == NOT_OVER, "only one side ever had a keep")
 

@@ -6,6 +6,8 @@ var state: StringName
 var position: Vector3
 var target_id: int
 var kind: ResourceSite.Kind
+## Goes back to the end of the queue when done.
+var repeats := false
 
 
 static func move(to: Vector3) -> UnitOrder:
@@ -54,7 +56,7 @@ static func gather(what: ResourceSite.Kind, near: Vector3) -> UnitOrder:
 
 
 func save_state() -> Array:
-	return [state, position, target_id, kind]
+	return [state, position, target_id, kind, repeats]
 
 
 static func from_state(saved: Array) -> UnitOrder:
@@ -63,4 +65,5 @@ static func from_state(saved: Array) -> UnitOrder:
 	order.position = saved[1]
 	order.target_id = saved[2]
 	order.kind = saved[3]
+	order.repeats = saved[4]
 	return order

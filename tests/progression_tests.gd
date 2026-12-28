@@ -65,6 +65,7 @@ func test_upgrade_pauses_training_and_can_be_cancelled() -> void:
 
 func test_training_counts_for_the_whole_army() -> void:
 	var soldier := game.entities.get_unit(_ids(&"soldier")[0])
+	game.recovery.set_physics_process(false) # The keep is close.
 	soldier.health.take_damage(40.0, 0) # Leaves 60 of 100, so four soldiers of six.
 	var first := _finished(&"barracks", Vector3(8, 0, -4))
 	var second := _finished(&"barracks", Vector3(-8, 0, -4))
@@ -124,12 +125,12 @@ func test_work_on_a_building_stays_there() -> void:
 
 
 func test_a_keep_can_learn_to_shoot() -> void:
-	_clear()
+	await _clear()
 	var keep := _finished(&"keep", Vector3(0, 0, 0))
 	var land := keep.build_radius()
 	var enemy := game.entities.spawn_unit(game.get("worker"), 1, Vector3(0, 0, 9))
 	await _ticks(90)
-	_check(enemy.health.fraction() == 1.0, "harmless as built")
+	_check(enemy.health.fraction() == 1.0, "harmless as built (%s)" % enemy.health.fraction())
 	_finish(keep, &"arrow_galleries")
 	_finish(keep, &"surveyors")
 	_check(is_equal_approx(keep.build_radius(), land * 1.2), "more land")
@@ -163,7 +164,7 @@ func test_technologies_are_sound() -> void:
 
 
 func test_rams_break_buildings_and_ignore_units() -> void:
-	_clear()
+	await _clear()
 	var ram := _spawn(&"ram", 0, Vector3(0, 0, 0))
 	var bystander := game.entities.spawn_unit(game.get("worker"), 1, Vector3(3, 0, 0))
 	var data := game.get_building_data(&"barracks")
@@ -180,7 +181,7 @@ func test_rams_break_buildings_and_ignore_units() -> void:
 func test_new_units_have_a_role() -> void:
 	# Equal spending: Ironguards hold against archers, Stormcallers melt Ironguards.
 	for fight: Array in [[&"ironguard", 4, &"archer", 7], [&"stormcaller", 5, &"ironguard", 5]]:
-		_clear()
+		await _clear()
 		var strong := _line(fight[0], fight[1], 0, 6.0)
 		var weak := _line(fight[2], fight[3], 1, -6.0)
 		game.commands.submit(MoveCommand.new(0, strong, Vector3(0, 0, -6), false, true))

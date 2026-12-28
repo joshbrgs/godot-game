@@ -46,6 +46,7 @@ func think() -> void:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool: return u.data.attack != null)
 	_ai.scout.think(soldiers)
+	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0))
 	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
 	var force := soldiers.filter(func(u: Unit) -> bool: return _force.has(u.entity_id))
 	var reserve := soldiers.filter(func(u: Unit) -> bool: return not _force.has(u.entity_id))

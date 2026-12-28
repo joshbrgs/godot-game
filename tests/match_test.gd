@@ -111,3 +111,5 @@ func _clear() -> void:
 		game.entities.remove(unit.entity_id)
 	for building in game.entities.all_buildings():
 		game.entities.remove(building.entity_id)
+	# They are gone at the end of the tick; until then they could still shoot at newcomers.
+	await _ticks(2)

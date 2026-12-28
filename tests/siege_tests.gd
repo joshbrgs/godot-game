@@ -6,7 +6,7 @@ const HALF := 5
 
 func start_match() -> void:
 	await super()
-	_clear()
+	await _clear()
 	for player_id in 2:
 		var account := game.economy.account(player_id)
 		account.gold = 10000.0

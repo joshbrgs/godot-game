@@ -54,11 +54,11 @@ in the [README](README.md#controls).
 
 Everything ends up in `build/`, which git ignores. All four can be made on any of the three systems.
 
-- **Windows**: copy `godot-rts.exe` anywhere and run it. It isn't signed, so SmartScreen may warn:
+- **Windows**: copy `skarnhold.exe` anywhere and run it. It isn't signed, so SmartScreen may warn:
   **More info > Run anyway**.
-- **macOS**: unpack `godot-rts.zip` and open the app. It isn't notarized, so macOS blocks it the
+- **macOS**: unpack `skarnhold.zip` and open the app. It isn't notarized, so macOS blocks it the
   first time: **System Settings > Privacy & Security > Open Anyway**.
-- **Linux**: `chmod +x godot-rts.x86_64`, then run it.
+- **Linux**: `chmod +x skarnhold.x86_64`, then run it.
 
 ## Xbox
 

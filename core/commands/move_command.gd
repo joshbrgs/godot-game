@@ -9,6 +9,8 @@ var target: Vector3
 var queued: bool
 ## Fight enemies met on the way.
 var aggressive: bool
+## Go back and forth between here and there, fighting on the way.
+var patrol := false
 
 
 func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_target: Vector3,
@@ -47,4 +49,8 @@ func execute(game: Match) -> void:
 			var offset := right * (i - (line.size() - 1) / 2.0) - forward * (row - (rows - 1) / 2.0)
 			var slot := game.navigation.clamp_to_navmesh(target + offset * spacing)
 			var fights := aggressive and line[i].data.attack != null
-			line[i].issue_order(UnitOrder.attack_move(slot) if fights else UnitOrder.move(slot), queued)
+			var legs := [slot, line[i].global_position] if patrol else [slot]
+			for leg in legs.size():
+				var order := UnitOrder.attack_move(legs[leg]) if fights else UnitOrder.move(legs[leg])
+				order.repeats = patrol
+				line[i].issue_order(order, queued or leg > 0)

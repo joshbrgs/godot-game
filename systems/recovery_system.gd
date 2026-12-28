@@ -1,0 +1,53 @@
+class_name RecoverySystem
+extends Node
+## Gives health back: slowly to anyone resting near a keep, faster to whoever a healer tends.
+## Only wounds close. Fallen soldiers of a squad stay dead.
+
+## Ticks between rounds.
+const INTERVAL := 15
+## How far from a keep's walls units can rest, in metres.
+const REST_RADIUS := 16.0
+## Seconds without being hit before resting helps.
+const REST_DELAY := 8.0
+## Share of full health regained per second of rest.
+const REST_RATE := 0.015
+
+var _game: Match
+
+
+func setup(game: Match) -> void:
+	_game = game
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.get_physics_frames() % INTERVAL != 0:
+		return
+	var seconds := delta * INTERVAL
+	for unit in _game.entities.all_units():
+		if unit.data.heal_power > 0.0:
+			var patient := find_patient(unit, unit.data.heal_reach)
+			if patient:
+				patient.health.heal(unit.data.heal_power * unit.squad.alive / unit.squad.size * seconds)
+		if _is_hurt(unit) and _is_resting(unit):
+			unit.health.heal(unit.health.maximum * REST_RATE * seconds)
+
+
+## Whoever of the same side near [param healer] is worst off, or null.
+func find_patient(healer: Unit, radius: float) -> Unit:
+	var best: Unit = null
+	for unit in _game.combat.units_near(healer.global_position, radius):
+		if (unit.owner_id == healer.owner_id and unit != healer and _is_hurt(unit) and not unit.data.is_machine()
+				and (best == null or unit.health.fraction() < best.health.fraction())):
+			best = unit
+	return best
+
+
+func _is_hurt(unit: Unit) -> bool:
+	return unit.health.fraction() < 0.999
+
+
+func _is_resting(unit: Unit) -> bool:
+	if _game.time_played - unit.last_hurt < REST_DELAY:
+		return false
+	return _game.placement.keeps_of(unit.owner_id).any(func(keep: Building) -> bool:
+		return keep.distance_to(unit.global_position) <= REST_RADIUS)

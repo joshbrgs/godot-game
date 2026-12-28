@@ -13,6 +13,9 @@ const FOUNDATION_DEPTH := 3.0
 const FITTING_HEIGHT := 2.2
 ## Share of full health a site has before any work is done; the rest comes with progress.
 const SITE_HEALTH := 0.1
+## Repairs take this much longer than building did, and cost this share of the price.
+const REPAIR_TIME := 1.5
+const REPAIR_COST := 0.35
 
 var data: BuildingData
 var entity_id: int
@@ -190,6 +193,27 @@ func add_work(seconds: float) -> void:
 	if is_complete():
 		set_physics_process(attacker.attack != null)
 		completed.emit()
+
+
+func needs_repair() -> bool:
+	return is_complete() and not data.capturable and health.current < health.maximum - 0.5
+
+
+## Returns false when the owner can't pay for it.
+func repair(seconds: float) -> bool:
+	var share := minf(seconds / (data.build_time * REPAIR_TIME), 1.0 - health.fraction())
+	var account := _economy.account(owner_id)
+	var gold := data.cost.gold
+	var wood := data.cost.wood
+	for tier in upgrader.reached():
+		gold += tier.cost.gold
+		wood += tier.cost.wood
+	if account.gold < gold * REPAIR_COST * share or account.wood < wood * REPAIR_COST * share:
+		return false
+	account.gold -= gold * REPAIR_COST * share
+	account.wood -= wood * REPAIR_COST * share
+	health.heal(share * health.maximum)
+	return true
 
 
 ## False while the local player only remembers this building: it then keeps looking the

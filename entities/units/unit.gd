@@ -2,6 +2,11 @@ class_name Unit
 extends CharacterBody3D
 ## Thin shell: components do the work, states decide what to do, orders say why.
 
+## What an idle unit does about enemies: hunt them down, see them off, or stay put.
+enum Stance { AGGRESSIVE, DEFENSIVE, HOLD }
+
+const STANCE_NAMES: PackedStringArray = ["Aggressive", "Defensive", "Hold position"]
+
 var game: Match
 var data: UnitData
 var entity_id: int
@@ -12,6 +17,10 @@ var order: UnitOrder
 ## What a worker is carrying.
 var cargo := 0.0
 var cargo_kind := ResourceSite.Kind.WOOD
+
+var stance := Stance.DEFENSIVE
+## Match time at which it last took damage.
+var last_hurt := -INF
 
 var _orders: Array[UnitOrder] = []
 
@@ -42,6 +51,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	squad.setup(data, health, game.get_player_material(owner_id))
 	squad.soldiers_lost.connect(refresh_stats)
 	squad.promoted.connect(_on_promoted)
+	health.damaged.connect(func(_attacker_id: int) -> void: last_hurt = game.time_played)
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
 	($RankBadge as RankBadge).setup(squad, top + 1.2)
@@ -73,6 +83,8 @@ func issue_order(new_order: UnitOrder, queued := false) -> void:
 
 ## Called by states when their order is done or impossible.
 func finish_order() -> void:
+	if order and order.repeats:
+		_orders.append(order)
 	_start(null if _orders.is_empty() else _orders.pop_front())
 
 
@@ -120,6 +132,7 @@ func save_state() -> Dictionary:
 		experience = squad.experience,
 		health = health.current,
 		cooldown = attacker.cooldown_left,
+		stance = stance,
 		cargo = cargo,
 		cargo_kind = cargo_kind,
 		orders = orders.map(func(each: UnitOrder) -> Array: return each.save_state()),
@@ -135,6 +148,7 @@ func load_state(state: Dictionary) -> void:
 	health.restore(state.health)
 	($RankBadge as RankBadge).refresh()
 	attacker.cooldown_left = state.cooldown
+	stance = state.stance
 	set_cargo(state.cargo_kind, state.cargo)
 
 

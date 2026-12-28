@@ -24,6 +24,9 @@ extends Resource
 @export var vision := 15.0
 ## Can stand against an enemy wall and let others climb over it.
 @export var scales_walls := false
+## Health given back per second to one hurt unit within [member heal_reach]. Zero means it can't heal.
+@export var heal_power := 0.0
+@export var heal_reach := 0.0
 ## Seconds of construction contributed per second. Zero means it cannot build.
 @export var build_power := 0.0
 
@@ -34,6 +37,11 @@ extends Resource
 
 func can_gather() -> bool:
 	return gather_rate > 0.0
+
+
+## Siege engines have no wounds to tend.
+func is_machine() -> bool:
+	return scales_walls or (attack != null and attack.siege)
 
 
 func can_build() -> bool:

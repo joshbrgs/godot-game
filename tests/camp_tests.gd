@@ -21,7 +21,7 @@ func test_buildings_stay_near_keeps() -> void:
 
 
 func test_camp_is_captured_and_retaken() -> void:
-	_clear()
+	await _clear()
 	var camp := _camp(&"tavern")
 	game._place_camp(camp, CAMP, 1)
 	var tavern := _tavern()
@@ -57,7 +57,7 @@ func test_camp_is_captured_and_retaken() -> void:
 
 
 func test_order_on_a_camp_goes_and_takes_it() -> void:
-	_clear()
+	await _clear()
 	game._place_camp(_camp(&"old_mine"), CAMP, 1)
 	var ids := game._spawn_row(game.soldier, 0, Vector3(0, 0, 28), 8)
 	var mine := game.entities.all_buildings()[0]

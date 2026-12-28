@@ -5,7 +5,7 @@ func test_counter_triangle() -> void:
 	# Each type beats the one it counters with a clear margin, whoever is player 0.
 	for pair: Array in [[&"soldier", &"rider"], [&"rider", &"archer"], [&"archer", &"soldier"]]:
 		for winner in 2:
-			_clear()
+			await _clear()
 			var strong := _row(pair[0], winner, Vector3(0, 0, 8))
 			var weak := _row(pair[1], 1 - winner, Vector3(0, 0, -8))
 			_attack_move(winner, strong, Vector3(0, 0, -8))
@@ -16,7 +16,7 @@ func test_counter_triangle() -> void:
 
 
 func test_idle_units_defend_then_return() -> void:
-	_clear()
+	await _clear()
 	var guard := _unit(&"soldier", 0, Vector3(0, 0, 0))
 	var intruder := _unit(&"worker", 1, Vector3(0, 0, -9))
 	var intruder_id := intruder.entity_id
@@ -27,7 +27,7 @@ func test_idle_units_defend_then_return() -> void:
 
 
 func test_idle_units_do_not_chase_forever() -> void:
-	_clear()
+	await _clear()
 	var guard := _unit(&"soldier", 0, Vector3(0, 0, 10))
 	var bait := _unit(&"rider", 1, Vector3(0, 0, 0))
 	bait.health.maximum = 100000.0
@@ -43,7 +43,7 @@ func test_idle_units_do_not_chase_forever() -> void:
 
 func test_plain_move_ignores_enemies_but_attack_move_fights() -> void:
 	for aggressive: bool in [false, true]:
-		_clear()
+		await _clear()
 		var runner := _unit(&"rider", 0, Vector3(0, 0, 10))
 		var victim := _unit(&"worker", 1, Vector3(3, 0, 0)).entity_id
 		var ids := PackedInt32Array([runner.entity_id])
@@ -54,7 +54,7 @@ func test_plain_move_ignores_enemies_but_attack_move_fights() -> void:
 
 
 func test_attack_order_follows_and_queues() -> void:
-	_clear()
+	await _clear()
 	var hunter := _unit(&"rider", 0, Vector3(0, 0, 10))
 	var ids := PackedInt32Array([hunter.entity_id])
 	var prey := _unit(&"worker", 1, Vector3(0, 0, -6)).entity_id
@@ -68,7 +68,7 @@ func test_attack_order_follows_and_queues() -> void:
 
 
 func test_cannot_attack_own_units() -> void:
-	_clear()
+	await _clear()
 	var soldier := _unit(&"soldier", 0, Vector3.ZERO)
 	var friend := _unit(&"worker", 0, Vector3(2, 0, 0))
 	game.commands.submit(AttackCommand.new(0, PackedInt32Array([soldier.entity_id]), friend.entity_id))
@@ -77,7 +77,7 @@ func test_cannot_attack_own_units() -> void:
 
 
 func test_tower_shoots_only_when_finished() -> void:
-	_clear()
+	await _clear()
 	var data := game.get_building_data(&"watchtower")
 	var tower := game.entities.spawn_building(data, 0, Vector2i.ZERO, 0)
 	var target := _unit(&"worker", 1, Vector3(8, 0, 0))
@@ -92,7 +92,7 @@ func test_tower_shoots_only_when_finished() -> void:
 
 
 func test_destroyed_building_frees_its_ground() -> void:
-	_clear()
+	await _clear()
 	var data := game.get_building_data(&"keep")
 	var building := game.entities.spawn_building(data, 1, Vector2i(-2, -3), 0)
 	building.add_work(1.0)
@@ -110,7 +110,7 @@ func test_destroyed_building_frees_its_ground() -> void:
 
 
 func test_walled_off_target_is_reached_by_breaking_in() -> void:
-	_clear()
+	await _clear()
 	# A ring of towers around one worker; sites only, so they block but don't shoot.
 	var data := game.get_building_data(&"watchtower")
 	for y in range(-2, 3):
@@ -127,7 +127,7 @@ func test_walled_off_target_is_reached_by_breaking_in() -> void:
 
 
 func test_mass_order_is_spread_but_everyone_arrives() -> void:
-	_clear()
+	await _clear()
 	var ids := PackedInt32Array()
 	for row in 8:
 		ids.append_array(_row(&"soldier", 0, Vector3(0, 0, 14 - row * 1.8)))

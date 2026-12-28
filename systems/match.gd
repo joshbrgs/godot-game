@@ -47,6 +47,7 @@ var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
+@onready var recovery: RecoverySystem = $RecoverySystem
 @onready var commands: CommandQueue = $CommandQueue
 @onready var autosave: Autosave = $Autosave
 
@@ -70,6 +71,7 @@ func _ready() -> void:
 	fog.setup(self, player_count + 1)
 	victory.setup(self)
 	capture.setup(self)
+	recovery.setup(self)
 	commands.setup(self)
 	autosave.setup(self)
 

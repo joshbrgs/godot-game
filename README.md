@@ -1,4 +1,4 @@
-# Godot RTS
+# Skarnhold
 
 A fantasy real-time strategy game in the spirit of Halo Wars, but with bases you can
 build anywhere. Godot 4.8, typed GDScript. Everything is gray-box for now.
@@ -27,6 +27,8 @@ trying things out; F2 sends an enemy wave.
 | Look at a keep | H, or click the minimap | Press left stick |
 | Menu (pauses) | Esc with nothing selected, F10 | Start |
 | Upgrades | T or the button | Press right stick |
+| Repair (with a worker) | Right-click a damaged building | X |
+| Stance / patrol to the pointer | V / P | D-pad up / LT + D-pad up |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
@@ -79,6 +81,15 @@ Tavern (homes and Sellswords for hire). Beat the guards, then keep fighting unit
 building for 8 seconds to take it (`CaptureSystem`). These buildings can't be destroyed, and enemies
 can take them back. Camps further from the players' starts are stronger. Neutrals are simply one
 more player without a keep (`Match.neutral`).
+
+## Looking after an army
+
+- Workers **repair** finished buildings for about a third of the price, in proportion to the damage.
+- Units that haven't been hit for a while **rest** near a keep and slowly recover (`RecoverySystem`).
+- **Menders**, trained at the Shrine, heal whoever is worst off nearby, and walk over when idle.
+- Only wounds close; fallen soldiers don't come back.
+- **Stances** say what idle units do: aggressive ones chase far, defensive ones return after a short
+  chase, and those holding position don't take a step.
 
 ## Walls and sieges
 
@@ -208,5 +219,6 @@ Add `-- test_name` to run just some of them.
 - [x] Saving and loading
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units
-- [ ] Boats
-- [ ] Heroes, god powers, second faction
+- [x] Repairs, healing, stances and patrols
+
+What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

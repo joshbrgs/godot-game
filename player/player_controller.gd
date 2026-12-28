@@ -218,6 +218,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_finish_select()
 	elif event.is_action_pressed(&"order"):
 		_issue_order()
+	elif event.is_action_pressed(&"patrol") or (event.is_action_pressed(&"stance") and event is InputEventJoypadButton
+			and Input.is_action_pressed(&"queue")):
+		_issue_move(true, true)
+	elif event.is_action_pressed(&"stance"):
+		cycle_stance()
 	elif event.is_action_pressed(&"build_next"):
 		_train_index += 1
 	elif event.is_action_pressed(&"build_prev"):
@@ -389,7 +394,8 @@ func _issue_order() -> void:
 		game.commands.submit(AttackCommand.new(Match.LOCAL_PLAYER, ids, picked.entity_id, queued))
 		return
 	var building := picked.entity as Building if picked else null
-	if building and building.owner_id == Match.LOCAL_PLAYER and not building.is_complete():
+	if building and building.owner_id == Match.LOCAL_PLAYER and (not building.is_complete() or
+			(building.needs_repair() and selection.unit_ids(true))):
 		game.commands.submit(AssistBuildCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
 		return
 	# On a market, mine the vein below it.
@@ -409,12 +415,31 @@ func _set_rally() -> void:
 			game.commands.submit(RallyCommand.new(Match.LOCAL_PLAYER, building.entity_id, ground))
 
 
-func _issue_move(aggressive: bool) -> void:
+func _issue_move(aggressive: bool, patrol := false) -> void:
 	var ids := selection.unit_ids()
 	var ground: Variant = _ground_under_pointer()
 	if ground != null and not ids.is_empty():
-		game.commands.submit(MoveCommand.new(
-				Match.LOCAL_PLAYER, ids, ground, Input.is_action_pressed(&"queue"), aggressive))
+		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, ground,
+				Input.is_action_pressed(&"queue") and not patrol, aggressive)
+		command.patrol = patrol
+		game.commands.submit(command)
+
+
+## Of the first selected own unit; -1 without one.
+func current_stance() -> int:
+	var ids := selection.unit_ids()
+	return game.entities.get_unit(ids[0]).stance if ids else -1
+
+
+func cycle_stance() -> void:
+	var stance := current_stance()
+	if stance >= 0:
+		set_stance((stance + 1) % Unit.Stance.size())
+
+
+func set_stance(stance: int) -> void:
+	game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), stance as Unit.Stance))
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "Stance: %s" % Unit.STANCE_NAMES[stance])
 
 
 ## What the pointer is on, or else the nearest unit within a forgiving radius: an enemy

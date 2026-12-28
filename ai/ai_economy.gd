@@ -15,6 +15,9 @@ const AVOID_RADIUS := 10.0
 const GATHER_RADIUS := 45.0
 ## Trees further than this from a keep or storehouse call for a new storehouse.
 const LONG_WALK := 14.0
+const FIGHTERS_PER_HEALER := 12
+## Repair what has less than this share of its health, one building at a time.
+const WORTH_REPAIRING := 0.75
 
 
 class Option:
@@ -85,6 +88,7 @@ func think() -> void:
 	_review_projects()
 	_staff_building_sites()
 	_staff_walls()
+	_repair_something()
 	_assign_gatherers()
 	var options := _options()
 	options.sort_custom(func(a: Option, b: Option) -> bool: return a.score > b.score)
@@ -145,7 +149,7 @@ func _add_units(options: Array[Option]) -> void:
 				options.append(Option.new(score, worker.cost, _train.bind(building, worker)))
 		elif building.producer.queue().size() < TRAINING_QUEUE and not building.upgrader.is_upgrading():
 			var unit := _best_unit(building.trainable())
-			if room >= unit.population:
+			if unit and room >= unit.population:
 				var score := 0.55
 				if _ai.army.under_attack:
 					score = 1.0
@@ -378,6 +382,21 @@ func _staff_building_sites() -> void:
 					_ai.player_id, PackedInt32Array([worker.entity_id]), site.entity_id))
 
 
+func _repair_something() -> void:
+	if _ai.army.under_attack or _ai.account().wood < 50.0 or _ai.account().gold < 50.0:
+		return
+	var worst: Building = null
+	for building in _ai.buildings():
+		if building.needs_repair() and building.health.fraction() < WORTH_REPAIRING:
+			if _has_builder(building):
+				return
+			if worst == null or building.health.fraction() < worst.health.fraction():
+				worst = building
+	var worker := _free_worker(worst.global_position) if worst else null
+	if worker:
+		_ai.submit(AssistBuildCommand.new(_ai.player_id, PackedInt32Array([worker.entity_id]), worst.entity_id))
+
+
 func _has_builder(site: Building) -> bool:
 	return _workers().any(func(w: Unit) -> bool:
 		return w.order and w.order.state == &"Build" and w.order.target_id == site.entity_id)
@@ -492,6 +511,7 @@ func _count(id: StringName) -> int:
 
 
 ## The unit with the best value against what the enemy has, while keeping some variety.
+## Null if nothing here is needed.
 func _best_unit(choices: Array[UnitData]) -> UnitData:
 	var enemies: Array[UnitData] = []
 	for unit in _ai.intel.remembered_units():
@@ -504,6 +524,10 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 	var siege_units := own.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.siege).size()
 	var best_score := -INF
 	for choice in choices:
+		if choice.heal_power > 0.0 and choice.cost.essence <= _ai.account().essence:
+			var healers := own.filter(func(u: Unit) -> bool: return u.data == choice).size()
+			if healers < own.size() / FIGHTERS_PER_HEALER:
+				return choice
 		if choice.attack == null or choice.cost.essence > _ai.account().essence:
 			continue
 		if choice.attack.siege: # Useful in small numbers, with an army to protect them.
@@ -519,7 +543,7 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 		if score > best_score:
 			best = choice
 			best_score = score
-	return best if best else choices[0]
+	return best
 
 
 ## Damage dealt over a lifetime. Range counts because it adds free hits, and lets more
