@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://maps/sandbox.tscn" id="1"]
+[ext_resource type="Script" path="res://ai/ai_player.gd" id="2"]
+
+[node name="Skirmish" instance=ExtResource("1")]
+skirmish = true
+
+[node name="AiPlayer" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="CameraRig" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16)

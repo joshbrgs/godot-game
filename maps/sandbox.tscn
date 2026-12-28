@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://data/buildings/shrine.tres" id="20"]
 [ext_resource type="Script" path="res://economy/economy_system.gd" id="21"]
 [ext_resource type="Script" path="res://economy/resource_site.gd" id="22"]
+[ext_resource type="Script" path="res://systems/victory_system.gd" id="23"]
 [ext_resource type="Resource" path="res://data/units/worker.tres" id="13"]
 [ext_resource type="Resource" path="res://data/units/soldier.tres" id="14"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="15"]
@@ -96,7 +97,7 @@ script = ExtResource("22")
 kind = 0
 
 [node name="GoldEast" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, 20)
 script = ExtResource("22")
 kind = 0
 
@@ -121,7 +122,7 @@ script = ExtResource("22")
 kind = 0
 
 [node name="LeyCentre" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -8)
 script = ExtResource("22")
 kind = 1
 
@@ -139,6 +140,9 @@ kind = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 48)
 script = ExtResource("22")
 kind = 1
+
+[node name="VictorySystem" type="Node" parent="."]
+script = ExtResource("23")
 
 [node name="CommandQueue" type="Node" parent="."]
 script = ExtResource("6")

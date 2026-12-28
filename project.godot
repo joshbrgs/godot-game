@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Godot RTS"
-run/main_scene="res://maps/sandbox.tscn"
+run/main_scene="res://maps/skirmish.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 
 [autoload]
@@ -721,7 +721,7 @@ sandbox_wave={
 "script": null
 )]
 }
-sandbox_restart={
+restart={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,
 "resource_local_to_scene": false,
@@ -739,6 +739,14 @@ sandbox_restart={
 "unicode": 0,
 "location": 0,
 "echo": false,
+"script": null
+), Object(InputEventJoypadButton,
+"resource_local_to_scene": false,
+"resource_name": "",
+"device": -1,
+"button_index": 6,
+"pressure": 0.0,
+"pressed": false,
 "script": null
 )]
 }

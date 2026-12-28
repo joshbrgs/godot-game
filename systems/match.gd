@@ -15,6 +15,7 @@ var _player_materials: Array[StandardMaterial3D] = []
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
 @onready var economy: EconomySystem = $EconomySystem
+@onready var victory: VictorySystem = $VictorySystem
 @onready var commands: CommandQueue = $CommandQueue
 
 
@@ -28,6 +29,7 @@ func _ready() -> void:
 	entities.setup(self)
 	combat.setup(self)
 	economy.setup(self, player_colors.size())
+	victory.setup(self)
 	commands.setup(self)
 
 

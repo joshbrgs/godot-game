@@ -3,14 +3,17 @@ extends Node
 ## Base for test suites. Every method starting with "test_" gets a fresh sandbox match.
 
 const SANDBOX := preload("res://maps/sandbox.tscn")
+const SKIRMISH := preload("res://maps/skirmish.tscn")
 
 var game: Match
 var controller: PlayerController
 var failures := 0
+## Which map each test starts on.
+var map: PackedScene = SANDBOX
 
 
 func start_match() -> void:
-	game = SANDBOX.instantiate()
+	game = map.instantiate()
 	add_child(game)
 	controller = game.get_node("PlayerController")
 	await _navmesh_settled()

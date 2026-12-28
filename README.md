@@ -3,8 +3,12 @@
 A fantasy real-time strategy game in the spirit of Halo Wars, but with bases you can
 build anywhere. Godot 4.8, typed GDScript. Everything is gray-box for now.
 
-Open the project in Godot and press F5 to play the sandbox map. In it, F2 sends an enemy wave
-and F3 restarts.
+Open the project in Godot and press F5 to play a skirmish against the AI. Destroy all of its
+finished keeps to win. F3 (or Start on a gamepad) restarts. To change the difficulty, open
+`maps/skirmish.tscn` and select the AiPlayer node.
+
+`maps/sandbox.tscn` (open it and press F6) has ready-made armies and a passive enemy camp for
+trying things out; F2 sends an enemy wave.
 
 ## Controls
 
@@ -27,6 +31,7 @@ and F3 restarts.
 
     core/        event bus, commands, state machine
     components/  reusable parts: Mover, Health, Attacker, Producer, Selectable
+    ai/          computer opponent: spending, placement, army
     economy/     accounts, costs, income, resource sites
     entities/    units and buildings, with their data classes
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
@@ -66,6 +71,13 @@ Spearmen beat riders, riders beat archers, archers beat spearmen. The numbers ar
 Idle units defend themselves within a leash and then return. A plain move ignores enemies; an
 attack-move doesn't. If a target is walled off, units break through the nearest building.
 
+## AI
+
+`AiPlayer` only issues commands and gets no bonuses; difficulty changes how often it thinks and
+when it attacks. `AiEconomy` scores every possible purchase and buys or saves for the best,
+`AiPlacer` picks the spot, and `AiArmy` gathers, defends, and attacks in groups.
+It sees the whole map until there is fog of war.
+
 ## Tests
 
     godot --headless --path . --import      # once after cloning
@@ -79,5 +91,5 @@ Add `-- test_name` to run just some of them.
 - [x] Free placement and navmesh updates
 - [x] Combat and counters
 - [x] Economy, production, population
-- [ ] Basic AI opponent
+- [x] Basic AI opponent, victory and defeat
 - [ ] Fog of war, heroes, god powers, second faction

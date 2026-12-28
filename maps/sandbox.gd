@@ -1,9 +1,11 @@
 extends Match
-## Test map: a small army against an enemy camp to the north.
-## F2 sends an enemy wave, F3 restarts.
+## The valley map. Either a sandbox with ready-made armies and a passive enemy camp, used
+## for tinkering and tests, or a skirmish with equal starts (see skirmish.tscn).
+## F2 sends an enemy wave in the sandbox; F3 or Start restarts.
 
 const CAMP := Vector3(-12, 0, -40)
 
+@export var skirmish := false
 @export var worker: UnitData
 @export var soldier: UnitData
 @export var archer: UnitData
@@ -12,6 +14,21 @@ const CAMP := Vector3(-12, 0, -40)
 
 func _ready() -> void:
 	super()
+	if skirmish:
+		_start_base(0, Vector3(0, 0, 22), Vector3.FORWARD)
+		_start_base(1, Vector3(-24, 0, -44), Vector3.BACK)
+	else:
+		_start_sandbox()
+
+
+func _start_base(owner_id: int, keep: Vector3, front: Vector3) -> void:
+	_place_finished(&"keep", owner_id, keep)
+	_spawn_row(worker, owner_id, keep + front * 6.0, 4)
+	_spawn_row(soldier, owner_id, keep + front * 9.0, 3)
+	_spawn_row(archer, owner_id, keep + front * 8.0 + Vector3(9, 0, 0), 2)
+
+
+func _start_sandbox() -> void:
 	_place_finished(&"keep", 0, Vector3(0, 0, 22))
 	_spawn_row(worker, 0, Vector3(0, 0, 6), 3)
 	_spawn_row(soldier, 0, Vector3(0, 0, 10), 6)
@@ -26,9 +43,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"sandbox_restart"):
+	if event.is_action_pressed(&"restart"):
 		get_tree().reload_current_scene()
-	elif event.is_action_pressed(&"sandbox_wave"):
+	elif event.is_action_pressed(&"sandbox_wave") and not skirmish:
 		var wave := PackedInt32Array()
 		for data: UnitData in [soldier, archer, rider]:
 			var row := _spawn_row(data, 1, CAMP + Vector3(0, 0, 6 + wave.size() / 2.0), 4)

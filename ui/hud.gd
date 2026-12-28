@@ -15,6 +15,7 @@ var _options: Array[Resource] = []
 @onready var _info: Label = %Info
 @onready var _notice: Label = %Notice
 @onready var _build_bar: HBoxContainer = %BuildBar
+@onready var _result: Label = %Result
 @onready var _gold: Label = %Gold
 @onready var _essence: Label = %Essence
 @onready var _population: Label = %Population
@@ -24,6 +25,7 @@ func _ready() -> void:
 	%PointerOverlay.controller = controller
 	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.notice.connect(_on_notice)
+	EventBus.match_ended.connect(_on_match_ended)
 	_rebuild_bar()
 
 
@@ -131,6 +133,16 @@ func _describe_placement() -> String:
 			"gold" if data.income_kind == ResourceSite.Kind.GOLD else "essence",
 			ResourceSite.NAMES[site.kind] if site else "open ground"]
 	return text
+
+
+func _on_match_ended(winner: int) -> void:
+	_result.show()
+	var restart := "Start" if controller.using_gamepad else "F3"
+	match winner:
+		Match.LOCAL_PLAYER: _result.text = "Victory"
+		VictorySystem.DRAW: _result.text = "Draw"
+		_: _result.text = "Defeat"
+	_result.text += "\nPress %s to play again" % restart
 
 
 func _on_notice(player_id: int, text: String) -> void:

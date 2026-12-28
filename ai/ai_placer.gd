@@ -1,0 +1,106 @@
+class_name AiPlacer
+extends RefCounted
+## Finds places to build. All results are cells for an unrotated building, or null.
+
+## Keep other buildings this far from a resource site, so as not to waste it.
+const SITE_CLEARANCE := 6.0
+const DANGER_RADIUS := 16.0
+## How many of the best candidates to test for a walkable route.
+const ROUTE_CHECKS := 4
+
+var _ai: AiPlayer
+
+
+func _init(ai: AiPlayer) -> void:
+	_ai = ai
+
+
+## A free resource site if there is a safe one, otherwise open ground near home.
+## [param avoided] takes a point and says whether to stay away from it.
+func find_income_cell(data: BuildingData, avoided: Callable) -> Variant:
+	var home := _ai.home().global_position
+	var enemy := _ai.enemy_home()
+	var candidates: Array[Vector2i] = []
+	var scores: Dictionary[Vector2i, float] = {}
+	for site in _ai.game.economy.sites():
+		var cell := _cell_at(data, site.position)
+		if site.kind != data.income_kind or avoided.call(site.position) or not _is_free(data, cell):
+			continue
+		if _is_dangerous(site.position):
+			continue
+		var distance := AiPlayer.flat_distance(home, site.position)
+		if enemy and AiPlayer.flat_distance(enemy.global_position, site.position) < distance:
+			distance += 40.0 # On the enemy's side: only once nothing better is left.
+		candidates.append(cell)
+		scores[cell] = -distance
+	var on_site: Variant = _best_with_route(data, candidates, scores)
+	return on_site if on_site != null else find_cell_near(data, home, avoided)
+
+
+func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable) -> Variant:
+	var enemy := _ai.enemy_home()
+	var to_enemy := (enemy.global_position - center).normalized() if enemy else Vector3.ZERO
+	var candidates: Array[Vector2i] = []
+	var scores: Dictionary[Vector2i, float] = {}
+	for ring in 4:
+		for i in 12:
+			var direction := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + ring * 0.5) / 12)
+			var point := center + direction * (6.0 + ring * 5.0)
+			var cell := _cell_at(data, point)
+			if scores.has(cell) or avoided.call(point) or not _is_free(data, cell):
+				continue
+			if not _has_room_around(data, cell) or _is_near_site(point) or _is_dangerous(point):
+				continue
+			# Close in; things that shoot in front, everything else behind.
+			var facing := direction.dot(to_enemy) * (4.0 if data.attack else -2.0)
+			candidates.append(cell)
+			scores[cell] = facing - ring * 2.0
+	return _best_with_route(data, candidates, scores)
+
+
+func _best_with_route(data: BuildingData, candidates: Array[Vector2i], scores: Dictionary[Vector2i, float]) -> Variant:
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return scores[a] > scores[b])
+	var game := _ai.game
+	var start := game.navigation.closest_point(
+			_ai.home().approach_point(_ai.home().global_position + Vector3.BACK * 20, 1.5))
+	for cell in candidates.slice(0, ROUTE_CHECKS):
+		var center := game.placement.cells_to_world(Rect2i(cell, data.size)).get_center()
+		var goal := Vector3(center.x, game.terrain.height_at(center.x, center.y), center.y)
+		var path := NavigationServer3D.map_get_path(game.navigation.map, start, goal, true)
+		if not path.is_empty() and AiPlayer.flat_distance(path[-1], goal) < 2.0:
+			return cell
+	return null
+
+
+func _cell_at(data: BuildingData, point: Vector3) -> Vector2i:
+	return _ai.game.placement.cells_at(data, point, 0).position
+
+
+func _is_free(data: BuildingData, cell: Vector2i) -> bool:
+	return _ai.game.placement.check(data, cell, 0, _ai.player_id) == PlacementSystem.Result.OK
+
+
+## Leaves a lane around every building, so that a base never walls itself in.
+func _has_room_around(data: BuildingData, cell: Vector2i) -> bool:
+	var around := Rect2i(cell, data.size).grow(1)
+	for y in range(around.position.y, around.end.y):
+		for x in range(around.position.x, around.end.x):
+			if _ai.game.placement.check_cell(Vector2i(x, y)) != PlacementSystem.Result.OK:
+				return false
+	return true
+
+
+func _is_near_site(point: Vector3) -> bool:
+	for site in _ai.game.economy.sites():
+		if AiPlayer.flat_distance(site.position, point) < SITE_CLEARANCE:
+			return true
+	return false
+
+
+func _is_dangerous(point: Vector3) -> bool:
+	if AiPlayer.strength(AiPlayer.near(_ai.enemy_units(), point, DANGER_RADIUS)) > 0.0:
+		return true
+	for building in _ai.enemy_buildings():
+		if building.data.attack and building.distance_to(point) < DANGER_RADIUS:
+			return true
+	return false

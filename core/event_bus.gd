@@ -6,3 +6,5 @@ extends Node
 signal selection_changed(selected: Array[Selectable])
 ## Short player-facing message, e.g. why an order failed.
 signal notice(player_id: int, text: String)
+## [param winner] is a player id, or [constant VictorySystem.DRAW].
+signal match_ended(winner: int)

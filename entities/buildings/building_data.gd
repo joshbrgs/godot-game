@@ -10,6 +10,8 @@ extends Resource
 @export var cost: Cost
 ## Units that can be trained here.
 @export var trains: Array[UnitData] = []
+## A player who has none of these left loses.
+@export var is_base := false
 ## Population room it adds when finished.
 @export var housing := 0
 @export var income_kind := ResourceSite.Kind.GOLD
