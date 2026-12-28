@@ -5,13 +5,16 @@ extends RefCounted
 ## so lower scores get their turn whenever money is left over.
 
 const MAX_SITES_UNDER_CONSTRUCTION := 2
-const WORKERS_WANTED := 5
 const TRAINING_QUEUE := 2
 ## Give up on a building that takes longer than this.
 const PROJECT_TIMEOUT := 100.0
 ## Stay away from a place for this long after a building was lost there.
 const AVOID_TIME := 90.0
 const AVOID_RADIUS := 10.0
+## How far from home to look for trees and veins.
+const GATHER_RADIUS := 45.0
+## Trees further than this from a keep or storehouse call for a new storehouse.
+const LONG_WALK := 14.0
 
 
 class Option:
@@ -42,6 +45,8 @@ class Project:
 
 var _ai: AiPlayer
 var _placer: AiPlacer
+## The best purchase that we can't afford yet.
+var _saving_for: Cost
 var _projects: Dictionary[int, Project] = {}
 ## Where buildings were lost, and until when to keep away.
 var _avoid: Dictionary[Vector3, float] = {}
@@ -56,18 +61,35 @@ func think() -> void:
 	if _ai.home() == null:
 		return
 	_review_projects()
-	_put_idle_workers_to_work()
+	_staff_building_sites()
+	_assign_gatherers()
 	var options := _options()
 	options.sort_custom(func(a: Option, b: Option) -> bool: return a.score > b.score)
+	_saving_for = null
 	for option in options:
+		if not _affords_beside_savings(option.cost):
+			continue
 		if not option.can_place():
 			continue
-		if _ai.account().can_afford(option.cost):
-			if option.place.is_valid():
-				option.buy.call(option.cell)
-			else:
-				option.buy.call()
-		return # If it is too expensive, save up instead of settling for less.
+		if not _ai.account().can_afford(option.cost):
+			_saving_for = option.cost
+			continue
+		if option.place.is_valid():
+			option.buy.call(option.cell)
+		else:
+			option.buy.call()
+		return
+
+
+## Whether buying this leaves enough for what we are saving up for. Gold may still be
+## spent while waiting for wood, for example.
+func _affords_beside_savings(cost: Cost) -> bool:
+	if _saving_for == null:
+		return true
+	var account := _ai.account()
+	return ((cost.gold == 0 or account.gold >= cost.gold + _saving_for.gold)
+			and (cost.wood == 0 or account.wood >= cost.wood + _saving_for.wood)
+			and (cost.essence == 0 or account.essence >= cost.essence + _saving_for.essence))
 
 
 func _options() -> Array[Option]:
@@ -88,10 +110,10 @@ func _add_units(options: Array[Option]) -> void:
 			continue
 		if building.data.is_base:
 			var worker := building.data.trains[0]
-			var workers := _worker_count()
-			if workers < WORKERS_WANTED and building.producer.queue().is_empty() and room >= worker.population:
+			var workers := economy.worker_count(_ai.player_id)
+			if workers < economy.worker_limit(_ai.player_id) and building.producer.queue().is_empty() and room >= worker.population:
 				# One worker comes before anything, then a first market (0.9), then the rest.
-				var score := 0.95 if workers == 0 else 0.85 if workers < 3 else 0.6
+				var score := 0.95 if workers == 0 else 0.85 if workers < 5 else 0.62
 				options.append(Option.new(score, worker.cost, _train.bind(building, worker)))
 		elif building.producer.queue().size() < TRAINING_QUEUE:
 			var unit := _best_unit(building.data.trains)
@@ -119,6 +141,9 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.8, &"barracks", _place_in_base)
 	elif barracks < 3 and _ai.account().gold_income >= 6.0 * barracks:
 		_add_building(options, 0.5, &"barracks", _place_in_base)
+	var trees: Variant = _nearest_trees()
+	if trees != null and _walk_from(trees) > LONG_WALK:
+		_add_building(options, 0.86, &"storehouse", _place_near_trees)
 	if shrines < 2 and markets >= 1:
 		_add_building(options, 0.65 if shrines == 0 else 0.4, &"shrine", _place_on_site)
 	if _count(&"watchtower") < mini(markets - 1, 4):
@@ -208,46 +233,118 @@ func _review_projects() -> void:
 			_projects.erase(id)
 
 
-## Idle workers help with the nearest unfinished building.
-func _put_idle_workers_to_work() -> void:
-	var sites := _ai.buildings().filter(func(b: Building) -> bool: return not b.is_complete())
-	if sites.is_empty():
-		return
+## Every unfinished building gets a worker.
+func _staff_building_sites() -> void:
+	for site in _ai.buildings():
+		if site.is_complete() or _has_builder(site):
+			continue
+		var worker := _free_worker(site.global_position)
+		if worker:
+			_ai.submit(AssistBuildCommand.new(
+					_ai.player_id, PackedInt32Array([worker.entity_id]), site.entity_id))
+
+
+func _has_builder(site: Building) -> bool:
+	return _workers().any(func(w: Unit) -> bool:
+		return w.order and w.order.state == &"Build" and w.order.target_id == site.entity_id)
+
+
+## Puts idle workers to work, and moves one at a time to whatever is needed more.
+func _assign_gatherers() -> void:
+	var trees: Variant = _nearest_trees()
+	var vein: Variant = _nearest_open_vein()
+	var idle: Array[Unit] = []
+	var chopping: Array[Unit] = []
+	var mining: Array[Unit] = []
 	for worker in _workers():
 		if worker.is_idle():
-			sites.sort_custom(func(a: Building, b: Building) -> bool:
-				return a.distance_to(worker.global_position) < b.distance_to(worker.global_position))
-			_ai.submit(AssistBuildCommand.new(
-					_ai.player_id, PackedInt32Array([worker.entity_id]), sites[0].entity_id))
+			idle.append(worker)
+		elif worker.order.state == &"Gather":
+			(chopping if worker.order.kind == ResourceSite.Kind.WOOD else mining).append(worker)
+	var total := idle.size() + chopping.size() + mining.size()
+	var wanted := roundi(total * _wood_share())
+	if vein == null:
+		wanted = total
+	elif trees == null:
+		wanted = 0
+	var tolerance := 2 if total > 2 else 1
+	var choppers := chopping.size()
+	for worker in idle:
+		if choppers < wanted and trees != null:
+			_gather(worker, ResourceSite.Kind.WOOD, trees)
+			choppers += 1
+		elif vein != null:
+			_gather(worker, ResourceSite.Kind.GOLD, vein)
+	if idle.is_empty() and choppers <= wanted - tolerance and mining and trees != null:
+		_gather(mining[0], ResourceSite.Kind.WOOD, trees)
+	elif idle.is_empty() and choppers >= wanted + tolerance and vein != null:
+		_gather(chopping[0], ResourceSite.Kind.GOLD, vein)
 
 
-## The idle worker nearest to [param point], else one that is only helping on a site
-## that others are also working on, else null.
+func _gather(worker: Unit, kind: ResourceSite.Kind, near: Vector3) -> void:
+	_ai.submit(GatherCommand.new(_ai.player_id, PackedInt32Array([worker.entity_id]), kind, near))
+
+
+## Share of the gatherers that should chop. Markets make gold by themselves, and
+## whatever is piling up needs fewer hands.
+func _wood_share() -> float:
+	var account := _ai.account()
+	if _saving_for:
+		var lacks_gold := account.gold < _saving_for.gold
+		if lacks_gold != (account.wood < _saving_for.wood):
+			return 0.2 if lacks_gold else 0.8
+	if account.wood > account.gold + 150.0:
+		return 0.15
+	if account.gold > account.wood + 250.0:
+		return 0.85
+	return clampf(0.45 + 0.05 * _count(&"market"), 0.45, 0.65)
+
+
+func _nearest_trees() -> Variant:
+	var forest := _ai.game.forest
+	var cell: Variant = forest.nearest(_ai.player_id, _ai.home().global_position, GATHER_RADIUS)
+	return forest.position_of(cell) if cell != null else null
+
+
+## One that isn't built on and that workers can walk home from.
+func _nearest_open_vein() -> Variant:
+	var best: Variant = null
+	var best_walk := LONG_WALK * 1.5
+	for site in _ai.game.economy.sites():
+		if (site.is_open_to_miners(_ai.player_id, _ai.game) and _ai.game.fog.is_explored(_ai.player_id, site.position)
+				and not _placer.is_dangerous(site.position) and _walk_from(site.position) < best_walk):
+			best = site.position
+			best_walk = _walk_from(site.position)
+	return best
+
+
+## Distance to the nearest place to bring resources to.
+func _walk_from(point: Vector3) -> float:
+	var building := _ai.game.economy.nearest_drop_off(_ai.player_id, point)
+	return building.distance_to(point) if building else INF
+
+
+func _place_near_trees(data: BuildingData) -> Variant:
+	var trees: Variant = _nearest_trees()
+	return _placer.find_cell_near(data, trees, _is_avoided) if trees != null else null
+
+
+## The nearest worker who isn't building. Idle ones are preferred.
 func _free_worker(point: Vector3) -> Unit:
 	var best: Unit = null
-	var workers := _workers()
-	var spare := workers.size() > _projects.size()
-	for worker in workers:
-		if worker.is_idle() or spare:
+	for worker in _workers():
+		if worker.is_idle() or worker.order.state != &"Build":
 			if best == null or _worker_rank(worker, point) < _worker_rank(best, point):
 				best = worker
 	return best
 
 
 func _worker_rank(worker: Unit, point: Vector3) -> float:
-	return AiPlayer.flat_distance(worker.global_position, point) + (0.0 if worker.is_idle() else 1000.0)
+	return AiPlayer.flat_distance(worker.global_position, point) + (0.0 if worker.is_idle() else 15.0)
 
 
 func _workers() -> Array[Unit]:
 	return _ai.units().filter(func(u: Unit) -> bool: return u.data.can_build())
-
-
-func _worker_count() -> int:
-	var count := _workers().size()
-	for building in _ai.buildings():
-		for unit in building.producer.queue():
-			count += int(unit.can_build())
-	return count
 
 
 func _count(id: StringName) -> int:
@@ -293,5 +390,5 @@ static func _power(unit: UnitData, against: UnitData) -> float:
 static func _matchup(unit: UnitData, enemy: UnitData) -> float:
 	var ours := _power(unit, enemy)
 	var theirs := _power(enemy, unit)
-	var price := float(unit.cost.gold + unit.cost.essence) / (enemy.cost.gold + enemy.cost.essence)
+	var price := float(unit.cost.total()) / enemy.cost.total()
 	return sqrt(ours / theirs) / price

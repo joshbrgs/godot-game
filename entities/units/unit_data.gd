@@ -22,6 +22,14 @@ extends Resource
 ## Seconds of construction contributed per second. Zero means it cannot build.
 @export var build_power := 0.0
 
+## Resources gathered per second, and carried at once. Zero means it cannot gather.
+@export var gather_rate := 0.0
+@export var carry_capacity := 10.0
+
+
+func can_gather() -> bool:
+	return gather_rate > 0.0
+
 
 func can_build() -> bool:
 	return build_power > 0.0

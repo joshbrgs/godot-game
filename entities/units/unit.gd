@@ -7,6 +7,12 @@ var data: UnitData
 var entity_id: int
 var owner_id: int
 
+## The order being carried out; null when idle.
+var order: UnitOrder
+## What a worker is carrying.
+var cargo := 0.0
+var cargo_kind := ResourceSite.Kind.WOOD
+
 var _orders: Array[UnitOrder] = []
 
 @onready var mover: Mover = $Mover
@@ -14,6 +20,7 @@ var _orders: Array[UnitOrder] = []
 @onready var attacker: Attacker = $Attacker
 @onready var selectable: Selectable = $Selectable
 @onready var _states: StateMachine = $StateMachine
+@onready var _cargo_mesh: MeshInstance3D = $Cargo
 @onready var _body_mesh: MeshInstance3D = $Body
 
 
@@ -40,27 +47,50 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	_states.transition(&"Idle")
 
 
-func issue_order(order: UnitOrder, queued := false) -> void:
+func issue_order(new_order: UnitOrder, queued := false) -> void:
 	if queued and not is_idle():
-		_orders.append(order)
+		_orders.append(new_order)
 		return
 	_orders.clear()
-	_states.transition(order.state, order)
+	# Called away to build: go back to gathering afterwards.
+	if new_order.state == &"Build" and order and order.state == &"Gather":
+		_orders.append(order)
+	_start(new_order)
 
 
 ## Called by states when their order is done or impossible.
 func finish_order() -> void:
-	if _orders.is_empty():
-		_states.transition(&"Idle")
-	else:
-		var next: UnitOrder = _orders.pop_front()
-		_states.transition(next.state, next)
+	_start(null if _orders.is_empty() else _orders.pop_front())
 
 
 func clear_orders() -> void:
 	_orders.clear()
-	_states.transition(&"Idle")
+	_start(null)
 
 
 func is_idle() -> bool:
 	return _states.current.name == &"Idle"
+
+
+func gather_speed(_kind: ResourceSite.Kind) -> float:
+	return data.gather_rate
+
+
+func cargo_room() -> float:
+	return data.carry_capacity - cargo
+
+
+func set_cargo(kind: ResourceSite.Kind, amount: float) -> void:
+	if amount > 0.0 and (cargo <= 0.0 or cargo_kind != kind):
+		_cargo_mesh.material_override = game.get_cargo_material(kind)
+	cargo_kind = kind
+	cargo = amount
+	_cargo_mesh.visible = amount > 0.0
+
+
+func _start(new_order: UnitOrder) -> void:
+	order = new_order
+	if order:
+		_states.transition(order.state, order)
+	else:
+		_states.transition(&"Idle")

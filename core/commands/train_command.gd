@@ -24,6 +24,8 @@ func execute(game: Match) -> void:
 func _train(game: Match, producer: Producer, unit: UnitData) -> void:
 	if producer.queue().size() >= Producer.MAX_QUEUE:
 		EventBus.notice.emit(player_id, "Training queue is full")
+	elif unit.can_build() and game.economy.worker_count(player_id) >= game.economy.worker_limit(player_id):
+		EventBus.notice.emit(player_id, "Worker limit reached (%d)" % game.economy.worker_limit(player_id))
 	elif game.economy.population(player_id) + unit.population > game.economy.population_cap(player_id):
 		EventBus.notice.emit(player_id, "Not enough population: build a keep or barracks")
 	elif game.economy.try_spend(player_id, unit.cost):

@@ -83,6 +83,10 @@ func _physics_process(delta: float) -> void:
 func _spawn(data: UnitData) -> void:
 	var door := _game.navigation.closest_point(_building.approach_point(rally, data.radius + 0.5))
 	var unit := _game.entities.spawn_unit(data, _building.owner_id, door)
+	var source: Variant = _game.economy.gatherable_at(_building.owner_id, rally) if data.can_gather() else null
+	if source != null:
+		unit.issue_order(UnitOrder.gather(source, rally))
+		return
 	var slot := _trained % SPREAD_SLOTS
 	_trained += 1
 	var offset := Vector3.FORWARD.rotated(Vector3.UP, slot * 2.4) * sqrt(slot) * SPREAD

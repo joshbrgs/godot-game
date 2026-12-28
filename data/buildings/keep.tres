@@ -8,7 +8,8 @@
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
-gold = 400
+gold = 300
+wood = 200
 essence = 0
 
 [resource]
@@ -24,5 +25,6 @@ build_time = 20.0
 max_unevenness = 1.5
 cost = SubResource("cost")
 is_base = true
+is_drop_off = true
 housing = 20
 trains = Array[ExtResource("30")]([ExtResource("31")])

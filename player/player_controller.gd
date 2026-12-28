@@ -271,6 +271,13 @@ func _issue_order() -> void:
 	if building and building.owner_id == Match.LOCAL_PLAYER and not building.is_complete():
 		game.commands.submit(AssistBuildCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
 		return
+	# On a market, mine the vein below it.
+	var ground: Variant = building.global_position if building else _ground_under_pointer()
+	var workers := selection.unit_ids(true)
+	var source: Variant = game.economy.gatherable_at(Match.LOCAL_PLAYER, ground) if ground != null else null
+	if source != null and workers.size() == ids.size():
+		game.commands.submit(GatherCommand.new(Match.LOCAL_PLAYER, workers, source, ground, queued))
+		return
 	_issue_move(false)
 
 

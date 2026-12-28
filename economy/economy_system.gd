@@ -3,17 +3,24 @@ extends Node
 ## Resources, income and population of every player.
 
 ## Income multiplier for a building on a matching [ResourceSite].
-const SITE_BONUS := 4.0
+const SITE_BONUS := 3.0
 ## Buildings of the same kind off a site share the land within this distance, so
 ## packing them together earns nothing extra.
 const CROWD_RADIUS := 16.0
 ## How far the placement preview is pulled towards a site.
 const SNAP_RADIUS := 4.0
+## How close to a vein or tree an order has to be to mean it.
+const MINE_CLICK_RADIUS := 4.0
+const TREE_CLICK_RADIUS := 2.5
 const POPULATION_LIMIT := 60
 ## Gold per second everyone gets, so that nobody can spend themselves into a dead end.
 const BASIC_INCOME := 1.0
 
-@export var starting_gold := 500
+## Workers a player can have, including those in training.
+const WORKER_LIMIT := 8
+
+@export var starting_gold := 400
+@export var starting_wood := 200
 @export var starting_essence := 50
 
 var _game: Match
@@ -26,6 +33,7 @@ func setup(game: Match, player_count: int) -> void:
 	for i in player_count:
 		var new_account := Account.new()
 		new_account.gold = starting_gold
+		new_account.wood = starting_wood
 		new_account.essence = starting_essence
 		new_account.gold_income = BASIC_INCOME
 		_accounts.append(new_account)
@@ -118,6 +126,43 @@ func population_cap(player_id: int) -> int:
 		if building.owner_id == player_id and building.is_complete():
 			total += building.data.housing
 	return mini(total, POPULATION_LIMIT)
+
+
+func worker_limit(_player_id: int) -> int:
+	return WORKER_LIMIT
+
+
+## Living workers plus those in training.
+func worker_count(player_id: int) -> int:
+	var total := 0
+	for unit in _game.entities.all_units():
+		total += int(unit.owner_id == player_id and unit.data.can_build())
+	for building in _game.entities.all_buildings():
+		if building.owner_id == player_id:
+			for unit in building.producer.queue():
+				total += int(unit.can_build())
+	return total
+
+
+## Where workers bring what they gathered. Null if the player has nowhere.
+func nearest_drop_off(player_id: int, point: Vector3) -> Building:
+	var best: Building = null
+	for building in _game.entities.all_buildings():
+		if building.owner_id == player_id and building.is_complete() and building.data.is_drop_off:
+			if best == null or building.distance_to(point) < best.distance_to(point):
+				best = building
+	return best
+
+
+## What workers sent to [param point] would gather: a [enum ResourceSite.Kind], or null.
+func gatherable_at(player_id: int, point: Vector3) -> Variant:
+	for site in _sites:
+		if (site.is_open_to_miners(player_id, _game) and _game.fog.is_explored(player_id, site.position)
+				and ((site.position - point) * Vector3(1, 0, 1)).length() < MINE_CLICK_RADIUS):
+			return site.kind
+	if _game.forest.nearest(player_id, point, TREE_CLICK_RADIUS) != null:
+		return ResourceSite.Kind.WOOD
+	return null
 
 
 func _physics_process(delta: float) -> void:

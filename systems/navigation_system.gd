@@ -88,7 +88,8 @@ func is_busy() -> bool:
 func closest_point(point: Vector3) -> Vector3:
 	if NavigationServer3D.map_get_iteration_id(map) == 0:
 		return point
-	return NavigationServer3D.map_get_closest_point(map, point)
+	return _closest_on_plane(point, func(p: Vector3) -> Vector3:
+		return NavigationServer3D.map_get_closest_point(map, p))
 
 
 ## Like [method closest_point] but for points normally on the navmesh already. Looks only
@@ -97,11 +98,26 @@ func clamp_to_navmesh(point: Vector3) -> Vector3:
 	var region: NavigationRegion3D = _regions.get(
 			Vector2i((Vector2(point.x, point.z) / CHUNK_SIZE).floor()))
 	if region and region.navigation_mesh.get_polygon_count() > 0:
-		var nearest := NavigationServer3D.region_get_closest_point(region.get_rid(), point)
+		var nearest := _closest_on_plane(point, func(p: Vector3) -> Vector3:
+			return NavigationServer3D.region_get_closest_point(region.get_rid(), p))
 		if Vector2(nearest.x, nearest.z).distance_to(Vector2(point.x, point.z)) < AGENT_RADIUS:
 			return nearest
 	# Well off the mesh, so the nearest spot may be in another chunk.
 	return closest_point(point)
+
+
+## The navmesh floats above the ground. On a slope, the nearest point in 3D is therefore
+## a little downhill, which would hold back units trying to climb. Asking again from the
+## height of the answer closes in on the point straight above instead.
+func _closest_on_plane(point: Vector3, query: Callable) -> Vector3:
+	var nearest: Vector3 = query.call(point)
+	for i in 4:
+		var rise := absf(nearest.y - point.y)
+		if rise < 0.01 or Vector2(nearest.x - point.x, nearest.z - point.z).length() < 0.005:
+			break
+		point.y = nearest.y
+		nearest = query.call(point)
+	return nearest
 
 
 func _physics_process(_delta: float) -> void:

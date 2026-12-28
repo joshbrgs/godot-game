@@ -5,6 +5,7 @@ extends RefCounted
 var state: StringName
 var position: Vector3
 var target_id: int
+var kind: ResourceSite.Kind
 
 
 static func move(to: Vector3) -> UnitOrder:
@@ -32,4 +33,13 @@ static func build(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Build"
 	order.target_id = building_id
+	return order
+
+
+## Gather from the free source nearest to [param near], then carry on with others around it.
+static func gather(what: ResourceSite.Kind, near: Vector3) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Gather"
+	order.kind = what
+	order.position = near
 	return order

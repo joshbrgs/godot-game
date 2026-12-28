@@ -14,7 +14,8 @@ projectile_speed = 25.0
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
-gold = 100
+gold = 50
+wood = 60
 essence = 20
 
 [resource]

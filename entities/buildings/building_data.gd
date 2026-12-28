@@ -12,6 +12,8 @@ extends Resource
 @export var trains: Array[UnitData] = []
 ## A player who has none of these left loses.
 @export var is_base := false
+## Whether workers can bring resources here.
+@export var is_drop_off := false
 ## Population room it adds when finished.
 @export var housing := 0
 @export var income_kind := ResourceSite.Kind.GOLD

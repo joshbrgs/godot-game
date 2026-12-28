@@ -18,17 +18,17 @@ func test_income_on_site_open_ground_and_crowded() -> void:
 	var account := _account()
 	_check(account.gold_income == EconomySystem.BASIC_INCOME, "only basic income to begin with")
 	_market(Vector3(-12, 0, 20))
-	_check(is_equal_approx(account.gold_income, 5.0), "gold vein adds 4 (%s)" % account.gold_income)
+	_check(is_equal_approx(account.gold_income, 4.0), "gold vein adds 3 (%s)" % account.gold_income)
 	var first := _market(Vector3(8, 0, 0))
-	_check(is_equal_approx(account.gold_income, 6.0), "open ground adds 1 (%s)" % account.gold_income)
+	_check(is_equal_approx(account.gold_income, 5.0), "open ground adds 1 (%s)" % account.gold_income)
 	_market(Vector3(14, 0, 2))
 	_market(Vector3(2, 0, 2))
-	_check(is_equal_approx(account.gold_income, 6.0), "crowding adds nothing (%s)" % account.gold_income)
+	_check(is_equal_approx(account.gold_income, 5.0), "crowding adds nothing (%s)" % account.gold_income)
 	game.entities.remove(first.entity_id)
-	_check(is_equal_approx(account.gold_income, 6.0), "neighbours take over the land (%s)" % account.gold_income)
+	_check(is_equal_approx(account.gold_income, 5.0), "neighbours take over the land (%s)" % account.gold_income)
 	var before := account.gold
 	await _ticks(60)
-	_check(absf(account.gold - before - 12.0) < 0.5, "two seconds earn 12 (%s)" % (account.gold - before))
+	_check(absf(account.gold - before - 10.0) < 0.5, "two seconds earn 10 (%s)" % (account.gold - before))
 	_check(game.economy.account(1).gold_income == EconomySystem.BASIC_INCOME, "the enemy earns nothing from ours")
 
 
@@ -45,7 +45,8 @@ func test_unfinished_market_and_wrong_site_pay_nothing_extra() -> void:
 
 func test_building_costs_and_refunds() -> void:
 	var account := _account()
-	account.gold = 160
+	account.gold = 85
+	account.wood = 85
 	var workers := _ids(&"worker")
 	game.commands.submit(BuildCommand.new(0, workers, &"market", Vector2i(3, -2)))
 	game.commands.submit(BuildCommand.new(0, workers, &"market", Vector2i(-6, -2)))
@@ -55,25 +56,26 @@ func test_building_costs_and_refunds() -> void:
 	_check(site.cells.position == Vector2i(3, -2), "only the affordable one is placed")
 	game.commands.submit(DemolishCommand.new(0, site.entity_id))
 	await _ticks(2)
-	_check(absf(account.gold - 160.0) < 0.5, "unstarted site refunds in full (%s)" % account.gold)
+	_check(absf(account.gold - 85.0) < 0.5, "unstarted site refunds in full (%s)" % account.gold)
 	var finished := _market(Vector3(8, 0, 0))
 	game.commands.submit(DemolishCommand.new(0, finished.entity_id))
 	account.gold = 0
 	await _ticks(2)
-	_check(absf(account.gold - 75.0) < 0.5, "finished building refunds half (%s)" % account.gold)
+	_check(absf(account.gold - 37.5) < 0.5, "finished building refunds half (%s)" % account.gold)
 
 
 func test_training_spawns_at_rally_point() -> void:
 	var account := _account()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
 	account.gold = 1000
+	account.wood = 1000
 	account.essence = 100
 	var before := game.entities.all_units()
 	game.commands.submit(RallyCommand.new(0, barracks.entity_id, Vector3(-6, 0, -4)))
 	for type: StringName in [&"soldier", &"archer", &"rider"]:
 		game.commands.submit(TrainCommand.new(0, barracks.entity_id, type))
 	await _ticks(2)
-	_check(absf(account.gold - 745.0) < 0.5 and absf(account.essence - 85.0) < 0.5, "paid up front")
+	_check(absf(account.gold - 770.0) < 0.5 and absf(account.essence - 85.0) < 0.5, "paid up front")
 	await _until(func() -> bool: return barracks.producer.queue().is_empty(), 40.0)
 	await _ticks(150)
 	var trained := game.entities.all_units().filter(func(u: Unit) -> bool: return u not in before)

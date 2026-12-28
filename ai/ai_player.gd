@@ -90,7 +90,7 @@ static func strength(of_units: Array[Unit]) -> float:
 	var total := 0.0
 	for unit in of_units:
 		if unit.data.attack:
-			total += (unit.data.cost.gold + unit.data.cost.essence) * unit.health.fraction()
+			total += unit.data.cost.total() * unit.health.fraction()
 	return total
 
 

@@ -28,11 +28,11 @@ func find_site_cell(data: BuildingData, avoided: Callable) -> Variant:
 		var cell := _cell_at(data, site.position)
 		if site.kind != data.income_kind or avoided.call(site.position) or not _is_free(data, cell):
 			continue
-		if _is_dangerous(site.position):
+		if is_dangerous(site.position):
 			continue
 		var distance := AiPlayer.flat_distance(home, site.position)
 		if enemy and AiPlayer.flat_distance(enemy.position, site.position) < distance:
-			distance += 40.0 # On the enemy's side: only once nothing better is left.
+			continue # A foothold there would draw the whole army into their base.
 		candidates.append(cell)
 		scores[cell] = -distance
 	return _best_with_route(data, candidates, scores)
@@ -50,7 +50,7 @@ func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable) -> V
 			var cell := _cell_at(data, point)
 			if scores.has(cell) or avoided.call(point) or not _is_free(data, cell):
 				continue
-			if not _has_room_around(data, cell) or _is_near_site(point) or _is_dangerous(point):
+			if not _has_room_around(data, cell) or _is_near_site(point) or is_dangerous(point):
 				continue
 			# Close in; things that shoot in front, everything else behind.
 			var facing := direction.dot(to_enemy) * (4.0 if data.attack else -2.0)
@@ -99,7 +99,7 @@ func _is_near_site(point: Vector3) -> bool:
 	return false
 
 
-func _is_dangerous(point: Vector3) -> bool:
+func is_dangerous(point: Vector3) -> bool:
 	if _ai.intel.strength_near(point, DANGER_RADIUS) > 0.0:
 		return true
 	for building in _ai.intel.buildings():

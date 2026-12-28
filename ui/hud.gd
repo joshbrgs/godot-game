@@ -1,8 +1,8 @@
 extends CanvasLayer
 
 const NOTICE_TIME := 2.5
-const HELP_MOUSE := "Click/drag: select   Right-click: move/attack   F: attack-move   Shift: add/queue   B: build/train   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   Tab: army   WASD, Q/E, wheel: camera"
-const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack   RT: attack-move   LT: add/queue   Y: build/train   D-pad: choose/rotate/stop   LB: army   RB: on screen   B: cancel"
+const HELP_MOUSE := "Click/drag: select   Right-click: move/attack/gather   F: attack-move   Shift: add/queue   B: build/train   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   Tab: army   WASD, Q/E, wheel: camera"
+const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: attack-move   LT: add/queue   Y: build/train   D-pad: choose/rotate/stop   LB: army   RB: on screen   B: cancel"
 
 @export var game: Match
 @export var controller: PlayerController
@@ -17,6 +17,8 @@ var _options: Array[Resource] = []
 @onready var _build_bar: HBoxContainer = %BuildBar
 @onready var _result: Label = %Result
 @onready var _gold: Label = %Gold
+@onready var _wood: Label = %Wood
+@onready var _workers: Label = %Workers
 @onready var _essence: Label = %Essence
 @onready var _population: Label = %Population
 
@@ -33,6 +35,7 @@ func _process(delta: float) -> void:
 	_help.text = HELP_GAMEPAD if controller.using_gamepad else HELP_MOUSE
 	_info.text = _describe_selection()
 	_update_resources()
+	_update_workers()
 	_update_bar()
 	_notice_left -= delta
 	if _notice_left <= 0.0:
@@ -91,8 +94,8 @@ func _rebuild_bar() -> void:
 		old.queue_free()
 	for option in _options:
 		var button := Button.new()
-		button.text = "%s\n%s" % [option.display_name, option.cost.describe() if option.cost else "free"]
-		button.custom_minimum_size = Vector2(130, 58)
+		button.text = "%s\n%s" % [option.display_name, option.cost.describe().replace(", ", "\n") if option.cost else "free"]
+		button.custom_minimum_size = Vector2(120, 84)
 		button.add_theme_font_size_override(&"font_size", 15)
 		# Gamepad buttons drive the world, never GUI focus.
 		button.focus_mode = Control.FOCUS_NONE
@@ -117,9 +120,20 @@ func _update_bar() -> void:
 func _update_resources() -> void:
 	var account := game.economy.account(Match.LOCAL_PLAYER)
 	_gold.text = "Gold %d (+%.1f/s)" % [account.gold, account.gold_income]
+	_wood.text = "Wood %d" % account.wood
 	_essence.text = "Essence %d (+%.1f/s)" % [account.essence, account.essence_income]
 	_population.text = "Population %d / %d" % [
 		game.economy.population(Match.LOCAL_PLAYER), game.economy.population_cap(Match.LOCAL_PLAYER)]
+
+
+func _update_workers() -> void:
+	var idle := 0
+	for unit in game.entities.all_units():
+		idle += int(unit.owner_id == Match.LOCAL_PLAYER and unit.data.can_build() and unit.is_idle())
+	_workers.text = "Workers %d / %d" % [
+		game.economy.worker_count(Match.LOCAL_PLAYER), game.economy.worker_limit(Match.LOCAL_PLAYER)]
+	if idle > 0:
+		_workers.text += " (%d idle)" % idle
 
 
 func _describe_placement() -> String:

@@ -16,7 +16,7 @@ trying things out; F2 sends an enemy wave.
 |---|---|---|
 | Camera | WASD / arrows / screen edge, Q/E, wheel | Left stick, right stick |
 | Select | Click, drag, double-click for same type | A, hold A to paint, double-tap |
-| Move, attack, help build | Right-click | X |
+| Move, attack, gather, help build | Right-click | X |
 | Attack-move (fight on the way) | F | RT |
 | Add to selection / queue orders | Shift | LT |
 | Build menu (with a worker) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
@@ -57,9 +57,16 @@ the affected ones are re-baked, on a background thread. See `systems/navigation_
 
 ## Economy
 
-Gold comes from markets and essence from shrines. Both work on any ground, but earn 4x on a
-gold vein or ley line. Off a site, buildings of the same kind within 16 m share one income, so
-spreading out pays and packing together doesn't. Riders and watchtowers need essence.
+- **Wood** comes from trees, which workers chop. **Gold** comes from veins, mined by hand, by a
+  market, or both: a market earns by itself, and its owner's workers can keep mining around it.
+  **Essence** comes from shrines.
+- Workers carry loads to the nearest keep, market or storehouse, so build those close by.
+- Markets and shrines work on any ground, but earn 3x on a gold vein or ley line. Off a site,
+  buildings of the same kind within 16 m share one income, so packing them together doesn't pay.
+- Each player can have 8 workers (`EconomySystem.WORKER_LIMIT`).
+
+Trees are data in `Forest`, not nodes. They take up build cells but don't block movement; groves
+are listed on the map's Forest node.
 
 Costs are paid when ordering. Cancelled training and sites nobody has started on are refunded
 in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60.
@@ -101,5 +108,6 @@ Add `-- test_name` to run just some of them.
 - [x] Economy, production, population
 - [x] Basic AI opponent, victory and defeat
 - [x] Fog of war
-- [ ] Wood, manual gathering, building tiers, skill trees
+- [x] Wood, manual gathering, worker limit
+- [ ] Building tiers, skill trees
 - [ ] Heroes, god powers, second faction
