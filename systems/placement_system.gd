@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, TREES, ENEMY_UNITS, TOO_STEEP }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP }
 
 const CELL := float(Terrain.SPACING)
 
@@ -19,6 +19,7 @@ static func describe(result: Result) -> String:
 		Result.OUT_OF_BOUNDS: return "Outside the map"
 		Result.UNEXPLORED: return "You have not explored this ground"
 		Result.OCCUPIED: return "Something is already built here"
+		Result.WATER: return "Can't build on water"
 		Result.TREES: return "Trees are in the way: chop them first"
 		Result.ENEMY_UNITS: return "Enemy units are in the way"
 		Result.TOO_STEEP: return "Ground is too steep"
@@ -64,6 +65,8 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 		return Result.UNEXPLORED
 	if _occupied.has(cell):
 		return Result.OCCUPIED
+	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL:
+		return Result.WATER
 	return Result.TREES if _game.forest.has_tree(cell) else Result.OK
 
 

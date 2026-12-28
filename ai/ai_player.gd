@@ -45,6 +45,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if NavigationServer3D.map_get_iteration_id(game.navigation.map) == 0:
 		return # The first navmesh isn't ready yet.
+	if time == 0.0:
+		# Everything is further apart on large maps.
+		first_attack_time *= maxf(sqrt(game.terrain.size / 128.0), 1.0)
 	time += delta
 	if time < _next_think:
 		return

@@ -90,7 +90,7 @@ func path_ends_near(point: Vector3, tolerance: float) -> bool:
 func update_path() -> void:
 	_path_pending = false
 	if _moving:
-		_path = NavigationServer3D.map_get_path(navigation.map, _body.global_position, _target, true)
+		_path = navigation.find_path(_body.global_position, _target)
 		_waypoint = 1
 
 
@@ -173,7 +173,8 @@ func _is_stuck(delta: float, to_waypoint: float) -> bool:
 func _on_map_changed(map: RID) -> void:
 	if map == get_navigation_map():
 		_off_navmesh = true # Maybe; check again.
-		if _moving:
+		# Also when we couldn't get there before: there may be a way now.
+		if _moving and (navigation.has_changed_along(_path, _waypoint) or not path_ends_near(_target, 1.0)):
 			_request_path()
 
 

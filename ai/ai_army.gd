@@ -16,6 +16,8 @@ var _ai: AiPlayer
 var _force: Dictionary[int, bool] = {}
 var _target_id := 0
 var _waves := 0
+## Where the force is looking for something to attack.
+var _search_goal := Vector3.INF
 ## Where each unit was last sent, to avoid repeating orders.
 var _sent: Dictionary[int, Vector3] = {}
 
@@ -70,6 +72,7 @@ func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
 
 func _launch(units: Array[Unit]) -> void:
 	_waves += 1
+	_search_goal = Vector3.INF
 	_target_id = 0
 	for unit in units:
 		_force[unit.entity_id] = true
@@ -89,14 +92,15 @@ func _advance(force: Array[Unit]) -> void:
 		target = _pick_target(center, ours)
 	# Without anything to attack, go and look for it.
 	_target_id = target.entity_id if target else 0
-	_send(force, _next_leg(center, target.position if target else _ai.scout.next_point(center)))
+	if target == null and (_search_goal == Vector3.INF or _ai.game.fog.can_see(_ai.player_id, _search_goal)):
+		_search_goal = _ai.scout.next_point(center)
+	_send(force, _next_leg(center, target.position if target else _search_goal))
 
 
 ## The way to the goal, but no further than one leg ahead of the group's centre.
 func _next_leg(center: Vector3, goal: Vector3) -> Vector3:
 	var navigation := _ai.game.navigation
-	var path := NavigationServer3D.map_get_path(
-			navigation.map, navigation.closest_point(center), goal, true)
+	var path := navigation.find_path(navigation.closest_point(center), goal)
 	var left := LEG
 	for i in range(1, path.size()):
 		var length := path[i - 1].distance_to(path[i])

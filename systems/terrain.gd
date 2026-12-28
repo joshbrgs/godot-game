@@ -1,62 +1,72 @@
 class_name Terrain
-extends StaticBody3D
-## Placeholder procedural heightfield, centred on the origin. Everything else uses
-## only the query methods, so this can be swapped for authored maps later.
+extends Node3D
+## The ground as a square heightfield centred on the origin, plus the water on it.
+## Drawn in blocks so that only what is on screen costs anything.
 
-const SIZE := 128
 ## Matches the build grid so that every cell is one quad.
 const SPACING := 2
-const QUADS := SIZE / SPACING
+## Quads along the side of a drawn block.
+const BLOCK := 32
+const WATER_LEVEL := -0.45
+## Ground lower than this is under deep water, which can't be walked through.
+const WADING_LEVEL := -1.0
 
+const GRASS := Color("55703f")
+const ROCK := Color("6b6357")
+const ROAD := Color("8a7a55")
+const SAND := Color("8f8560")
+const RIVERBED := Color("3d4a45")
+
+@export var size := 128
 @export var noise_seed := 7
 @export var hill_height := 7.0
 
-## Set up by [FogSystem].
-var material: ShaderMaterial
+## Both are darkened by [FogSystem].
+var material := ShaderMaterial.new()
+var water_material := ShaderMaterial.new()
 
+var _quads: int
 var _heights := PackedFloat32Array()
+var _roads := PackedFloat32Array()
+var _has_water := false
 
 
-func _ready() -> void:
-	_generate_heights()
-	var faces := get_faces(bounds())
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_smooth_group(-1)
-	for i in range(0, faces.size(), 3):
-		var normal := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i]).normalized()
-		var tint := Color("6b6357") if normal.y < 0.88 else Color("55703f")
-		for j in 3:
-			surface.set_color(tint)
-			surface.add_vertex(faces[i + j])
-	surface.generate_normals()
-	material = ShaderMaterial.new()
-	material.shader = preload("res://fog/terrain.gdshader")
-	surface.set_material(material)
-	($MeshInstance3D as MeshInstance3D).mesh = surface.commit()
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(faces)
-	($CollisionShape3D as CollisionShape3D).shape = shape
+## Without a plan, makes the small valley that sandboxes and tests use.
+func setup(plan: MapPlan = null) -> void:
+	if plan:
+		size = plan.size
+		_heights = plan.heights
+		_roads = plan.roads
+	_quads = size / SPACING
+	if plan == null:
+		_generate_valley()
+	material.shader = preload("res://shaders/terrain.gdshader")
+	water_material.shader = preload("res://shaders/water.gdshader")
+	_has_water = Array(_heights).min() < WATER_LEVEL
+	_add_blocks()
+	if _has_water:
+		_add_water()
 
 
 func bounds() -> Rect2:
-	return Rect2(-SIZE / 2.0, -SIZE / 2.0, SIZE, SIZE)
+	return Rect2(-size / 2.0, -size / 2.0, size, size)
 
 
 func height_at(x: float, z: float) -> float:
-	var gx := clampf((x + SIZE / 2.0) / SPACING, 0.0, QUADS)
-	var gz := clampf((z + SIZE / 2.0) / SPACING, 0.0, QUADS)
-	var ix := mini(int(gx), QUADS - 1)
-	var iz := mini(int(gz), QUADS - 1)
+	var gx := clampf((x + size / 2.0) / SPACING, 0.0, _quads)
+	var gz := clampf((z + size / 2.0) / SPACING, 0.0, _quads)
+	var ix := mini(int(gx), _quads - 1)
+	var iz := mini(int(gz), _quads - 1)
 	var fx := gx - ix
 	var fz := gz - iz
-	var h00 := _vertex(ix, iz).y
-	var h11 := _vertex(ix + 1, iz + 1).y
+	var at := iz * (_quads + 1) + ix
+	var h00 := _heights[at]
+	var h11 := _heights[at + _quads + 2]
 	# Same diagonal as get_faces(), so units stand exactly on the visible surface.
 	if fx >= fz:
-		var h10 := _vertex(ix + 1, iz).y
+		var h10 := _heights[at + 1]
 		return h00 + fx * (h10 - h00) + fz * (h11 - h10)
-	var h01 := _vertex(ix, iz + 1).y
+	var h01 := _heights[at + _quads + 1]
 	return h00 + fz * (h01 - h00) + fx * (h11 - h01)
 
 
@@ -71,8 +81,34 @@ func height_range(area: Rect2) -> Vector2:
 	return result
 
 
-## Triangles of all quads touching [param area].
-func get_faces(area: Rect2) -> PackedVector3Array:
+func is_water(x: float, z: float) -> bool:
+	return _has_water and height_at(x, z) < WATER_LEVEL
+
+
+## Where a ray meets the ground, or null.
+func intersect_ray(from: Vector3, direction: Vector3) -> Variant:
+	if direction.y >= -0.01:
+		return null
+	# Nothing is higher than the highest hill, so start there.
+	var start := maxf((from.y - hill_height * 1.5) / -direction.y, 0.0)
+	var last := start
+	var step := 1.0
+	for i in 400:
+		var at := from + direction * (last + step)
+		if at.y <= height_at(at.x, at.z):
+			for j in 10: # Close in on the surface.
+				step *= 0.5
+				var middle := from + direction * (last + step)
+				if middle.y > height_at(middle.x, middle.z):
+					last += step
+			var hit := from + direction * last
+			return hit if bounds().has_point(Vector2(hit.x, hit.z)) else null
+		last += step
+	return null
+
+
+## Triangles of all quads touching [param area]. Safe to call from threads.
+func get_faces(area: Rect2, walkable_only := false) -> PackedVector3Array:
 	var faces := PackedVector3Array()
 	var quads := _quads_in(area)
 	for iz in range(quads.position.y, quads.end.y):
@@ -81,32 +117,115 @@ func get_faces(area: Rect2) -> PackedVector3Array:
 			var b := _vertex(ix + 1, iz)
 			var c := _vertex(ix + 1, iz + 1)
 			var d := _vertex(ix, iz + 1)
+			if walkable_only and minf(minf(a.y, b.y), minf(c.y, d.y)) < WADING_LEVEL:
+				continue
 			faces.append_array([a, b, c, a, c, d])
 	return faces
 
 
+## The colour of the ground there, for example for a minimap.
+func color_at(x: float, z: float) -> Color:
+	if is_water(x, z):
+		return Color("35607f") if height_at(x, z) < WADING_LEVEL else Color("6f93a0")
+	var quad := _quads_in(Rect2(x, z, 0.01, 0.01)).position
+	return _tint(quad.x, quad.y, _normal(quad.x, quad.y))
+
+
 func _quads_in(area: Rect2) -> Rect2i:
-	var offset := Vector2.ONE * SIZE / 2.0
+	var offset := Vector2.ONE * size / 2.0
 	var from := Vector2i(((area.position + offset) / SPACING).floor())
 	var to := Vector2i(((area.end + offset) / SPACING).ceil())
-	return Rect2i(from, to - from).intersection(Rect2i(0, 0, QUADS, QUADS))
+	return Rect2i(from, to - from).intersection(Rect2i(0, 0, _quads, _quads))
 
 
 func _vertex(ix: int, iz: int) -> Vector3:
-	return Vector3(ix * SPACING - SIZE / 2.0, _heights[iz * (QUADS + 1) + ix], iz * SPACING - SIZE / 2.0)
+	return Vector3(ix * SPACING - size / 2.0, _heights[iz * (_quads + 1) + ix], iz * SPACING - size / 2.0)
 
 
-func _generate_heights() -> void:
+func _normal(ix: int, iz: int) -> Vector3:
+	var a := _vertex(ix, iz)
+	return (_vertex(ix + 1, iz + 1) - a).cross(_vertex(ix + 1, iz) - a).normalized()
+
+
+func _tint(ix: int, iz: int, normal: Vector3) -> Color:
+	var height := _vertex(ix, iz).y
+	if height < WADING_LEVEL:
+		return RIVERBED
+	if height < WATER_LEVEL + 0.05:
+		return SAND
+	if normal.y < 0.88:
+		return ROCK
+	return GRASS.lerp(ROAD, _roads[iz * (_quads + 1) + ix]) if _roads else GRASS
+
+
+func _add_blocks() -> void:
+	var across := ceili(float(_quads) / BLOCK)
+	var arrays: Array[Array] = []
+	arrays.resize(across * across)
+	# Threads fill the vertex data; making meshes from it is quick.
+	var task := WorkerThreadPool.add_group_task(
+			func(i: int) -> void: arrays[i] = _build_block(Vector2i(i % across, i / across)), arrays.size())
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for block in arrays:
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, block)
+		mesh.surface_set_material(0, material)
+		var visual := MeshInstance3D.new()
+		visual.mesh = mesh
+		add_child(visual)
+
+
+## Flat-shaded, so every triangle has its own vertices.
+func _build_block(block: Vector2i) -> Array:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var from := block * BLOCK
+	for iz in range(from.y, mini(from.y + BLOCK, _quads)):
+		for ix in range(from.x, mini(from.x + BLOCK, _quads)):
+			var a := _vertex(ix, iz)
+			var b := _vertex(ix + 1, iz)
+			var c := _vertex(ix + 1, iz + 1)
+			var d := _vertex(ix, iz + 1)
+			for corners: Array in [[a, b, c], [a, c, d]]:
+				var normal: Vector3 = (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
+				var tint := _tint(ix, iz, normal)
+				for corner: Vector3 in corners:
+					vertices.append(corner)
+					normals.append(normal)
+					colors.append(tint)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	return arrays
+
+
+## One sheet for the whole map; the land hides most of it.
+func _add_water() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * size
+	plane.material = water_material
+	var visual := MeshInstance3D.new()
+	visual.name = "Water"
+	visual.mesh = plane
+	visual.position.y = WATER_LEVEL
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(visual)
+
+
+func _generate_valley() -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = noise_seed
 	noise.frequency = 0.018
-	_heights.resize((QUADS + 1) * (QUADS + 1))
-	for iz in QUADS + 1:
-		for ix in QUADS + 1:
-			var x := ix * SPACING - SIZE / 2.0
-			var z := iz * SPACING - SIZE / 2.0
+	_heights.resize((_quads + 1) * (_quads + 1))
+	for iz in _quads + 1:
+		for ix in _quads + 1:
+			var x := ix * SPACING - size / 2.0
+			var z := iz * SPACING - size / 2.0
 			var hill := smoothstep(0.1, 0.4, noise.get_noise_2d(x, z)) * hill_height
 			var bumps := noise.get_noise_2d(x * 4.0, z * 4.0) * 0.4
 			# Keep the starting area in the middle flat.
 			var open := smoothstep(16.0, 30.0, Vector2(x, z).length())
-			_heights[iz * (QUADS + 1) + ix] = (hill + bumps) * open
+			_heights[iz * (_quads + 1) + ix] = (hill + bumps) * open

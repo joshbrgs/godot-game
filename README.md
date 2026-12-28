@@ -3,9 +3,8 @@
 A fantasy real-time strategy game in the spirit of Halo Wars, but with bases you can
 build anywhere. Godot 4.8, typed GDScript. Everything is gray-box for now.
 
-Open the project in Godot and press F5 to play a skirmish against the AI. Destroy all of its
-finished keeps to win. F3 (or Start on a gamepad) restarts. To change the difficulty, open
-`maps/skirmish.tscn` and select the AiPlayer node.
+Open the project in Godot and press F5, then choose a map size, opponents and difficulty. Destroy
+all of the others' finished keeps to win.
 
 `maps/sandbox.tscn` (open it and press F6) has ready-made armies and a passive enemy camp for
 trying things out; F2 sends an enemy wave.
@@ -23,6 +22,8 @@ trying things out; F2 sends an enemy wave.
 | Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
 | Rally point (with a building) | Right-click | X |
 | Cancel | Esc | B |
+| Look at a keep | H, or click the minimap | Press left stick |
+| Menu (pauses) | Esc with nothing selected, F10 | Start |
 | Skill trees | T or the button | Press right stick |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
@@ -50,6 +51,19 @@ trying things out; F2 sends an enemy wave.
 - **Simulate in `_physics_process`** (30 ticks per second, interpolated). `_process` is for
   camera and UI only.
 - **Everything must work on a gamepad.** Use `PlayerController.pointer()`, not the mouse position.
+
+## Maps
+
+`MapPlan` generates a map from a size, a number of players and a seed. Every player gets the same
+slice of land around the centre: home resources, expansions, forests and small lakes. Only the
+hills differ. Rivers run between the slices from a lake in the middle, and armies cross them at
+fords. `realm_tests` checks that everything can be reached for several sizes and seeds.
+
+The small valley (`maps/skirmish.tscn`, `maps/sandbox.tscn`) is laid out by hand.
+
+What keeps large maps fast: the ground, trees and navmesh are split into blocks; units on long
+trips share the middle of their route (`NavigationSystem.find_path()`); and a new building only
+re-routes units whose way it affects.
 
 ## How building anywhere works
 
@@ -135,4 +149,11 @@ Add `-- test_name` to run just some of them.
 - [x] Fog of war
 - [x] Wood, manual gathering, worker limit
 - [x] Building tiers, skill trees
+- [x] Generated maps up to 1 km across with rivers and lakes, minimap, menus
+- [ ] Squads with experience and ranks
+- [ ] Saving and loading
+- [ ] Buildings near keeps only, neutral camps to capture
+- [ ] An upgrade tree for each building
+- [ ] Walls with towers and gates, siege units
+- [ ] Boats
 - [ ] Heroes, god powers, second faction

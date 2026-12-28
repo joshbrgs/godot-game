@@ -32,6 +32,8 @@ func setup(game: Match) -> void:
 	_game = game
 	multimesh.instance_count = MAX_PROJECTILES
 	multimesh.visible_instance_count = 0
+	custom_aabb = AABB(Vector3(-0.5, 0, -0.5) * game.terrain.size + Vector3.DOWN * 10,
+			Vector3(game.terrain.size, 60, game.terrain.size))
 
 
 ## Nearest enemy within [param radius]. Units come before buildings, since they fight back.

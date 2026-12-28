@@ -1,17 +1,27 @@
 class_name Forest
-extends MultiMeshInstance3D
+extends Node3D
 ## Every tree on the map. A tree takes up one build cell but doesn't block movement.
-## Trees are plain data drawn as one multimesh, because there are hundreds of them.
+## Trees are plain data, because there can be thousands. They are drawn and searched in
+## square blocks, so that the size of the map hardly matters.
 
 const WOOD_PER_TREE := 120.0
 const DENSITY := 0.55
 ## Trees keep this far from resource sites, to leave room for a building.
 const SITE_CLEARANCE := 6.0
 const MAX_UNEVENNESS := 1.6
+## Side of a block, in cells.
+const BLOCK := 16
 const LIT := Color.WHITE
 const DIMMED := Color(0.4, 0.4, 0.4)
 
 enum Look { HIDDEN, DIMMED, LIT }
+
+
+class Block:
+	var trees: MultiMesh
+	## Every tree that is still drawn, with its index in the multimesh.
+	var indices: Dictionary[Vector2i, int] = {}
+
 
 ## x and z are the middle of a grove, y is its radius.
 @export var groves := PackedVector3Array()
@@ -22,7 +32,10 @@ var _wood: Dictionary[Vector2i, float] = {}
 var _claims: Dictionary[Vector2i, int] = {}
 ## Trees as drawn. Felled ones stay until the local player sees that they are gone.
 var _looks: Dictionary[Vector2i, Look] = {}
-var _indices: Dictionary[Vector2i, int] = {}
+var _blocks: Dictionary[Vector2i, Block] = {}
+## Blocks that were in view at the last refresh.
+var _in_view: Dictionary[Vector2i, bool] = {}
+var _is_drawn := false
 
 
 func setup(game: Match) -> void:
@@ -31,16 +44,29 @@ func setup(game: Match) -> void:
 	random.seed = 1
 	for grove in groves:
 		_plant(grove, random)
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
-	multimesh.mesh = _tree_mesh()
-	multimesh.instance_count = _wood.size()
 	for cell in _wood:
-		var index := _indices.size()
-		_indices[cell] = index
+		var key := _block_of(cell)
+		if not _blocks.has(key):
+			_blocks[key] = Block.new()
+		_blocks[key].indices[cell] = _blocks[key].indices.size()
 		_looks[cell] = Look.HIDDEN
-		_draw_tree(cell, Look.HIDDEN)
+	var mesh := _tree_mesh()
+	for block: Block in _blocks.values():
+		block.trees = MultiMesh.new()
+		block.trees.transform_format = MultiMesh.TRANSFORM_3D
+		block.trees.use_colors = true
+		block.trees.mesh = mesh
+		block.trees.instance_count = block.indices.size()
+		var visual := MultiMeshInstance3D.new()
+		visual.multimesh = block.trees
+		visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		# From the full-size trees, since hidden ones have no size.
+		var area := AABB(position_of(block.indices.keys()[0]), Vector3.ZERO)
+		for cell in block.indices:
+			_draw_tree(cell, Look.HIDDEN)
+			area = area.expand(position_of(cell))
+		visual.custom_aabb = area.grow(5.0)
+		add_child(visual)
 
 
 func has_tree(cell: Vector2i) -> bool:
@@ -62,16 +88,18 @@ func nearest(player_id: int, point: Vector3, radius: float, for_unit := 0,
 		skipped: Dictionary[Vector2i, bool] = {}) -> Variant:
 	var best: Variant = null
 	var best_distance := radius
-	for cell in _wood:
-		var center := (Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL
-		var distance := center.distance_to(Vector2(point.x, point.z))
-		if distance >= best_distance or skipped.has(cell):
-			continue
-		if for_unit != 0 and _is_claimed(cell, for_unit):
-			continue
-		if _game.fog.is_explored(player_id, Vector3(center.x, 0, center.y)):
-			best = cell
-			best_distance = distance
+	var from := Vector2(point.x, point.z)
+	for key in _blocks_in(Rect2(from, Vector2.ZERO).grow(radius)):
+		for cell in _blocks[key].indices:
+			var center := (Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL
+			var distance := center.distance_to(from)
+			if distance >= best_distance or skipped.has(cell) or not _wood.has(cell):
+				continue
+			if for_unit != 0 and _is_claimed(cell, for_unit):
+				continue
+			if _game.fog.is_explored(player_id, Vector3(center.x, 0, center.y)):
+				best = cell
+				best_distance = distance
 	return best
 
 
@@ -95,9 +123,22 @@ func chop(cell: Vector2i, amount: float) -> float:
 	return cut
 
 
-## Matches the trees to what the local player knows. Called by [FogSystem].
-func refresh() -> void:
-	for cell: Vector2i in _looks.keys():
+## Matches the trees to what the local player knows. Called by [FogSystem] with the areas
+## in view; nothing changes elsewhere.
+func refresh(viewed: Array[Rect2]) -> void:
+	var now: Dictionary[Vector2i, bool] = {}
+	for area in viewed:
+		for key in _blocks_in(area):
+			now[key] = true
+	var everything := viewed.is_empty() or not _is_drawn
+	for key: Vector2i in (_blocks.keys() if everything else now.merged(_in_view).keys()):
+		_refresh_block(_blocks[key])
+	_in_view = now
+	_is_drawn = true
+
+
+func _refresh_block(block: Block) -> void:
+	for cell: Vector2i in block.indices.keys():
 		var center := (Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL
 		var at := Vector3(center.x, 0, center.y)
 		var look := _looks[cell]
@@ -110,6 +151,24 @@ func refresh() -> void:
 		_looks[cell] = look
 		if not _wood.has(cell) and look == Look.HIDDEN:
 			_looks.erase(cell)
+			block.indices.erase(cell)
+
+
+func _block_of(cell: Vector2i) -> Vector2i:
+	return Vector2i((Vector2(cell) / BLOCK).floor())
+
+
+## Those that have trees.
+func _blocks_in(area: Rect2) -> Array[Vector2i]:
+	var side := BLOCK * PlacementSystem.CELL
+	var from := Vector2i((area.position / side).floor())
+	var to := Vector2i((area.end / side).floor())
+	var result: Array[Vector2i] = []
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			if _blocks.has(Vector2i(x, y)):
+				result.append(Vector2i(x, y))
+	return result
 
 
 func _is_claimed(cell: Vector2i, by_other_than: int) -> bool:
@@ -133,7 +192,7 @@ func _can_grow(cell: Vector2i) -> bool:
 	if not _game.terrain.bounds().encloses(area.grow(2.0)):
 		return false
 	var heights := _game.terrain.height_range(area)
-	if heights.y - heights.x > MAX_UNEVENNESS:
+	if heights.y - heights.x > MAX_UNEVENNESS or heights.x < Terrain.WATER_LEVEL:
 		return false
 	for site in _game.economy.sites():
 		if area.get_center().distance_to(Vector2(site.position.x, site.position.z)) < SITE_CLEARANCE:
@@ -142,12 +201,13 @@ func _can_grow(cell: Vector2i) -> bool:
 
 
 func _draw_tree(cell: Vector2i, look: Look) -> void:
-	var index := _indices[cell]
+	var block := _blocks[_block_of(cell)]
+	var index := block.indices[cell]
 	# Varied by cell, so that a tree always looks the same.
 	var size := 0.0 if look == Look.HIDDEN else 0.8 + 0.4 * (posmod(cell.x * 7 + cell.y * 13, 10) / 10.0)
 	var tree_basis := Basis(Vector3.UP, cell.x * 1.7 + cell.y * 2.9).scaled(Vector3.ONE * size)
-	multimesh.set_instance_transform(index, Transform3D(tree_basis, position_of(cell)))
-	multimesh.set_instance_color(index, LIT if look == Look.LIT else DIMMED)
+	block.trees.set_instance_transform(index, Transform3D(tree_basis, position_of(cell)))
+	block.trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)
 
 
 ## Placeholder look: a cone on a trunk.

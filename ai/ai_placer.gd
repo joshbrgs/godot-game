@@ -67,7 +67,7 @@ func _best_with_route(data: BuildingData, candidates: Array[Vector2i], scores: D
 	for cell in candidates.slice(0, ROUTE_CHECKS):
 		var center := game.placement.cells_to_world(Rect2i(cell, data.size)).get_center()
 		var goal := Vector3(center.x, game.terrain.height_at(center.x, center.y), center.y)
-		var path := NavigationServer3D.map_get_path(game.navigation.map, start, goal, true)
+		var path := game.navigation.find_path(start, goal)
 		if not path.is_empty() and AiPlayer.flat_distance(path[-1], goal) < 2.0:
 			return cell
 	return null

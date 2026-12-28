@@ -1,8 +1,8 @@
 extends CanvasLayer
 
 const NOTICE_TIME := 2.5
-const HELP_MOUSE := "Click/drag: select   Right-click: move/attack/gather   F: attack-move   Shift: add/queue   B: build/train/upgrade   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   T: skills   Tab: army   WASD, Q/E, wheel: camera"
-const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: attack-move   LT: add/queue   Y: build/train/upgrade   D-pad: choose/rotate/stop   LB: army   RB: on screen   Right stick: skills   B: cancel"
+const HELP_MOUSE := "Click/drag: select   Right-click: move/attack/gather   F: attack-move   Shift: add/queue   B: build/train/upgrade   [ ]: choose   R: rotate   X: stop/cancel   Del: demolish   T: skills   Tab: army   H: home   Esc: menu   WASD, Q/E, wheel: camera"
+const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: attack-move   LT: add/queue   Y: build/train/upgrade   D-pad: choose/rotate/stop   LB: army   RB: on screen   Right stick: skills   Left stick: home   Start: menu   B: cancel"
 
 @export var game: Match
 @export var controller: PlayerController
@@ -25,12 +25,15 @@ var _options: Array[Resource] = []
 
 func _ready() -> void:
 	%PointerOverlay.controller = controller
+	%PauseMenu.controller = controller
+	controller.menu_requested.connect(%PauseMenu.open)
 	EventBus.selection_changed.connect(_on_selection_changed)
 	EventBus.notice.connect(_on_notice)
 	EventBus.match_ended.connect(_on_match_ended)
 	%SkillsButton.pressed.connect(%SkillTree.toggle)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	game.ready.connect(%SkillTree.setup.bind(game, controller))
+	game.ready.connect(%Minimap.setup.bind(game, controller))
 	_rebuild_bar()
 
 
@@ -158,12 +161,12 @@ func _describe_placement() -> String:
 
 func _on_match_ended(winner: int) -> void:
 	_result.show()
-	var restart := "Start" if controller.using_gamepad else "F3"
+	var button := "Start" if controller.using_gamepad else "Esc"
 	match winner:
 		Match.LOCAL_PLAYER: _result.text = "Victory"
 		VictorySystem.DRAW: _result.text = "Draw"
 		_: _result.text = "Defeat"
-	_result.text += "\nPress %s to play again" % restart
+	_result.text += "\nPress %s for the menu" % button
 
 
 func _on_notice(player_id: int, text: String) -> void:

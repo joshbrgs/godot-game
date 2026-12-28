@@ -41,6 +41,11 @@ func _process(delta: float) -> void:
 	_place_camera()
 
 
+## Jumps there at once.
+func look_at_point(point: Vector3) -> void:
+	position = Vector3(point.x, terrain.height_at(point.x, point.z), point.z)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button and button.pressed:

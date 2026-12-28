@@ -5,7 +5,9 @@ extends Node
 ## Mouse and gamepad share everything through [method pointer]: the mouse position,
 ## or the centre of the screen on a gamepad, where the camera moves instead.
 
-const LAYER_GROUND := 1
+## Escape was pressed with nothing left to cancel.
+signal menu_requested
+
 const LAYER_ENTITIES := 2 | 4
 const DRAG_THRESHOLD := 8.0
 const DOUBLE_TAP_TIME := 0.35
@@ -33,6 +35,8 @@ var _last_tap_time := -INF
 var _last_tap_type: StringName
 var _build_index := 0
 var _train_index := 0
+## The keep looked at last.
+var _keep_index := -1
 
 @onready var selection: Selection = $Selection
 @onready var ghost: PlacementGhost = $PlacementGhost
@@ -170,6 +174,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"cancel"):
 		if ghost.is_active():
 			ghost.stop()
+		elif selection.items().is_empty() and event is InputEventKey:
+			menu_requested.emit()
 		else:
 			selection.replace([])
 	elif event.is_action_pressed(&"build_menu"):
@@ -199,10 +205,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		for item in selection.items():
 			if item.entity is Building:
 				game.commands.submit(DemolishCommand.new(Match.LOCAL_PLAYER, item.entity_id))
+	elif event.is_action_pressed(&"go_home"):
+		_look_at_next_keep()
 	elif event.is_action_pressed(&"select_army"):
 		selection.replace(_own_units_where(func(_at: Vector2) -> bool: return true, false))
 	elif event.is_action_pressed(&"select_screen"):
 		selection.replace(_own_units_where(func(_at: Vector2) -> bool: return true))
+
+
+## For places that aren't under the pointer, such as on the minimap.
+func move_selection_to(point: Vector3) -> void:
+	var ids := selection.unit_ids()
+	if ids:
+		game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, point, Input.is_action_pressed(&"queue"), false))
+
+
+func _look_at_next_keep() -> void:
+	var keeps := game.entities.all_buildings().filter(
+			func(b: Building) -> bool: return b.owner_id == Match.LOCAL_PLAYER and b.data.is_base)
+	if keeps:
+		_keep_index = (_keep_index + 1) % keeps.size()
+		rig.look_at_point(keeps[_keep_index].global_position)
 
 
 func _handle_placement(event: InputEvent) -> bool:
@@ -371,8 +394,8 @@ func _screen_position(entity: Node3D) -> Vector2:
 
 ## Vector3, or null when the pointer is off the map.
 func _ground_under_pointer() -> Variant:
-	var hit := _raycast(LAYER_GROUND)
-	return hit.position if hit else null
+	return game.terrain.intersect_ray(
+			rig.camera.project_ray_origin(pointer()), rig.camera.project_ray_normal(pointer()))
 
 
 func _raycast(mask: int) -> Dictionary:

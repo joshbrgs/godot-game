@@ -1,0 +1,19 @@
+class_name MatchSettings
+extends RefCounted
+## What the start menu chose for a generated match.
+
+const SIZES: Dictionary[String, int] = {
+	"Small (about 90 minutes)": 256,
+	"Medium (an evening)": 512,
+	"Large (several evenings)": 768,
+	"Huge (days)": 1024,
+}
+const MAX_OPPONENTS := 5
+
+## Used by the next match that starts.
+static var current := MatchSettings.new()
+
+var size := 512
+var opponents := 1
+var difficulty := AiPlayer.Difficulty.NORMAL
+var map_seed := 1

@@ -1,0 +1,310 @@
+class_name MapPlan
+extends RefCounted
+## A generated map: where players start, water, crossings, resources and forests, and the
+## height of the ground. The same seed always gives the same map.
+##
+## Every player gets the same slice of land, turned around the centre, so that nobody has a
+## better start. Only the hills differ. A river runs along each border from the lake in the
+## middle to the edge, and can be crossed on foot at its fords.
+
+const HILL_HEIGHT := 7.0
+const RIVER_HALF_WIDTH := 7.0
+const RIVER_DEPTH := 3.0
+## Ground level at a ford: under water, but shallow enough to walk through.
+const FORD_LEVEL := -0.75
+const BANK := 14.0
+const START_CLEARING := 26.0
+const SITE_SPACING := 22.0
+## Square metres of map for each resource site, grove and lake.
+const AREA_PER_SITE := 3600.0
+const AREA_PER_GROVE := 2000.0
+const AREA_PER_LAKE := 26000.0
+
+var size: int
+var starts: Array[Vector3] = []
+var gold := PackedVector3Array()
+var ley := PackedVector3Array()
+## x and z are the middle, y is the radius.
+var groves := PackedVector3Array()
+var fords := PackedVector3Array()
+## Ground heights, row by row; see [Terrain].
+var heights := PackedFloat32Array()
+## How much of a road there is at each of them, from 0 to 1.
+var roads := PackedFloat32Array()
+
+var _random := RandomNumberGenerator.new()
+var _players: int
+var _row: int
+## Distance to the nearest water's edge; negative in water.
+var _shore := PackedFloat32Array()
+## How much of the hills remains, from 0 to 1.
+var _hilliness := PackedFloat32Array()
+var _ford_strength := PackedFloat32Array()
+
+
+func _init(p_size: int, players: int, map_seed: int) -> void:
+	size = p_size
+	_players = players
+	_random.seed = map_seed
+	_row = size / Terrain.SPACING + 1
+	for grid: PackedFloat32Array in [_shore, _hilliness, _ford_strength, roads, heights]:
+		grid.resize(_row * _row) # Packed arrays inside a literal are references.
+	_shore.fill(1000.0)
+	_hilliness.fill(1.0)
+	# In the middle of the first slice; the others follow from it.
+	var first := PI / 4 + _random.randf_range(-0.2, 0.2)
+	for i in players:
+		var at := Vector2.from_angle(first + _slice() * i) * size * 0.36
+		starts.append(Vector3(_even(at.x), 0, _even(at.y)))
+		_flatten(at, START_CLEARING, START_CLEARING + 14.0)
+	_add_centre_lake(first)
+	_add_rivers(first + _slice() / 2)
+	_add_lakes()
+	_add_home_resources(first)
+	_add_sites()
+	_add_groves()
+	_shape_ground(map_seed)
+
+
+func _slice() -> float:
+	return TAU / _players
+
+
+## Sites sit on even coordinates, in the middle of a 2x2 building.
+func _even(value: float) -> float:
+	return roundf(value / 2.0) * 2.0
+
+
+func _add_centre_lake(angle: float) -> void:
+	var radius := maxf(size * 0.06, 14.0)
+	var wobble := _random.randf_range(0.1, 0.25)
+	_stamp(Vector2.ZERO, radius * (1.0 + wobble) + BANK, func(i: int, at: Vector2) -> void:
+		var edge := radius * (1.0 + wobble * cos((at.angle() - angle) * _players))
+		_shore[i] = minf(_shore[i], at.length() - edge))
+
+
+func _add_rivers(first: float) -> void:
+	var bends := [_random.randf_range(0, TAU), _random.randf_range(0, TAU)]
+	var amplitude := size * 0.03
+	var course := PackedVector2Array()
+	for step in int(size * 0.75 / 8.0):
+		var along := step * 8.0
+		var bend := sin(along * 0.035 + bends[0]) * 0.6 + sin(along * 0.071 + bends[1]) * 0.4
+		course.append(Vector2(along, bend * amplitude * smoothstep(0.0, 60.0, along)))
+	for i in _players:
+		var angle := first + _slice() * i
+		for step in course.size() - 1:
+			_add_river_piece(course[step].rotated(angle), course[step + 1].rotated(angle))
+		var before := starts[i]
+		var after := starts[(i + 1) % _players]
+		for share: float in [0.21, 0.42]:
+			var step := int(size * share / 8.0)
+			_add_ford(course[step].rotated(angle), (course[step + 1] - course[step]).angle() + angle,
+					Vector2(before.x, before.z), Vector2(after.x, after.z))
+
+
+func _add_river_piece(from: Vector2, to: Vector2) -> void:
+	_stamp_line(from, to, RIVER_HALF_WIDTH + BANK, func(i: int, distance: float) -> void:
+		_shore[i] = minf(_shore[i], distance - RIVER_HALF_WIDTH))
+
+
+## With roads leading to it from the players on both sides.
+func _add_ford(at: Vector2, direction: float, before: Vector2, after: Vector2) -> void:
+	fords.append(Vector3(at.x, 0, at.y))
+	_stamp(at, RIVER_HALF_WIDTH + 10.0, func(i: int, point: Vector2) -> void:
+		_ford_strength[i] = maxf(_ford_strength[i],
+				smoothstep(RIVER_HALF_WIDTH + 9.0, RIVER_HALF_WIDTH + 1.0, point.distance_to(at))))
+	var across := Vector2.from_angle(direction + PI / 2) * (RIVER_HALF_WIDTH + BANK)
+	if (at + across).distance_to(before) > (at - across).distance_to(before):
+		across = -across
+	_add_road(before, at + across)
+	_add_road(at + across, at - across)
+	_add_road(at - across, after)
+
+
+func _add_road(from: Vector2, to: Vector2) -> void:
+	_stamp_line(from, to, 14.0, func(i: int, distance: float) -> void:
+		roads[i] = maxf(roads[i], smoothstep(3.5, 1.5, distance))
+		_hilliness[i] = minf(_hilliness[i], smoothstep(5.0, 14.0, distance)))
+
+
+## The same small lakes in every slice.
+func _add_lakes() -> void:
+	for n in roundi(size * size / AREA_PER_LAKE / _players):
+		var radius := _random.randf_range(9.0, 18.0)
+		var stretch := _random.randf_range(0.1, 0.35)
+		var turn := _random.randf_range(0, TAU)
+		_place_in_slices(1, func(at: Vector2) -> bool:
+			return (_is_inside(at, radius * 0.5) and _shore_at(at) > radius + 12.0 and not _is_near_start(at, radius + 42.0)
+					and _hilliness_around(at, radius * 1.4 + 4.0) > 0.95),
+		func(at: Vector2, angle: float) -> void:
+			_stamp(at, radius * (1.0 + stretch) + BANK, func(i: int, point: Vector2) -> void:
+				var offset := point - at
+				var edge := radius * (1.0 + stretch * cos((offset.angle() - angle) * 2.0 + turn))
+				_shore[i] = minf(_shore[i], offset.length() - edge)))
+
+
+func _add_home_resources(first: float) -> void:
+	for i in _players:
+		var angle := first + _slice() * i
+		var home := Vector2(starts[i].x, starts[i].z)
+		_add_site(gold, home + Vector2(2, 13).rotated(angle))
+		_add_site(gold, home + Vector2(-26, 8).rotated(angle))
+		_add_site(ley, home + Vector2(-14, -24).rotated(angle))
+		_add_grove(home + Vector2(18, -12).rotated(angle), 7.0)
+		_add_grove(home + Vector2(20, 22).rotated(angle), 6.0)
+
+
+func _add_sites() -> void:
+	for n in roundi(size * size / AREA_PER_SITE / _players) - 3:
+		var list := ley if n % 3 == 2 else gold
+		_place_in_slices(_players, func(at: Vector2) -> bool:
+			return (_is_inside(at, 10.0) and _shore_at(at) > 9.0 and not _is_near_start(at, 36.0)
+					and _distance_to(gold, at) > SITE_SPACING and _distance_to(ley, at) > SITE_SPACING),
+		func(at: Vector2, _angle: float) -> void: _add_site(list, at))
+
+
+func _add_groves() -> void:
+	for n in roundi(size * size / AREA_PER_GROVE / _players):
+		var radius := _random.randf_range(5.0, 9.0)
+		_place_in_slices(_players, func(at: Vector2) -> bool:
+			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.5 and not _is_near_start(at, 30.0)
+					and _road_at(at) == 0.0 and _distance_to(groves, at) > radius + 8.0
+					and _distance_to(gold, at) > radius + 3.0 and _distance_to(ley, at) > radius + 3.0),
+		func(at: Vector2, _angle: float) -> void: _add_grove(at, radius))
+
+
+## Looks for a spot in the first slice that suits, then uses it in all of them. Where the
+## map's corners get in the way, at least [param needed] of the copies must fit.
+func _place_in_slices(needed: int, suits: Callable, place: Callable) -> void:
+	for attempt in 40:
+		var spot := Vector2(_random.randf_range(-0.7, 0.7), _random.randf_range(-0.7, 0.7)) * size
+		var fitting := range(_players).filter(func(i: int) -> bool: return suits.call(spot.rotated(_slice() * i)))
+		if fitting.size() < needed and not (_players == 3 or _players > 4) or fitting.is_empty():
+			continue
+		for i: int in fitting:
+			place.call(spot.rotated(_slice() * i), spot.angle() + _slice() * i)
+		return
+
+
+func _add_site(list: PackedVector3Array, at: Vector2) -> void:
+	_cut_pass(at)
+	list.append(Vector3(_even(at.x), 0, _even(at.y)))
+	_flatten(at, 6.0, 14.0)
+
+
+## Opens a way through the hills to the nearest place that already has one, so that no
+## site is ever shut in by cliffs.
+func _cut_pass(at: Vector2) -> void:
+	var places := Array(starts) + Array(gold) + Array(ley)
+	places.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return Vector2(a.x, a.z).distance_squared_to(at) < Vector2(b.x, b.z).distance_squared_to(at))
+	for place: Vector3 in places:
+		var goal := Vector2(place.x, place.z)
+		if _is_dry(at, goal):
+			_stamp_line(at, goal, 10.0, func(i: int, distance: float) -> void:
+				_hilliness[i] = minf(_hilliness[i], smoothstep(3.0, 10.0, distance)))
+			return
+
+
+func _is_dry(from: Vector2, to: Vector2) -> bool:
+	for i in 17:
+		if _shore_at(from.lerp(to, i / 16.0)) < 4.0:
+			return false
+	return true
+
+
+func _add_grove(at: Vector2, radius: float) -> void:
+	groves.append(Vector3(at.x, radius, at.y))
+	_flatten(at, radius * 0.8, radius + 9.0)
+
+
+func _shape_ground(map_seed: int) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = map_seed
+	noise.frequency = 0.018
+	for iz in _row:
+		for ix in _row:
+			var i := iz * _row + ix
+			var x := ix * Terrain.SPACING - size / 2.0
+			var z := iz * Terrain.SPACING - size / 2.0
+			var shore := _shore[i]
+			if shore > 0.0:
+				var hill := smoothstep(0.1, 0.4, noise.get_noise_2d(x, z)) * HILL_HEIGHT * _hilliness[i]
+				var bumps := noise.get_noise_2d(x * 4.0, z * 4.0) * 0.35
+				heights[i] = (hill + bumps) * smoothstep(0.0, BANK, shore)
+			else:
+				var bed := -RIVER_DEPTH * smoothstep(0.0, 5.0, -shore)
+				heights[i] = lerpf(bed, maxf(bed, FORD_LEVEL), _ford_strength[i])
+
+
+func _flatten(at: Vector2, inner: float, outer: float) -> void:
+	_stamp(at, outer, func(i: int, point: Vector2) -> void:
+		_hilliness[i] = minf(_hilliness[i], smoothstep(inner, outer, point.distance_to(at))))
+
+
+## Calls [param change] with the index and position of every ground point near [param center].
+func _stamp(center: Vector2, radius: float, change: Callable) -> void:
+	var points := _points_in(Rect2(center, Vector2.ZERO).grow(radius))
+	for iz in range(points.position.y, points.end.y):
+		for ix in range(points.position.x, points.end.x):
+			change.call(iz * _row + ix, Vector2(ix, iz) * Terrain.SPACING - Vector2.ONE * size / 2.0)
+
+
+## Like [method _stamp] along a line, passing the distance to it.
+func _stamp_line(from: Vector2, to: Vector2, radius: float, change: Callable) -> void:
+	# In short pieces, as a long diagonal line would have a huge box around it.
+	var pieces := maxi(ceili(from.distance_to(to) / 24.0), 1)
+	for n in pieces:
+		var a := from.lerp(to, float(n) / pieces)
+		var b := from.lerp(to, float(n + 1) / pieces)
+		var points := _points_in(Rect2(a, Vector2.ZERO).expand(b).grow(radius))
+		for iz in range(points.position.y, points.end.y):
+			for ix in range(points.position.x, points.end.x):
+				var at := Vector2(ix, iz) * Terrain.SPACING - Vector2.ONE * size / 2.0
+				var distance := at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b))
+				if distance < radius:
+					change.call(iz * _row + ix, distance)
+
+
+func _points_in(area: Rect2) -> Rect2i:
+	var offset := Vector2.ONE * size / 2.0
+	var from := Vector2i(((area.position + offset) / Terrain.SPACING).floor())
+	var to := Vector2i(((area.end + offset) / Terrain.SPACING).ceil())
+	return Rect2i(from, to - from + Vector2i.ONE).intersection(Rect2i(0, 0, _row, _row))
+
+
+func _index_of(at: Vector2) -> int:
+	var cell := Vector2i(((at + Vector2.ONE * size / 2.0) / Terrain.SPACING).round()).clampi(0, _row - 1)
+	return cell.y * _row + cell.x
+
+
+func _shore_at(at: Vector2) -> float:
+	return _shore[_index_of(at)]
+
+
+func _road_at(at: Vector2) -> float:
+	return roads[_index_of(at)]
+
+
+## The lowest of a ring of samples: 1 if nothing nearby needs flat ground.
+func _hilliness_around(at: Vector2, radius: float) -> float:
+	var lowest := _hilliness[_index_of(at)]
+	for i in 12:
+		lowest = minf(lowest, _hilliness[_index_of(at + Vector2.from_angle(TAU * i / 12) * radius)])
+	return lowest
+
+
+func _is_inside(at: Vector2, margin: float) -> bool:
+	return absf(at.x) < size / 2.0 - margin and absf(at.y) < size / 2.0 - margin
+
+
+func _is_near_start(at: Vector2, radius: float) -> bool:
+	return starts.any(func(s: Vector3) -> bool: return Vector2(s.x, s.z).distance_to(at) < radius)
+
+
+func _distance_to(places: PackedVector3Array, at: Vector2) -> float:
+	var nearest := INF
+	for place in places:
+		nearest = minf(nearest, Vector2(place.x, place.z).distance_to(at))
+	return nearest

@@ -1,0 +1,93 @@
+class_name Minimap
+extends TextureRect
+## The whole map in a corner. Click or drag to look somewhere, right-click to send units.
+
+const RESOLUTION := 192
+## Seconds between redraws of the dots.
+const INTERVAL := 0.2
+
+var game: Match
+var controller: PlayerController
+
+var _until_redraw := 0.0
+
+@onready var _dots: Control = $Dots
+
+
+func setup(p_game: Match, p_controller: PlayerController) -> void:
+	game = p_game
+	controller = p_controller
+	var pixels := mini(game.terrain.size / Terrain.SPACING, RESOLUTION)
+	var image := Image.create_empty(pixels, pixels, false, Image.FORMAT_RGB8)
+	var step := float(game.terrain.size) / pixels
+	for y in pixels:
+		for x in pixels:
+			image.set_pixel(x, y, game.terrain.color_at(
+					(x + 0.5) * step - game.terrain.size / 2.0, (y + 0.5) * step - game.terrain.size / 2.0))
+	texture = ImageTexture.create_from_image(image)
+	_dots.draw.connect(_draw_dots)
+
+
+func _process(delta: float) -> void:
+	_until_redraw -= delta
+	if game == null or _until_redraw > 0.0:
+		return
+	_until_redraw = INTERVAL
+	var look := material as ShaderMaterial
+	look.set_shader_parameter(&"fog_enabled", game.fog.enabled)
+	look.set_shader_parameter(&"fog", game.fog.texture())
+	_dots.queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var mouse := event as InputEventMouse
+	if mouse == null or controller.menu_open:
+		return
+	var button := event as InputEventMouseButton
+	if button and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
+		controller.move_selection_to(_world_at(mouse.position))
+	elif (button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT) \
+			or (event is InputEventMouseMotion and mouse.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		controller.rig.look_at_point(_world_at(mouse.position))
+	accept_event()
+
+
+func _world_at(at: Vector2) -> Vector3:
+	var flat := (at / size).clampf(0.0, 1.0) * game.terrain.size - Vector2.ONE * game.terrain.size / 2.0
+	return Vector3(flat.x, game.terrain.height_at(flat.x, flat.y), flat.y)
+
+
+func _map_at(point: Vector3) -> Vector2:
+	return (Vector2(point.x, point.z) / game.terrain.size + Vector2.ONE * 0.5) * size
+
+
+func _draw_dots() -> void:
+	for site in game.economy.sites():
+		if site.visible:
+			_dot(site.position, 1.5, ResourceSite.COLORS[site.kind])
+	for building in game.entities.all_buildings():
+		if building.visible:
+			_dot(building.global_position, 5.0 if building.data.is_base else 3.0, Match.PLAYER_COLORS[building.owner_id])
+	for unit in game.entities.all_units():
+		if unit.visible:
+			_dot(unit.global_position, 2.0, Match.PLAYER_COLORS[unit.owner_id].lightened(0.3))
+	_draw_view()
+
+
+func _dot(at: Vector3, width: float, color: Color) -> void:
+	_dots.draw_rect(Rect2(_map_at(at), Vector2.ZERO).grow(width / 2 + 0.75), Color.BLACK)
+	_dots.draw_rect(Rect2(_map_at(at), Vector2.ZERO).grow(width / 2), color)
+
+
+## What the camera shows, measured on level ground.
+func _draw_view() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var ground := Plane(Vector3.UP, controller.rig.position.y)
+	var outline := PackedVector2Array()
+	for corner: Vector2 in [Vector2.ZERO, Vector2(screen.x, 0), screen, Vector2(0, screen.y), Vector2.ZERO]:
+		var hit: Variant = ground.intersects_ray(
+				controller.rig.camera.project_ray_origin(corner), controller.rig.camera.project_ray_normal(corner))
+		if hit == null:
+			return
+		outline.append(_map_at(hit).clamp(Vector2.ZERO, size))
+	_dots.draw_polyline(outline, Color(1, 1, 1, 0.85), 1.5)

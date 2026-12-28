@@ -3,8 +3,7 @@ extends RefCounted
 ## Sends one unit around the map, nearest unexplored ground first, then wherever
 ## hasn't been looked at for the longest time.
 
-const STEP := 16.0
-const ROUTES_COMPARED := 6
+const ROUTES_COMPARED := 3
 ## Wait this long before replacing a lost scout.
 const REPLACE_TIME := 45.0
 
@@ -14,14 +13,23 @@ var _replace_at := 0.0
 var _goal := Vector3.INF
 ## When each patrol point was last in view; -1 for never.
 var _last_seen: Dictionary[Vector3, float] = {}
+## Distance between patrol points. Wider on large maps, or it would never get around.
+var _step := 16
 
 
 func _init(ai: AiPlayer) -> void:
 	_ai = ai
-	var edge := (Terrain.SIZE - int(STEP)) / 2
-	for z in range(-edge, edge + 1, int(STEP)):
-		for x in range(-edge, edge + 1, int(STEP)):
-			_last_seen[Vector3(x, 0, z)] = -1.0
+
+
+## Not when created, because the map may not exist yet.
+func _lay_out_points() -> void:
+	var size := _ai.game.terrain.size
+	_step = clampi(size / 20, 16, 40)
+	var edge := (size - _step) / 2
+	for z in range(-edge, edge + 1, _step):
+		for x in range(-edge, edge + 1, _step):
+			if _ai.game.terrain.height_at(x, z) > Terrain.WADING_LEVEL:
+				_last_seen[Vector3(x, 0, z)] = -1.0
 
 
 func is_scout(unit: Unit) -> bool:
@@ -29,6 +37,8 @@ func is_scout(unit: Unit) -> bool:
 
 
 func think(soldiers: Array[Unit]) -> void:
+	if _last_seen.is_empty():
+		_lay_out_points()
 	for point in _last_seen:
 		if _ai.game.fog.can_see(_ai.player_id, point):
 			_last_seen[point] = _ai.time
@@ -51,32 +61,36 @@ func think(soldiers: Array[Unit]) -> void:
 
 ## Where to look next from [param from].
 func next_point(from: Vector3) -> Vector3:
-	var points := _last_seen.keys()
-	points.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _score(a, from) < _score(b, from))
-	# The ranking ignores cliffs, so measure the way to the most promising ones.
+	var home := _ai.home().global_position
+	var scores: Dictionary[Vector3, float] = {}
+	for point in _last_seen:
+		scores[point] = _score(point, from, home)
+	# The ranking ignores cliffs and rivers, so measure the way to the most promising ones.
 	var best := Vector3.ZERO
 	var best_length := INF
 	var compared := 0
-	for point: Vector3 in points:
+	while compared < ROUTES_COMPARED and not scores.is_empty():
+		var point: Vector3 = scores.find_key(scores.values().min())
+		scores.erase(point)
+		if compared > 0 and _last_seen[point] >= 0.0 and _last_seen[best] < 0.0:
+			break # Unexplored ground first.
+		if AiPlayer.flat_distance(from, point) >= best_length:
+			break # Even a straight line is no shorter.
 		var length := _walking_distance(from, point)
 		if length == INF:
 			_last_seen.erase(point) # On a cliff; never consider it again.
 			continue
-		if compared > 0 and _last_seen[point] >= 0.0 and _last_seen[best] < 0.0:
-			break # Unexplored ground first.
 		if length < best_length:
 			best = point
 			best_length = length
 		compared += 1
-		if compared == ROUTES_COMPARED:
-			break
 	return best
 
 
 ## Lower is better: close to the scout, but working outwards from home. Then whatever
 ## hasn't been seen for longest.
-func _score(point: Vector3, from: Vector3) -> float:
-	var score := AiPlayer.flat_distance(point, from) + AiPlayer.flat_distance(point, _ai.home().global_position) * 0.5
+func _score(point: Vector3, from: Vector3, home: Vector3) -> float:
+	var score := AiPlayer.flat_distance(point, from) + AiPlayer.flat_distance(point, home) * 0.5
 	if _last_seen[point] >= 0.0:
 		score += 1000.0 + _last_seen[point] * 10.0
 	return score
@@ -85,8 +99,8 @@ func _score(point: Vector3, from: Vector3) -> float:
 ## INF if one can't get close enough to see it.
 func _walking_distance(from: Vector3, point: Vector3) -> float:
 	var navigation := _ai.game.navigation
-	var path := NavigationServer3D.map_get_path(navigation.map, navigation.closest_point(from), point, true)
-	if path.is_empty() or AiPlayer.flat_distance(path[-1], point) > STEP * 0.5:
+	var path := navigation.find_path(navigation.closest_point(from), point)
+	if path.is_empty() or AiPlayer.flat_distance(path[-1], point) > _step * 0.5:
 		return INF
 	var length := 0.0
 	for i in range(1, path.size()):

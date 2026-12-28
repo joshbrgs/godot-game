@@ -31,6 +31,8 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 
 
 func toggle() -> void:
+	if controller.menu_open and not visible:
+		return
 	visible = not visible
 	controller.menu_open = visible
 	if visible and controller.using_gamepad:

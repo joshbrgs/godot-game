@@ -1,110 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://maps/sandbox.gd" id="1"]
-[ext_resource type="Script" path="res://systems/terrain.gd" id="2"]
-[ext_resource type="Script" path="res://systems/navigation_system.gd" id="3"]
-[ext_resource type="Script" path="res://systems/placement_system.gd" id="4"]
-[ext_resource type="Script" path="res://systems/entities.gd" id="5"]
-[ext_resource type="Script" path="res://systems/command_queue.gd" id="6"]
-[ext_resource type="Script" path="res://player/camera_rig.gd" id="7"]
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="9"]
-[ext_resource type="Resource" path="res://data/buildings/keep.tres" id="10"]
-[ext_resource type="Resource" path="res://data/buildings/barracks.tres" id="11"]
-[ext_resource type="Resource" path="res://data/buildings/watchtower.tres" id="12"]
-[ext_resource type="Resource" path="res://data/buildings/market.tres" id="19"]
-[ext_resource type="Resource" path="res://data/buildings/shrine.tres" id="20"]
-[ext_resource type="Script" path="res://economy/economy_system.gd" id="21"]
+[ext_resource type="PackedScene" path="res://maps/match.tscn" id="1"]
+[ext_resource type="Script" path="res://maps/sandbox.gd" id="2"]
 [ext_resource type="Script" path="res://economy/resource_site.gd" id="22"]
-[ext_resource type="Script" path="res://systems/victory_system.gd" id="23"]
-[ext_resource type="Script" path="res://fog/fog_system.gd" id="24"]
-[ext_resource type="Script" path="res://economy/forest.gd" id="25"]
-[ext_resource type="Resource" path="res://data/buildings/storehouse.tres" id="26"]
-[ext_resource type="Script" path="res://progression/research_system.gd" id="60"]
-[ext_resource type="Script" path="res://progression/technology.gd" id="61"]
-[ext_resource type="Resource" path="res://data/technologies/sharpened_steel.tres" id="70"]
-[ext_resource type="Resource" path="res://data/technologies/fletching.tres" id="71"]
-[ext_resource type="Resource" path="res://data/technologies/hardened_mail.tres" id="72"]
-[ext_resource type="Resource" path="res://data/technologies/longbows.tres" id="73"]
-[ext_resource type="Resource" path="res://data/technologies/runeforged_arms.tres" id="74"]
-[ext_resource type="Resource" path="res://data/technologies/broad_axes.tres" id="75"]
-[ext_resource type="Resource" path="res://data/technologies/deep_mining.tres" id="76"]
-[ext_resource type="Resource" path="res://data/technologies/pack_frames.tres" id="77"]
-[ext_resource type="Resource" path="res://data/technologies/trade_roads.tres" id="78"]
-[ext_resource type="Resource" path="res://data/technologies/guild_charters.tres" id="79"]
-[ext_resource type="Resource" path="res://data/technologies/masonry.tres" id="80"]
-[ext_resource type="Resource" path="res://data/technologies/arrow_slits.tres" id="81"]
-[ext_resource type="Resource" path="res://data/technologies/fortification.tres" id="82"]
-[ext_resource type="Resource" path="res://data/technologies/high_platforms.tres" id="83"]
-[ext_resource type="Resource" path="res://data/technologies/wardstones.tres" id="84"]
-[ext_resource type="Resource" path="res://data/units/worker.tres" id="13"]
-[ext_resource type="Resource" path="res://data/units/soldier.tres" id="14"]
-[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="15"]
 
-[ext_resource type="Resource" path="res://data/units/archer.tres" id="16"]
-[ext_resource type="Resource" path="res://data/units/rider.tres" id="17"]
-[ext_resource type="Script" path="res://systems/combat_system.gd" id="18"]
-
-[sub_resource type="StandardMaterial3D" id="arrow_material"]
-shading_mode = 0
-albedo_color = Color(0.95, 0.85, 0.6, 1)
-
-[sub_resource type="BoxMesh" id="arrow"]
-material = SubResource("arrow_material")
-size = Vector3(0.09, 0.09, 0.9)
-
-[sub_resource type="MultiMesh" id="arrows"]
-transform_format = 1
-mesh = SubResource("arrow")
-
-[sub_resource type="Environment" id="env"]
-background_mode = 1
-background_color = Color(0.13, 0.15, 0.19, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.62, 0.68, 0.8, 1)
-ambient_light_energy = 0.6
-
-[node name="Sandbox" type="Node3D"]
-script = ExtResource("1")
-worker = ExtResource("13")
-soldier = ExtResource("14")
-archer = ExtResource("16")
-rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26")])
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("env")
-
-[node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.819, -0.402, 0.41, 0, 0.714, 0.7, -0.574, -0.574, 0.585, 0, 30, 0)
-light_color = Color(1, 0.95, 0.85, 1)
-shadow_enabled = true
-directional_shadow_mode = 0
-directional_shadow_max_distance = 110.0
-
-[node name="Terrain" type="StaticBody3D" parent="."]
-collision_mask = 0
+[node name="Sandbox" instance=ExtResource("1")]
 script = ExtResource("2")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain"]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain"]
-
-[node name="NavigationSystem" type="Node3D" parent="."]
-script = ExtResource("3")
-
-[node name="PlacementSystem" type="Node" parent="."]
-script = ExtResource("4")
-
-[node name="CombatSystem" type="MultiMeshInstance3D" parent="."]
-physics_interpolation_mode = 2
-cast_shadow = 0
-custom_aabb = AABB(-64, -10, -64, 128, 60, 128)
-multimesh = SubResource("arrows")
-script = ExtResource("18")
-
-[node name="EconomySystem" type="Node" parent="."]
-script = ExtResource("21")
 
 [node name="GoldHome" type="Node3D" parent="EconomySystem"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 20)
@@ -166,42 +67,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -56)
 script = ExtResource("22")
 kind = 1
 
-[node name="Forest" type="MultiMeshInstance3D" parent="."]
-physics_interpolation_mode = 2
-custom_aabb = AABB(-64, -10, -64, 128, 60, 128)
-script = ExtResource("25")
+[node name="Forest" parent="."]
 groves = PackedVector3Array(6, 7, 41, -28, 6, 10, 28, 5, 8, -30, 6, -24, -4, 6, -54, -12, 5, -24, 24, 6, -40, -52, 6, -16, -40, 6, 8, -8, 7, 50, 54, 6, 28, 52, 6, -30)
 
-[node name="ResearchSystem" type="Node" parent="."]
-script = ExtResource("60")
-technologies = Array[ExtResource("61")]([ExtResource("70"), ExtResource("71"), ExtResource("72"), ExtResource("73"), ExtResource("74"), ExtResource("75"), ExtResource("76"), ExtResource("77"), ExtResource("78"), ExtResource("79"), ExtResource("80"), ExtResource("81"), ExtResource("82"), ExtResource("83"), ExtResource("84")])
-
-[node name="FogSystem" type="Node3D" parent="."]
-script = ExtResource("24")
+[node name="FogSystem" parent="."]
 enabled = false
-
-[node name="VictorySystem" type="Node" parent="."]
-script = ExtResource("23")
-
-[node name="CommandQueue" type="Node" parent="."]
-script = ExtResource("6")
-
-[node name="Entities" type="Node3D" parent="."]
-script = ExtResource("5")
-
-[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
-physics_interpolation_mode = 2
-script = ExtResource("7")
-terrain = NodePath("../Terrain")
-
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
-current = true
-far = 300.0
-
-[node name="PlayerController" parent="." node_paths=PackedStringArray("game", "rig") instance=ExtResource("8")]
-game = NodePath("..")
-rig = NodePath("../CameraRig")
-
-[node name="HUD" parent="." node_paths=PackedStringArray("game", "controller") instance=ExtResource("9")]
-game = NodePath("..")
-controller = NodePath("../PlayerController")

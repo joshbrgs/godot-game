@@ -14,19 +14,20 @@ var _visions: Array[PlayerVision] = []
 var _ghosts: Dictionary[int, Node3D] = {}
 var _texture_before: ImageTexture
 var _texture_now: ImageTexture
-var _material: ShaderMaterial
+## Everything darkened by fog.
+var _materials: Array[ShaderMaterial] = []
 var _since_update := 0.0
 
 
 func setup(game: Match, player_count: int) -> void:
 	_game = game
 	for i in player_count:
-		_visions.append(PlayerVision.new(Terrain.SIZE))
+		_visions.append(PlayerVision.new(game.terrain.size))
 	var image := _visions[Match.LOCAL_PLAYER].image
 	_texture_before = ImageTexture.create_from_image(image)
 	_texture_now = ImageTexture.create_from_image(image)
-	_material = game.terrain.material
-	_material.set_shader_parameter(&"map_size", float(Terrain.SIZE))
+	_materials = [game.terrain.material, game.terrain.water_material]
+	_set_shader(&"map_size", float(game.terrain.size))
 	EventBus.match_ended.connect(func(_winner: int) -> void: _reveal())
 	_apply_enabled()
 
@@ -51,6 +52,11 @@ func can_see(player_id: int, point: Vector3) -> bool:
 func is_explored(player_id: int, point: Vector3) -> bool:
 	var vision := _visions[player_id]
 	return not enabled or vision.is_explored(vision.cell_of(point))
+
+
+## What the local player sees; see the shaders for its channels.
+func texture() -> Texture2D:
+	return _texture_now
 
 
 ## Whether any part of [param area] is in view.
@@ -105,7 +111,12 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	_since_update += delta
 	var interval := float(INTERVAL) / Engine.physics_ticks_per_second
-	_material.set_shader_parameter(&"blend", minf(_since_update / interval, 1.0))
+	_set_shader(&"blend", minf(_since_update / interval, 1.0))
+
+
+func _set_shader(parameter: StringName, value: Variant) -> void:
+	for material in _materials:
+		material.set_shader_parameter(parameter, value)
 
 
 func _update(player_id: int) -> void:
@@ -144,9 +155,9 @@ func _present(vision: PlayerVision) -> void:
 		_texture_before = _texture_now
 		_texture_now = recycled
 		_texture_now.update(vision.image)
-		_material.set_shader_parameter(&"fog_before", _texture_before)
-		_material.set_shader_parameter(&"fog_now", _texture_now)
-		_material.set_shader_parameter(&"blend", 0.0)
+		_set_shader(&"fog_before", _texture_before)
+		_set_shader(&"fog_now", _texture_now)
+		_set_shader(&"blend", 0.0)
 		_since_update = 0.0
 	for unit in _game.entities.all_units():
 		_show_unit(unit)
@@ -154,7 +165,7 @@ func _present(vision: PlayerVision) -> void:
 		_show_building(building)
 	for site in _game.economy.sites():
 		site.visible = is_explored(Match.LOCAL_PLAYER, site.position)
-	_game.forest.refresh()
+	_game.forest.refresh(vision.viewed if enabled else ([] as Array[Rect2]))
 	for id: int in _ghosts.keys():
 		if not vision.known.has(id):
 			_ghosts[id].queue_free()
@@ -188,4 +199,4 @@ func _reveal() -> void:
 
 
 func _apply_enabled() -> void:
-	_material.set_shader_parameter(&"fog_enabled", enabled)
+	_set_shader(&"fog_enabled", enabled)

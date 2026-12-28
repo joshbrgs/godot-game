@@ -13,6 +13,9 @@ var known: Dictionary[int, BuildingSighting] = {}
 ## For drawing: the current state as an RG8 image.
 var image: Image
 
+## Areas in view after the last update; they may overlap.
+var viewed: Array[Rect2] = []
+
 var _size: int
 var _explored: Image
 var _bytes: PackedByteArray
@@ -29,7 +32,9 @@ func _init(map_size: float) -> void:
 
 ## [param viewers] maps a cell to the largest vision radius from there.
 func update(viewers: Dictionary[Vector2i, float]) -> void:
+	viewed.clear()
 	for cell in viewers:
+		viewed.append(Rect2(Vector2(cell - Vector2i.ONE * (_size / 2)) * CELL, Vector2.ZERO).grow(viewers[cell] + CELL))
 		_fill_circle(_explored, cell, viewers[cell], EXPLORED)
 	image = _explored.duplicate()
 	for cell in viewers:
@@ -64,7 +69,7 @@ static func _fill_circle(target: Image, center: Vector2i, radius: float, color: 
 	if not _circles.has(radius):
 		var rows := PackedInt32Array()
 		var cells := radius / CELL
-		for y in range(0, int(cells) + 1):
+		for y in ceili(cells):
 			rows.append(int(sqrt(cells * cells - y * y)))
 		_circles[radius] = rows
 	var half_widths := _circles[radius]

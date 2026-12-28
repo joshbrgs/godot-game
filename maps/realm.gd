@@ -1,0 +1,33 @@
+class_name Realm
+extends Match
+## A match on a generated map, as set up in [MatchSettings].
+
+
+func _ready() -> void:
+	var settings := MatchSettings.current
+	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed)
+	player_count = plan.starts.size()
+	for at in plan.gold:
+		_add_site(ResourceSite.Kind.GOLD, at)
+	for at in plan.ley:
+		_add_site(ResourceSite.Kind.ESSENCE, at)
+	($Forest as Forest).groves = plan.groves
+	super()
+	for player_id in player_count:
+		var keep := plan.starts[player_id]
+		_start_base(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
+		if player_id != LOCAL_PLAYER:
+			var ai := AiPlayer.new()
+			ai.name = "AiPlayer%d" % player_id
+			ai.player_id = player_id
+			ai.difficulty = settings.difficulty
+			add_child(ai)
+	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
+	fog.update_all()
+
+
+func _add_site(kind: ResourceSite.Kind, at: Vector3) -> void:
+	var site := ResourceSite.new()
+	site.kind = kind
+	site.position = at
+	$EconomySystem.add_child(site)
