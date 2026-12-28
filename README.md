@@ -3,6 +3,8 @@
 A fantasy real-time strategy game in the spirit of Halo Wars, but with bases you can
 build anywhere. Godot 4.8, typed GDScript. Everything is gray-box for now.
 
+**[How to run it](RUNNING.md)** on Windows, macOS, Linux and Xbox, and what a Switch would take.
+
 Open the project in Godot and press F5, then choose a map size, opponents and difficulty. Destroy
 all of the others' finished keeps to win.
 
@@ -28,6 +30,8 @@ trying things out; F2 sends an enemy wave.
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
+
+Hold and drag to draw a wall; double-click a section to select everything connected to it.
 
 ## Layout
 
@@ -76,6 +80,25 @@ building for 8 seconds to take it (`CaptureSystem`). These buildings can't be de
 can take them back. Camps further from the players' starts are stronger. Neutrals are simply one
 more player without a keep (`Match.neutral`).
 
+## Walls and sieges
+
+Pick the Palisade with a worker, then hold and drag to draw a wall. Walls can stand anywhere. Every
+section is a building of its own, with its own health and upgrades; double-click one to select
+everything connected to it, and upgrade it all at once. One section can hold one of these:
+
+- **Gate**: only its owner's units can pass. It has to be in a straight part of the wall.
+- **Arrow, Crossbow or Ballista Tower**, for infantry, armour and riders, and siege units. The last
+  two need a Stone and a Fortified Wall. Building another one replaces it.
+
+Units ignore walls unless one is in their way. Against stone, everything but siege weapons does
+about a third of its damage. **Rams** hit hard from close by, **Catapults** outrange every tower and
+hurt whatever is near the target, and a **Siege Tower** sent to an enemy wall lets its owner's units
+climb over that section for as long as it stays there. On generated maps the AI walls in its first
+keep (`AiWalls`).
+
+Gates and docked siege towers are passages in `NavigationSystem`: links on a navigation layer that
+only one player's searches use, so pass the player to `find_path()`.
+
 ## Saving
 
 Each match has a save made from the pause menu and an automatic one, made every three minutes and
@@ -114,10 +137,11 @@ Buildings are upgraded with gold, one tier at a time; training there pauses mean
 | Building | Tier 2 | Tier 3 |
 |---|---|---|
 | Keep | Stronghold: +2 workers, +10 population | Citadel: the same again |
-| Barracks | War Hall: Rider, Ironguard | Siege Works: Siege Ram (needs a Stronghold) |
+| Barracks | War Hall: Rider, Ironguard | Siege Works: Siege Ram, Catapult, Siege Tower (needs a Stronghold) |
 | Market | Trading Hall: +50% income | |
 | Shrine | Sanctum: Stormcaller, +50% income (needs a Stronghold) | |
 | Watchtower | Bastion: +75% health (needs a Stronghold) | |
+| Palisade | Stone Wall: 3x health, resists all but siege | Fortified Wall: 6x health (needs a Stronghold) |
 
 Every kind of building has its own upgrade tree on top of its tiers (T, the right stick, or the
 Upgrades button). A building works on one thing at a time; training only pauses for a new tier.
@@ -183,6 +207,6 @@ Add `-- test_name` to run just some of them.
 - [x] Squads with experience and ranks
 - [x] Saving and loading
 - [x] Buildings near keeps only, neutral camps to capture
-- [ ] Walls with towers and gates, siege units
+- [x] Walls with towers and gates, siege units
 - [ ] Boats
 - [ ] Heroes, god powers, second faction

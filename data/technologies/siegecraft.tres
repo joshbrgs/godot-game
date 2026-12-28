@@ -14,7 +14,7 @@ essence = 0
 script = ExtResource("2")
 stat = 0
 amount = 0.25
-applies_to = Array[StringName]([&"ram"])
+applies_to = Array[StringName]([&"ram", &"catapult"])
 
 [resource]
 script = ExtResource("1")

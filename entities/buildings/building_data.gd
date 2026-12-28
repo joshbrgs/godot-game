@@ -16,6 +16,8 @@ extends Resource
 @export var build_radius := 0.0
 ## Can be placed far from any keep.
 @export var stands_alone := false
+## A section of wall: drawn in lines, and only attacked when in the way.
+@export var is_wall := false
 ## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
 @export var capturable := false
 ## Whether workers can bring resources here.

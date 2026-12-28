@@ -46,6 +46,7 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 
 func remove(id: int) -> void:
 	if _units.has(id):
+		_game.navigation.close_passage(id)
 		_units[id].queue_free()
 		_units.erase(id)
 	elif _buildings.has(id):
@@ -53,6 +54,7 @@ func remove(id: int) -> void:
 		_buildings.erase(id)
 		building_changes += 1
 		_game.placement.release(building.cells)
+		_game.navigation.close_passage(id)
 		_game.navigation.remove_obstacle(id)
 		_game.fog.on_building_removed(building)
 		building.queue_free()

@@ -4,6 +4,8 @@ extends Node
 
 enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR }
 
+## Sections of wall in one order.
+const MAX_LINE := 40
 const CELL := float(Terrain.SPACING)
 
 var _game: Match
@@ -32,6 +34,26 @@ func cells_at(data: BuildingData, point: Vector3, turns: int) -> Rect2i:
 	var size := data.rotated_size(turns)
 	var corner := Vector2(point.x, point.z) / CELL - Vector2(size) / 2.0
 	return Rect2i(Vector2i(corner.round()), size)
+
+
+## Cells of a wall from one to the other. Each shares an edge with the next, so that nothing
+## slips through diagonally.
+static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = [from]
+	var steps := (to - from).abs()
+	var direction := (to - from).sign()
+	var at := from
+	var gone := Vector2i.ZERO
+	while at != to and cells.size() < MAX_LINE:
+		# Along whichever axis is further behind.
+		if (gone.x + 0.5) * steps.y < (gone.y + 0.5) * steps.x:
+			at.x += direction.x
+			gone.x += 1
+		else:
+			at.y += direction.y
+			gone.y += 1
+		cells.append(at)
+	return cells
 
 
 func cells_to_world(cells: Rect2i) -> Rect2:
@@ -89,7 +111,11 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 
 ## Id of the building standing there, or 0.
 func building_id_at(point: Vector3) -> int:
-	return _occupied.get(Vector2i((Vector2(point.x, point.z) / CELL).floor()), 0)
+	return building_id_in(Vector2i((Vector2(point.x, point.z) / CELL).floor()))
+
+
+func building_id_in(cell: Vector2i) -> int:
+	return _occupied.get(cell, 0)
 
 
 func reserve(cells: Rect2i, entity_id: int) -> void:

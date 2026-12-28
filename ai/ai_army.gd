@@ -162,7 +162,7 @@ func _advance(force: Array[Unit]) -> void:
 ## The way to the goal, but no further than one leg ahead of the group's centre.
 func _next_leg(center: Vector3, goal: Vector3) -> Vector3:
 	var navigation := _ai.game.navigation
-	var path := navigation.find_path(navigation.closest_point(center), goal)
+	var path := navigation.find_path(navigation.closest_point(center), goal, _ai.player_id)
 	var left := LEG
 	for i in range(1, path.size()):
 		var length := path[i - 1].distance_to(path[i])
@@ -178,7 +178,7 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	var best: BuildingSighting = null
 	var best_score := -INF
 	for building in _ai.intel.buildings():
-		if building.owner_id == _ai.game.neutral:
+		if building.owner_id == _ai.game.neutral or building.data.is_wall:
 			continue
 		var score := 10.0
 		if building.data.is_base:

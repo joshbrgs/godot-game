@@ -5,6 +5,8 @@ extends UnitState
 const CHASE_INTERVAL := 0.3
 ## Give up on a target with no path to it after this long.
 const UNREACHABLE_TIME := 1.0
+## How far to look for a building to break through when walled off.
+const BREACH_RADIUS := 8.0
 
 var _target_id := 0
 ## Enemies found to be unreachable, skipped until this state is entered again.
@@ -72,6 +74,15 @@ func fight(target: Health, delta: float) -> bool:
 		elif not mover.is_moving():
 			_unreachable_time += delta
 	return _unreachable_time < UNREACHABLE_TIME
+
+
+## Turns on the nearest building in the way, walls included. Returns whether there is one.
+func breach() -> bool:
+	var wall := unit.game.combat.find_building(
+			unit.owner_id, unit.global_position, BREACH_RADIUS, _ignored, true)
+	if wall:
+		set_target(wall)
+	return wall != null
 
 
 func ignore_target() -> void:

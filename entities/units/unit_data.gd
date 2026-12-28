@@ -22,6 +22,8 @@ extends Resource
 @export var sight := 11.0
 ## How far it clears the fog of war. Must be more than [member sight].
 @export var vision := 15.0
+## Can stand against an enemy wall and let others climb over it.
+@export var scales_walls := false
 ## Seconds of construction contributed per second. Zero means it cannot build.
 @export var build_power := 0.0
 

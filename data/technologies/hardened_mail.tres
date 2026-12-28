@@ -14,7 +14,7 @@ essence = 20
 script = ExtResource("2")
 stat = 2
 amount = 0.15
-applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"ram", &"archer", &"stormcaller", &"sellsword"])
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"ram", &"catapult", &"siege_tower", &"archer", &"stormcaller", &"sellsword"])
 
 [resource]
 script = ExtResource("1")

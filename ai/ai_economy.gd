@@ -49,6 +49,7 @@ const MAX_WANTED_ARMY := 1600.0
 
 var _ai: AiPlayer
 var _placer: AiPlacer
+var _walls: AiWalls
 ## The best purchase that we can't afford yet.
 var _saving_for: Cost
 var _projects: Dictionary[int, Project] = {}
@@ -59,6 +60,7 @@ var _avoid: Dictionary[Vector3, float] = {}
 func _init(ai: AiPlayer) -> void:
 	_ai = ai
 	_placer = AiPlacer.new(ai)
+	_walls = AiWalls.new(ai)
 
 
 func save_state() -> Dictionary:
@@ -82,6 +84,7 @@ func think() -> void:
 		return
 	_review_projects()
 	_staff_building_sites()
+	_staff_walls()
 	_assign_gatherers()
 	var options := _options()
 	options.sort_custom(func(a: Option, b: Option) -> bool: return a.score > b.score)
@@ -118,6 +121,8 @@ func _options() -> Array[Option]:
 	if not _ai.army.under_attack:
 		_add_upgrades(options)
 		_add_research(options)
+		if _walls.is_wanted():
+			_add_walls(options)
 	if _free_worker(Vector3.ZERO) and _projects.size() < MAX_SITES_UNDER_CONSTRUCTION:
 		_add_buildings(options)
 	# Without essence income, saving for something that needs more would block everything.
@@ -167,6 +172,7 @@ func _add_upgrades(options: Array[Option]) -> void:
 			&"market": score = 0.57
 			&"shrine": score = 0.54
 			&"watchtower": score = 0.3
+			&"wall": score = 0.33
 		if markets >= 2:
 			options.append(Option.new(score, tier.cost, _upgrade.bind(building)))
 
@@ -181,7 +187,7 @@ func _add_research(options: Array[Option]) -> void:
 		if not building.is_complete() or building.upgrader.is_working():
 			continue
 		for technology in research.tree(building.data.id):
-			if offered.has(technology) or research.status(building, technology) != ResearchSystem.Status.AVAILABLE:
+			if technology.is_fitting or offered.has(technology) or research.status(building, technology) != ResearchSystem.Status.AVAILABLE:
 				continue
 			offered[technology] = true # In one place at a time.
 			options.append(Option.new(_research_score(technology), technology.cost, _research.bind(building, technology)))
@@ -194,6 +200,42 @@ func _research_score(technology: Technology) -> float:
 	elif technology.shared:
 		score = {&"keep": 0.64, &"barracks": 0.58, &"shrine": 0.5}.get(technology.building, 0.42)
 	return score - 0.02 * (technology.tier - 1)
+
+
+func _add_walls(options: Array[Option]) -> void:
+	var fitting := _walls.next_fitting()
+	if fitting:
+		var wall: Building = fitting[0]
+		var technology: Technology = fitting[1]
+		# A section meant as a gate is in the way until it is one.
+		options.append(Option.new(0.7 if technology.is_gate else 0.45, technology.cost, _research.bind(wall, technology)))
+	if _walls.unfinished():
+		return
+	var data := _ai.game.get_building_data(&"wall")
+	var stretch := _walls.next_stretch()
+	if stretch:
+		var cost := Cost.new()
+		cost.wood = data.cost.wood * stretch.size()
+		options.append(Option.new(0.59, cost, _build_wall.bind(data, stretch)))
+
+
+func _build_wall(data: BuildingData, stretch: Array[Vector2i]) -> void:
+	var at := (Vector2(stretch[0]) + Vector2.ONE / 2.0) * PlacementSystem.CELL
+	var worker := _free_worker(Vector3(at.x, 0, at.y))
+	if worker:
+		_ai.submit(BuildWallCommand.new(_ai.player_id, PackedInt32Array([worker.entity_id]), data.id, stretch[0], stretch[-1]))
+
+
+## One worker for all of it, if the one who was at it is gone.
+func _staff_walls() -> void:
+	var sites := _walls.unfinished()
+	if sites.is_empty() or sites.any(_has_builder):
+		return
+	var worker := _free_worker(sites[0].global_position)
+	if worker:
+		for i in sites.size():
+			_ai.submit(AssistBuildCommand.new(
+					_ai.player_id, PackedInt32Array([worker.entity_id]), sites[i].entity_id, i > 0))
 
 
 ## Army to have before spending on upgrades and skills.
@@ -308,7 +350,7 @@ func _review_projects() -> void:
 		if _avoid[place] < _ai.time:
 			_avoid.erase(place)
 	for building in _ai.buildings():
-		if not building.is_complete() and not _projects.has(building.entity_id):
+		if not building.is_complete() and not building.data.is_wall and not _projects.has(building.entity_id):
 			var project := Project.new()
 			project.position = building.global_position
 			project.deadline = (_ai.time + PROJECT_TIMEOUT
@@ -328,7 +370,7 @@ func _review_projects() -> void:
 ## Every unfinished building gets a worker.
 func _staff_building_sites() -> void:
 	for site in _ai.buildings():
-		if site.is_complete() or _has_builder(site):
+		if site.is_complete() or site.data.is_wall or _has_builder(site):
 			continue
 		var worker := _free_worker(site.global_position)
 		if worker:
@@ -456,16 +498,17 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 		if unit.data.attack:
 			enemies.append(unit.data)
 	if enemies.is_empty():
-		enemies.assign(choices)
+		enemies = choices.filter(func(u: UnitData) -> bool: return u.attack != null)
 	var own := _ai.units()
 	var best: UnitData = null
-	var rams := own.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.siege).size()
+	var siege_units := own.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.siege).size()
 	var best_score := -INF
 	for choice in choices:
-		if choice.cost.essence > _ai.account().essence:
+		if choice.attack == null or choice.cost.essence > _ai.account().essence:
 			continue
 		if choice.attack.siege: # Useful in small numbers, with an army to protect them.
-			if rams < 2 and AiPlayer.strength(own) > 900.0:
+			var of_kind := own.filter(func(u: Unit) -> bool: return u.data == choice).size()
+			if siege_units < mini(1 + int(_ai.time / 300.0), 6) and of_kind <= siege_units / 2 and AiPlayer.strength(own) > 900.0:
 				return choice
 			continue
 		var score := 0.0

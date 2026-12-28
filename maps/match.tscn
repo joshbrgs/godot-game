@@ -1,5 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://data/technologies/gate.tres" id="t30"]
+[ext_resource type="Resource" path="res://data/technologies/arrow_tower.tres" id="t31"]
+[ext_resource type="Resource" path="res://data/technologies/crossbow_tower.tres" id="t32"]
+[ext_resource type="Resource" path="res://data/technologies/ballista_tower.tres" id="t33"]
+[ext_resource type="Resource" path="res://data/buildings/wall.tres" id="wall"]
 [ext_resource type="Resource" path="res://data/technologies/broad_axes.tres" id="t0"]
 [ext_resource type="Resource" path="res://data/technologies/deep_mining.tres" id="t1"]
 [ext_resource type="Resource" path="res://data/technologies/thick_walls.tres" id="t2"]
@@ -90,7 +95,7 @@ worker = ExtResource("13")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26"), ExtResource("wall")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -126,7 +131,7 @@ script = ExtResource("25")
 
 [node name="ResearchSystem" type="Node" parent="."]
 script = ExtResource("60")
-technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29")])
+technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33")])
 
 [node name="FogSystem" type="Node3D" parent="."]
 script = ExtResource("24")

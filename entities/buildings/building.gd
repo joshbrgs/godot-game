@@ -9,6 +9,8 @@ signal completed
 ## Gap between footprint edge and visible walls.
 const MARGIN := 0.2
 const FOUNDATION_DEPTH := 3.0
+## Height of what is built on top of a wall.
+const FITTING_HEIGHT := 2.2
 ## Share of full health a site has before any work is done; the rest comes with progress.
 const SITE_HEALTH := 0.1
 
@@ -25,9 +27,12 @@ var _target_id := 0
 var _in_view := true
 ## Height of the walls as they look now, as a share of the full height.
 var _shown := 0.0
+## The tower or gate it is shown with, if any.
+var _shown_fitting := &""
 var _entities: Entities
 var _research: ResearchSystem
 var _economy: EconomySystem
+var _navigation: NavigationSystem
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
@@ -37,6 +42,7 @@ var _economy: EconomySystem
 @onready var _body: MeshInstance3D = $Body
 @onready var _health_bar: Node3D = $HealthBar
 @onready var _foundation: MeshInstance3D = $Foundation
+@onready var _fitting: MeshInstance3D = $Fitting
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 
 
@@ -50,7 +56,9 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var center := footprint.get_center()
 	global_position = Vector3(center.x, game.terrain.height_range(footprint).y, center.y)
 
-	var size := Vector3(footprint.size.x - MARGIN * 2, data.height, footprint.size.y - MARGIN * 2)
+	# Sections of wall join up.
+	var margin := 0.0 if data.is_wall else MARGIN
+	var size := Vector3(footprint.size.x - margin * 2, data.height, footprint.size.y - margin * 2)
 	var walls := BoxMesh.new()
 	walls.size = size
 	_body.mesh = walls
@@ -59,6 +67,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var base := BoxMesh.new()
 	base.size = Vector3(footprint.size.x, FOUNDATION_DEPTH, footprint.size.y)
 	_foundation.mesh = base
+	_fitting.material_override = _body.material_override
 	_foundation.position.y = 0.1 - FOUNDATION_DEPTH / 2
 	var box := BoxShape3D.new()
 	box.size = size
@@ -73,6 +82,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	upgrader.setup(data)
 	upgrader.upgraded.connect(_on_upgraded)
 	_economy = game.economy
+	_navigation = game.navigation
 	refresh_stats()
 	health.current = health.maximum * SITE_HEALTH
 	producer.setup(game, self)
@@ -95,7 +105,11 @@ func refresh_stats() -> void:
 	for tier in upgrader.reached():
 		tier_bonus += tier.health_bonus
 	health.set_maximum(data.max_health * tier_bonus * _multiplier(TechEffect.Stat.HEALTH))
+	var reached := upgrader.reached()
+	health.armor = AttackData.Armor.STONE if reached and reached[-1].stone else AttackData.Armor.BUILDING
 	attacker.attack = upgrader.attack()
+	attacker.muzzle_height = data.height + (FITTING_HEIGHT if upgrader.fitting() else 0.0)
+	_update_gate()
 	if attacker.attack:
 		attacker.set_physics_process(true)
 		set_physics_process(is_complete())
@@ -107,7 +121,9 @@ func refresh_stats() -> void:
 ## Its name at the current tier.
 func title() -> String:
 	var reached := upgrader.reached()
-	return reached[-1].display_name if reached else data.display_name
+	var name_now := reached[-1].display_name if reached else data.display_name
+	var fitting := upgrader.fitting()
+	return "%s, %s" % [name_now, fitting.display_name] if fitting else name_now
 
 
 ## Units that can be trained at the current tier.
@@ -194,7 +210,9 @@ func set_in_view(in_view: bool) -> void:
 ## A copy of how it looks now, without any behaviour.
 func create_ghost() -> Node3D:
 	var ghost := Node3D.new()
-	for part: MeshInstance3D in [_body, _foundation]:
+	for part: MeshInstance3D in [_body, _foundation, _fitting]:
+		if not part.visible:
+			continue
 		var copy := MeshInstance3D.new()
 		copy.mesh = part.mesh
 		copy.material_override = part.material_override
@@ -214,6 +232,7 @@ func save_state() -> Dictionary:
 		health = health.current,
 		cooldown = attacker.cooldown_left,
 		shown = _shown,
+		shown_fitting = _shown_fitting,
 		upgrader = upgrader.save_state(),
 		producer = producer.save_state(),
 	}
@@ -229,7 +248,9 @@ func load_state(state: Dictionary) -> void:
 	health.restore(state.health)
 	attacker.cooldown_left = state.cooldown
 	if not _in_view:
-		_show_walls(state.shown) # As the local player last saw it.
+		# As the local player last saw it.
+		_show_walls(state.shown)
+		_show_fitting(state.shown_fitting)
 
 
 ## Distance from the footprint edge; zero inside.
@@ -278,6 +299,35 @@ func _update_body() -> void:
 	var amount := maxf(progress(), 0.05) * tier_scale
 	_health_bar.position.y = data.height * tier_scale + 0.8
 	_show_walls(amount)
+	var fitting := upgrader.fitting()
+	_show_fitting(fitting.id if fitting else &"")
+
+
+## Only the owner's units can pass it.
+func _update_gate() -> void:
+	var fitting := upgrader.fitting()
+	if not fitting or not fitting.is_gate:
+		_navigation.close_passage(entity_id)
+	elif not _navigation.has_passage(entity_id):
+		_navigation.open_passage(entity_id, footprint, owner_id)
+
+
+## Placeholder looks: a wide low door, or a block on top that is bigger for bigger weapons.
+func _show_fitting(id: StringName) -> void:
+	_shown_fitting = id
+	_fitting.visible = id != &""
+	if id == &"":
+		return
+	var technology := _research.get_technology(id)
+	var box := BoxMesh.new()
+	if technology.is_gate:
+		box.size = Vector3(footprint.size.x * 0.7, data.height * 0.4, footprint.size.y * 0.7)
+		_fitting.position.y = data.height * _shown + box.size.y / 2.0
+	else:
+		var width := 0.8 + 0.2 * technology.tier
+		box.size = Vector3(footprint.size.x * width, FITTING_HEIGHT, footprint.size.y * width)
+		_fitting.position.y = data.height * _shown + FITTING_HEIGHT / 2.0
+	_fitting.mesh = box
 
 
 func _show_walls(amount: float) -> void:

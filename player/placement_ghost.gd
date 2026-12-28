@@ -11,6 +11,11 @@ var data: BuildingData
 var turns := 0
 var cells: Rect2i
 var result := PlacementSystem.Result.OK
+## The sections of a wall being drawn. For other buildings, empty.
+var line: Array[Vector2i] = []
+
+## Where the line starts, if it has been started.
+var _line_from: Variant = null
 
 ## What the border was last drawn for.
 var _border_of := PackedVector3Array()
@@ -27,6 +32,8 @@ func start(p_data: BuildingData) -> void:
 
 func stop() -> void:
 	data = null
+	line = []
+	_line_from = null
 	hide()
 
 
@@ -34,9 +41,32 @@ func is_active() -> bool:
 	return data != null
 
 
+## Starts drawing a wall from the cell pointed at now.
+func begin_line() -> void:
+	_line_from = cells.position
+
+
+func end_line() -> void:
+	_line_from = null
+
+
+func is_drawing() -> bool:
+	return _line_from != null
+
+
+## How many sections of the line can be built.
+func good_sections(game: Match, player_id: int) -> int:
+	return line.filter(func(cell: Vector2i) -> bool:
+		return game.placement.check(data, cell, 0, player_id) == PlacementSystem.Result.OK).size()
+
+
 func update(game: Match, point: Vector3, player_id: int) -> void:
 	cells = game.placement.cells_at(data, game.economy.snap(data, point, player_id), turns)
 	result = game.placement.check(data, cells.position, turns, player_id)
+	if data.is_wall:
+		line = PlacementSystem.line(_line_from if is_drawing() else cells.position, cells.position)
+		if good_sections(game, player_id) > 0:
+			result = PlacementSystem.Result.OK
 	var area := game.placement.cells_to_world(cells)
 	var center := area.get_center()
 	var ground := game.terrain.height_range(area).y
@@ -49,7 +79,10 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 	_box.position.y = data.height / 2
 	var material: StandardMaterial3D = _box.material_override
 	material.albedo_color = GOOD if result == PlacementSystem.Result.OK else BAD
-	_update_tiles(game, area, player_id)
+	if data.is_wall:
+		_update_line(game, player_id)
+	else:
+		_update_tiles(game, area, player_id)
 	_update_border(game, player_id)
 
 
@@ -80,6 +113,17 @@ func _is_inside_another(at: Vector2, circle: Vector3, circles: PackedVector3Arra
 		if other != circle and Vector2(other.x, other.z).distance_to(at) < other.y:
 			return true
 	return false
+
+
+func _update_line(game: Match, player_id: int) -> void:
+	var tiles := _tiles.multimesh
+	tiles.instance_count = line.size()
+	for i in line.size():
+		var bad := game.placement.check(data, line[i], 0, player_id) != PlacementSystem.Result.OK
+		var at := (Vector2(line[i]) + Vector2.ONE / 2.0) * PlacementSystem.CELL
+		var ground := Vector3(at.x, game.terrain.height_at(at.x, at.y) + 0.15, at.y)
+		tiles.set_instance_transform(i, Transform3D(Basis.IDENTITY, ground - global_position))
+		tiles.set_instance_color(i, BAD if bad else GOOD)
 
 
 func _update_tiles(game: Match, area: Rect2, player_id: int) -> void:

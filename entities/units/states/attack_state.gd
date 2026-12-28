@@ -1,9 +1,6 @@
 extends CombatState
 ## Attack one specific enemy until it is destroyed.
 
-## How far to look for a building to break through when the target is walled off.
-const BREACH_RADIUS := 8.0
-
 var _ordered_id: int
 
 
@@ -23,10 +20,6 @@ func physics_update(delta: float) -> void:
 	if fight(current_target(), delta):
 		return
 	ignore_target()
-	var wall := unit.game.combat.find_building(
-			unit.owner_id, unit.global_position, BREACH_RADIUS, _ignored)
-	if wall:
-		set_target(wall)
-	else:
+	if not breach():
 		EventBus.notice.emit(unit.owner_id, "Can't reach that target")
 		unit.finish_order()

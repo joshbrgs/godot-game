@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="4"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 75
+wood = 50
+essence = 0
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("4")
+damage = 34.0
+cooldown = 2.0
+reach = 13.0
+projectile_speed = 30.0
+multipliers = Dictionary[int, float]({1: 1.4, 4: 1.3})
+
+[resource]
+script = ExtResource("1")
+id = &"crossbow_tower"
+display_name = "Crossbow Tower"
+description = "Hard hits, good against armour and riders"
+building = &"wall"
+tier = 2
+shared = false
+is_fitting = true
+cost = SubResource("cost")
+time = 12.0
+attack = SubResource("attack")

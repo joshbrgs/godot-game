@@ -27,6 +27,8 @@ const MAX_RETRIES := 8
 var speed := 5.0
 var terrain: Terrain
 var navigation: NavigationSystem
+## Whose gates it can pass.
+var player_id := NavigationSystem.NOBODY
 
 var _body: Node3D
 var _moving := false
@@ -90,7 +92,7 @@ func path_ends_near(point: Vector3, tolerance: float) -> bool:
 func update_path() -> void:
 	_path_pending = false
 	if _moving:
-		_path = navigation.find_path(_body.global_position, _target)
+		_path = navigation.find_path(_body.global_position, _target, player_id)
 		_waypoint = 1
 
 
@@ -187,12 +189,12 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	var delta := get_physics_process_delta_time()
 	var from := _body.global_position
 	var wanted := from + safe_velocity * delta
-	var on_mesh := navigation.clamp_to_navmesh(wanted)
+	var on_mesh := navigation.clamp_to_navmesh(wanted, player_id)
 	on_mesh.y = from.y
 	# A unit caught under a new building is far off the mesh: walk it out rather than teleport.
 	var next := from.move_toward(on_mesh, speed * delta)
 	_off_navmesh = not next.is_equal_approx(on_mesh)
-	next.y = terrain.height_at(next.x, next.z)
+	next.y = terrain.height_at(next.x, next.z) + navigation.lift_at(next, player_id)
 	_body.global_position = next
 	_turn_towards(safe_velocity, delta)
 

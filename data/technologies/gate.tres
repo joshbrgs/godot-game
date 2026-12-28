@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 0
+wood = 40
+essence = 0
+
+[resource]
+script = ExtResource("1")
+id = &"gate"
+display_name = "Gate"
+description = "Lets your own units through"
+building = &"wall"
+tier = 1
+shared = false
+is_fitting = true
+is_gate = true
+cost = SubResource("cost")
+time = 6.0

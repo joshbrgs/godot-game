@@ -112,7 +112,7 @@ func _score(point: Vector3, from: Vector3, home: Vector3) -> float:
 ## INF if one can't get close enough to see it.
 func _walking_distance(from: Vector3, point: Vector3) -> float:
 	var navigation := _ai.game.navigation
-	var path := navigation.find_path(navigation.closest_point(from), point)
+	var path := navigation.find_path(navigation.closest_point(from), point, _ai.player_id)
 	if path.is_empty() or AiPlayer.flat_distance(path[-1], point) > _step * 0.5:
 		return INF
 	var length := 0.0

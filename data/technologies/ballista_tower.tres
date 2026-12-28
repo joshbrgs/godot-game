@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="4"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 125
+wood = 75
+essence = 20
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("4")
+damage = 60.0
+cooldown = 3.5
+reach = 19.0
+projectile_speed = 34.0
+projectile_scale = 2.0
+multipliers = Dictionary[int, float]({4: 2.5})
+
+[resource]
+script = ExtResource("1")
+id = &"ballista_tower"
+display_name = "Ballista Tower"
+description = "Long range, devastating against siege units"
+building = &"wall"
+tier = 3
+shared = false
+is_fitting = true
+cost = SubResource("cost")
+time = 18.0
+attack = SubResource("attack")

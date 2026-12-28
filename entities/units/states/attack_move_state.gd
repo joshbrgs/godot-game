@@ -1,6 +1,8 @@
 extends CombatState
 ## Travel to a spot, fighting everything met on the way.
 
+const STOP_SHORT := 3.0
+
 var _destination: Vector3
 
 
@@ -22,4 +24,6 @@ func physics_update(delta: float) -> void:
 		set_target(null)
 		unit.mover.move_to(_destination)
 	elif not unit.mover.is_moving():
-		unit.finish_order()
+		# Stopped short of it by a wall?
+		if unit.mover.path_ends_near(_destination, STOP_SHORT) or not breach():
+			unit.finish_order()

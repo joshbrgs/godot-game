@@ -17,5 +17,9 @@ extends Resource
 ## Ids of the technologies needed first, from the same tree.
 @export var requires: Array[StringName] = []
 @export var effects: Array[TechEffect] = []
+## What it puts on a section of wall. There is room for one such thing; another replaces it.
+@export var is_fitting := false
+## Makes the section a gate that only the owner's units can pass.
+@export var is_gate := false
 ## Lets the building shoot, if it couldn't.
 @export var attack: AttackData

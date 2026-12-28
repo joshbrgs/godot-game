@@ -16,6 +16,10 @@ const PATH_BUDGET := 20
 ## Nor for more than this many microseconds, unless a single one takes longer.
 const PATH_TIME := 6000
 const TRUNK_COST := 10
+## A search goes no further from its start than the distance to the target times this, plus
+## [constant MIN_SEARCH] metres.
+const DETOUR := 2.0
+const MIN_SEARCH := 80.0
 
 ## Routes longer than this share their middle part, called a trunk, with others that go the
 ## same way. An army then needs one long search instead of one per unit.
@@ -28,6 +32,22 @@ const TRUNK_CELL := 24.0
 const TRUNK_LIFETIME := 30.0
 ## Map updates arrive a moment after the bake that caused them.
 const CHANGE_MEMORY := 0.5
+
+const NOBODY := -1
+## How far the way through a passage reaches past either side of it, onto the navmesh.
+const PASSAGE_OVERLAP := 1.2
+
+
+class Passage:
+	var area: Rect2
+	var player_id: int
+	## How high it leads over what is there.
+	var lift: float
+	## One strip for each way through that isn't blocked.
+	var lanes: Array[Rect2] = []
+	## The part of each lane to keep to, away from the walls beside it.
+	var tracks: Array[Rect2] = []
+	var links: Array[RID] = []
 
 
 class Trunk:
@@ -45,7 +65,10 @@ var _regions: Dictionary[Vector2i, NavigationRegion3D] = {}
 var _obstacles: Dictionary[int, Rect2] = {}
 var _dirty: Dictionary[Vector2i, bool] = {}
 var _baking: Dictionary[Vector2i, bool] = {}
-var _trunks: Dictionary[Vector4i, Trunk] = {}
+## By both ends and the navigation layers searched.
+var _trunks: Dictionary[Array, Trunk] = {}
+## Gates and docked siege towers, by entity id. Only one player's units can use each.
+var _passages: Dictionary[int, Passage] = {}
 ## Areas baked recently, with the time.
 var _changes: Dictionary[Rect2, float] = {}
 var _spent := 0
@@ -101,13 +124,15 @@ func cancel_path(mover: Mover) -> void:
 	_path_queue.erase(mover)
 
 
-## The way from [param from] to [param to], or as close as one can get.
-func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+## The way from [param from] to [param to], or as close as one can get. It may lead through
+## gates of [param player_id].
+func find_path(from: Vector3, to: Vector3, player_id := NOBODY) -> PackedVector3Array:
+	var layers := _layers_of(player_id)
 	if _flat_distance(from, to) > LONG_DISTANCE:
-		var path := _path_along_trunk(from, to, _get_trunk(from, to))
+		var path := _path_along_trunk(from, to, _get_trunk(from, to, layers), layers)
 		if path:
 			return path
-	return _search(from, to)
+	return _search(from, to, layers)
 
 
 ## Whether the map changed near [param path] just now, from point [param start] on.
@@ -123,6 +148,7 @@ func has_changed_along(path: PackedVector3Array, start: int) -> bool:
 func set_obstacle(id: int, area: Rect2) -> void:
 	_obstacles[id] = area
 	_mark_dirty(area)
+	_update_passages_near(area)
 
 
 func remove_obstacle(id: int) -> void:
@@ -130,6 +156,40 @@ func remove_obstacle(id: int) -> void:
 		var area := _obstacles[id]
 		_obstacles.erase(id)
 		_mark_dirty(area)
+		_update_passages_near(area)
+
+
+## Lets one player's units through an obstacle, straight across from side to side. With
+## [param lift], they climb over it at that height. Returns false if all sides are blocked.
+func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0) -> bool:
+	close_passage(id)
+	var passage := Passage.new()
+	passage.area = area
+	passage.player_id = player_id
+	passage.lift = lift
+	_passages[id] = passage
+	_connect_passage(passage)
+	return not passage.lanes.is_empty()
+
+
+func has_passage(id: int) -> bool:
+	return _passages.has(id)
+
+
+func close_passage(id: int) -> void:
+	if _passages.has(id):
+		_disconnect_passage(_passages[id])
+		_passages.erase(id)
+
+
+## How far above the ground a unit is while climbing through a passage there.
+func lift_at(point: Vector3, player_id: int) -> float:
+	for passage: Passage in _passages.values():
+		if passage.lift > 0.0 and passage.player_id == player_id and _lane_at(passage, point) >= 0:
+			var flat := Vector2(point.x, point.z)
+			var outside := flat.distance_to(flat.clamp(passage.area.position, passage.area.end))
+			return passage.lift * (1.0 - smoothstep(0.0, PASSAGE_OVERLAP, outside))
+	return 0.0
 
 
 func is_busy() -> bool:
@@ -145,7 +205,16 @@ func closest_point(point: Vector3) -> Vector3:
 
 ## Like [method closest_point] but for points normally on the navmesh already. Looks only
 ## at the point's own chunk, which is many times cheaper; moving units call this every tick.
-func clamp_to_navmesh(point: Vector3) -> Vector3:
+## Points in a gate of [param player_id] also count as on the navmesh.
+func clamp_to_navmesh(point: Vector3, player_id := NOBODY) -> Vector3:
+	if player_id != NOBODY and _passages:
+		for passage: Passage in _passages.values():
+			if passage.player_id == player_id:
+				var lane := _lane_at(passage, point)
+				if lane >= 0:
+					var area := passage.tracks[lane]
+					var flat := Vector2(point.x, point.z).clamp(area.position, area.end)
+					return Vector3(flat.x, point.y, flat.y)
 	var region: NavigationRegion3D = _regions.get(
 			Vector2i((Vector2(point.x, point.z) / CHUNK_SIZE).floor()))
 	if region and region.navigation_mesh.get_polygon_count() > 0:
@@ -194,6 +263,9 @@ func _physics_process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and map.is_valid():
+		for passage: Passage in _passages.values():
+			for link in passage.links:
+				NavigationServer3D.free_rid(link)
 		NavigationServer3D.free_rid(map)
 
 
@@ -247,7 +319,7 @@ func _on_baked(chunk: Vector2i, mesh: NavigationMesh) -> void:
 	_regions[chunk].navigation_mesh = mesh
 	var area := _chunk_area(chunk)
 	_changes[area] = _time
-	for key: Vector4i in _trunks.keys():
+	for key: Array in _trunks.keys():
 		if has_changed_along(_trunks[key].path, 0):
 			_trunks.erase(key)
 	chunk_baked.emit(chunk)
@@ -273,12 +345,86 @@ func _chunks_in(area: Rect2) -> Array[Vector2i]:
 	return result
 
 
-func _search(from: Vector3, to: Vector3) -> PackedVector3Array:
-	return NavigationServer3D.map_get_path(map, from, to, true)
+func _search(from: Vector3, to: Vector3, layers: int) -> PackedVector3Array:
+	var query := NavigationPathQueryParameters3D.new()
+	query.map = map
+	query.start_position = from
+	query.target_position = to
+	query.navigation_layers = layers
+	# Limited by distance, because the usual limit on polygons breaks when the target is walled
+	# off: Godot 4.8 doesn't reset its count before looking for the nearest reachable point.
+	query.path_search_max_polygons = 0
+	query.path_search_max_distance = _flat_distance(from, to) * DETOUR + MIN_SEARCH
+	var result := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(query, result)
+	return result.path
 
 
-func _get_trunk(from: Vector3, to: Vector3) -> PackedVector3Array:
-	var key := Vector4i((Vector4(from.x, from.z, to.x, to.z) / TRUNK_CELL).floor())
+## The ground, plus the passages of one player.
+func _layers_of(player_id: int) -> int:
+	return 1 if player_id == NOBODY else 1 | 2 << player_id
+
+
+func _connect_passage(passage: Passage) -> void:
+	for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+		var reach := axis * (passage.area.size / 2.0 + Vector2.ONE * PASSAGE_OVERLAP)
+		var center := passage.area.get_center()
+		if _is_obstructed(center - reach) or _is_obstructed(center + reach):
+			continue
+		var margin := (Vector2.ONE - axis) * 0.4
+		var lane := passage.area.grow_individual(axis.x * PASSAGE_OVERLAP, axis.y * PASSAGE_OVERLAP,
+				axis.x * PASSAGE_OVERLAP, axis.y * PASSAGE_OVERLAP)
+		passage.lanes.append(lane)
+		passage.tracks.append(Rect2(lane.position + margin, lane.size - margin * 2.0))
+		var link := NavigationServer3D.link_create()
+		NavigationServer3D.link_set_map(link, map)
+		NavigationServer3D.link_set_navigation_layers(link, _layers_of(passage.player_id) & ~1)
+		NavigationServer3D.link_set_start_position(link, _on_ground(center - reach))
+		NavigationServer3D.link_set_end_position(link, _on_ground(center + reach))
+		NavigationServer3D.link_set_bidirectional(link, true)
+		passage.links.append(link)
+	_on_passage_changed(passage)
+
+
+func _disconnect_passage(passage: Passage) -> void:
+	for link in passage.links:
+		NavigationServer3D.free_rid(link)
+	passage.links.clear()
+	passage.lanes.clear()
+	passage.tracks.clear()
+	_on_passage_changed(passage)
+
+
+func _on_passage_changed(passage: Passage) -> void:
+	_changes[passage.area] = _time
+	_trunks.clear()
+
+
+func _update_passages_near(area: Rect2) -> void:
+	for passage: Passage in _passages.values():
+		if passage.area.grow(PASSAGE_OVERLAP).intersects(area) and passage.area != area:
+			_disconnect_passage(passage)
+			_connect_passage(passage)
+
+
+## Index of the lane that covers [param point], or -1.
+func _lane_at(passage: Passage, point: Vector3) -> int:
+	for i in passage.lanes.size():
+		if passage.lanes[i].has_point(Vector2(point.x, point.z)):
+			return i
+	return -1
+
+
+func _is_obstructed(point: Vector2) -> bool:
+	return _obstacles.values().any(func(area: Rect2) -> bool: return area.has_point(point))
+
+
+func _on_ground(point: Vector2) -> Vector3:
+	return Vector3(point.x, _terrain.height_at(point.x, point.y), point.y)
+
+
+func _get_trunk(from: Vector3, to: Vector3, layers: int) -> PackedVector3Array:
+	var key := [Vector4i((Vector4(from.x, from.z, to.x, to.z) / TRUNK_CELL).floor()), layers]
 	var trunk: Trunk = _trunks.get(key)
 	if trunk == null or _time - trunk.made_at > TRUNK_LIFETIME:
 		_spent += TRUNK_COST
@@ -288,6 +434,7 @@ func _get_trunk(from: Vector3, to: Vector3) -> PackedVector3Array:
 		query.map = map
 		query.start_position = from
 		query.target_position = to
+		query.navigation_layers = layers
 		# The usual limit gives up halfway across a large map.
 		query.path_search_max_polygons = 1000000
 		var result := NavigationPathQueryResult3D.new()
@@ -298,17 +445,17 @@ func _get_trunk(from: Vector3, to: Vector3) -> PackedVector3Array:
 
 
 ## Empty if the trunk is no use from here.
-func _path_along_trunk(from: Vector3, to: Vector3, trunk: PackedVector3Array) -> PackedVector3Array:
+func _path_along_trunk(from: Vector3, to: Vector3, trunk: PackedVector3Array, layers: int) -> PackedVector3Array:
 	var length := _length(trunk)
 	if length < JOIN_DISTANCE * 3.0:
 		return PackedVector3Array()
 	var join := _point_along(trunk, JOIN_DISTANCE)
 	var leave := _point_along(trunk, length - JOIN_DISTANCE)
-	var path := _search(from, join[0])
+	var path := _search(from, join[0], layers)
 	if path.is_empty() or _flat_distance(path[-1], join[0]) > 1.0 or _length(path) > JOIN_DISTANCE * 4.0:
 		return PackedVector3Array()
 	path.append_array(trunk.slice(join[1], leave[1]))
-	path.append_array(_search(leave[0], to))
+	path.append_array(_search(leave[0], to, layers))
 	return path
 
 

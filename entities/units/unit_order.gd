@@ -29,6 +29,14 @@ static func attack(enemy_id: int) -> UnitOrder:
 	return order
 
 
+## Stand against an enemy wall and let others climb over.
+static func dock(wall_id: int) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Dock"
+	order.target_id = wall_id
+	return order
+
+
 static func build(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Build"

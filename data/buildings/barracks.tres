@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://data/units/rider.tres" id="50"]
 [ext_resource type="Resource" path="res://data/units/ironguard.tres" id="51"]
 [ext_resource type="Resource" path="res://data/units/ram.tres" id="52"]
+[ext_resource type="Resource" path="res://data/units/catapult.tres" id="53"]
+[ext_resource type="Resource" path="res://data/units/siege_tower.tres" id="54"]
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
@@ -44,7 +46,7 @@ display_name = "Siege Works"
 time = 30.0
 base_tier = 2
 health_bonus = 0.25
-trains = Array[ExtResource("30")]([ExtResource("52")])
+trains = Array[ExtResource("30")]([ExtResource("52"), ExtResource("53"), ExtResource("54")])
 
 [resource]
 script = ExtResource("1")

@@ -35,6 +35,8 @@ var _last_tap_time := -INF
 var _last_tap_type: StringName
 var _build_index := 0
 var _train_index := 0
+## Whether part of a wall was ordered since placement began; the rest is queued behind it.
+var _wall_started := false
 ## The keep looked at last.
 var _keep_index := -1
 
@@ -75,7 +77,7 @@ func selected_producers() -> Array[Building]:
 
 
 ## What the selected buildings offer between them: [UnitData] to train, then
-## [BuildingTier] to upgrade to.
+## [BuildingTier] to upgrade to, and any [Technology] that goes on a section of wall.
 func building_options() -> Array[Resource]:
 	var units: Array[Resource] = []
 	var tiers: Array[Resource] = []
@@ -86,7 +88,18 @@ func building_options() -> Array[Resource]:
 		var tier := building.upgrader.next()
 		if tier and not building.upgrader.is_working() and tier not in tiers:
 			tiers.append(tier)
-	return units + tiers
+	return units + tiers + _wall_fittings()
+
+
+func _wall_fittings() -> Array[Resource]:
+	var found: Array[Resource] = []
+	for building in selected_buildings():
+		if building.data.is_wall:
+			for technology in game.research.tree(building.data.id):
+				if (technology not in found and technology.is_fitting
+						and game.research.status(building, technology) == ResearchSystem.Status.AVAILABLE):
+					found.append(technology)
+	return found
 
 
 ## The option that the train button would pick.
@@ -100,6 +113,8 @@ func choose(option: Resource) -> void:
 		train(option)
 	elif option is BuildingTier:
 		upgrade(option)
+	elif option is Technology:
+		_fit(option)
 
 
 ## Trains at whichever selected building has the shortest queue.
@@ -113,12 +128,20 @@ func train(unit: UnitData) -> void:
 		game.commands.submit(TrainCommand.new(Match.LOCAL_PLAYER, best.entity_id, unit.id))
 
 
-## Upgrades one of the selected buildings at a time.
+## Upgrades one of the selected buildings at a time, but every section of a wall.
 func upgrade(tier: BuildingTier) -> void:
 	for building in selected_buildings():
 		if building.upgrader.next() == tier and not building.upgrader.is_working():
 			game.commands.submit(UpgradeCommand.new(Match.LOCAL_PLAYER, building.entity_id))
-			return
+			if not building.data.is_wall:
+				return
+
+
+## Puts a tower or gate on every selected section of wall.
+func _fit(technology: Technology) -> void:
+	for building in selected_buildings():
+		if game.research.status(building, technology) == ResearchSystem.Status.AVAILABLE:
+			game.commands.submit(ResearchCommand.new(Match.LOCAL_PLAYER, building.entity_id, technology.id))
 
 
 func begin_placement(data: BuildingData) -> void:
@@ -127,6 +150,8 @@ func begin_placement(data: BuildingData) -> void:
 		return
 	_select_held = false
 	_build_index = game.buildings.find(data)
+	_wall_started = false
+	ghost.stop()
 	ghost.start(data)
 
 
@@ -230,7 +255,13 @@ func _look_at_next_keep() -> void:
 
 func _handle_placement(event: InputEvent) -> bool:
 	if event.is_action_pressed(&"select"):
-		_confirm_placement()
+		if ghost.data.is_wall:
+			_update_ghost()
+			ghost.begin_line()
+		else:
+			_confirm_placement()
+	elif event.is_action_released(&"select") and ghost.is_drawing():
+		_confirm_wall()
 	elif event.is_action_pressed(&"order"):
 		ghost.stop()
 	elif event.is_action_pressed(&"build_rotate"):
@@ -245,11 +276,8 @@ func _handle_placement(event: InputEvent) -> bool:
 
 
 func _confirm_placement() -> void:
-	var ground: Variant = _ground_under_pointer()
-	if ground == null:
+	if not _update_ghost():
 		return
-	# The pointer may have moved since the ghost was last drawn.
-	ghost.update(game, ground, Match.LOCAL_PLAYER)
 	if ghost.result != PlacementSystem.Result.OK:
 		EventBus.notice.emit(Match.LOCAL_PLAYER, PlacementSystem.describe(ghost.result))
 		return
@@ -258,6 +286,26 @@ func _confirm_placement() -> void:
 			ghost.data.id, ghost.cells.position, ghost.turns, queued))
 	if not queued:
 		ghost.stop()
+
+
+## Placement goes on afterwards, for the next stretch.
+func _confirm_wall() -> void:
+	if not _update_ghost():
+		ghost.end_line()
+		return
+	var queued := _wall_started or Input.is_action_pressed(&"queue")
+	game.commands.submit(BuildWallCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(true),
+			ghost.data.id, ghost.line[0], ghost.line[-1], queued))
+	_wall_started = true
+	ghost.end_line()
+
+
+## The pointer may have moved since the ghost was last drawn. Returns false off the map.
+func _update_ghost() -> bool:
+	var ground: Variant = _ground_under_pointer()
+	if ground != null:
+		ghost.update(game, ground, Match.LOCAL_PLAYER)
+	return ground != null
 
 
 func _cycle_building(step: int) -> void:
@@ -304,10 +352,30 @@ func _finish_select() -> void:
 		var same_type := _own_units_where(func(_at: Vector2) -> bool: return true).filter(
 				func(item: Selectable) -> bool: return item.type_id == picked.type_id)
 		selection.add(same_type)
+	elif double_tap and _is_own_wall(picked):
+		selection.add(_connected_wall(picked.entity as Building))
 	elif adding and picked.owner_id == Match.LOCAL_PLAYER:
 		selection.toggle(picked)
 	else:
 		selection.replace([picked])
+
+
+func _is_own_wall(item: Selectable) -> bool:
+	return item.entity is Building and (item.entity as Building).data.is_wall and item.owner_id == Match.LOCAL_PLAYER
+
+
+## Every section that hangs together with [param start].
+func _connected_wall(start: Building) -> Array[Selectable]:
+	var found: Dictionary[int, Selectable] = {start.entity_id: start.selectable}
+	var open: Array[Building] = [start]
+	while open:
+		var cell := open.pop_back().cells.position as Vector2i
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := game.entities.get_building(game.placement.building_id_in(cell + step))
+			if next and not found.has(next.entity_id) and _is_own_wall(next.selectable):
+				found[next.entity_id] = next.selectable
+				open.append(next)
+	return found.values()
 
 
 func _issue_order() -> void:

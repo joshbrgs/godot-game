@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="BoxMesh" id="body"]
+size = Vector3(1.7, 3.8, 1.9)
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 100
+wood = 200
+essence = 0
+
+[resource]
+script = ExtResource("1")
+id = &"siege_tower"
+display_name = "Siege Tower"
+scene = ExtResource("2")
+armor = 4
+body_mesh = SubResource("body")
+cost = SubResource("cost")
+speed = 2.4
+max_health = 600.0
+radius = 0.9
+train_time = 22.0
+population = 3
+scales_walls = true

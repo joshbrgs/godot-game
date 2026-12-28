@@ -88,7 +88,17 @@ func attack() -> AttackData:
 	return null
 
 
+## The tower or gate on this section of wall, or null.
+func fitting() -> Technology:
+	for technology: Technology in _own.values():
+		if technology.is_fitting:
+			return technology
+	return null
+
+
 func gain(technology: Technology) -> void:
+	if technology.is_fitting and fitting():
+		_own.erase(fitting().id)
 	_own[technology.id] = technology
 
 

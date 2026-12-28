@@ -8,7 +8,7 @@ const HELP_GAMEPAD := "A: select (hold to paint)   X: move/attack/gather   RT: a
 @export var controller: PlayerController
 
 var _notice_left := 0.0
-## What the bar offers now, one per button: [BuildingData], [UnitData] or [BuildingTier].
+## What the bar offers now, one per button: [BuildingData], [UnitData], [BuildingTier] or [Technology].
 var _options: Array[Resource] = []
 
 @onready var _help: Label = %Help
@@ -79,6 +79,8 @@ func _describe_selection() -> String:
 		elif health and (building == null or building.is_in_view()):
 			parts.append("%d / %d" % [ceili(health.current - 0.01), ceili(health.maximum - 0.01)])
 			var unit := only[0].entity as Unit
+			if unit and unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
+				parts.append("Send it to an enemy wall, and others can climb over")
 			if unit and unit.squad.size > 1:
 				parts.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
 		if building and building.owner_id == Match.LOCAL_PLAYER and building.producer.queue():
@@ -111,7 +113,7 @@ func _rebuild_bar() -> void:
 		old.queue_free()
 	for option in _options:
 		var button := Button.new()
-		var action := "Upgrade: " if option is BuildingTier else ""
+		var action := "Upgrade: " if option is BuildingTier else "Add: " if option is Technology else ""
 		button.text = "%s%s\n%s" % [action, option.display_name, option.cost.describe().replace(", ", "\n") if option.cost else "free"]
 		button.custom_minimum_size = Vector2(120, 84)
 		button.add_theme_font_size_override(&"font_size", 15)
@@ -157,6 +159,10 @@ func _update_workers() -> void:
 func _describe_placement() -> String:
 	var data := controller.ghost.data
 	var text := "Placing: %s" % data.display_name
+	if data.is_wall:
+		var sections := controller.ghost.good_sections(game, Match.LOCAL_PLAYER)
+		return text + ("   %d sections, %d wood" % [sections, sections * data.cost.wood]
+				if controller.ghost.is_drawing() else "   Hold and drag to draw a wall")
 	if data.income > 0.0:
 		var area := game.placement.cells_to_world(controller.ghost.cells)
 		var site := game.economy.site_in(data, area)

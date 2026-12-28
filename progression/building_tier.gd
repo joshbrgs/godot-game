@@ -17,3 +17,5 @@ extends Resource
 ## Shares of the basic value: 0.5 is 50% more.
 @export var health_bonus := 0.0
 @export var income_bonus := 0.0
+## Only siege weapons do full damage to it from here on.
+@export var stone := false

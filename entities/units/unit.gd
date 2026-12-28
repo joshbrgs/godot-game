@@ -32,6 +32,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	owner_id = p_owner_id
 	mover.terrain = game.terrain
 	mover.navigation = game.navigation
+	mover.player_id = owner_id
 	mover.set_navigation_map(game.navigation.map)
 	mover.radius = data.radius
 	selectable.setup(self, entity_id, owner_id, data.id, data.radius + 0.2)

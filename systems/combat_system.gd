@@ -14,6 +14,7 @@ class Projectile:
 	var attack: AttackData
 	var multiplier: float
 	var attacker_id: int
+	var owner_id: int
 	var target_id: int
 	var from: Vector3
 	var to: Vector3
@@ -65,11 +66,15 @@ func units_near(point: Vector3, radius: float) -> Array[Unit]:
 	return found
 
 
-func find_building(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}) -> Health:
+## Leaves out walls that can't hurt anyone, unless [param walls] is set.
+func find_building(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {},
+		walls := false) -> Health:
 	var best: Health = null
 	var best_distance := radius
 	for building in _buildings_near(from, radius):
 		if building.owner_id == owner_id or ignored.has(building.entity_id):
+			continue
+		if building.data.is_wall and not walls and building.attacker.attack == null:
 			continue
 		var distance := building.distance_to(from)
 		if distance <= best_distance:
@@ -118,16 +123,32 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 
 
 ## Projectiles home in on their target, so a shot only misses if the target dies first.
-func launch(attack: AttackData, attacker_id: int, from: Vector3, target: Health, multiplier: float) -> void:
+func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, target: Health, multiplier: float) -> void:
 	var projectile := Projectile.new()
 	projectile.multiplier = multiplier
 	projectile.attack = attack
 	projectile.attacker_id = attacker_id
+	projectile.owner_id = owner_id
 	projectile.target_id = target.entity_id
 	projectile.from = from
 	projectile.to = target.aim_point()
 	projectile.duration = maxf(from.distance_to(projectile.to) / attack.projectile_speed, 0.05)
 	_projectiles.append(projectile)
+
+
+func _splash(projectile: Projectile) -> void:
+	var radius := projectile.attack.splash
+	if radius <= 0.0:
+		return
+	var targets: Dictionary[Health, bool] = {}
+	for unit in units_near(projectile.to, radius):
+		targets[unit.health] = true
+	for building in _buildings_near(projectile.to, radius):
+		targets[building.health] = true
+	for target in targets:
+		if (target.owner_id != projectile.owner_id and target.entity_id != projectile.target_id
+				and target.distance_to(projectile.to) <= radius):
+			hit(projectile.attack, projectile.attacker_id, target, projectile.multiplier * 0.5)
 
 
 func _physics_process(delta: float) -> void:
@@ -143,6 +164,9 @@ func _physics_process(delta: float) -> void:
 			flying.append(projectile)
 		elif target:
 			hit(projectile.attack, projectile.attacker_id, target, projectile.multiplier)
+			_splash(projectile)
+		else:
+			_splash(projectile)
 	_projectiles = flying
 
 
@@ -157,6 +181,7 @@ func _process(_delta: float) -> void:
 		var facing := Basis.IDENTITY
 		if direction.length() > 0.001 and absf(direction.normalized().y) < 0.99:
 			facing = Basis.looking_at(direction)
-		multimesh.set_instance_transform(count, Transform3D(facing, at))
+		multimesh.set_instance_transform(count, Transform3D(
+				facing.scaled(Vector3.ONE * projectile.attack.projectile_scale), at))
 		count += 1
 	multimesh.visible_instance_count = count

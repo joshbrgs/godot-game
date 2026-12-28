@@ -1,7 +1,10 @@
 class_name AttackData
 extends Resource
 
-enum Armor { INFANTRY, CAVALRY, RANGED, BUILDING, HEAVY }
+enum Armor { INFANTRY, CAVALRY, RANGED, BUILDING, HEAVY, STONE }
+
+## Stone walls take only this share of what other buildings would, except from siege weapons.
+const STONE_FACTOR := 0.35
 
 @export var damage := 10.0
 ## Seconds between attacks.
@@ -12,9 +15,14 @@ enum Armor { INFANTRY, CAVALRY, RANGED, BUILDING, HEAVY }
 @export var projectile_speed := 0.0
 ## Goes for buildings and ignores units.
 @export var siege := false
+## Projectiles also hurt enemies this close to where they land, for half the damage.
+@export var splash := 0.0
+@export var projectile_scale := 1.0
 ## Damage multiplier per armor type; anything missing counts as 1.
 @export var multipliers: Dictionary[Armor, float] = {}
 
 
 func damage_against(armor: Armor) -> float:
+	if armor == Armor.STONE:
+		return damage * multipliers.get(Armor.BUILDING, 1.0) * (1.0 if siege else STONE_FACTOR)
 	return damage * multipliers.get(armor, 1.0)

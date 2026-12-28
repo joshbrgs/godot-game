@@ -23,5 +23,7 @@ func execute(game: Match) -> void:
 			# Nothing to attack but its guards: go and stand next to it.
 			var beside := game.navigation.closest_point(building.approach_point(unit.global_position, unit.data.radius + 1.0))
 			unit.issue_order(UnitOrder.attack_move(beside) if unit.data.attack else UnitOrder.move(beside), queued)
+		elif building and building.data.is_wall and unit.data.scales_walls:
+			unit.issue_order(UnitOrder.dock(target_id), queued)
 		elif unit.data.attack:
 			unit.issue_order(UnitOrder.attack(target_id), queued)

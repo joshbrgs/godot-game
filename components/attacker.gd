@@ -16,12 +16,14 @@ var _combat: CombatSystem
 var _entity: Node3D
 var _entity_id: int
 var _owner_id: int
+## Where projectiles start, above the ground.
+var muzzle_height := 0.0
+
 var _radius: float
-var _muzzle_height: float
 
 
 func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
-		p_attack: AttackData, radius: float, muzzle_height: float) -> void:
+		p_attack: AttackData, radius: float, p_muzzle_height: float) -> void:
 	_combat = combat
 	_entity = entity
 	_entity_id = entity_id
@@ -29,7 +31,7 @@ func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
 	attack = p_attack
 	reach = attack.reach if attack else 0.0
 	_radius = radius
-	_muzzle_height = muzzle_height
+	muzzle_height = p_muzzle_height
 	set_physics_process(attack != null)
 
 
@@ -59,6 +61,6 @@ func strike(target: Health) -> void:
 		return
 	cooldown_left = attack.cooldown
 	if attack.projectile_speed > 0.0:
-		_combat.launch(attack, _entity_id, _entity.global_position + Vector3.UP * _muzzle_height, target, damage_multiplier)
+		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height, target, damage_multiplier)
 	else:
 		_combat.hit(attack, _entity_id, target, damage_multiplier)
