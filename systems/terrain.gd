@@ -11,6 +11,9 @@ const QUADS := SIZE / SPACING
 @export var noise_seed := 7
 @export var hill_height := 7.0
 
+## Set up by [FogSystem].
+var material: ShaderMaterial
+
 var _heights := PackedFloat32Array()
 
 
@@ -27,10 +30,8 @@ func _ready() -> void:
 			surface.set_color(tint)
 			surface.add_vertex(faces[i + j])
 	surface.generate_normals()
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
-	material.roughness = 1.0
+	material = ShaderMaterial.new()
+	material.shader = preload("res://fog/terrain.gdshader")
 	surface.set_material(material)
 	($MeshInstance3D as MeshInstance3D).mesh = surface.commit()
 	var shape := ConcavePolygonShape3D.new()

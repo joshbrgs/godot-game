@@ -117,12 +117,21 @@ func _process(delta: float) -> void:
 			ghost.visible = ground != null
 			if ground != null:
 				ghost.update(game, ground, Match.LOCAL_PLAYER)
+	_drop_hidden_from_selection()
 	if _select_held:
 		_select_time += delta
 		if is_painting():
 			var center := pointer()
 			selection.add(_own_units_where(func(at: Vector2) -> bool:
 				return at.distance_to(center) <= PAINT_RADIUS))
+
+
+## Enemies that slipped into the fog.
+func _drop_hidden_from_selection() -> void:
+	var shown := selection.items().filter(
+			func(item: Selectable) -> bool: return item.entity.visible)
+	if shown.size() < selection.items().size():
+		selection.replace(shown)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -284,7 +293,7 @@ func _issue_move(aggressive: bool) -> void:
 ## when picking something to attack, otherwise one of ours.
 func _pick(enemies := false) -> Selectable:
 	var hit := _raycast(LAYER_ENTITIES)
-	if hit:
+	if hit and (hit.collider as Node3D).visible:
 		var unit := hit.collider as Unit
 		return unit.selectable if unit else (hit.collider as Building).selectable
 	var center := pointer()
@@ -307,7 +316,7 @@ func _units_where(test: Callable, enemies: bool, on_screen_only := true) -> Arra
 	var result: Array[Selectable] = []
 	var screen := get_viewport().get_visible_rect()
 	for unit in game.entities.all_units():
-		if (unit.owner_id != Match.LOCAL_PLAYER) != enemies:
+		if (unit.owner_id != Match.LOCAL_PLAYER) != enemies or not unit.visible:
 			continue
 		if on_screen_only:
 			if rig.camera.is_position_behind(unit.global_position):

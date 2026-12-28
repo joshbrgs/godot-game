@@ -15,7 +15,7 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_target_id: int, p_q
 
 func execute(game: Match) -> void:
 	var target := game.entities.get_health(target_id)
-	if target == null or target.owner_id == player_id:
+	if target == null or target.owner_id == player_id or not game.fog.is_known(player_id, target):
 		return
 	for unit in own_units(game, unit_ids):
 		if unit.data.attack:

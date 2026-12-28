@@ -2,7 +2,7 @@ class_name AiPlayer
 extends Node
 ## A computer opponent. It plays by the same rules as a person: it acts only through
 ## [Command]s, pays the same prices and earns the same income.
-## It does see the whole map, until there is fog of war.
+## It is limited by the fog of war too; see [AiIntel].
 
 enum Difficulty { EASY, NORMAL, HARD }
 
@@ -19,6 +19,8 @@ var first_attack_strength: float
 var attack_growth: float
 
 var game: Match
+var intel: AiIntel
+var scout: AiScout
 var economy: AiEconomy
 var army: AiArmy
 ## Seconds since the match began.
@@ -33,16 +35,21 @@ func _ready() -> void:
 		Difficulty.EASY: _tune(4.0, 360.0, 400.0, 100.0)
 		Difficulty.NORMAL: _tune(2.0, 240.0, 500.0, 200.0)
 		Difficulty.HARD: _tune(0.75, 150.0, 600.0, 250.0)
+	intel = AiIntel.new(self)
+	scout = AiScout.new(self)
 	economy = AiEconomy.new(self)
 	army = AiArmy.new(self)
 	EventBus.match_ended.connect(func(_winner: int) -> void: set_physics_process(false))
 
 
 func _physics_process(delta: float) -> void:
+	if NavigationServer3D.map_get_iteration_id(game.navigation.map) == 0:
+		return # The first navmesh isn't ready yet.
 	time += delta
 	if time < _next_think:
 		return
 	_next_think = time + think_interval
+	intel.update()
 	army.think() # First, because spending depends on whether we are under attack.
 	economy.think()
 
@@ -66,25 +73,16 @@ func units() -> Array[Unit]:
 	return game.entities.all_units().filter(func(u: Unit) -> bool: return u.owner_id == player_id)
 
 
-func enemy_units() -> Array[Unit]:
-	return game.entities.all_units().filter(func(u: Unit) -> bool: return u.owner_id != player_id)
-
-
 func buildings() -> Array[Building]:
 	return game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == player_id)
 
 
-func enemy_buildings() -> Array[Building]:
-	return game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id != player_id)
-
-
 ## Our oldest keep, or null.
 func home() -> Building:
-	return _first_base(buildings())
-
-
-func enemy_home() -> Building:
-	return _first_base(enemy_buildings())
+	for building in buildings():
+		if building.data.is_base:
+			return building
+	return null
 
 
 ## Fighting value of some units, in gold, scaled by their health.
@@ -96,16 +94,5 @@ static func strength(of_units: Array[Unit]) -> float:
 	return total
 
 
-static func near(of_units: Array[Unit], point: Vector3, radius: float) -> Array[Unit]:
-	return of_units.filter(func(u: Unit) -> bool: return flat_distance(u.global_position, point) <= radius)
-
-
 static func flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
-
-
-func _first_base(of_buildings: Array[Building]) -> Building:
-	for building in of_buildings:
-		if building.data.is_base:
-			return building
-	return null

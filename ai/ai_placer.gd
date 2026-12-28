@@ -15,31 +15,32 @@ func _init(ai: AiPlayer) -> void:
 	_ai = ai
 
 
-## A free resource site if there is a safe one, otherwise open ground near home.
+## A free, safe resource site that we have explored.
 ## [param avoided] takes a point and says whether to stay away from it.
-func find_income_cell(data: BuildingData, avoided: Callable) -> Variant:
+func find_site_cell(data: BuildingData, avoided: Callable) -> Variant:
 	var home := _ai.home().global_position
-	var enemy := _ai.enemy_home()
+	var enemy := _ai.intel.enemy_home()
 	var candidates: Array[Vector2i] = []
 	var scores: Dictionary[Vector2i, float] = {}
 	for site in _ai.game.economy.sites():
+		if not _ai.game.fog.is_explored(_ai.player_id, site.position):
+			continue # We don't know about it yet.
 		var cell := _cell_at(data, site.position)
 		if site.kind != data.income_kind or avoided.call(site.position) or not _is_free(data, cell):
 			continue
 		if _is_dangerous(site.position):
 			continue
 		var distance := AiPlayer.flat_distance(home, site.position)
-		if enemy and AiPlayer.flat_distance(enemy.global_position, site.position) < distance:
+		if enemy and AiPlayer.flat_distance(enemy.position, site.position) < distance:
 			distance += 40.0 # On the enemy's side: only once nothing better is left.
 		candidates.append(cell)
 		scores[cell] = -distance
-	var on_site: Variant = _best_with_route(data, candidates, scores)
-	return on_site if on_site != null else find_cell_near(data, home, avoided)
+	return _best_with_route(data, candidates, scores)
 
 
 func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable) -> Variant:
-	var enemy := _ai.enemy_home()
-	var to_enemy := (enemy.global_position - center).normalized() if enemy else Vector3.ZERO
+	var enemy := _ai.intel.enemy_home()
+	var to_enemy := (enemy.position - center).normalized() if enemy else Vector3.ZERO
 	var candidates: Array[Vector2i] = []
 	var scores: Dictionary[Vector2i, float] = {}
 	for ring in 4:
@@ -85,22 +86,23 @@ func _has_room_around(data: BuildingData, cell: Vector2i) -> bool:
 	var around := Rect2i(cell, data.size).grow(1)
 	for y in range(around.position.y, around.end.y):
 		for x in range(around.position.x, around.end.x):
-			if _ai.game.placement.check_cell(Vector2i(x, y)) != PlacementSystem.Result.OK:
+			if _ai.game.placement.check_cell(Vector2i(x, y), _ai.player_id) != PlacementSystem.Result.OK:
 				return false
 	return true
 
 
 func _is_near_site(point: Vector3) -> bool:
 	for site in _ai.game.economy.sites():
-		if AiPlayer.flat_distance(site.position, point) < SITE_CLEARANCE:
+		if (AiPlayer.flat_distance(site.position, point) < SITE_CLEARANCE
+				and _ai.game.fog.is_explored(_ai.player_id, site.position)):
 			return true
 	return false
 
 
 func _is_dangerous(point: Vector3) -> bool:
-	if AiPlayer.strength(AiPlayer.near(_ai.enemy_units(), point, DANGER_RADIUS)) > 0.0:
+	if _ai.intel.strength_near(point, DANGER_RADIUS) > 0.0:
 		return true
-	for building in _ai.enemy_buildings():
+	for building in _ai.intel.buildings():
 		if building.data.attack and building.distance_to(point) < DANGER_RADIUS:
 			return true
 	return false

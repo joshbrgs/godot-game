@@ -32,6 +32,7 @@ trying things out; F2 sends an enemy wave.
     core/        event bus, commands, state machine
     components/  reusable parts: Mover, Health, Attacker, Producer, Selectable
     ai/          computer opponent: spending, placement, army
+    fog/         fog of war: vision grids, remembered buildings, ground shader
     economy/     accounts, costs, income, resource sites
     entities/    units and buildings, with their data classes
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
@@ -75,8 +76,15 @@ attack-move doesn't. If a target is walled off, units break through the nearest 
 
 `AiPlayer` only issues commands and gets no bonuses; difficulty changes how often it thinks and
 when it attacks. `AiEconomy` scores every possible purchase and buys or saves for the best,
-`AiPlacer` picks the spot, and `AiArmy` gathers, defends, and attacks in groups.
-It sees the whole map until there is fog of war.
+`AiPlacer` picks the spot, `AiScout` explores, and `AiArmy` gathers, defends, and attacks in
+groups. It is bound by the fog of war too: `AiIntel` holds what it has seen and remembers.
+
+## Fog of war
+
+Each player has a 2 m vision grid. Ground is unexplored (black), explored (dimmed) or in view.
+Units in the fog are hidden; buildings stay as last seen, even if destroyed since. You can only
+build on explored ground. In a skirmish both sides know the land around their first keep.
+Anything that shows or targets the enemy must ask `FogSystem`. The sandbox has fog turned off.
 
 ## Tests
 
@@ -92,4 +100,6 @@ Add `-- test_name` to run just some of them.
 - [x] Combat and counters
 - [x] Economy, production, population
 - [x] Basic AI opponent, victory and defeat
-- [ ] Fog of war, heroes, god powers, second faction
+- [x] Fog of war
+- [ ] Wood, manual gathering, building tiers, skill trees
+- [ ] Heroes, god powers, second faction

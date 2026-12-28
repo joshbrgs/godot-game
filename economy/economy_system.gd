@@ -76,11 +76,12 @@ func site_in(data: BuildingData, area: Rect2) -> ResourceSite:
 
 
 ## Moves [param point] onto a nearby matching site, to make those easy to hit.
-func snap(data: BuildingData, point: Vector3) -> Vector3:
+func snap(data: BuildingData, point: Vector3, player_id: int) -> Vector3:
 	if data.income > 0.0:
 		for site in _sites:
 			var offset := (site.position - point) * Vector3(1, 0, 1)
-			if site.kind == data.income_kind and offset.length() < SNAP_RADIUS:
+			if (site.kind == data.income_kind and offset.length() < SNAP_RADIUS
+					and _game.fog.is_explored(player_id, site.position)):
 				return point + offset
 	return point
 

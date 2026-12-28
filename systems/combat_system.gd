@@ -95,13 +95,15 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	var ahead := Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
-	var count := mini(_projectiles.size(), MAX_PROJECTILES)
-	multimesh.visible_instance_count = count
-	for i in count:
-		var projectile := _projectiles[i]
+	var count := 0
+	for projectile in _projectiles:
 		var at := projectile.position_at(projectile.time + ahead)
+		if count == MAX_PROJECTILES or not _game.fog.can_see(Match.LOCAL_PLAYER, at):
+			continue
 		var direction := projectile.position_at(projectile.time + ahead + 0.02) - at
 		var facing := Basis.IDENTITY
 		if direction.length() > 0.001 and absf(direction.normalized().y) < 0.99:
 			facing = Basis.looking_at(direction)
-		multimesh.set_instance_transform(i, Transform3D(facing, at))
+		multimesh.set_instance_transform(count, Transform3D(facing, at))
+		count += 1
+	multimesh.visible_instance_count = count

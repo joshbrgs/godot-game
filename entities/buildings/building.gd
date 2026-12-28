@@ -22,6 +22,7 @@ var footprint: Rect2
 
 var _work := 0.0
 var _target_id := 0
+var _in_view := true
 var _entities: Entities
 
 @onready var health: Health = $Health
@@ -103,6 +104,32 @@ func add_work(seconds: float) -> void:
 		completed.emit()
 
 
+## False while the local player only remembers this building: it then keeps looking the
+## way it did when last seen.
+func is_in_view() -> bool:
+	return _in_view
+
+
+func set_in_view(in_view: bool) -> void:
+	if in_view and not _in_view:
+		_in_view = true
+		_update_body()
+	_in_view = in_view
+	($HealthBar as Node3D).position.y = data.height + 0.8 if in_view else -100.0
+
+
+## A copy of how it looks now, without any behaviour.
+func create_ghost() -> Node3D:
+	var ghost := Node3D.new()
+	for part: MeshInstance3D in [_body, _foundation]:
+		var copy := MeshInstance3D.new()
+		copy.mesh = part.mesh
+		copy.material_override = part.material_override
+		copy.transform = part.transform
+		ghost.add_child(copy)
+	return ghost
+
+
 ## Distance from the footprint edge; zero inside.
 func distance_to(point: Vector3) -> float:
 	var flat := Vector2(point.x, point.z)
@@ -133,6 +160,8 @@ func approach_point(from: Vector3, gap: float) -> Vector3:
 
 
 func _update_body() -> void:
+	if not _in_view:
+		return
 	var amount := maxf(progress(), 0.05)
 	_body.scale.y = amount
 	_body.position.y = data.height * amount / 2

@@ -6,6 +6,9 @@
 [node name="Skirmish" instance=ExtResource("1")]
 skirmish = true
 
+[node name="FogSystem" parent="."]
+enabled = true
+
 [node name="AiPlayer" type="Node" parent="."]
 script = ExtResource("2")
 

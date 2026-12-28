@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, OCCUPIED, ENEMY_UNITS, TOO_STEEP }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, ENEMY_UNITS, TOO_STEEP }
 
 const CELL := float(Terrain.SPACING)
 
@@ -17,6 +17,7 @@ func setup(game: Match) -> void:
 static func describe(result: Result) -> String:
 	match result:
 		Result.OUT_OF_BOUNDS: return "Outside the map"
+		Result.UNEXPLORED: return "You have not explored this ground"
 		Result.OCCUPIED: return "Something is already built here"
 		Result.ENEMY_UNITS: return "Enemy units are in the way"
 		Result.TOO_STEEP: return "Ground is too steep"
@@ -38,12 +39,13 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	var cells := Rect2i(cell, data.rotated_size(turns))
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
-			var result := check_cell(Vector2i(x, y))
+			var result := check_cell(Vector2i(x, y), player_id)
 			if result != Result.OK:
 				return result
 	var area := cells_to_world(cells)
 	for unit in _game.entities.all_units():
-		if unit.owner_id != player_id and area.has_point(Vector2(unit.global_position.x, unit.global_position.z)):
+		# Hidden enemies must not be given away; they get shoved aside once work starts.
+		if unit.owner_id != player_id and _game.fog.can_see(player_id, unit.global_position) and area.has_point(Vector2(unit.global_position.x, unit.global_position.z)):
 			return Result.ENEMY_UNITS
 	var heights := _game.terrain.height_range(area)
 	if heights.y - heights.x > data.max_unevenness:
@@ -51,10 +53,14 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	return Result.OK
 
 
-## Only what can be decided for a single cell: map bounds and occupancy.
-func check_cell(cell: Vector2i) -> Result:
-	if not _game.terrain.bounds().encloses(cells_to_world(Rect2i(cell, Vector2i.ONE))):
+## Only what can be decided for a single cell: map bounds, exploration and occupancy.
+func check_cell(cell: Vector2i, player_id: int) -> Result:
+	var area := cells_to_world(Rect2i(cell, Vector2i.ONE))
+	if not _game.terrain.bounds().encloses(area):
 		return Result.OUT_OF_BOUNDS
+	var center := area.get_center()
+	if not _game.fog.is_explored(player_id, Vector3(center.x, 0, center.y)):
+		return Result.UNEXPLORED
 	return Result.OCCUPIED if _occupied.has(cell) else Result.OK
 
 

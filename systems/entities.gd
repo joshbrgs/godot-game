@@ -20,6 +20,7 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 	unit.setup(_game, data, _take_id(), owner_id)
 	unit.health.died.connect(remove.bind(unit.entity_id))
 	_units[unit.entity_id] = unit
+	_game.fog.on_unit_spawned(unit)
 	return unit
 
 
@@ -31,6 +32,7 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	building.reset_physics_interpolation()
 	building.health.died.connect(remove.bind(building.entity_id))
 	_buildings[building.entity_id] = building
+	_game.fog.on_building_spawned(building)
 	_game.placement.reserve(building.cells, building.entity_id)
 	building.construction_started.connect(
 			_game.navigation.set_obstacle.bind(building.entity_id, building.footprint))
@@ -47,6 +49,7 @@ func remove(id: int) -> void:
 		_buildings.erase(id)
 		_game.placement.release(building.cells)
 		_game.navigation.remove_obstacle(id)
+		_game.fog.on_building_removed(building)
 		building.queue_free()
 		_game.economy.refresh_income()
 

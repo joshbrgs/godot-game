@@ -26,9 +26,14 @@ func set_target(target: Health) -> void:
 	_unreachable_time = 0.0
 
 
-## Null when there is none or it is gone.
+## Null when there is none, or it is gone or lost in the fog.
 func current_target() -> Health:
-	return unit.game.entities.get_health(_target_id)
+	return _find(_target_id)
+
+
+func _find(id: int) -> Health:
+	var health := unit.game.entities.get_health(id)
+	return health if health and unit.game.fog.is_known(unit.owner_id, health) else null
 
 
 ## Looks for something to fight, or something closer than a target still being chased.

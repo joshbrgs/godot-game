@@ -17,13 +17,22 @@ const AVOID_RADIUS := 10.0
 class Option:
 	var score: float
 	var cost: Cost
-	## Returns false if it turned out to be impossible.
 	var buy: Callable
+	## For buildings: returns a cell, or null if there is nowhere to put it.
+	var place := Callable()
+	var cell: Variant = null
 
 	func _init(p_score: float, p_cost: Cost, p_buy: Callable) -> void:
 		score = p_score
 		cost = p_cost
 		buy = p_buy
+
+	## Only searched when the option's turn comes, because it is slow.
+	func can_place() -> bool:
+		if not place.is_valid():
+			return true
+		cell = place.call()
+		return cell != null
 
 
 class Project:
@@ -51,10 +60,14 @@ func think() -> void:
 	var options := _options()
 	options.sort_custom(func(a: Option, b: Option) -> bool: return a.score > b.score)
 	for option in options:
-		if not _ai.account().can_afford(option.cost):
-			return # Save up instead of settling for less.
-		if option.buy.call():
-			return
+		if not option.can_place():
+			continue
+		if _ai.account().can_afford(option.cost):
+			if option.place.is_valid():
+				option.buy.call(option.cell)
+			else:
+				option.buy.call()
+		return # If it is too expensive, save up instead of settling for less.
 
 
 func _options() -> Array[Option]:
@@ -86,7 +99,7 @@ func _add_units(options: Array[Option]) -> void:
 				var score := 0.55
 				if _ai.army.under_attack:
 					score = 1.0
-				elif AiPlayer.strength(_ai.units()) < AiPlayer.strength(_ai.enemy_units()):
+				elif AiPlayer.strength(_ai.units()) < _ai.intel.strength():
 					score = 0.7
 				options.append(Option.new(score, unit.cost, _train.bind(building, unit)))
 
@@ -98,15 +111,17 @@ func _add_buildings(options: Array[Option]) -> void:
 	var economy := _ai.game.economy
 
 	if markets < 6:
-		var score: float = [0.9, 0.75, 0.58, 0.5, 0.45, 0.4][markets]
-		_add_building(options, score, &"market", _place_income)
+		var score: float = [0.9, 0.75, 0.68, 0.58, 0.5, 0.4][markets]
+		_add_building(options, score, &"market", _place_on_site)
+		# Bare ground earns little, so prefer an army while the scout looks for more veins.
+		_add_building(options, 0.89 if markets == 0 else 0.35, &"market", _place_in_base)
 	if barracks == 0:
 		_add_building(options, 0.8, &"barracks", _place_in_base)
 	elif barracks < 3 and _ai.account().gold_income >= 6.0 * barracks:
 		_add_building(options, 0.5, &"barracks", _place_in_base)
-	if shrines < 2 and markets >= 2:
-		_add_building(options, 0.65 if shrines == 0 else 0.4, &"shrine", _place_income)
-	if _count(&"watchtower") < mini(markets, 4):
+	if shrines < 2 and markets >= 1:
+		_add_building(options, 0.65 if shrines == 0 else 0.4, &"shrine", _place_on_site)
+	if _count(&"watchtower") < mini(markets - 1, 4):
 		_add_building(options, 0.48, &"watchtower", _place_outpost)
 
 	var cap := economy.population_cap(_ai.player_id)
@@ -119,27 +134,26 @@ func _add_buildings(options: Array[Option]) -> void:
 ## [param place] takes the building's data and returns a cell, or null if there is none.
 func _add_building(options: Array[Option], score: float, id: StringName, place: Callable) -> void:
 	var data := _ai.game.get_building_data(id)
-	options.append(Option.new(score, data.cost, func() -> bool: return _build(data, place.call(data))))
+	var option := Option.new(score, data.cost, Callable())
+	option.place = place.bind(data)
+	option.buy = func(cell: Vector2i) -> void: _build(data, cell)
+	options.append(option)
 
 
-func _build(data: BuildingData, cell: Variant) -> bool:
-	if cell == null:
-		return false
+func _build(data: BuildingData, cell: Vector2i) -> void:
 	var area := _ai.game.placement.cells_to_world(Rect2i(cell, data.size))
 	var worker := _free_worker(Vector3(area.get_center().x, 0, area.get_center().y))
 	if worker == null:
-		return false
+		return
 	_ai.submit(BuildCommand.new(_ai.player_id, PackedInt32Array([worker.entity_id]), data.id, cell))
-	return true
 
 
-func _train(building: Building, unit: UnitData) -> bool:
+func _train(building: Building, unit: UnitData) -> void:
 	_ai.submit(TrainCommand.new(_ai.player_id, building.entity_id, unit.id))
-	return true
 
 
-func _place_income(data: BuildingData) -> Variant:
-	return _placer.find_income_cell(data, _is_avoided)
+func _place_on_site(data: BuildingData) -> Variant:
+	return _placer.find_site_cell(data, _is_avoided)
 
 
 func _place_in_base(data: BuildingData) -> Variant:
@@ -148,12 +162,12 @@ func _place_in_base(data: BuildingData) -> Variant:
 
 ## Next to whichever income building is closest to the enemy.
 func _place_outpost(data: BuildingData) -> Variant:
-	var enemy := _ai.enemy_home()
+	var enemy := _ai.intel.enemy_home()
 	var best: Building = null
 	for building in _ai.buildings():
 		if building.data.income > 0.0 and building.is_complete() and not _has_tower_nearby(building):
-			if best == null or (enemy and building.distance_to(enemy.global_position)
-					< best.distance_to(enemy.global_position)):
+			if best == null or (enemy and building.distance_to(enemy.position)
+					< best.distance_to(enemy.position)):
 				best = building
 	return _placer.find_cell_near(data, best.global_position, _is_avoided) if best else null
 
@@ -246,7 +260,7 @@ func _count(id: StringName) -> int:
 ## The unit with the best value against what the enemy has, while keeping some variety.
 func _best_unit(choices: Array[UnitData]) -> UnitData:
 	var enemies: Array[UnitData] = []
-	for unit in _ai.enemy_units():
+	for unit in _ai.intel.remembered_units():
 		if unit.data.attack:
 			enemies.append(unit.data)
 	if enemies.is_empty():

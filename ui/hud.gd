@@ -50,7 +50,7 @@ func _describe_selection() -> String:
 		var label: String
 		if building:
 			label = building.data.display_name
-			if not building.is_complete():
+			if building.is_in_view() and not building.is_complete():
 				label += " (%d%%)" % (building.progress() * 100)
 		else:
 			label = (item.entity as Unit).data.display_name
@@ -60,11 +60,11 @@ func _describe_selection() -> String:
 		parts.append("%d × %s" % [counts[label], label] if counts[label] > 1 else label)
 	var only := controller.selection.items()
 	if only.size() == 1:
-		var health := game.entities.get_health(only[0].entity_id)
-		if health:
-			parts.append("%d / %d" % [ceili(health.current), health.maximum])
 		var building := only[0].entity as Building
-		if building and building.producer.queue():
+		var health := game.entities.get_health(only[0].entity_id)
+		if health and (building == null or building.is_in_view()):
+			parts.append("%d / %d" % [ceili(health.current), health.maximum])
+		if building and building.owner_id == Match.LOCAL_PLAYER and building.producer.queue():
 			parts.append("Training %s %d%% (%d queued)" % [building.producer.queue()[0].display_name,
 					building.producer.progress() * 100, building.producer.queue().size()])
 	return "   ".join(parts)

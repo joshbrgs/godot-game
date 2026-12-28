@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://economy/economy_system.gd" id="21"]
 [ext_resource type="Script" path="res://economy/resource_site.gd" id="22"]
 [ext_resource type="Script" path="res://systems/victory_system.gd" id="23"]
+[ext_resource type="Script" path="res://fog/fog_system.gd" id="24"]
 [ext_resource type="Resource" path="res://data/units/worker.tres" id="13"]
 [ext_resource type="Resource" path="res://data/units/soldier.tres" id="14"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="15"]
@@ -91,8 +92,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 20)
 script = ExtResource("22")
 kind = 0
 
-[node name="GoldWest" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 20)
+[node name="GoldSouthForward" type="Node3D" parent="EconomySystem"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -8)
+script = ExtResource("22")
+kind = 0
+
+[node name="GoldNorthForward" type="Node3D" parent="EconomySystem"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -16)
 script = ExtResource("22")
 kind = 0
 
@@ -107,12 +113,12 @@ script = ExtResource("22")
 kind = 0
 
 [node name="GoldNorthEast" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -44)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -48)
 script = ExtResource("22")
 kind = 0
 
-[node name="GoldFarEast" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, -20)
+[node name="GoldFarNorth" type="Node3D" parent="EconomySystem"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -48)
 script = ExtResource("22")
 kind = 0
 
@@ -136,10 +142,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, 4)
 script = ExtResource("22")
 kind = 1
 
-[node name="LeySouth" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 48)
+[node name="LeyNorth" type="Node3D" parent="EconomySystem"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -56)
 script = ExtResource("22")
 kind = 1
+
+[node name="FogSystem" type="Node3D" parent="."]
+script = ExtResource("24")
+enabled = false
 
 [node name="VictorySystem" type="Node" parent="."]
 script = ExtResource("23")

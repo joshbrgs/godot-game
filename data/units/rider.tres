@@ -28,6 +28,7 @@ display_name = "Rider"
 scene = ExtResource("2")
 speed = 9.0
 build_power = 0.0
+vision = 18.0
 max_health = 130.0
 armor = 1
 radius = 0.6

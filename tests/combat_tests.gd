@@ -106,7 +106,7 @@ func test_destroyed_building_frees_its_ground() -> void:
 	await _ticks(2)
 	await _navmesh_settled()
 	_check(_path_crosses_area(Rect2(-4, -6, 8, 8)), "path open again")
-	_check(game.placement.check_cell(Vector2i.ZERO) == PlacementSystem.Result.OK, "cells released")
+	_check(game.placement.check_cell(Vector2i.ZERO, 0) == PlacementSystem.Result.OK, "cells released")
 
 
 func test_walled_off_target_is_reached_by_breaking_in() -> void:

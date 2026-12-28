@@ -3,6 +3,8 @@ extends Match
 ## for tinkering and tests, or a skirmish with equal starts (see skirmish.tscn).
 ## F2 sends an enemy wave in the sandbox; F3 or Start restarts.
 
+## Players know the land this close to their first keep: two gold veins and a ley line each.
+const HOME_RADIUS := 42.0
 const CAMP := Vector3(-12, 0, -40)
 
 @export var skirmish := false
@@ -19,9 +21,11 @@ func _ready() -> void:
 		_start_base(1, Vector3(-24, 0, -44), Vector3.BACK)
 	else:
 		_start_sandbox()
+	fog.update_all()
 
 
 func _start_base(owner_id: int, keep: Vector3, front: Vector3) -> void:
+	fog.explore(owner_id, keep, HOME_RADIUS)
 	_place_finished(&"keep", owner_id, keep)
 	_spawn_row(worker, owner_id, keep + front * 6.0, 4)
 	_spawn_row(soldier, owner_id, keep + front * 9.0, 3)

@@ -36,6 +36,8 @@ func think() -> void:
 	if _ai.home() == null:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool: return u.data.attack != null)
+	_ai.scout.think(soldiers)
+	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
 	var force := soldiers.filter(func(u: Unit) -> bool: return _force.has(u.entity_id))
 	var reserve := soldiers.filter(func(u: Unit) -> bool: return not _force.has(u.entity_id))
 	_forget_dead(soldiers)
@@ -76,25 +78,22 @@ func _launch(units: Array[Unit]) -> void:
 func _advance(force: Array[Unit]) -> void:
 	var center := _center(force)
 	var ours := AiPlayer.strength(force)
-	var theirs := AiPlayer.strength(AiPlayer.near(_ai.enemy_units(), center, SKIRMISH_RADIUS))
+	var theirs := _ai.intel.strength_near(center, SKIRMISH_RADIUS)
 	if theirs > ours * 2.0:
 		_force.clear()
 		_send(force, _rally_point(), false)
 		return
 
-	var target := _ai.game.entities.get_building(_target_id)
+	var target := _ai.game.fog.recall_building(_ai.player_id, _target_id)
 	if target == null:
 		target = _pick_target(center, ours)
-		if target == null:
-			_force.clear()
-			return
-		_target_id = target.entity_id
-	_send(force, _next_leg(center, target))
+	# Without anything to attack, go and look for it.
+	_target_id = target.entity_id if target else 0
+	_send(force, _next_leg(center, target.position if target else _ai.scout.next_point(center)))
 
 
-## The way to the target, but no further than one leg ahead of the group's centre.
-func _next_leg(center: Vector3, target: Building) -> Vector3:
-	var goal := target.approach_point(center, 1.5)
+## The way to the goal, but no further than one leg ahead of the group's centre.
+func _next_leg(center: Vector3, goal: Vector3) -> Vector3:
 	var navigation := _ai.game.navigation
 	var path := NavigationServer3D.map_get_path(
 			navigation.map, navigation.closest_point(center), goal, true)
@@ -108,19 +107,18 @@ func _next_leg(center: Vector3, target: Building) -> Vector3:
 
 
 ## Exposed income first; the keep once we clearly have the upper hand.
-func _pick_target(from: Vector3, ours: float) -> Building:
-	var enemies := _ai.enemy_units()
-	var dominant := ours > AiPlayer.strength(enemies) * 1.3
-	var best: Building = null
+func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
+	var dominant := ours > _ai.intel.strength() * 1.3
+	var best: BuildingSighting = null
 	var best_score := -INF
-	for building in _ai.enemy_buildings():
+	for building in _ai.intel.buildings():
 		var score := 10.0
 		if building.data.is_base:
 			score = 80.0 if dominant else 20.0
 		elif building.data.income > 0.0:
 			score = 30.0
 		score -= building.distance_to(from) / 5.0
-		score -= AiPlayer.strength(AiPlayer.near(enemies, building.global_position, SKIRMISH_RADIUS)) / 40.0
+		score -= _ai.intel.strength_near(building.position, SKIRMISH_RADIUS) / 40.0
 		if score > best_score:
 			best = building
 			best_score = score
@@ -132,7 +130,7 @@ func _find_threat() -> Variant:
 	var best: Variant = null
 	var best_distance := DEFEND_RADIUS
 	var buildings := _ai.buildings()
-	for enemy in _ai.enemy_units():
+	for enemy in _ai.intel.visible_units():
 		if enemy.data.attack == null:
 			continue
 		for building in buildings:
@@ -152,13 +150,12 @@ func _gather(units: Array[Unit]) -> void:
 			_ai.submit(RallyCommand.new(_ai.player_id, building.entity_id, rally))
 
 
-## In front of the keep, on the way to the enemy.
+## In front of the keep, towards the enemy, or the middle of the map until we find them.
 func _rally_point() -> Vector3:
 	var home := _ai.home()
-	var enemy := _ai.enemy_home()
-	var direction := Vector3.BACK
-	if enemy:
-		direction = ((enemy.global_position - home.global_position) * Vector3(1, 0, 1)).normalized()
+	var enemy := _ai.intel.enemy_home()
+	var towards := enemy.position if enemy else Vector3.ZERO
+	var direction := ((towards - home.global_position) * Vector3(1, 0, 1)).normalized()
 	return _ai.game.navigation.closest_point(home.global_position + direction * 14.0)
 
 

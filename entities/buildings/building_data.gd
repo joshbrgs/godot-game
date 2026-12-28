@@ -20,6 +20,8 @@ extends Resource
 ## Seconds of work for one builder with a build power of 1.
 @export var build_time := 10.0
 @export var max_health := 500.0
+## How far it clears the fog of war.
+@export var vision := 14.0
 ## Leave empty for buildings that cannot fight.
 @export var attack: AttackData
 ## Largest ground height difference allowed under the footprint, in metres.

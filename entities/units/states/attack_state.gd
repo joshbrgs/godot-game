@@ -14,7 +14,7 @@ func enter(context: Variant) -> void:
 
 
 func physics_update(delta: float) -> void:
-	var ordered := unit.game.entities.get_health(_ordered_id)
+	var ordered := _find(_ordered_id)
 	if ordered == null:
 		unit.finish_order()
 		return
