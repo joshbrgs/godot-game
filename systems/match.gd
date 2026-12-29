@@ -86,6 +86,7 @@ func _ready() -> void:
 	settlements.setup(self)
 	($Slumber as Slumber).setup(self)
 	($VillageLife as VillageLife).setup(self)
+	($Fields as Fields).setup(self)
 	night_raids.setup(self)
 	commands.setup(self)
 	autosave.setup(self)

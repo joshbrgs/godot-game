@@ -26,6 +26,7 @@ var edge_scroll := 1
 
 
 func _ready() -> void:
+	RenderingServer.global_shader_parameter_set(&"surfaces", load("res://art/textures/surfaces.png"))
 	# In a browser, the mouse is often at the edge only because it is outside of the page.
 	edge_scroll = 0 if OS.has_feature("web") else 1
 	var file := ConfigFile.new()
@@ -62,6 +63,7 @@ func follow(sun: DirectionalLight3D, surroundings: WorldEnvironment) -> void:
 
 
 func _apply_to_window() -> void:
+	RenderingServer.global_shader_parameter_set(&"surfaces_shown", textures > 0)
 	var window := get_window()
 	window.scaling_3d_scale = RENDER_SCALES[render_scale]
 	window.msaa_3d = Viewport.MSAA_2X if smooth_edges > 0 else Viewport.MSAA_DISABLED

@@ -15,6 +15,8 @@ const FITTING_HEIGHT := 2.2
 const SITE_HEALTH := 0.1
 ## How close to it a crew must be.
 const CREW_REACH := 3.5
+## How far along stairs one is up. The rest is the landing.
+const STAIRS_TOP := 0.75
 ## Repairs take this much longer than building did, and cost this share of the price.
 const REPAIR_TIME := 1.5
 const REPAIR_COST := 0.35
@@ -36,6 +38,8 @@ var last_hurt := -INF
 
 ## For stairs: which way they go up.
 var facing := Vector2i.ZERO
+## For stairs, where the rampart is that they run along.
+var _wall_side := Vector2i.ZERO
 
 var _work := 0.0
 var _target_id := 0
@@ -59,6 +63,7 @@ var _combat: CombatSystem
 @onready var upgrader: Upgrader = $Upgrader
 @onready var garrison: Garrison = $Garrison
 @onready var selectable: Selectable = $Selectable
+@onready var fire: Fire = $Fire
 @onready var _body: MeshInstance3D = $Body
 @onready var _health_bar: Node3D = $HealthBar
 @onready var _foundation: MeshInstance3D = $Foundation
@@ -67,7 +72,8 @@ var _combat: CombatSystem
 
 
 ## Call after adding to the tree.
-func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int, p_cells: Rect2i) -> void:
+func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int, p_cells: Rect2i,
+		reverse := false) -> void:
 	data = p_data
 	entity_id = p_entity_id
 	owner_id = p_owner_id
@@ -77,7 +83,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	global_position = Vector3(center.x, Terrain.DECK_LEVEL if data.is_bridge else game.terrain.height_range(footprint).y, center.y)
 
 	if data.is_stairs:
-		facing = game.placement.stairs_facing(cells, owner_id)
+		facing = game.placement.stairs_facing(cells, owner_id, reverse)
 	_placement = game.placement
 	_terrain = game.terrain
 	_combat = game.combat
@@ -106,6 +112,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_entities = game.entities
 	_research = game.research
 	garrison.setup(game, self)
+	fire.setup(self, _body)
 	upgrader.setup(data)
 	upgrader.upgraded.connect(_on_upgraded)
 	_economy = game.economy
@@ -309,6 +316,7 @@ func set_in_view(in_view: bool) -> void:
 	_in_view = in_view
 	if changed:
 		_update_body()
+		fire.refresh()
 		if not in_view:
 			_health_bar.position.y = -100.0
 
@@ -429,7 +437,8 @@ func _rise_at(corner: Vector2i) -> float:
 		return 1.0
 	var gone := (corner - cells.position) * facing.abs()
 	var share := float(gone.x + gone.y) / (cells.size.x if facing.x else cells.size.y)
-	return share if facing.x + facing.y > 0 else 1.0 - share
+	# Level at the top.
+	return minf((share if facing.x + facing.y > 0 else 1.0 - share) / STAIRS_TOP, 1.0)
 
 
 ## Ramparts and stairs lean with the ground, so that neighbours line up.
@@ -441,8 +450,20 @@ func _slant() -> Basis:
 	_body.position.y = (a + b + c + d) / 4.0 - global_position.y
 	var slope_x := (b + c - a - d) / 2.0 / footprint.size.x
 	var slope_z := (c + d - a - b) / 2.0 / footprint.size.y
-	var turned := Basis(Vector3.UP, atan2(-facing.x, -facing.y)) if data.is_stairs else Basis.IDENTITY
+	var turned := Basis.IDENTITY
+	if data.is_stairs:
+		var wall := _placement.wall_beside_stairs(cells, facing, owner_id)
+		if wall:
+			_wall_side = wall
+		turned = stairs_turn(facing, _wall_side)
 	return Basis(Vector3(1, slope_x, 0), Vector3.UP, Vector3(0, slope_z, 1)) * turned
+
+
+## Turns the model, which climbs towards -z beside a wall at +x.
+static func stairs_turn(climbs: Vector2i, wall: Vector2i) -> Basis:
+	var turn := Basis(Vector3.UP, atan2(-climbs.x, -climbs.y))
+	var mirrored := turn.x.dot(Vector3(wall.x, 0, wall.y)) < 0.0
+	return turn * Basis.from_scale(Vector3(-1, 1, 1)) if mirrored else turn
 
 
 ## Which sides go on into another rampart or into stairs, for [member BuildingData.joined_models].
@@ -453,14 +474,14 @@ func _joints() -> int:
 		var along := Vector2i.DOWN if i < 2 else Vector2i.RIGHT
 		for step in 2:
 			var other := _entities.get_building(_placement.building_id_in(cells.position + sides[i] + along * step))
-			if other and other.data.walkway > 0.0 and (not other.data.is_stairs or _is_top_of(other, i)):
+			if other and other.data.walkway > 0.0 and (not other.data.is_stairs or _is_top_of(other, cells.position + sides[i] + along * step)):
 				joined |= 1 << i
 	return joined
 
 
-## Whether stairs beyond that side lead up to this rampart, rather than past it.
-func _is_top_of(stairs: Building, side: int) -> bool:
-	return stairs.facing == ([Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN] as Array[Vector2i])[side]
+## Whether that cell is where one steps off the stairs, rather than some way up.
+func _is_top_of(stairs: Building, cell: Vector2i) -> bool:
+	return PlacementSystem.stairs_landing(stairs.cells, stairs.facing) == cell
 
 
 func _update_body() -> void:
@@ -503,6 +524,7 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	if data.is_rampart():
 		top = maxf(top, _body.mesh.get_aabb().end.y * amount)
 	_health_bar.position.y = top + 0.6
+	fire.refresh()
 
 
 func _multiplier(stat: TechEffect.Stat) -> float:

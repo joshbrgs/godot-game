@@ -12,6 +12,8 @@ func _initialize() -> void:
 	stage.size = Vector2i.ONE * SIZE * 2
 	stage.own_world_3d = true
 	stage.transparent_bg = true
+	# Or the camera would still be on its way from the last model.
+	stage.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(stage)
 	var sun := DirectionalLight3D.new()

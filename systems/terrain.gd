@@ -330,6 +330,12 @@ func _add_water() -> void:
 	plane.material = water_material
 	var visual := MeshInstance3D.new()
 	visual.name = "Water"
+	var heights := Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RF, _heights.to_byte_array())
+	heights.convert(Image.FORMAT_RH)
+	water_material.set_shader_parameter(&"heights", ImageTexture.create_from_image(heights))
+	water_material.set_shader_parameter(&"cells", float(_quads))
+	water_material.set_shader_parameter(&"cell_size", float(SPACING))
+	water_material.set_shader_parameter(&"water_level", WATER_LEVEL)
 	visual.mesh = plane
 	visual.position.y = WATER_LEVEL
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

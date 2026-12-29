@@ -53,3 +53,59 @@ func test_idle_workers_are_found_in_turn() -> void:
 	game.commands.submit(MoveCommand.new(0, first, Vector3(10, 0, 10), false, false))
 	await _ticks(3)
 	_check(controller.idle_workers().size() == 1, "busy ones don't count")
+
+
+func test_badly_damaged_buildings_burn() -> void:
+	var barracks := _finished(&"barracks", Vector2i(3, 3))
+	barracks.health.take_damage(1, 1)
+	_check(not barracks.fire.visible, "scratches don't start a fire")
+	barracks.health.restore(barracks.health.maximum * 0.45)
+	barracks.fire.refresh()
+	_check(barracks.fire.visible, "burns once below half")
+	var before := barracks.fire.multimesh.instance_count
+	barracks.health.restore(barracks.health.maximum * 0.1)
+	barracks.fire.refresh()
+	_check(barracks.fire.multimesh.instance_count > before, "worse when close to falling")
+	barracks.set_in_view(false)
+	_check(not barracks.fire.visible, "unseen in the fog")
+	barracks.set_in_view(true)
+	barracks.health.restore(barracks.health.maximum)
+	barracks.fire.refresh()
+	_check(not barracks.fire.visible, "repairs put it out")
+	var road := _finished(&"road", Vector2i(8, 3))
+	road.health.restore(1.0)
+	road.fire.refresh()
+	_check(not road.fire.visible, "roads don't burn")
+
+
+func test_mills_have_fields() -> void:
+	var fields: Fields = game.get_node("Fields")
+	_check(fields.count() == 0, "none without a mill")
+	var mill := _finished(&"mill", Vector2i(-6, -4))
+	await _ticks(Fields.INTERVAL * 2)
+	var small := fields.count()
+	_check(small > 10, "wheat around the mill")
+	_check(game.placement.building_id_in(Vector2i(-4, -4)) == 0, "nothing is in the way")
+	mill.upgrader.finish_tier()
+	await _ticks(Fields.INTERVAL * 2)
+	_check(fields.count() > small, "more around a great one")
+	mill.health.take_damage(99999, 1)
+	await _ticks(Fields.INTERVAL * 2)
+	_check(fields.count() == 0, "gone with it")
+
+
+func test_woods_are_mixed() -> void:
+	var kinds := {}
+	for y in range(-40, 40):
+		for x in range(-40, 40):
+			var cell := Vector2i(x, y)
+			if game.forest.has_tree(cell):
+				kinds[game.forest.kind_of(cell)] = true
+	_check(kinds.size() >= 3, "several kinds of trees")
+
+
+func _finished(id: StringName, cell: Vector2i) -> Building:
+	var data := game.get_building_data(id)
+	var building := game.entities.spawn_building(data, 0, cell, 0)
+	building.add_work(data.build_time)
+	return building

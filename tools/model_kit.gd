@@ -7,6 +7,8 @@ extends RefCounted
 ## about, UV2.x how far forward that point is, and UV2.y how far it swings.
 
 enum Part { STILL, LEG_A, LEG_B, ARM }
+## What something is made of, for its texture. Has to match shaders/model.gdshader.
+enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER }
 
 const SEGMENTS := 6
 
@@ -20,6 +22,10 @@ var _pivot := Vector2.ZERO
 var _swing := 0.0
 ## Applied to everything added.
 var _frame := Transform3D.IDENTITY
+## For each vertex, which way the shape it belongs to is longest: 0 to 2.
+var _grain := PackedByteArray()
+## For each vertex, whether it belongs to a roof.
+var _on_roof := PackedByteArray()
 
 
 ## A shade of the owner's colour.
@@ -35,8 +41,17 @@ func moving(part: Part, height: float, forward := 0.0, swing := 0.7) -> ModelKit
 	return self
 
 
+## What is added next bends in the wind, in shaders/foliage.gdshader: so far for each square metre of its height.
+func bending(amount: float) -> ModelKit:
+	_part = Part.STILL
+	_pivot = Vector2.ZERO
+	_swing = amount
+	return self
+
+
 func still() -> ModelKit:
 	_part = Part.STILL
+	_swing = 0.0
 	return self
 
 
@@ -62,11 +77,24 @@ func cylinder(top: float, bottom: float, height: float, at: Vector3, color: Colo
 	mesh.radial_segments = segments
 	mesh.rings = 0
 	mesh.cap_top = top > 0.0
-	return _add(mesh, height / 2.0, at, color, turn)
+	return _add(mesh, height / 2.0, at, color, turn, top == 0.0)
 
 
 func cone(radius: float, height: float, at: Vector3, color: Color, turn := Vector3.ZERO, segments := SEGMENTS) -> ModelKit:
 	return cylinder(0.0, radius, height, at, color, turn, segments)
+
+
+## A single pointed triangle, for materials that show both sides. Lit like the ground it grows on.
+func leaf(width: float, height: float, at: Vector3, color: Color, turn := Vector3.ZERO) -> ModelKit:
+	var place := _frame * Transform3D(Basis.from_euler(turn * PI / 180.0), at)
+	for point: Vector3 in [Vector3(-width / 2.0, 0, 0), Vector3(0, height, 0), Vector3(width / 2.0, 0, 0)]:
+		_vertices.append(place * point)
+		_normals.append(Vector3.UP)
+		# Darker at the foot.
+		_colors.append(color if point.y > 0.0 else color.darkened(0.3))
+		_uvs.append(Vector2(_part, _pivot.x))
+		_uv2s.append(Vector2(_pivot.y, _swing))
+	return self
 
 
 func ball(radius: float, at: Vector3, color: Color, stretch := 1.0) -> ModelKit:
@@ -82,7 +110,29 @@ func ball(radius: float, at: Vector3, color: Color, stretch := 1.0) -> ModelKit:
 func roof(size: Vector3, at: Vector3, color: Color, turn := Vector3.ZERO) -> ModelKit:
 	var mesh := PrismMesh.new()
 	mesh.size = size
-	return _add(mesh, size.y / 2.0, at, color, turn)
+	return _add(mesh, size.y / 2.0, at, color, turn, true)
+
+
+## Gives everything of these colours, or slightly different shades of them, a texture. Roofs in the owner's colour get shingles.
+func cover(surfaces: Dictionary[Color, Surface]) -> ModelKit:
+	for i in _colors.size():
+		var surface := Surface.PLAIN
+		if _colors[i].a < 0.5:
+			surface = Surface.SHINGLES if _on_roof[i] else Surface.PLAIN
+		else:
+			var closest := 0.012
+			for color in surfaces:
+				for lighter: float in [0.0, 0.05, 0.1, 0.15, 0.2]:
+					var off := _hue(color.lightened(lighter)).distance_to(_hue(_colors[i]))
+					if off < closest:
+						closest = off
+						surface = surfaces[color]
+		_uvs[i].x += 4 * (surface + 8 * _grain[i])
+	return self
+
+
+static func _hue(color: Color) -> Vector3:
+	return Vector3(color.r, color.g, color.b) / maxf(maxf(color.r, color.g), maxf(color.b, 0.01))
 
 
 func build() -> ArrayMesh:
@@ -102,12 +152,14 @@ func triangles() -> int:
 	return _vertices.size() / 3
 
 
-func _add(shape: PrimitiveMesh, lift: float, at: Vector3, color: Color, turn: Vector3) -> ModelKit:
+func _add(shape: PrimitiveMesh, lift: float, at: Vector3, color: Color, turn: Vector3,
+		is_roof := false) -> ModelKit:
 	var basis := Basis.from_euler(turn * PI / 180.0)
 	var place := _frame * Transform3D(basis, at) * Transform3D(Basis.IDENTITY, Vector3.UP * lift)
 	var arrays := shape.get_mesh_arrays()
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var grain := _longest(place.basis, shape.get_aabb().size)
 	for i in range(0, indices.size(), 3):
 		var a := place * points[indices[i]]
 		var b := place * points[indices[i + 1]]
@@ -122,4 +174,12 @@ func _add(shape: PrimitiveMesh, lift: float, at: Vector3, color: Color, turn: Ve
 			_colors.append(color)
 			_uvs.append(Vector2(_part, _pivot.x))
 			_uv2s.append(Vector2(_pivot.y, _swing))
+			_grain.append(grain)
+			_on_roof.append(int(is_roof))
 	return self
+
+
+static func _longest(turned: Basis, size: Vector3) -> int:
+	var side := Vector3.ZERO
+	side[size.max_axis_index()] = 1.0
+	return (turned * side).abs().max_axis_index()

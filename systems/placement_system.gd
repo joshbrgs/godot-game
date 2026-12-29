@@ -27,7 +27,7 @@ static func describe(result: Result) -> String:
 		Result.TOO_FAR: return "Too far from a finished keep or village"
 		Result.ROAD: return "There is a paved road here already"
 		Result.LAND: return "Bridges go over water: drag from one bank to the other"
-		Result.NO_RAMPART: return "Stairs lead up to a rampart: place them against one"
+		Result.NO_RAMPART: return "Stairs lead up to a rampart: place them alongside one"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -109,22 +109,36 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	return Result.OK
 
 
-## Which way stairs there would go up: along their length, to one of the player's ramparts. Zero if there is none.
-func stairs_facing(cells: Rect2i, player_id: int) -> Vector2i:
+## Which way stairs there would climb, along one of the player's ramparts. Zero if there is none beside the upper
+## half of them. If both ways are possible, that is the way with an open foot, and else decided by [param reverse].
+func stairs_facing(cells: Rect2i, player_id: int, reverse := false) -> Vector2i:
 	var along := Vector2i.DOWN if cells.size.y > cells.size.x else Vector2i.RIGHT
-	for direction: Vector2i in [along, -along]:
-		var beyond := cells
-		beyond.position += direction * cells.size
-		# The row of cells right behind the top step.
-		var row := beyond.intersection(Rect2i(cells.position - Vector2i.ONE, cells.size + Vector2i.ONE * 2))
-		var leads_up := true
-		for y in range(row.position.y, row.end.y):
-			for x in range(row.position.x, row.end.x):
-				var building := _game.entities.get_building(building_id_in(Vector2i(x, y)))
-				leads_up = leads_up and building != null and building.data.is_rampart() and building.owner_id == player_id
-		if leads_up:
+	var best := Vector2i.ZERO
+	for direction: Vector2i in ([-along, along] if reverse else [along, -along]):
+		if wall_beside_stairs(cells, direction, player_id) == Vector2i.ZERO:
+			continue
+		var foot := stairs_landing(cells, -direction) - direction
+		if not _occupied.has(foot) or _occupied[foot] == building_id_in(cells.position):
 			return direction
+		if best == Vector2i.ZERO:
+			best = direction
+	return best
+
+
+## On which side of stairs the rampart is that they lead to. Zero if there is none.
+func wall_beside_stairs(cells: Rect2i, facing: Vector2i, player_id: int) -> Vector2i:
+	var landing := stairs_landing(cells, facing)
+	for side: Vector2i in [Vector2i(facing.y, facing.x), -Vector2i(facing.y, facing.x)]:
+		if [landing, landing - facing].all(func(cell: Vector2i) -> bool:
+				var building := _game.entities.get_building(building_id_in(cell + side))
+				return building != null and building.data.is_rampart() and building.owner_id == player_id):
+			return side
 	return Vector2i.ZERO
+
+
+## The cell at the top, from where one steps onto the rampart beside it.
+static func stairs_landing(cells: Rect2i, facing: Vector2i) -> Vector2i:
+	return cells.end - Vector2i.ONE if facing.x + facing.y > 0 else cells.position
 
 
 ## Finished ramparts that share an edge with this one.

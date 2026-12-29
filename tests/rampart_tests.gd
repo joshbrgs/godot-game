@@ -14,7 +14,7 @@ func _build(sections := 4) -> Array[Building]:
 	var parts: Array[Building] = []
 	for i in sections:
 		parts.append(_place(&"rampart", Vector2i(-sections + i * 2, 0)))
-	_place(&"stairs", Vector2i(-2, 2))
+	_place(&"stairs", Vector2i(-4, 2), 1)
 	await _navmesh_settled()
 	return parts
 
@@ -34,12 +34,16 @@ func _is_up(unit: Unit) -> bool:
 
 func test_stairs_need_a_rampart() -> void:
 	var stairs := game.get_building_data(&"stairs")
-	_check(game.placement.check(stairs, Vector2i(-2, 2), 0, 0) == PlacementSystem.Result.NO_RAMPART, "nothing to lead up to")
+	_check(game.placement.check(stairs, Vector2i(-4, 2), 1, 0) == PlacementSystem.Result.NO_RAMPART, "nothing to lead up to")
 	_place(&"rampart", Vector2i(-2, 0))
-	_check(game.placement.check(stairs, Vector2i(-2, 2), 0, 0) == PlacementSystem.Result.OK, "against its south side")
-	_check(game.placement.check(stairs, Vector2i(-1, 2), 0, 0) == PlacementSystem.Result.NO_RAMPART, "not half beside it")
-	_check(game.placement.check(stairs, Vector2i(0, 0), 1, 0) == PlacementSystem.Result.OK, "or, turned, its east side")
-	_check(game.placement.check(stairs, Vector2i(-2, 2), 0, 1) == PlacementSystem.Result.NO_RAMPART, "not someone else's")
+	_check(game.placement.check(stairs, Vector2i(-4, 2), 1, 0) == PlacementSystem.Result.OK, "along its south side")
+	_check(game.placement.check(stairs, Vector2i(-5, 2), 1, 0) == PlacementSystem.Result.NO_RAMPART, "not only half of the top")
+	_check(game.placement.check(stairs, Vector2i(-2, 2), 0, 0) == PlacementSystem.Result.NO_RAMPART, "nor straight at it")
+	_check(game.placement.check(stairs, Vector2i(0, 0), 0, 0) == PlacementSystem.Result.OK, "or along its east side")
+	_check(game.placement.check(stairs, Vector2i(-4, 2), 1, 1) == PlacementSystem.Result.NO_RAMPART, "not someone else's")
+	_place(&"rampart", Vector2i(-4, 0))
+	var cells := Rect2i(-4, 2, 4, 1)
+	_check(game.placement.stairs_facing(cells, 0) == Vector2i.RIGHT and game.placement.stairs_facing(cells, 0, true) == Vector2i.LEFT, "either way")
 
 
 func test_line_of_ramparts_is_joined() -> void:

@@ -13,15 +13,28 @@ const MAX_UNEVENNESS := 1.6
 const BLOCK := 16
 const LIT := Color.WHITE
 const DIMMED := Color(0.62, 0.62, 0.62)
-const TREE := preload("res://art/models/nature/pine.res")
+const MODELS: Dictionary[Kind, Mesh] = {
+	Kind.PINE: preload("res://art/models/nature/pine.res"),
+	Kind.SPRUCE: preload("res://art/models/nature/spruce.res"),
+	Kind.BIRCH: preload("res://art/models/nature/birch.res"),
+	Kind.OAK: preload("res://art/models/nature/oak.res"),
+	Kind.DEAD: preload("res://art/models/nature/dead_tree.res"),
+}
+## Above this only pines grow, with snow on them.
+const TREE_LINE := 2.4
+## One in so many is dead.
+const DEAD_TREES := 23
 const MATERIAL := preload("res://art/tree.tres")
 
 enum Look { HIDDEN, DIMMED, LIT }
+## Only for looks: the wood is the same.
+enum Kind { PINE, SPRUCE, BIRCH, OAK, DEAD }
 
 
 class Block:
-	var trees: MultiMesh
-	## Every tree that is still drawn, with its index in the multimesh.
+	## One for each kind that grows there.
+	var trees: Dictionary[Kind, MultiMesh] = {}
+	## Every tree that is still drawn, with its index in the multimesh of its kind.
 	var indices: Dictionary[Vector2i, int] = {}
 
 
@@ -38,6 +51,7 @@ var _blocks: Dictionary[Vector2i, Block] = {}
 ## Blocks that were in view at the last refresh.
 var _in_view: Dictionary[Vector2i, bool] = {}
 var _is_drawn := false
+var _mixture := FastNoiseLite.new()
 
 
 func setup(game: Match) -> void:
@@ -46,29 +60,50 @@ func setup(game: Match) -> void:
 	random.seed = 1
 	for grove in groves:
 		_plant(grove, random)
+	_mixture.seed = 9
+	_mixture.frequency = 0.035
+	var counts: Dictionary[Vector2i, Dictionary] = {}
 	for cell in _wood:
 		var key := _block_of(cell)
 		if not _blocks.has(key):
 			_blocks[key] = Block.new()
-		_blocks[key].indices[cell] = _blocks[key].indices.size()
+			counts[key] = {}
+		var kind := kind_of(cell)
+		_blocks[key].indices[cell] = counts[key].get(kind, 0)
+		counts[key][kind] = _blocks[key].indices[cell] + 1
 		_looks[cell] = Look.HIDDEN
-	for block: Block in _blocks.values():
-		block.trees = MultiMesh.new()
-		block.trees.transform_format = MultiMesh.TRANSFORM_3D
-		block.trees.use_colors = true
-		block.trees.mesh = TREE
-		block.trees.instance_count = block.indices.size()
-		var visual := MultiMeshInstance3D.new()
-		visual.multimesh = block.trees
-		visual.material_override = MATERIAL
-		visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for key in _blocks:
+		var block := _blocks[key]
 		# From the full-size trees, since hidden ones have no size.
 		var area := AABB(position_of(block.indices.keys()[0]), Vector3.ZERO)
 		for cell in block.indices:
-			_draw_tree(cell, Look.HIDDEN)
 			area = area.expand(position_of(cell))
-		visual.custom_aabb = area.grow(5.0)
-		add_child(visual)
+		for kind: Kind in counts[key]:
+			var trees := MultiMesh.new()
+			trees.transform_format = MultiMesh.TRANSFORM_3D
+			trees.use_colors = true
+			trees.mesh = MODELS[kind]
+			trees.instance_count = counts[key][kind]
+			block.trees[kind] = trees
+			var visual := MultiMeshInstance3D.new()
+			visual.multimesh = trees
+			visual.material_override = MATERIAL
+			visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			visual.custom_aabb = area.grow(5.0)
+			add_child(visual)
+		for cell in block.indices:
+			_draw_tree(cell, Look.HIDDEN)
+
+
+## The same every time. Groves are mostly of one kind, with others at the edges.
+func kind_of(cell: Vector2i) -> Kind:
+	var luck := posmod(cell.x * 31 + cell.y * 57 + cell.x * cell.y, 101)
+	if luck % DEAD_TREES == 0:
+		return Kind.DEAD
+	if position_of(cell).y > TREE_LINE + luck / 101.0:
+		return Kind.PINE
+	var part := _mixture.get_noise_2d(cell.x, cell.y) + (luck / 101.0 - 0.5) * 0.22
+	return Kind.BIRCH if part > 0.17 else Kind.OAK if part < -0.2 else Kind.SPRUCE
 
 
 func has_tree(cell: Vector2i) -> bool:
@@ -235,5 +270,6 @@ func _draw_tree(cell: Vector2i, look: Look) -> void:
 	# Varied by cell, so that a tree always looks the same.
 	var size := 0.0 if look == Look.HIDDEN else 0.8 + 0.4 * (posmod(cell.x * 7 + cell.y * 13, 10) / 10.0)
 	var tree_basis := Basis(Vector3.UP, cell.x * 1.7 + cell.y * 2.9).scaled(Vector3.ONE * size)
-	block.trees.set_instance_transform(index, Transform3D(tree_basis, position_of(cell)))
-	block.trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)
+	var trees := block.trees[kind_of(cell)]
+	trees.set_instance_transform(index, Transform3D(tree_basis, position_of(cell)))
+	trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)

@@ -4,6 +4,12 @@ shader_type spatial;
 #include "fog.gdshaderinc"
 
 global uniform float night;
+// Made by tools/build_textures.gd, and set by Settings. Grey in the middle, to multiply with the colours.
+global uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform bool surfaces_shown;
+// Metres that each picture covers.
+const float TILE[5] = {2.2, 3.4, 2.6, 2.8, 4.0};
+const int WOOD = 1;
 
 uniform vec3 team_color : source_color = vec3(0.6);
 uniform vec3 tint : source_color = vec3(1.0);
@@ -14,6 +20,9 @@ instance uniform float fighting = 0.0;
 varying vec2 world;
 // Windows, fires and eyes: whatever has the colour of embers shines in the dark.
 varying flat float glow;
+// Which picture, or below zero for none, and where on it.
+varying flat float layer;
+varying vec2 spot;
 
 vec3 swing(vec3 point, vec2 pivot, float angle) {
 	vec2 arm = point.yz - pivot;
@@ -26,7 +35,21 @@ void vertex() {
 	// Everyone in a squad keeps a slightly different time.
 	float beat = TIME * 9.0 + float(INSTANCE_ID) * 1.9 + NODE_POSITION_WORLD.x;
 	float stride = sin(beat) * walking;
-	int part = int(UV.x + 0.5);
+	int code = int(UV.x + 0.5);
+	int part = code & 3;
+	int surface = (code >> 2) & 7;
+	layer = float(surface) - 1.0;
+	if (surface > 0) {
+		// Flat on each face, with up the slope being up, and the grain of wood along the piece.
+		vec3 along = abs(NORMAL.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL));
+		if (surface == WOOD) {
+			int axis = code >> 5;
+			vec3 grain = vec3(float(axis == 0), float(axis == 1), float(axis == 2));
+			grain -= NORMAL * dot(grain, NORMAL);
+			along = length(grain) > 0.3 ? normalize(grain) : along;
+		}
+		spot = vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL))) / TILE[surface - 1];
+	}
 	vec2 pivot = vec2(UV.y, UV2.x);
 	if (part == 1) {
 		VERTEX = swing(VERTEX, pivot, stride * UV2.y);
@@ -47,7 +70,13 @@ void vertex() {
 
 void fragment() {
 	float light = fog_light(world);
-	ALBEDO = COLOR.rgb * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
+	vec3 color = COLOR.rgb;
+	vec2 across = dFdx(spot);
+	vec2 down = dFdy(spot);
+	if (surfaces_shown && layer > -0.5) {
+		color *= mix(vec3(1.0), textureGrad(surfaces, vec3(spot, layer), across, down).rgb * 2.0, 0.85);
+	}
+	ALBEDO = color * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
 	EMISSION = COLOR.rgb * glow * 1.6 * light;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.3 * light;

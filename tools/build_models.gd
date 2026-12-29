@@ -20,6 +20,7 @@ const FUR := Color("6d5b4a")
 const WHITE := Color("dcd8cc")
 const STONE := Color("85878a")
 const DARK_STONE := Color("5d6066")
+const MOSSY_STONE := Color("6c7466")
 const PALE_STONE := Color("a5a6a3")
 const THATCH := Color("9c8350")
 const SLATE := Color("475262")
@@ -31,6 +32,12 @@ const WHEAT := Color("cfa84a")
 const FROST := Color("8fd6ff")
 const HEALING := Color("8fe08a")
 const EMBER := Color("ffb347")
+const SURFACES: Dictionary[Color, Kit.Surface] = {
+	WOOD: Kit.Surface.WOOD, DARK_WOOD: Kit.Surface.WOOD, LIGHT_WOOD: Kit.Surface.WOOD,
+	STONE: Kit.Surface.STONE, DARK_STONE: Kit.Surface.STONE, PALE_STONE: Kit.Surface.STONE,
+	MOSSY_STONE: Kit.Surface.STONE,
+	THATCH: Kit.Surface.THATCH, SLATE: Kit.Surface.SHINGLES, WHITE: Kit.Surface.PLASTER,
+}
 
 
 func _initialize() -> void:
@@ -59,13 +66,16 @@ func _initialize() -> void:
 	_save("buildings/stairs_1", _stairs())
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower", "archer_post", "cauldron", "wall_catapult", "rampart_gate"]:
 		_save("buildings/%s" % id, call("_" + id))
-	for id: String in ["pine", "rock", "tuft"]:
+	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
+			"daisies", "poppies", "bluebells", "wheat"]:
 		_save("nature/%s" % id, call("_" + id))
 	quit()
 
 
 func _save(path: String, kit: Kit) -> void:
 	var file := "res://art/models/%s.res" % path
+	if path.begins_with("buildings/"):
+		kit.cover(SURFACES)
 	assert(ResourceSaver.save(kit.build(), file, ResourceSaver.FLAG_COMPRESS) == OK)
 	print("%s: %d triangles" % [path, kit.triangles()])
 
@@ -521,9 +531,9 @@ func _shrine(tier: int) -> Kit:
 
 func _forgotten_shrine() -> Kit:
 	var kit := Kit.new()
-	kit.cylinder(1.75, 1.85, 0.25, Vector3.ZERO, Color("565c50"), Vector3.ZERO, 8)
-	_stones(kit, 7, true, Color("6c7466"))
-	kit.cylinder(0.5, 0.7, 0.8, Vector3.UP * 0.25, Color("6c7466"), Vector3.ZERO, 6)
+	kit.cylinder(1.75, 1.85, 0.25, Vector3.ZERO, MOSSY_STONE.darkened(0.2), Vector3.ZERO, 8)
+	_stones(kit, 7, true, MOSSY_STONE)
+	kit.cylinder(0.5, 0.7, 0.8, Vector3.UP * 0.25, MOSSY_STONE, Vector3.ZERO, 6)
 	kit.cone(0.4, 1.9, Vector3.UP * 1.0, Color("7a62ad"), Vector3(7, 0, 9), 5)
 	kit.box(Vector3(1.0, 0.06, 0.7), Vector3(0, 0.27, 1.0), Kit.team(1.0))
 	return kit
@@ -793,16 +803,22 @@ func _rampart(joined: int) -> Kit:
 	return kit
 
 
-## Up to a rampart, towards -z.
+## Up along a rampart, which is at +x, towards -z. The last quarter is level, and open to the wall.
 func _stairs() -> Kit:
 	var kit := Kit.new()
 	var steps := 10
 	for i in steps:
 		var high := 2.4 * (i + 1) / steps
-		kit.box(Vector3(3.5, high, 6.0 / steps), Vector3(0, 0, 3.0 - 6.0 * (i + 0.5) / steps), STONE if i % 2 == 0 else STONE.lightened(0.07))
-	for side: float in [-1.0, 1.0]:
-		for i in 5:
-			kit.box(Vector3(0.25, 0.48 * (i + 1) + 0.35, 1.2), Vector3(1.87 * side, 0, 2.4 - 1.2 * i), DARK_STONE.lightened(0.05 * (i % 2)))
+		kit.box(Vector3(1.8, high, 6.0 / steps), Vector3(0.1, 0, 4.0 - 6.0 * (i + 0.5) / steps), STONE if i % 2 == 0 else STONE.lightened(0.07))
+	kit.box(Vector3(1.8, 2.28, 2.0), Vector3(0.1, 0, -3.0), STONE)
+	kit.box(Vector3(1.8, 0.12, 2.0), Vector3(0.1, 2.28, -3.0), PALE_STONE.darkened(0.12))
+	# A parapet on the open side and around the landing.
+	for i in 5:
+		kit.box(Vector3(0.25, 0.48 * (i + 1) + 0.4, 1.2), Vector3(-0.87, 0, 3.4 - 1.2 * i), DARK_STONE.lightened(0.05 * (i % 2)))
+	kit.box(Vector3(0.25, 2.95, 2.0), Vector3(-0.87, 0, -3.0), DARK_STONE)
+	kit.box(Vector3(1.9, 2.95, 0.25), Vector3(0.05, 0, -3.87), DARK_STONE)
+	for at: Vector3 in [Vector3(-0.87, 2.95, -2.3), Vector3(-0.87, 2.95, -3.8), Vector3(0.6, 2.95, -3.87)]:
+		kit.box(Vector3(0.32, 0.35, 0.32) + Vector3(0, 0, 0.3 if at.z > -3.0 else 0.0), at, PALE_STONE)
 	return kit
 
 
@@ -948,13 +964,55 @@ func _rampart_gate() -> Kit:
 # Nature ------------------------------------------------------------------------------------------
 
 func _pine() -> Kit:
-	var kit := Kit.new()
-	var needles := Color("2f5a40")
-	kit.cylinder(0.12, 0.22, 1.0, Vector3.ZERO, DARK_WOOD, Vector3.ZERO, 5)
-	for i in 3:
-		var radius := 1.1 - 0.28 * i
-		kit.cone(radius, 1.5 - 0.1 * i, Vector3.UP * (0.75 + 0.85 * i), needles.lightened(0.05 * i), Vector3(0, 25 * i, 0), 7)
+	var kit := _conifer(Color("2f5a40"), 1.1, 3, 0.85)
 	return kit.cone(0.2, 0.55, Vector3.UP * 3.32, SNOW, Vector3.ZERO, 5)
+
+
+func _spruce() -> Kit:
+	return _conifer(Color("3b6136"), 0.98, 5, 0.72)
+
+
+func _conifer(needles: Color, wide: float, layers: int, apart: float) -> Kit:
+	var kit := Kit.new().bending(0.012)
+	kit.cylinder(0.12, 0.22, 1.0, Vector3.ZERO, DARK_WOOD, Vector3.ZERO, 5)
+	for i in layers:
+		var radius := wide * (1.0 - 0.75 * i / layers)
+		kit.cone(radius, 1.5 - 0.1 * i, Vector3.UP * (0.75 + apart * i), needles.lightened(0.045 * i), Vector3(0, 25 * i, 0), 7)
+	return kit
+
+
+func _birch() -> Kit:
+	var kit := Kit.new().bending(0.016)
+	kit.cylinder(0.08, 0.15, 2.6, Vector3.ZERO, WHITE, Vector3(3, 0, 2), 5)
+	for i in 4:
+		kit.box(Vector3(0.2, 0.06, 0.14), Vector3(0.03 * (i % 2), 0.45 + 0.5 * i, 0.06), DARK_IRON, Vector3(0, 70 * i, 0))
+	var leaves := Color("8b9a45")
+	for ball: Array in [[0.62, Vector3(0, 1.7, 0)], [0.55, Vector3(0.45, 2.1, 0.15)], [0.5, Vector3(-0.42, 2.25, -0.1)],
+			[0.55, Vector3(0.05, 2.75, -0.05)], [0.34, Vector3(0.1, 3.5, 0)]]:
+		kit.ball(ball[0], ball[1], leaves.lightened(0.05 * ball[1].y - 0.05), 1.0)
+	return kit
+
+
+func _oak() -> Kit:
+	var kit := Kit.new().bending(0.007)
+	kit.cylinder(0.2, 0.36, 1.4, Vector3.ZERO, WOOD.darkened(0.15), Vector3.ZERO, 6)
+	for i in 3:
+		var out := Vector3.BACK.rotated(Vector3.UP, TAU * i / 3.0)
+		kit.cylinder(0.07, 0.13, 1.1, Vector3.UP * 1.1, WOOD.darkened(0.2), Vector3(rad_to_deg(0.75) * out.z, 0, -rad_to_deg(0.75) * out.x), 4)
+	var leaves := Color("55733a")
+	for ball: Array in [[1.0, Vector3(0, 1.75, 0)], [0.75, Vector3(0.85, 1.5, 0.25)], [0.72, Vector3(-0.75, 1.55, 0.4)],
+			[0.7, Vector3(0.05, 1.45, -0.85)], [0.62, Vector3(0.35, 2.55, -0.25)], [0.55, Vector3(-0.4, 2.5, 0.2)]]:
+		kit.ball(ball[0], ball[1], leaves.lightened(0.07 * ball[1].y - 0.12), 0.8)
+	return kit
+
+
+func _dead_tree() -> Kit:
+	var kit := Kit.new().bending(0.006)
+	var bark := Color("6b5f55")
+	kit.cylinder(0.09, 0.24, 2.4, Vector3.ZERO, bark, Vector3(4, 0, -5), 5)
+	for i in 5:
+		kit.cylinder(0.01, 0.07, 1.0 - 0.1 * i, Vector3(0.03 * i, 1.0 + 0.28 * i, 0.03 * i), bark.lightened(0.05), Vector3(48, 137 * i, 0), 4)
+	return kit
 
 
 func _rock() -> Kit:
@@ -964,8 +1022,91 @@ func _rock() -> Kit:
 
 
 func _tuft() -> Kit:
-	var kit := Kit.new()
-	for i in 4:
-		var lean := Vector3(18, 90 * i + 20, 0)
-		kit.cone(0.07, 0.42 + 0.08 * (i % 2), Vector3(0, 0, 0.1).rotated(Vector3.UP, TAU * i / 4.0), Color("6f7d45"), lean, 3)
+	return _blades(14, 0.55, 0.32, Color("6f7d45"))
+
+
+func _dry_grass() -> Kit:
+	return _blades(9, 0.5, 0.2, Color("a08f5f"))
+
+
+func _blades(count: int, height: float, spread: float, color: Color) -> Kit:
+	var kit := Kit.new().bending(0.5)
+	for i in count:
+		var angle := TAU * i * 0.382
+		var out := Vector3.BACK.rotated(Vector3.UP, angle) * spread * sqrt(float(i) / count)
+		kit.leaf(0.12, height * (1.0 - 0.35 * (i * 7 % count) / count), out, color.lightened(0.06 * (i % 3)), Vector3(8 + 22.0 * i / count, rad_to_deg(angle), 0))
 	return kit
+
+
+func _fern() -> Kit:
+	var kit := Kit.new().bending(0.4)
+	for i in 7:
+		var turn := 360.0 * i / 7.0
+		var out := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(turn))
+		kit.leaf(0.3, 0.62, out * 0.03, Color("4f7040").lightened(0.06 * (i % 2)), Vector3(48, turn, 0))
+		kit.leaf(0.2, 0.5, out * 0.03, Color("5b7d47"), Vector3(24, turn + 25.0, 0))
+	return kit
+
+
+func _bush() -> Kit:
+	var kit := Kit.new().bending(0.06)
+	var leaves := Color("4c6636")
+	for ball: Array in [[0.42, Vector3(0, -0.06, 0)], [0.32, Vector3(0.36, -0.05, 0.12)], [0.3, Vector3(-0.3, -0.04, 0.2)], [0.26, Vector3(0.05, 0.32, -0.12)]]:
+		kit.ball(ball[0], ball[1], leaves.lightened(0.1 * ball[1].y), 0.85)
+	for i in 7:
+		var way := Vector3(0.4, 0, 0).rotated(Vector3.UP, 2.4 * i)
+		kit.ball(0.045, way + Vector3(0, 0.32 + 0.05 * (i % 3), 0), Color("a8433a"))
+	return kit
+
+
+func _reeds() -> Kit:
+	var kit := Kit.new().bending(0.16)
+	for i in 9:
+		var angle := 2.4 * i
+		var foot := Vector3.BACK.rotated(Vector3.UP, angle) * 0.13 * sqrt(i)
+		var high := 1.1 + 0.18 * (i * 5 % 4)
+		kit.leaf(0.11, high, foot, Color("7c8448").lightened(0.05 * (i % 3)), Vector3(6, rad_to_deg(angle), 0))
+		if i % 3 == 0:
+			kit.cylinder(0.05, 0.05, 0.26, foot + Vector3.UP * high * 0.86, WOOD, Vector3.ZERO, 5)
+	return kit
+
+
+func _daisies() -> Kit:
+	return _flowers(Color("e9e6da"), WHEAT)
+
+
+func _poppies() -> Kit:
+	return _flowers(Color("c8503c"), DARK_IRON)
+
+
+func _bluebells() -> Kit:
+	return _flowers(Color("7a83d0"), Color("a9b0ea"))
+
+
+func _flowers(petals: Color, heart: Color) -> Kit:
+	var kit := Kit.new().bending(0.5)
+	for i in 6:
+		var angle := 2.4 * i
+		var foot := Vector3.BACK.rotated(Vector3.UP, angle) * 0.17 * sqrt(i)
+		var high := 0.26 + 0.07 * (i * 5 % 3)
+		kit.leaf(0.08, high + 0.05, foot, Color("64783f"), Vector3(0, rad_to_deg(angle), 0))
+		kit.cylinder(0.1, 0.05, 0.06, foot + Vector3.UP * high, petals, Vector3(14, rad_to_deg(angle), 0), 4)
+		kit.cone(0.045, 0.04, foot + Vector3.UP * (high + 0.055), heart, Vector3(14, rad_to_deg(angle), 0), 3)
+	return kit
+
+
+## A cell of a field: furrows with ears of wheat on them.
+func _wheat() -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(2.0, 0.3, 2.0), Vector3.DOWN * 0.28, Color("5a4632"))
+	for row in 4:
+		var x := -0.75 + 0.5 * row
+		kit.still().roof(Vector3(0.42, 0.12, 2.0), Vector3(x, 0.0, 0), Color("6a5239"))
+		kit.bending(0.2)
+		for i in 6:
+			var foot := Vector3(x + 0.05 * (i % 2), 0.05, -0.83 + 0.33 * i)
+			var gold := WHEAT.darkened(0.1 * ((i + row) % 3))
+			for j in 5:
+				kit.leaf(0.17, 0.72 - 0.07 * (j % 3), foot + Vector3.BACK.rotated(Vector3.UP, 1.3 * j) * 0.07, gold.lightened(0.05 * (j % 2)), Vector3(10, rad_to_deg(1.3 * j), 0))
+	return kit
+

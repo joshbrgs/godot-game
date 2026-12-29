@@ -83,10 +83,11 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 	global_position = Vector3(center.x, ground, center.y)
 
 	_box.mesh = data.model(1)
+	_box.basis = Basis.IDENTITY
 	_box.rotation.y = 0.0 if turns % 2 == 0 else PI / 2.0
-	var facing := game.placement.stairs_facing(cells, player_id) if data.is_stairs else Vector2i.ZERO
+	var facing := game.placement.stairs_facing(cells, player_id, turns >= 2) if data.is_stairs else Vector2i.ZERO
 	if facing:
-		_box.rotation.y = atan2(-facing.x, -facing.y)
+		_box.basis = Building.stairs_turn(facing, game.placement.wall_beside_stairs(cells, facing, player_id))
 	var material: StandardMaterial3D = _box.material_override
 	material.albedo_color = GOOD if result == PlacementSystem.Result.OK else BAD
 	if data.is_line():

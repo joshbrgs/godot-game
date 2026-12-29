@@ -145,8 +145,8 @@ climb over that section for as long as it stays there. On generated maps the AI 
 keep (`AiWalls`).
 
 **Ramparts** are thick walls (4 m) to stand on, made of stone from the start. Drag them like a palisade, put
-**Stairs** against the inner side (they turn by themselves), and right-click the top to send troops
-up; they spread out along it. Up there archers and casters reach 3 m further and take 45% less damage from missiles, and
+**Stairs** along the inner side (they hug the wall by themselves; rotate to climb the other way), and right-click the
+top to send troops up; they spread out along it. Up there archers and casters reach 3 m further and take 45% less damage from missiles, and
 blades from below can't touch anyone. Guards don't leave the wall to chase. Stairs serve whoever gets to
 them, and a Siege Tower lets its owner's units straight onto the walkway. When a section is destroyed, those on it fall
 and get hurt.
@@ -283,9 +283,20 @@ weapons on the graphics card, and darkens what is in the fog of war. To use a mo
 instead, set it as the `body_mesh` of a unit or in the `models` of a building; vertex colours with an
 alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
 
+Buildings have pictures of planks, stone, thatch, shingles and plaster over their colours. Which one goes by the colour:
+see `SURFACES` in `build_models.gd`. Wood has its grain along the piece, and roofs in the team's colour get shingles.
+
+Trees, grass, flowers, reeds and wheat use `foliage.gdshader`, which bends them in the wind. `Forest.kind_of()` decides
+where spruce, birch, oak and pine grow, `Scenery` strews the small things about, and `Fields` lays out wheat around
+mills. `water.gdshader` knows how deep it is, for its colour and the foam along the shore. All of these are only for
+looks; "Plants and stones" and "Textures" in the settings turn them off.
+
+Buildings below half their health burn (`components/fire.gd`), more the closer they are to falling, until repaired.
+Stone walls, roads and bridges don't.
+
 The ground is painted by `terrain.gdshader`: grass, dirt, rock, snow, sand and paving, chosen by height and slope and
-laid over each other so that stones stick out of the grass first. Their pictures come from a script too. Change it, run
-it, and import again:
+laid over each other so that stones stick out of the grass first. Their pictures, and those for buildings, come from a script too. Change it,
+run it, and import again:
 
     godot --headless --path . -s res://tools/build_textures.gd
 
@@ -336,6 +347,7 @@ Add `-- test_name` to run just some of them.
 - [x] Gates, archer posts, cauldrons and catapults on ramparts
 - [x] Computer players that build and man ramparts
 - [x] Textured ground; sounds and music; alarms
+- [x] Textured buildings, fires, mixed woods, wheat fields, flowers and reeds, wind, better water
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

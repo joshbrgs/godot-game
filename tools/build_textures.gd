@@ -1,15 +1,17 @@
 extends SceneTree
-## Paints the ground: one picture with a square for each kind, from top to bottom in the order of
-## [constant LAYERS], which terrain.gdshader has too. Run with
+## Paints the ground and what buildings are made of: one picture for each, with squares from top to bottom in the
+## order of [constant SHEETS], which terrain.gdshader and model.gdshader have too. Run with
 ##   godot --headless --path . -s res://tools/build_textures.gd
 ## and let Godot import it again.
 ##
-## The colours are multiplied with those of the ground, and average out to a middle grey, so that the ground
-## keeps its colour. Alpha is how far something sticks out, which decides what shows first where two kinds meet.
+## The colours are multiplied with those of the ground or the model, and average out to a middle grey, so that
+## it keeps its colour. Alpha is how far something sticks out, which decides what shows first where two kinds meet.
 
 const SIDE := 256
-const LAYERS: PackedStringArray = ["grass", "dirt", "rock", "snow", "sand", "paving"]
-const FILE := "res://art/textures/ground.png"
+const SHEETS: Dictionary[String, Array] = {
+	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving"],
+	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster"],
+}
 
 var _random := RandomNumberGenerator.new()
 var _colors: PackedVector3Array
@@ -17,17 +19,19 @@ var _heights: PackedFloat32Array
 
 
 func _initialize() -> void:
-	var sheet := Image.create_empty(SIDE, SIDE * LAYERS.size(), false, Image.FORMAT_RGBA8)
-	for i in LAYERS.size():
-		_random.seed = 40 + i
-		_colors = PackedVector3Array()
-		_colors.resize(SIDE * SIDE)
-		_colors.fill(Vector3.ONE)
-		_heights = PackedFloat32Array()
-		_heights.resize(SIDE * SIDE)
-		call("_" + LAYERS[i])
-		_write(sheet, i)
-	sheet.save_png(FILE)
+	for file in SHEETS:
+		var layers: Array = SHEETS[file]
+		var sheet := Image.create_empty(SIDE, SIDE * layers.size(), false, Image.FORMAT_RGBA8)
+		for i in layers.size():
+			_random.seed = 40 + i
+			_colors = PackedVector3Array()
+			_colors.resize(SIDE * SIDE)
+			_colors.fill(Vector3.ONE)
+			_heights = PackedFloat32Array()
+			_heights.resize(SIDE * SIDE)
+			call("_%s" % layers[i])
+			_write(sheet, i)
+		sheet.save_png("res://art/textures/%s.png" % file)
 	quit()
 
 
@@ -154,6 +158,96 @@ func _paving() -> void:
 				var rim := smoothstep(-7.0, -1.0, outside) * (0.17 if from_middle.x + from_middle.y * 1.6 < 0.0 else -0.2)
 				_colors[i] = Vector3(1.0, 1.0, 1.02) * lerpf(0.4 + 0.12 * fine[i], shades[stone] + rim + (fine[i] - 0.5) * 0.32, inside)
 				_heights[i] = inside * (0.7 + 0.3 * fine[i])
+
+
+## Boards from left to right, with the grain along them.
+func _wood() -> void:
+	const BOARDS := 8
+	var broad := _cloud(4, 2)
+	var fine := _cloud(64, 1)
+	var tall := SIDE / BOARDS
+	for board in BOARDS:
+		var shade := _random.randf_range(0.82, 1.14)
+		var shift := _random.randi() % SIDE
+		var end := _random.randi() % SIDE
+		var knot := Vector2(_random.randf() * SIDE, tall * _random.randf_range(0.35, 0.65))
+		for down in tall:
+			for x in SIDE:
+				var i := (board * tall + down) * SIDE + x
+				var off := _around(Vector2(x - knot.x, 0)).x
+				var from_knot := Vector2(off * 0.35, down - knot.y).length()
+				# The grain bends around the knot.
+				var line := down + broad[(i + shift) % broad.size()] * 14.0 + signf(down - knot.y) * 5.0 * exp(-from_knot * 0.2)
+				var grain := 0.5 + 0.5 * sin(line * 1.7) * sin(line * 0.53 + 1.0)
+				var streak := fine[((board * tall + down) * SIDE + (x / 9 + shift) % SIDE)]
+				var color := shade * (0.8 + 0.2 * grain + 0.24 * (streak - 0.5))
+				color *= lerpf(0.55, 1.0, smoothstep(2.0, 5.0, from_knot))
+				var edge := minf(minf(down, tall - 1 - down), absf(_around(Vector2(x - end, 0)).x))
+				_colors[i] = Vector3(1.0, 0.99, 0.96) * color * lerpf(0.42, 1.0, smoothstep(-0.5, 2.0, edge))
+
+
+func _stone() -> void:
+	_paving()
+
+
+## Bundles of straw in overlapping rows.
+func _thatch() -> void:
+	const ROWS := 4
+	var warp := _cloud(8, 2)
+	for i in _colors.size():
+		_colors[i] *= 0.6
+	var tall := float(SIDE) / ROWS
+	# From the bottom up, as thatchers do it, and then the ends of the last row once more, over the first.
+	for turn in ROWS + 1:
+		var row := ROWS - 1 - turn % ROWS
+		for n in 1500:
+			var x := _random.randf() * SIDE
+			var length := tall * _random.randf_range(0.9, 1.35)
+			var foot := (row + 1) * tall + (warp[int(x) + 256 * row * 9] - 0.5) * 22.0 + _random.randf_range(-5.0, 3.0)
+			var lean := _random.randf_range(-0.1, 0.1)
+			var shade := _random.randf_range(0.8, 1.2)
+			var hue := Vector3(1.0, 0.97, 0.86).lerp(Vector3(1.05, 1.0, 0.95), _random.randf())
+			for step in int(length if turn < ROWS else length * 0.4):
+				# Darker up where the row above lies on it.
+				_dab(Vector2(x + lean * step, foot - step), hue * shade * lerpf(1.2, 0.55, step / length), 0.5, 0.8)
+
+
+## Wooden or slate shingles, each row lapping over the one below.
+func _shingles() -> void:
+	const ROWS := 8
+	const ACROSS := 8
+	var fine := _cloud(32, 3)
+	var tall := SIDE / ROWS
+	var wide := SIDE / ACROSS
+	for row in ROWS:
+		for n in ACROSS:
+			var shade := _random.randf_range(0.78, 1.18)
+			var hue := Vector3(1, 1, 1).lerp(Vector3(1.08, 1.0, 0.9), _random.randf())
+			var hang := _random.randi_range(-2, 2)
+			for down in tall:
+				for along in wide:
+					var x := posmod(n * wide + along + (wide / 2 if row % 2 else 0), SIDE)
+					var i := (row * tall + down) * SIDE + x
+					var gap := minf(along, wide - 1 - along)
+					var light := lerpf(0.72, 1.12, down / float(tall)) * lerpf(0.5, 1.0, smoothstep(-0.5, 1.5, gap))
+					if down > tall - 4 + hang:
+						light = 0.42
+					_colors[i] = hue * shade * light * (0.86 + 0.28 * fine[i])
+
+
+func _plaster() -> void:
+	var broad := _cloud(3, 4)
+	var fine := _cloud(48, 2)
+	for i in _colors.size():
+		_colors[i] = Vector3(1.0, 0.99, 0.96).lerp(Vector3.ONE, broad[i]) * (0.8 + 0.3 * broad[i] + 0.12 * fine[i])
+	# Cracks.
+	for n in 7:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var angle := _random.randf() * TAU
+		for step in _random.randi_range(18, 50):
+			angle += _random.randf_range(-0.5, 0.5)
+			at += Vector2.from_angle(angle)
+			_dab(at, Vector3.ONE * 0.7, 0.5, 0.6)
 
 
 ## Paints a soft dot, a little over one pixel wide. Goes round the edges, so that the picture repeats.

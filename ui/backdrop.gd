@@ -2,7 +2,6 @@ class_name Backdrop
 extends Node3D
 ## The scene behind the main menu: a hold in the snow at dusk, with the camera drifting past.
 
-const PINE := preload("res://art/models/nature/pine.res")
 const TEAM := Color("3f6fb8")
 ## Radius of the ring of walls.
 const RING := 9
@@ -68,20 +67,22 @@ func _place(model: String, at: Vector3, degrees := 0.0) -> void:
 func _plant() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 3
-	var trees := MultiMesh.new()
-	trees.transform_format = MultiMesh.TRANSFORM_3D
-	trees.use_colors = true
-	trees.mesh = PINE
-	trees.instance_count = TREES
-	for i in TREES:
-		var at := Vector2.from_angle(random.randf() * TAU) * random.randf_range(27.0, 60.0)
-		# Keep the view open.
-		if at.y > 0.0 and absf(at.x) < 9.0 + at.y * 0.3:
-			at.y = -at.y
-		var basis_now := Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(0.9, 1.9))
-		trees.set_instance_transform(i, Transform3D(basis_now, Vector3(at.x, _terrain.height_at(at.x, at.y) - 0.1, at.y)))
-		trees.set_instance_color(i, Color.WHITE)
-	var visual := MultiMeshInstance3D.new()
-	visual.multimesh = trees
-	visual.material_override = preload("res://art/tree.tres")
-	add_child(visual)
+	var kinds: Array[Mesh] = [Forest.MODELS[Forest.Kind.SPRUCE], Forest.MODELS[Forest.Kind.PINE], Forest.MODELS[Forest.Kind.BIRCH]]
+	for kind in kinds.size():
+		var trees := MultiMesh.new()
+		trees.transform_format = MultiMesh.TRANSFORM_3D
+		trees.use_colors = true
+		trees.mesh = kinds[kind]
+		trees.instance_count = TREES / (kind + 2)
+		for i in trees.instance_count:
+			var at := Vector2.from_angle(random.randf() * TAU) * random.randf_range(27.0, 60.0)
+			# Keep the view open.
+			if at.y > 0.0 and absf(at.x) < 9.0 + at.y * 0.3:
+				at.y = -at.y
+			var basis_now := Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(0.9, 1.9))
+			trees.set_instance_transform(i, Transform3D(basis_now, Vector3(at.x, _terrain.height_at(at.x, at.y) - 0.1, at.y)))
+			trees.set_instance_color(i, Color.WHITE)
+		var visual := MultiMeshInstance3D.new()
+		visual.multimesh = trees
+		visual.material_override = Forest.MATERIAL
+		add_child(visual)

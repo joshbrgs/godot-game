@@ -134,6 +134,16 @@ func _update_surroundings() -> void:
 	# Fainter from high above.
 	var height := clampf(_rig.camera.position.length() / 60.0, 0.0, 1.0)
 	Audio.set_surroundings(&"water", _water_near(_rig.position) * lerpf(1.0, 0.25, height))
+	Audio.set_surroundings(&"fire", _fire_near(_rig.position) * lerpf(1.0, 0.35, height))
+
+
+## From 0 to 1, for all that burns.
+func _fire_near(point: Vector3) -> float:
+	var found := 0.0
+	for building in _game.entities.all_buildings():
+		if building.fire.visible:
+			found += maxf(1.0 - building.distance_to(point) / EARSHOT, 0.0) * 0.6
+	return minf(found, 1.0)
 
 
 ## From 0 to 1.

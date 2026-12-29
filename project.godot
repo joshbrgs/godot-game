@@ -987,6 +987,14 @@ night={
 "type": "float",
 "value": 0.0
 }
+surfaces={
+"type": "sampler2DArray",
+"value": ""
+}
+surfaces_shown={
+"type": "bool",
+"value": false
+}
 fog_enabled={
 "type": "bool",
 "value": false

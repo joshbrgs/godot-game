@@ -46,7 +46,7 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: int) -> Building:
 	var building: Building = data.scene.instantiate()
 	add_child(building)
-	building.setup(_game, data, _take_id(), owner_id, Rect2i(cell, data.rotated_size(turns)))
+	building.setup(_game, data, _take_id(), owner_id, Rect2i(cell, data.rotated_size(turns)), turns >= 2)
 	building.reset_physics_interpolation()
 	building.health.died.connect(remove.bind(building.entity_id))
 	_buildings[building.entity_id] = building

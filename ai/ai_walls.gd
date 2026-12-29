@@ -19,12 +19,12 @@ const GATES: Array[int] = [3, 10]
 const CAULDRONS: Array[int] = [4, 9]
 const POSTS: Array[int] = [5, 8, 2, 11]
 const CATAPULT := 7
-## Where to try to put stairs, best first, and how many are enough.
-const STAIRS: Array[int] = [6, 8, 1, 12, 5, 9, 2, 11, 0, 13]
+## Where to try to put stairs, best first: along this section and the one before, away from the gates.
+const STAIRS: Array[int] = [6, 12, 1, 8, 13, 2, 7, 5, 9]
 const ENOUGH_STAIRS := 2
 ## Cells to keep free of other buildings on both sides of the line, and inside where the stairs go.
 const CLEARANCE := 2.5
-const STAIRS_CLEARANCE := 5.5
+const STAIRS_CLEARANCE := 3.5
 ## Ore is left free for a mine, unless there is one this close, or so much of it that nobody wants another.
 const MINE_RADIUS := 14.0
 const PLENTY := AiEconomy.PLENTY_OF_ORE
@@ -102,15 +102,14 @@ func next_stairs() -> Array:
 		return []
 	var ring := _ring()
 	var inwards := _inwards(ring)
-	var turns := 0 if inwards.x == 0 else 1
+	var turns := 0 if inwards.y == 0 else 1
 	for i in STAIRS:
-		var rampart := _rampart_at(ring, i)
-		if rampart == null or not rampart.is_complete():
+		if [_rampart_at(ring, i - 1), _rampart_at(ring, i)].any(func(r: Building) -> bool: return r == null or not r.is_complete()):
 			continue
-		var size := data.rotated_size(turns)
-		var cell := rampart.cells.position + (inwards * rampart.cells.size if inwards.x + inwards.y > 0 else inwards * size)
-		if game.placement.check(data, cell, turns, _ai.player_id) == PlacementSystem.Result.OK:
-			return [cell, turns]
+		# Along both sections, just inside.
+		var ends := Rect2i(ring[i * 2 - 2] + inwards, Vector2i.ONE).merge(Rect2i(ring[i * 2 + 1] + inwards, Vector2i.ONE))
+		if game.placement.check(data, ends.position, turns, _ai.player_id) == PlacementSystem.Result.OK:
+			return [ends.position, turns]
 	return []
 
 
@@ -119,9 +118,10 @@ func posts() -> Array[Building]:
 	var reached: Array[Building] = []
 	for stairs in _ai.buildings():
 		if stairs.data.is_stairs and stairs.is_complete():
-			var facing := _ai.game.placement.stairs_facing(stairs.cells, _ai.player_id)
-			var beyond := Vector2(facing) * (Vector2(stairs.cells.size) + Vector2.ONE) * PlacementSystem.CELL / 2.0
-			var above := _ai.game.placement.rampart_at(stairs.global_position + Vector3(beyond.x, 0, beyond.y))
+			var wall := _ai.game.placement.wall_beside_stairs(stairs.cells, stairs.facing, _ai.player_id)
+			var above := _section(PlacementSystem.stairs_landing(stairs.cells, stairs.facing) + wall) if wall else null
+			if above and not above.is_complete():
+				continue
 			if above and above not in reached:
 				reached.append(above)
 	var next := 0

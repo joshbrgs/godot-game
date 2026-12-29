@@ -549,6 +549,17 @@ def water():
     return loop(14, lambda: 0.5 * band(noise(16), 250, 1700) * (0.6 + 0.4 * wander(16, 30)), bubbles)
 
 
+def fire():
+    """A low roar, and crackling."""
+    def crackle():
+        parts = []
+        for _ in range(230):
+            seconds = some(0.004, 0.03)
+            parts.append((some(0, 13.8), some(0.08, 0.7) ** 2 * band(noise(seconds + 0.02), some(900, 2500), some(4000, 9000)) * decay(seconds + 0.02, seconds / 3, 0.001)))
+        return mix(14, *parts)
+    return loop(12, lambda: 0.35 * band(noise(14), 60, 420) * (0.5 + 0.5 * wander(14, 40)), crackle)
+
+
 # --- Files ---
 
 EFFECTS = {
@@ -561,7 +572,7 @@ EFFECTS = {
 }
 LOOPS = {
     # How loud on average.
-    day: 0.1, night: 0.085, battle: 0.13, menu: 0.11, day_air: 0.05, night_air: 0.05, water: 0.06,
+    day: 0.1, night: 0.085, battle: 0.13, menu: 0.11, day_air: 0.05, night_air: 0.05, water: 0.06, fire: 0.08,
 }
 
 

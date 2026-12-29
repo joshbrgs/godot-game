@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://components/health_bar.gd" id="6"]
 [ext_resource type="Material" path="res://components/health_bar.tres" id="7"]
 [ext_resource type="Script" path="res://components/producer.gd" id="8"]
+[ext_resource type="Script" path="res://components/fire.gd" id="fire"]
 [ext_resource type="Script" path="res://components/upgrader.gd" id="9"]
 [ext_resource type="Script" path="res://components/garrison.gd" id="garrison"]
 
@@ -60,6 +61,11 @@ script = ExtResource("9")
 [node name="Garrison" type="MultiMeshInstance3D" parent="."]
 visible = false
 script = ExtResource("garrison")
+
+[node name="Fire" type="MultiMeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+script = ExtResource("fire")
 
 [node name="Producer" type="Node3D" parent="."]
 script = ExtResource("8")

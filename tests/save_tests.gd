@@ -107,7 +107,7 @@ func test_ramparts_and_their_guards_survive() -> void:
 	var stairs := game.get_building_data(&"stairs")
 	for x in [-4, -2, 0]:
 		game.entities.spawn_building(rampart, 0, Vector2i(x, 0), 0).add_work(rampart.build_time)
-	game.entities.spawn_building(stairs, 0, Vector2i(-2, 2), 0).add_work(stairs.build_time)
+	game.entities.spawn_building(stairs, 0, Vector2i(-2, 2), 3).add_work(stairs.build_time)
 	var gate := game.entities.get_building(game.placement.building_id_at(Vector3(-6, 0, 2)))
 	gate.upgrader.gain(game.research.get_technology(&"rampart_gate"))
 	gate.refresh_stats()

@@ -12,7 +12,7 @@ and the ideas behind it.
 4. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
 5. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
 6. **First person**, as the hero or any soldier on foot.
-7. **Textures**: see below. Can come in between, since nothing else depends on it.
+7. **Textures for people**: see below. Can come in between, since nothing else depends on it.
 8. **Curses**: vampires and werewolves.
 9. **Moats**: see below.
 
@@ -24,11 +24,8 @@ and the ideas behind it.
 
 ## Textures
 
-The ground is textured. Buildings and people are still in flat colours. Step by step, looking at the result each time:
-
-1. **Buildings**: planks, stone blocks, thatch and slate, chosen by the kind of surface, so that
-   `build_models.gd` only has to say what something is made of.
-2. **People**: cloth, leather and mail, and more detail for first person.
+The ground and buildings are textured. **People** are still in flat colours: cloth, leather and mail come next, and more
+detail for first person.
 
 - Painted rather than photographic, to go with the simple shapes. Made by a script or under a licence that allows
   it (CC0), and noted in `art/`.
