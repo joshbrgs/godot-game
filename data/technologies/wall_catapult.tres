@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/wall_catapult.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/wall_catapult.res" id="model"]
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="4"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 110
+wood = 140
+ore = 40
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("4")
+damage = 70.0
+cooldown = 5.0
+reach = 24.0
+projectile_speed = 18.0
+projectile_scale = 3.0
+splash = 3.0
+multipliers = Dictionary[int, float]({3: 1.5, 4: 1.5})
+launch_sound = &"catapult"
+hit_sound = &"crash"
+
+[resource]
+script = ExtResource("1")
+id = &"wall_catapult"
+display_name = "Catapult Platform"
+description = "Throws rocks far over the wall. Needs one of your units on the walkway next to it as a crew"
+building = &"rampart"
+tier = 2
+shared = false
+is_fitting = true
+needs_crew = true
+cost = SubResource("cost")
+time = 18.0
+attack = SubResource("attack")
+model = ExtResource("model")
+icon = ExtResource("icon")

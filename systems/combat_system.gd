@@ -120,7 +120,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	var squad := (target.entity as Unit).squad if target.entity is Unit else null
 	var before := squad.alive if squad else 0
 	if squad and attack.projectile_speed > 0.0 and is_on_wall(target.entity.global_position):
-		multiplier *= 1.0 - COVER
+		multiplier *= 1.0 - cover_at(target.entity.global_position)
 	landed.emit(attack, target, target.aim_point())
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
@@ -136,7 +136,41 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 
 ## Whether that is up on a rampart.
 func is_on_wall(point: Vector3) -> bool:
-	return _game.placement.rampart_at(point) != null
+	return rampart_below(point) != null
+
+
+## The section someone at [param point] stands on. Null for those next to it, or in its gate.
+func rampart_below(point: Vector3) -> Building:
+	var rampart := _game.placement.rampart_at(point)
+	return rampart if rampart and point.y > _game.terrain.height_at(point.x, point.z) - rampart.data.walkway / 2.0 else null
+
+
+## Share of the damage by arrows averted there.
+func cover_at(point: Vector3) -> float:
+	var rampart := rampart_below(point)
+	if rampart == null:
+		return 0.0
+	var fitting := rampart.upgrader.fitting()
+	return maxf(COVER, fitting.cover if fitting else 0.0)
+
+
+## What standing there adds to the reach of those who shoot.
+func high_ground(point: Vector3) -> float:
+	var rampart := rampart_below(point)
+	if rampart == null:
+		return 0.0
+	var fitting := rampart.upgrader.fitting()
+	return Attacker.HIGH_GROUND + (fitting.high_ground if fitting else 0.0)
+
+
+## The nearest enemy unit that is at least so much lower than [param from], give or take a slope.
+func find_below(owner_id: int, from: Vector3, radius: float, height: float) -> Health:
+	var best: Health = null
+	for unit in units_near(from, radius):
+		if unit.owner_id != owner_id and unit.global_position.y < from.y + height / 3.0 and unit.health.distance_to(from) <= radius:
+			if best == null or unit.health.distance_to(from) < best.distance_to(from):
+				best = unit.health
+	return best
 
 
 ## Projectiles home in on their target, so a shot only misses if the target dies first.
@@ -161,11 +195,13 @@ func _splash(projectile: Projectile) -> void:
 	var targets: Dictionary[Health, bool] = {}
 	for unit in units_near(projectile.to, radius):
 		targets[unit.health] = true
-	for building in _buildings_near(projectile.to, radius):
-		targets[building.health] = true
+	if not projectile.attack.pours:
+		for building in _buildings_near(projectile.to, radius):
+			targets[building.health] = true
 	for target in targets:
 		if (target.owner_id != projectile.owner_id and target.entity_id != projectile.target_id
-				and target.distance_to(projectile.to) <= radius):
+				and target.distance_to(projectile.to) <= radius
+				and not (projectile.attack.pours and is_on_wall(target.entity.global_position))):
 			hit(projectile.attack, projectile.attacker_id, target, projectile.multiplier * 0.5)
 
 

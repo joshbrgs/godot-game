@@ -135,6 +135,15 @@ def stone():
     return band(noise(0.15), some(500, 1100), some(1800, 3500)) * decay(0.15, some(0.008, 0.02))
 
 
+def pour():
+    """Boiling oil: a splash that goes on hissing."""
+    seconds = 1.5
+    hiss = band(noise(seconds), 2500, 9000) * decay(seconds, 0.3, 0.05)
+    splash = band(noise(seconds), 200, 1600) * swell(seconds, 0.08, 1.2) * wander(seconds, 40)
+    bubbles = [(some(0, 0.7), some(0.1, 0.35) * tone(glide(some(250, 500), some(500, 900), 0.08, 0.03), 0.08) * swell(0.08, 0.01, 0.04)) for _ in range(16)]
+    return 0.5 * hiss + splash + mix(seconds, *bubbles)
+
+
 def collapse():
     seconds = 2.8
     t = time(seconds)
@@ -545,7 +554,7 @@ def water():
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
-    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55),
+    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55),
     pick: (3, 0.45), growl: (3, 0.7), howl: (2, 0.6), horn: (1, 0.6), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),

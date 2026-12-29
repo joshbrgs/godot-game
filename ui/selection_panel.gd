@@ -118,6 +118,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 				Account.NAMES[building.data.income_kind], "" if game.economy.is_open(building) else ", but closed: no food or firewood"] + _info.text
 	if seen and own:
 		_info.text = _garrison_lines(building) + _info.text
+	if seen and own and not building.is_manned():
+		_info.text = "It needs a unit on the wall next to it to fire.\n" + _info.text
 	if building.data.capturable:
 		if not own:
 			_info.text = "Beat its guards, then stay next to it to take it.\n" + building.data.description

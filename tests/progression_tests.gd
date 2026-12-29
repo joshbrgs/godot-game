@@ -153,7 +153,7 @@ func test_technologies_are_sound() -> void:
 		seen[technology.id] = true
 		_check(kinds.has(technology.building), "%s has a building" % technology.id)
 		_check(technology.tier <= kinds[technology.building].upgrades.size() + 1, "%s has a tier" % technology.id)
-		_check(technology.is_gate or technology.attack != null or not technology.effects.is_empty(), "%s does something" % technology.id)
+		_check(technology.cover > 0.0 or technology.is_gate or technology.attack != null or not technology.effects.is_empty(), "%s does something" % technology.id)
 		for id in technology.requires:
 			var needed := research.get_technology(id)
 			_check(needed != null and needed.building == technology.building and needed.tier <= technology.tier,

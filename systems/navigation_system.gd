@@ -137,6 +137,7 @@ func cancel_path(mover: Mover) -> void:
 ## The way from [param from] to [param to], or as close as one can get. It may lead through
 ## gates of [param player_id].
 func find_path(from: Vector3, to: Vector3, player_id := NOBODY) -> PackedVector3Array:
+	from = _out_of_tunnel(from, to, player_id)
 	var layers := _layers_of(player_id)
 	var by_road := _path_by_road(from, to, layers) if _roads else PackedVector3Array()
 	if by_road:
@@ -172,6 +173,7 @@ func set_obstacle(id: int, area: Rect2) -> void:
 ## The ground itself changed: a bridge was finished, or fell.
 func refresh_ground(area: Rect2) -> void:
 	_mark_dirty(area)
+	_update_passages_near(area)
 
 
 func remove_obstacle(id: int) -> void:
@@ -183,7 +185,7 @@ func remove_obstacle(id: int) -> void:
 
 
 ## Lets one player's units through an obstacle, straight across from side to side. With
-## [param lift], they climb over it at that height, or with [param onto] up to the walkway there, in that
+## [param lift], they climb over it at that height, or below it if that is negative, or with [param onto] up to the walkway there, in that
 ## direction. Returns false if all sides are blocked.
 func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0, onto := Vector2.ZERO) -> bool:
 	close_passage(id)
@@ -210,6 +212,10 @@ func close_passage(id: int) -> void:
 ## How far above the ground a unit is while climbing through a passage there.
 func lift_at(point: Vector3, player_id: int) -> float:
 	for passage: Passage in _passages.values():
+		if passage.lift < 0.0:
+			if passage.player_id == player_id and _is_below(passage, point) and _lane_at(passage, point) >= 0:
+				return passage.lift
+			continue
 		if passage.lift > 0.0 and passage.player_id == player_id and _lane_at(passage, point) >= 0:
 			var flat := Vector2(point.x, point.z)
 			var outside := flat.distance_to(flat.clamp(passage.area.position, passage.area.end))
@@ -217,6 +223,34 @@ func lift_at(point: Vector3, player_id: int) -> float:
 				return 0.0 # Up there already.
 			return passage.lift * (1.0 - smoothstep(0.0, PASSAGE_OVERLAP, outside))
 	return 0.0
+
+
+## Whether that is in a gate below a walkway rather than on top.
+func is_in_tunnel(point: Vector3, player_id: int) -> bool:
+	return lift_at(point, player_id) < 0.0
+
+
+## From below a walkway, a search would begin on top of it. This is the end of the gate to begin from instead.
+func _out_of_tunnel(from: Vector3, to: Vector3, player_id: int) -> Vector3:
+	for passage: Passage in _passages.values():
+		if passage.lift >= 0.0 or passage.player_id != player_id or not _is_below(passage, from):
+			continue
+		var best := from
+		for lane in passage.lanes:
+			if lane.has_point(Vector2(from.x, from.z)):
+				for side: float in [-0.5, 0.5]:
+					var along := Vector2.RIGHT * lane.size.x if lane.size.x > lane.size.y else Vector2.DOWN * lane.size.y
+					var end := _on_ground(lane.get_center() + along * side)
+					if best == from or _flat_distance(end, to) < _flat_distance(best, to):
+						best = end
+		return best
+	return from
+
+
+## In the opening of a gate below a walkway, at its foot.
+func _is_below(passage: Passage, point: Vector3) -> bool:
+	return (passage.area.has_point(Vector2(point.x, point.z))
+			and point.y < _terrain.height_at(point.x, point.z) + passage.lift / 2.0)
 
 
 func is_busy() -> bool:
@@ -421,6 +455,8 @@ func _connect_passage(passage: Passage) -> void:
 		var center := passage.area.get_center()
 		if _is_obstructed(center - reach) or _is_obstructed(center + reach):
 			continue
+		if passage.lift < 0.0 and (_terrain.is_deck(center - reach) or _terrain.is_deck(center + reach)):
+			continue # The wall goes on there.
 		var margin := (Vector2.ONE - axis) * 0.4
 		var lane := passage.area.grow_individual(axis.x * PASSAGE_OVERLAP, axis.y * PASSAGE_OVERLAP,
 				axis.x * PASSAGE_OVERLAP, axis.y * PASSAGE_OVERLAP)
@@ -476,6 +512,8 @@ func _update_passages_near(area: Rect2) -> void:
 
 ## Index of the lane that covers [param point], or -1.
 func _lane_at(passage: Passage, point: Vector3) -> int:
+	if passage.lift < 0.0 and passage.area.has_point(Vector2(point.x, point.z)) and not _is_below(passage, point):
+		return -1 # On top of it.
 	for i in passage.lanes.size():
 		if passage.lanes[i].has_point(Vector2(point.x, point.z)):
 			return i

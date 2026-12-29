@@ -133,3 +133,99 @@ func test_falls_with_the_wall() -> void:
 	_check(parts[3]._joints() & 2 == 0, "the neighbour's side is open")
 	var path := game.navigation.find_path(Vector3(above.x, 0, -8), Vector3(above.x, 0, 8), 1)
 	_check(_flat_distance(path[-1], Vector3(above.x, 0, 8)) < 1.0 and NavigationSystem._length(path) < 20.0, "a breach to walk through")
+
+
+func _fit(rampart: Building, id: StringName) -> void:
+	rampart.upgrader.gain(game.research.get_technology(id))
+	rampart.refresh_stats()
+
+
+func test_gate_leads_below_the_walkway() -> void:
+	var parts := await _build(6)
+	var gate := parts[4]
+	var above := gate.global_position + Vector3.UP * 2.4
+	var guard := game.entities.spawn_unit(game.archer, 0, above)
+	guard.stance = Unit.Stance.HOLD
+	_fit(gate, &"rampart_gate")
+	await _navmesh_settled()
+	_check(game.navigation._passages[gate.entity_id].lanes.size() == 1, "one way through, not along the wall")
+	var north := Vector3(above.x, 0, -9)
+	var south := Vector3(above.x, 0, 9)
+	_check(NavigationSystem._length(game.navigation.find_path(south, north, 0)) < 19.5, "straight through for its owner")
+	_check(NavigationSystem._length(game.navigation.find_path(south, north, 1)) > 20.5, "the long way for others")
+	var ids := game._spawn_row(game.soldier, 0, south, 3)
+	game.commands.submit(MoveCommand.new(0, ids, north))
+	await _ticks(3)
+	var lowest := [INF]
+	var turned := [false]
+	await _until(func() -> bool:
+		for id in ids:
+			var unit := game.entities.get_unit(id)
+			if gate.distance_to(unit.global_position) == 0.0:
+				lowest[0] = minf(lowest[0], absf(unit.global_position.y - game.terrain.ground_height_at(unit.global_position.x, unit.global_position.z)))
+				_check(unit.global_position.y < 1.0 and not game.combat.is_on_wall(unit.global_position), "below, not on top")
+				if not turned[0]:
+					# A new order half way through must not get anyone lost.
+					turned[0] = true
+					game.commands.submit(MoveCommand.new(0, ids, north))
+		return _all_idle(ids), 25.0)
+	_check(lowest[0] < 0.1, "through the gate")
+	for id in ids:
+		_check(game.entities.get_unit(id).global_position.z < -6.0, "on the other side")
+	_check(_is_up(guard) and _flat_distance(guard.global_position, above) < 0.6, "the guard above is not disturbed")
+	game.commands.submit(MoveCommand.new(0, PackedInt32Array([guard.entity_id]), parts[1].global_position + Vector3.UP * 2.4))
+	await _ticks(3)
+	await _until(guard.is_idle, 15.0)
+	_check(_is_up(guard) and guard.global_position.x < parts[2].global_position.x, "and can walk along the wall")
+
+
+func test_archer_post_reaches_further_and_covers() -> void:
+	var parts := await _build()
+	var archer := game.entities.spawn_unit(game.archer, 0, parts[1].global_position + Vector3.UP * 2.4)
+	_fit(parts[1], &"archer_post")
+	_check(is_equal_approx(archer.attacker.full_reach(), archer.attacker.reach + Attacker.HIGH_GROUND + 2.0), "further than from a bare wall")
+	var before := archer.health.current
+	var bolt := game.archer.attack
+	game.combat.hit(bolt, 0, archer.health, 1.0)
+	_check(is_equal_approx(before - archer.health.current, bolt.damage_against(archer.health.armor) * 0.3), "more cover")
+	_check(_is_up(archer), "and one can still stand there")
+
+
+func test_cauldron_pours_on_those_below() -> void:
+	var parts := await _build()
+	_fit(parts[1], &"cauldron")
+	var at := parts[1].global_position
+	var climber := game.entities.spawn_unit(game.soldier, 1, at + Vector3.UP * 2.4)
+	var far := game.entities.spawn_unit(game.soldier, 1, at + Vector3(0, 0, -11))
+	for unit in [climber, far]:
+		unit.stance = Unit.Stance.HOLD
+	var wood := game.economy.account(0).wood
+	await _ticks(60)
+	_check(climber.health.fraction() == 1.0 and far.health.fraction() == 1.0, "not on the wall, nor far away")
+	_check(game.economy.account(0).wood == wood, "nothing used")
+	var victims: Array[Unit] = []
+	for i in 2:
+		victims.append(game.entities.spawn_unit(game.soldier, 1, at + Vector3(i * 1.2, 0, -3.2)))
+		victims[i].stance = Unit.Stance.HOLD
+	await _ticks(60)
+	_check(victims.all(func(u: Unit) -> bool: return not is_instance_valid(u) or u.health.fraction() < 1.0), "those at its foot are scalded")
+	_check(climber.health.fraction() == 1.0, "but not who stands above")
+	_check(is_equal_approx(game.economy.account(0).wood, wood - 5.0), "for 5 wood")
+	game.economy.account(0).wood = 0.0
+	var left: Array = victims.filter(func(u: Unit) -> bool: return is_instance_valid(u)).map(func(u: Unit) -> float: return u.health.current)
+	await _ticks(30 * 9)
+	_check(left == victims.filter(func(u: Unit) -> bool: return is_instance_valid(u)).map(func(u: Unit) -> float: return u.health.current), "nothing left to heat it with")
+
+
+func test_wall_catapult_needs_a_crew() -> void:
+	var parts := await _build()
+	parts[1].upgrader.finish_tier()
+	_fit(parts[1], &"wall_catapult")
+	var target := game.entities.spawn_unit(game.soldier, 1, parts[1].global_position + Vector3(0, 0, -20))
+	target.stance = Unit.Stance.HOLD
+	await _ticks(90)
+	_check(not parts[1].is_manned() and target.health.fraction() == 1.0, "silent without a crew")
+	var crew := game.entities.spawn_unit(game.soldier, 0, parts[1].global_position + Vector3.UP * 2.4)
+	crew.stance = Unit.Stance.HOLD
+	await _ticks(120)
+	_check(parts[1].is_manned() and (not is_instance_valid(target) or target.health.fraction() < 1.0), "with one, it fires")

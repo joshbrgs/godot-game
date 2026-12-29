@@ -186,6 +186,8 @@ func restore_unit(state: Dictionary) -> Unit:
 	var next := _next_id
 	_next_id = state.id
 	var unit := spawn_unit(_game.get_unit_data(state.type), state.owner, state.position)
+	if _game.navigation.is_in_tunnel(state.position, state.owner):
+		unit.global_position.y = state.position.y
 	unit.load_state(state)
 	_next_id = next
 	return unit
@@ -238,7 +240,8 @@ func _drop_walkway(building: Building) -> void:
 	_game.navigation.refresh_ground(building.footprint)
 	for unit in awake_units():
 		var at := unit.global_position
-		if building.is_complete() and building.footprint.has_point(Vector2(at.x, at.z)):
+		var fell := at.y > _game.terrain.height_at(at.x, at.z) + building.data.walkway / 2.0
+		if building.is_complete() and building.footprint.has_point(Vector2(at.x, at.z)) and fell:
 			unit.global_position.y = _game.terrain.height_at(at.x, at.z)
 			unit.health.take_damage(unit.health.maximum * FALL_DAMAGE, 0)
 

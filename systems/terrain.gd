@@ -85,6 +85,10 @@ func set_deck(cell: Vector2i, corners: PackedFloat32Array) -> void:
 	_decks[cell] = corners
 
 
+func is_deck(point: Vector2) -> bool:
+	return _decks.has(Vector2i((point / SPACING).floor()))
+
+
 func clear_deck(cell: Vector2i) -> void:
 	_decks.erase(cell)
 

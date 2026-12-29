@@ -25,5 +25,11 @@ extends Resource
 @export var model: Mesh
 ## Makes the section a gate that only the owner's units can pass.
 @export var is_gate := false
+## For ramparts. What it adds to the reach of those standing on that section, and the share of damage by arrows it
+## averts, if that is more than the parapet does.
+@export var high_ground := 0.0
+@export var cover := 0.0
+## It only shoots with one of the owner's units next to it.
+@export var needs_crew := false
 ## Lets the building shoot, if it couldn't.
 @export var attack: AttackData

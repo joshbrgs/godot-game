@@ -108,6 +108,12 @@ func test_ramparts_and_their_guards_survive() -> void:
 	for x in [-4, -2, 0]:
 		game.entities.spawn_building(rampart, 0, Vector2i(x, 0), 0).add_work(rampart.build_time)
 	game.entities.spawn_building(stairs, 0, Vector2i(-2, 2), 0).add_work(stairs.build_time)
+	var gate := game.entities.get_building(game.placement.building_id_at(Vector3(-6, 0, 2)))
+	gate.upgrader.gain(game.research.get_technology(&"rampart_gate"))
+	gate.refresh_stats()
+	var below := game.entities.spawn_unit(game.soldier, 0, Vector3(-6, 0, 2))
+	below.global_position.y = game.terrain.ground_height_at(-6, 2)
+	var below_id := below.entity_id
 	var guard := game.entities.spawn_unit(game.archer, 0, Vector3(2, 2.4, 2))
 	var id := guard.entity_id
 	await _navmesh_settled()
@@ -115,6 +121,7 @@ func test_ramparts_and_their_guards_survive() -> void:
 	await _navmesh_settled()
 	guard = game.entities.get_unit(id)
 	_check(game.combat.is_on_wall(guard.global_position) and guard.global_position.y > 2.0, "still up there")
+	_check(game.entities.get_unit(below_id).global_position.y < 1.0, "and the one in the gate is still below")
 	guard.issue_order(UnitOrder.move(Vector3(-2, 0, 16)))
 	await _until(guard.is_idle, 20.0)
 	_check(guard.global_position.y < 1.0 and _flat_distance(guard.global_position, Vector3(-2, 0, 16)) < 1.5, "and the stairs lead down")

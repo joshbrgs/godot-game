@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archer_post.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archer_post.res" id="model"]
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 20
+wood = 60
+
+[resource]
+script = ExtResource("1")
+id = &"archer_post"
+display_name = "Archer Post"
+description = "A roof for archers and casters on this section: they reach 2 m further and take 70% less damage from missiles"
+building = &"rampart"
+tier = 1
+shared = false
+is_fitting = true
+high_ground = 2.0
+cover = 0.7
+cost = SubResource("cost")
+time = 8.0
+model = ExtResource("model")
+icon = ExtResource("icon")

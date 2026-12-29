@@ -20,6 +20,10 @@ const STONE_FACTOR := 0.35
 ## Share of the damage done to units that heals the attacker.
 @export var drain := 0.0
 @export var projectile_scale := 1.0
+## Poured on units at the foot of the wall, and on nothing else.
+@export var pours := false
+## Used up with each shot. Without it there is none.
+@export var wood := 0.0
 ## Names of sounds in art/sounds. The first is only for what flies.
 @export var launch_sound := &"bow"
 @export var hit_sound := &"blade"

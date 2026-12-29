@@ -5,8 +5,7 @@ and the ideas behind it.
 
 ## Next
 
-1. **Wall defences** for the ramparts: archer posts, cauldrons, catapult platforms, moats, gates below the
-   walkway, and an AI that builds ramparts. See below.
+1. **An AI that builds ramparts**, with stairs, gates and guards, instead of its thin wall. Moats. See below.
 2. **More upgrades.** Separate armour against blades, arrows and magic. Unit abilities: shield wall,
    volley, cavalry charge.
 3. **Factions**, two first to get the system right, then the rest. See below.
@@ -17,14 +16,13 @@ and the ideas behind it.
 8. **Textures**: see below. Can come in between, since nothing else depends on it.
 9. **Curses**: vampires and werewolves.
 
-## Wall defences
+## Wall defences, what is left
 
-Pieces that go on a rampart's walkway or replace a section, like the towers on thin walls do now:
-
-- **Archer post**: a wooden shield roof for a squad of archers, who reach further and are hard to hit.
-- **Cauldron** over a gate: boiling oil on whoever is at the foot of the wall, refilled with wood.
-- **Catapult platform**: a siege engine that belongs to the wall, with a crew from the garrison.
-- **Arrow stores**, where archers and players in first person refill.
+- **The AI** draws a ring of thin wall with towers. It should do so with ramparts once it can pay for them, and
+  send archers up there when it is attacked.
+- **Moats**, which first need ground that can be dug.
+- **Arrow stores**, where players in first person refill. A soldier next to a catapult platform is its crew already,
+  so taking over from him comes easily then.
 
 ## Textures
 

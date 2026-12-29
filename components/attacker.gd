@@ -55,6 +55,8 @@ func may_search() -> bool:
 
 ## Nearest enemy within [param sight], or null.
 func find_target(sight: float, ignored: Dictionary[int, bool] = {}) -> Health:
+	if attack.pours:
+		return _combat.find_below(_owner_id, _entity.global_position, sight, muzzle_height)
 	if attack.siege:
 		return _combat.find_building(_owner_id, _entity.global_position, sight, ignored)
 	return _combat.find_target(_owner_id, _entity.global_position, sight, ignored)
@@ -69,7 +71,7 @@ func in_range(target: Health) -> bool:
 ## With what standing on a rampart adds.
 func full_reach() -> float:
 	var shoots := attack != null and attack.projectile_speed > 0.0
-	return reach + (HIGH_GROUND if shoots and _entity is Unit and _combat.is_on_wall(_entity.global_position) else 0.0)
+	return reach + (_combat.high_ground(_entity.global_position) if shoots and _entity is Unit else 0.0)
 
 
 ## False for blades when the other one is up on a rampart, or the other way round.

@@ -13,6 +13,8 @@ const FOUNDATION_DEPTH := 3.0
 const FITTING_HEIGHT := 2.2
 ## Share of full health a site has before any work is done; the rest comes with progress.
 const SITE_HEALTH := 0.1
+## How close to it a crew must be.
+const CREW_REACH := 3.5
 ## Repairs take this much longer than building did, and cost this share of the price.
 const REPAIR_TIME := 1.5
 const REPAIR_COST := 0.35
@@ -49,6 +51,7 @@ var _economy: EconomySystem
 var _navigation: NavigationSystem
 var _placement: PlacementSystem
 var _terrain: Terrain
+var _combat: CombatSystem
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
@@ -77,6 +80,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 		facing = game.placement.stairs_facing(cells, owner_id)
 	_placement = game.placement
 	_terrain = game.terrain
+	_combat = game.combat
 
 	# Sections of wall join up.
 	var margin := 0.0 if data.is_line() or data.is_stairs else MARGIN
@@ -117,10 +121,33 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 func _physics_process(_delta: float) -> void:
 	var target := _entities.get_health(_target_id)
 	if target and attacker.in_range(target):
+		if attacker.cooldown_left <= 0.0 and not _load():
+			_target_id = 0
+			return
 		attacker.strike(target)
+		if attacker.attack.pours:
+			_target_id = 0 # Whoever is closest next time.
 	elif attacker.may_search():
 		target = attacker.find_target(attacker.reach)
 		_target_id = target.entity_id if target else 0
+
+
+## Gets the next shot ready. False without a crew or anything to shoot with.
+func _load() -> bool:
+	if not is_manned():
+		return false
+	var account := _economy.account(owner_id)
+	if account.wood < attacker.attack.wood:
+		return false
+	account.wood -= attacker.attack.wood
+	return true
+
+
+## False when what is on this section needs a crew that isn't there.
+func is_manned() -> bool:
+	var fitting := upgrader.fitting()
+	return fitting == null or not fitting.needs_crew or _combat.units_near(global_position, CREW_REACH).any(func(unit: Unit) -> bool:
+		return unit.owner_id == owner_id and not unit.data.is_machine() and _combat.is_on_wall(unit.global_position))
 
 
 ## Call when the owner's research or this building's tier changes.
@@ -447,8 +474,8 @@ func _update_gate() -> void:
 	var fitting := upgrader.fitting()
 	if not fitting or not fitting.is_gate:
 		_navigation.close_passage(entity_id)
-	elif not _navigation.has_passage(entity_id):
-		_navigation.open_passage(entity_id, footprint, owner_id)
+	elif is_complete() and not _navigation.has_passage(entity_id):
+		_navigation.open_passage(entity_id, footprint, owner_id, -data.walkway)
 
 
 func _show(amount: float, tier: int, fitting: StringName) -> void:
@@ -456,7 +483,7 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	_shown_tier = tier
 	_shown_fitting = fitting
 	var technology := _research.get_technology(fitting) if fitting else null
-	_body.mesh = data.model(tier, technology != null and technology.is_gate)
+	_body.mesh = data.model(tier, technology != null and technology.is_gate and not data.is_rampart())
 	if data.walkway > 0.0:
 		if data.joined_models:
 			_body.mesh = data.joined_models[_joints()]
@@ -465,11 +492,16 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	else:
 		_body.scale.y = amount
 	var top := _body.mesh.get_aabb().end.y * amount
-	_fitting.visible = technology != null and not technology.is_gate
+	_fitting.visible = technology != null and technology.model != null
+	if data.is_rampart():
+		top = _body.position.y + data.walkway * amount
+		_fitting.basis = _slant()
 	if _fitting.visible:
 		_fitting.mesh = technology.model
 		_fitting.position.y = top
 		top += technology.model.get_aabb().end.y
+	if data.is_rampart():
+		top = maxf(top, _body.mesh.get_aabb().end.y * amount)
 	_health_bar.position.y = top + 0.6
 
 

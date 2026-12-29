@@ -149,10 +149,20 @@ keep (`AiWalls`).
 up; they spread out along it. Up there archers and casters reach 3 m further and take 45% less damage from missiles, and
 blades from below can't touch anyone. Guards don't leave the wall to chase. Stairs serve whoever gets to
 them, and a Siege Tower lets its owner's units straight onto the walkway. When a section is destroyed, those on it fall
-and get hurt. For a gate, leave a gap with a section of palisade or wall in it. The AI attacks ramparts but doesn't build them yet.
+and get hurt.
 
-Nobody passes below a rampart, so its top simply counts as the ground there, as with bridges
-(`Terrain.set_deck()`): the navmesh, movement and pointing at things all follow from that.
+A section of rampart has room for one of these:
+
+- **Gate**: the owner's units pass below the walkway while others stand on it.
+- **Archer Post**: a roof under which archers and casters reach 2 m further still, and take 70% less damage from missiles.
+- **Cauldron**: pours boiling oil on enemies at the foot of the wall, for 5 wood each time.
+- **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew.
+
+The AI attacks ramparts but doesn't build them yet.
+
+The top of a rampart simply counts as the ground there, as with bridges (`Terrain.set_deck()`): the navmesh,
+movement and pointing at things all follow from that. Its gate is a passage that leads below it, and whether someone is in
+the gate or above it depends on their height.
 
 Gates and docked siege towers are passages in `NavigationSystem`: links on a navigation layer that
 only one player's searches use, so pass the player to `find_path()`.
@@ -321,6 +331,7 @@ Add `-- test_name` to run just some of them.
 - [x] Villages, garrisons, lords of keeps, maps up to 2 km
 - [x] Gold, wood, ore and food; upkeep; bridges
 - [x] Ramparts to stand on, with stairs
+- [x] Gates, archer posts, cauldrons and catapults on ramparts
 - [x] Textured ground; sounds and music; alarms
 - [x] Models, icons, a title screen, a new HUD, settings
 
