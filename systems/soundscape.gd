@@ -39,6 +39,10 @@ func setup(game: Match, rig: CameraRig) -> void:
 	game.entities.building_added.connect(_on_building_added)
 	game.entities.building_lost.connect(func(building: Building) -> void:
 		_play(&"crash" if building.data.is_line() else &"collapse", building.global_position, 2.0))
+	game.lords.breached.connect(func(keep: Building) -> void:
+		_play(&"collapse", keep.global_position, 2.0)
+		if keep.owner_id == Match.LOCAL_PLAYER:
+			Audio.play(&"horn"))
 	game.economy.paid.connect(func(player_id: int) -> void:
 		if player_id == Match.LOCAL_PLAYER:
 			Audio.play(&"coins", -6.0))

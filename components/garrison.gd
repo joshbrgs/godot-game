@@ -60,7 +60,7 @@ func size() -> int:
 
 
 func has_room() -> bool:
-	return _building.is_complete() and _members.size() < capacity()
+	return _building.is_complete() and not _building.breached and _members.size() < capacity()
 
 
 func population() -> int:
@@ -80,7 +80,7 @@ func describe() -> String:
 
 ## Heroes have better things to do.
 static func may_enter(unit: UnitData) -> bool:
-	return not unit.is_machine() and not unit.can_build() and unit.hero == null and unit.lifetime <= 0.0
+	return not unit.is_machine() and not unit.can_build() and unit.hero == null and not unit.is_lord and unit.lifetime <= 0.0
 
 
 ## Makes one of the owner's units the lord. It gives up soldiering for good.

@@ -5,12 +5,11 @@ and the ideas behind it.
 
 ## Next
 
-1. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
-2. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
-3. **First person**, as the hero or any soldier on foot.
-4. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-5. **Curses**: vampires and werewolves.
-6. **Moats**: see below.
+1. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
+2. **First person**, as the hero or any soldier on foot.
+3. **Textures for people**: see below. Can come in between, since nothing else depends on it.
+4. **Curses**: vampires and werewolves.
+5. **Moats**: see below.
 
 ## Wall defences, what is left
 
@@ -69,25 +68,13 @@ and taverns, and treasure in camps. See the [README](README.md#heroes). Still to
 - The computer should pull a badly hurt hero out of a fight.
 - Rooms to walk around in come with first person, if at all.
 
-## Lords of the keep
+## Lords of the keep, what is left
 
-- A keep at zero health no longer collapses. It is **breached**: it stops shooting, training and
-  earning, and its gate stands open.
-- Inside waits its lord, the squad that was promoted to it, tougher with each tier of the keep and different for each faction. Up to a few
-  squads, or a hero, are sent in to fight them. If the lord falls, so does the keep, and the
-  attacker chooses between razing it and taking it over. If the attackers fall or give up, the defender can
-  repair the keep and close the breach.
-- The defender may send troops in too, and their hero fights at the lord's side if at home.
-- **First version:** the fight takes place in the courtyard, on the map, and needs no interiors. A hall of its own
-  can replace that once there is first person.
-- Changes when a match is won, and the AI has to learn to bring enough for the second fight.
+A keep falls with its lord, who fights in front of it; see the [README](README.md#villages-lords-and-garrisons).
 
-- **Names.** Whoever is promoted to lord gets a random name from their faction's own, kept with the match. Done.
-- **Rank counts.** The higher the rank of the promoted unit, the better the lord: each rank adds to the health of
-  the keep, how fast it trains, and its income and land, and every lord has one talent on top. Done. Once lords fight for their keep, rank has to
-  count there too: more health and damage, and from Lieutenant up an ability of the unit they came from.
-- Later: a lord who has ruled for long, or won sieges, gains rank in office; and a fallen lord is remembered in the
-  name of whoever follows.
+- A hall inside the keep for that fight, once there is first person.
+- A fallen lord is remembered in the name of whoever follows.
+- The AI razes keeps it can't hold, and pulls out of a last stand it is losing.
 
 ## First person
 

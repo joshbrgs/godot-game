@@ -117,7 +117,7 @@ func item(id: StringName) -> HeroItem:
 func stock(building: Building) -> Array[HeroItem]:
 	var hero := of(building.owner_id)
 	var found: Array[HeroItem] = []
-	if hero == null or not SHOPS.has(building.data.id) or not building.is_complete() or building.needs_lord():
+	if hero == null or not SHOPS.has(building.data.id) or not building.is_complete() or not building.is_ruled():
 		return found
 	var shop := SHOPS[building.data.id]
 	for each in items:

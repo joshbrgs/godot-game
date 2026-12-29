@@ -55,6 +55,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
+@onready var lords: LordSystem = $LordSystem
 @onready var day_night: DayNight = $DayNight
 @onready var night_raids: NightRaids = $NightRaids
 @onready var settlements: SettlementSystem = $SettlementSystem
@@ -102,6 +103,7 @@ func _ready() -> void:
 	fog.setup(self, player_count + 1)
 	victory.setup(self)
 	capture.setup(self)
+	lords.setup(self)
 	recovery.setup(self)
 	settlements.setup(self)
 	($Slumber as Slumber).setup(self)
@@ -162,6 +164,7 @@ func save_state() -> Dictionary:
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
+		lords = lords.save_state(),
 		ais = ais,
 		camera = ($CameraRig as CameraRig).save_state(),
 	}
@@ -185,6 +188,7 @@ func _load_pending() -> bool:
 	fog.load_state(state.fog)
 	roads.load_state(state.roads)
 	entities.load_state(state.entities)
+	lords.load_state(state.get("lords", {}))
 	night_raids.load_state(state.night_raids)
 	fog.update_all()
 	entities.resume_orders(state.entities) # Needs everything else to be in place.
@@ -204,6 +208,8 @@ func ai_players() -> Array[AiPlayer]:
 
 
 func get_unit_data(id: StringName) -> UnitData:
+	if id.begins_with(LordSystem.PREFIX):
+		return lords.kind(id)
 	for data: UnitData in [worker, soldier, archer, rider]:
 		if data.id == id:
 			return data

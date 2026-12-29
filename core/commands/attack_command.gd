@@ -19,8 +19,8 @@ func execute(game: Match) -> void:
 		return
 	var building := target.entity as Building
 	for unit in own_units(game, unit_ids):
-		if building and building.data.capturable:
-			# Nothing to attack but its guards: go and stand next to it.
+		if building and (building.data.capturable or building.breached):
+			# Nothing to attack but its guards or its lord: go and stand next to it.
 			var beside := game.navigation.closest_point(building.approach_point(unit.global_position, unit.data.radius + 1.0))
 			unit.issue_order(UnitOrder.attack_move(beside) if unit.data.attack else UnitOrder.move(beside), queued)
 		elif building and building.data.is_wall and unit.data.scales_walls:

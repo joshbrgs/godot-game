@@ -18,7 +18,7 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_building_id: int, p
 
 func execute(game: Match) -> void:
 	var building := game.entities.get_building(building_id)
-	if building == null or building.owner_id != player_id:
+	if building == null or building.owner_id != player_id or building.breached:
 		return
 	var units := own_units(game, unit_ids).filter(func(u: Unit) -> bool: return Garrison.may_enter(u.data))
 	if building.needs_lord():

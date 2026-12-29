@@ -35,6 +35,8 @@ var residents := 0.0
 var richness := 1.0
 ## Match time at which it last took damage.
 var last_hurt := -INF
+## Beaten, while its lord still fights for it. Nothing in it works. See [LordSystem].
+var breached := false
 
 ## For stairs: which way they go up.
 var facing := Vector2i.ZERO
@@ -123,6 +125,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_economy = game.economy
 	_navigation = game.navigation
 	health.damaged.connect(func(_attacker_id: int) -> void: last_hurt = game.time_played)
+	health.gave_in.connect(func(attacker_id: int) -> void: game.lords.breach(self, attacker_id))
 	refresh_stats()
 	health.current = health.maximum * SITE_HEALTH
 	producer.setup(game, self)
@@ -131,6 +134,8 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 
 
 func _physics_process(_delta: float) -> void:
+	if breached:
+		return
 	var target := _entities.get_health(_target_id)
 	if target and attacker.in_range(target):
 		if attacker.cooldown_left <= 0.0 and not _load():
@@ -171,6 +176,7 @@ func refresh_stats() -> void:
 	health.set_maximum(data.max_health * tier_bonus * _multiplier(TechEffect.Stat.HEALTH))
 	var reached := upgrader.reached()
 	health.armor = AttackData.Armor.STONE if reached and reached[-1].stone or data.walkway > 0.0 else AttackData.Armor.BUILDING
+	health.stands = data.is_base and not garrison.lord.is_empty()
 	attacker.attack = upgrader.attack()
 	attacker.muzzle_height = data.height + (FITTING_HEIGHT if upgrader.fitting() else 0.0)
 	_update_gate()
@@ -192,7 +198,7 @@ func title() -> String:
 
 ## Units that can be trained at the current tier.
 func trainable() -> Array[UnitData]:
-	if needs_lord():
+	if not is_ruled():
 		return []
 	var units := data.trains.duplicate()
 	for tier in upgrader.reached():
@@ -248,6 +254,20 @@ func needs_lord() -> bool:
 	return data.is_base and is_complete() and garrison.lord.is_empty()
 
 
+## Whether anyone can use it. Always true for what needs no lord.
+func is_ruled() -> bool:
+	return not breached and not needs_lord()
+
+
+## Only for [LordSystem].
+func set_breached(value: bool) -> void:
+	breached = value
+	health.sealed = value
+	_entities.building_changes += 1 # Nobody attacks it any more, or again.
+	producer.refresh()
+	fire.refresh()
+
+
 func _lord_bonus(talent: Garrison.Talent) -> float:
 	return 1.0 + Garrison.LORD_BONUS * garrison.points(talent)
 
@@ -295,7 +315,7 @@ func add_work(seconds: float) -> void:
 
 
 func needs_repair() -> bool:
-	return is_complete() and not data.capturable and health.current < health.maximum - 0.5
+	return is_complete() and not data.capturable and not breached and health.current < health.maximum - 0.5
 
 
 ## Returns false when the owner can't pay for it.
@@ -354,6 +374,7 @@ func save_state() -> Dictionary:
 		turns = 0 if cells.size == data.rotated_size(0) else 1,
 		work = _work,
 		residents = residents,
+		breached = breached,
 		richness = richness,
 		facing = facing,
 		garrison = garrison.save_state(),
@@ -377,6 +398,8 @@ func load_state(state: Dictionary) -> void:
 	producer.refresh()
 	producer.load_state(state.producer)
 	health.restore(state.health)
+	if state.get("breached", false):
+		set_breached(true)
 	residents = state.residents
 	richness = state.richness
 	_economy.refresh_income()

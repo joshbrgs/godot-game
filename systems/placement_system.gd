@@ -173,14 +173,14 @@ func is_in_reach(point: Vector2, player_id: int, rural := false) -> bool:
 ## Finished keeps, and with [param rural] also village halls.
 func centers_of(player_id: int, rural: bool) -> Array[Building]:
 	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
-		return (b.owner_id == player_id and b.is_complete() and not b.needs_lord() and b.data.build_radius > 0.0
+		return (b.owner_id == player_id and b.is_complete() and b.is_ruled() and b.data.build_radius > 0.0
 				and (rural or b.data.is_base)))
 
 
-## Finished ones with a lord only.
+## Finished ones with a lord only, and not while they are breached.
 func keeps_of(player_id: int) -> Array[Building]:
 	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
-		return b.owner_id == player_id and b.data.is_base and b.is_complete() and not b.needs_lord())
+		return b.owner_id == player_id and b.data.is_base and b.is_complete() and b.is_ruled())
 
 
 ## Only what can be decided for a single cell: map bounds, exploration and occupancy.

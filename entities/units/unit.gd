@@ -85,7 +85,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
 	($RankBadge as RankBadge).setup(squad, top + 1.2)
 	if data.hero:
-		_show_name(top + 1.0)
+		show_name(game.heroes.of(owner_id).name)
 	refresh_stats()
 	_states.transition(&"Idle")
 
@@ -217,7 +217,7 @@ func refresh_stats() -> void:
 	if data.hero:
 		abilities = game.heroes.of(owner_id).abilities()
 	else:
-		var taught := game.research.ability_of(owner_id, data)
+		var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
 		abilities.clear()
 		if taught:
 			abilities.append(taught)
@@ -362,10 +362,11 @@ func _bonus(stat: TechEffect.Stat) -> float:
 	return total
 
 
-func _show_name(height: float) -> void:
+## Above its head, for as long as it lives.
+func show_name(text: String) -> void:
 	var label := Label3D.new()
-	label.text = game.heroes.of(owner_id).name
-	label.position.y = height
+	label.text = text
+	label.position.y = data.body_mesh.get_aabb().end.y * data.soldier_scale + 1.0
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.fixed_size = true
 	label.pixel_size = 0.0011

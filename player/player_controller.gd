@@ -144,6 +144,12 @@ func stop() -> void:
 	game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
 
 
+func demolish() -> void:
+	for item in selection.items():
+		if item.entity is Building:
+			game.commands.submit(DemolishCommand.new(Match.LOCAL_PLAYER, item.entity_id))
+
+
 ## The option that the train button would pick.
 func highlighted_option() -> Resource:
 	var options := building_options()
@@ -283,9 +289,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"stop"):
 		stop()
 	elif event.is_action_pressed(&"demolish"):
-		for item in selection.items():
-			if item.entity is Building:
-				game.commands.submit(DemolishCommand.new(Match.LOCAL_PLAYER, item.entity_id))
+		demolish()
 	elif event.is_action_pressed(&"idle_worker"):
 		select_idle_worker()
 	elif event.is_action_pressed(&"hero") or (event.is_action_pressed(&"go_home") and event is InputEventJoypadButton

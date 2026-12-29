@@ -90,7 +90,7 @@ func load_state(state: Dictionary) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _building.upgrader.is_upgrading():
+	if _building.upgrader.is_upgrading() or _building.breached:
 		return
 	_elapsed += delta * _building.train_speed()
 	if _elapsed < _queue[0].train_time:

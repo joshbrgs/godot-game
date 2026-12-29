@@ -16,7 +16,7 @@ func execute(game: Match) -> void:
 	var building := game.entities.get_building(building_id)
 	var technology := game.research.get_technology(technology_id)
 	if (building == null or technology == null or building.owner_id != player_id
-			or not building.is_complete() or technology.building != building.data.id):
+			or not building.is_complete() or building.breached or technology.building != building.data.id):
 		return
 	match game.research.status(building, technology):
 		ResearchSystem.Status.LOCKED:

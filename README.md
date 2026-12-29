@@ -177,6 +177,11 @@ Spells are `Ability` resources with a strike, healing or summons. Goods are in `
 - Every keep after the first needs a **lord**: a squad that has earned a rank and is sent to live there. Without
   one the keep doesn't train, earn or widen your land. Lords get a random name that suits their faction. Each rank they
   earned adds 8% to the health, training speed and income of the keep and widens its land a little, and each has one talent that counts for a rank more.
+- **Keeps fall with their lord** (`LordSystem`). A keep at zero health is breached: nothing in it works, and the garrison and
+  the lord come out to fight. Lords fight the way their old squad did, and are tougher with each rank and each tier of the keep; from Lieutenant
+  up they know their unit's ability. They take no orders. Kill the lord and the keep is yours in ruins: send in a lord of your own, or raze it
+  with Delete. If the attackers die or leave for 12 seconds, the lord goes back in and the keep can be repaired. Night creatures leave
+  nothing standing.
 - Keeps, villages and towers take in a **garrison**, which shoots or fights from inside and comes out when
   told to, or when the building falls (`Garrison`).
 
@@ -413,7 +418,7 @@ Add `-- test_name` to run just some of them.
 - [x] Repairs, healing, stances and patrols
 - [x] Roads that make travel quicker
 - [x] Day and night, raids after dark
-- [x] Villages, garrisons, lords of keeps, maps up to 2 km
+- [x] Villages, garrisons, lords of keeps and their last stands, maps up to 2 km
 - [x] Gold, wood, ore and food; upkeep; bridges
 - [x] Ramparts to stand on, with stairs
 - [x] Gates, archer posts, cauldrons and catapults on ramparts

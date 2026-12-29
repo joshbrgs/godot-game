@@ -20,6 +20,7 @@ var _kinds: Dictionary[StringName, PictureTile] = {}
 var _queue_shown: Array[UnitData] = []
 var _stance_buttons: Array[Button] = []
 var _release: Button
+var _raze: Button
 var _hero_button: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
@@ -49,13 +50,10 @@ func _ready() -> void:
 			func() -> void: controller.stop())
 	_hero_button = _add_order(preload("res://art/icons/symbols/hero.svg"), "Skills and equipment (T)")
 	_hero_button.pressed.connect(func() -> void: hero_panel_requested.emit())
-	_release = Button.new()
-	_release.text = "Send out"
-	_release.tooltip_text = "The garrison leaves the building (X)"
-	_release.focus_mode = Control.FOCUS_NONE
-	_release.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_release = _add_action("Send out", "The garrison leaves the building (X)")
 	_release.pressed.connect(func() -> void: controller.stop())
-	_orders.add_sibling(_release)
+	_raze = _add_action("Raze", "Tear it down, so that nobody has it (Delete)")
+	_raze.pressed.connect(func() -> void: controller.demolish())
 	hide()
 
 
@@ -83,6 +81,7 @@ func _process(_delta: float) -> void:
 	_show_queue(queue)
 	_release.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool:
 		return b.garrison.size() > 0 and b.producer.queue().is_empty())
+	_raze.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool: return b.needs_lord())
 	var stance := controller.current_stance()
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
@@ -130,6 +129,10 @@ func _show_unit(unit: Unit) -> void:
 	if hero:
 		_title.text = hero.name
 		lines.append("%s, level %d" % [hero.kind().display_name, hero.level])
+	var keep := game.lords.keep_of(unit) if unit.data.is_lord else null
+	if keep:
+		_title.text = keep.garrison.lord.name
+		lines.append("Lord of the %s, %s" % [keep.title(), unit.squad.rank_name()])
 	if unit.squad.size > 1:
 		lines.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
 	if unit.data.attack:
@@ -164,6 +167,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_info.text = _garrison_lines(building) + _info.text
 	if seen and own and not building.is_manned():
 		_info.text = "It needs a unit on the wall next to it to fire.\n" + _info.text
+	if seen and building.breached:
+		_info.text = "Breached. " + ("Nothing here works until the enemy is dead or gone.\n" if own else "Beat its lord to take it.\n") + _info.text
 	if building.data.capturable:
 		if not own:
 			_info.text = "Beat its guards, then stay next to it to take it.\n" + building.data.description
@@ -183,7 +188,7 @@ func _show_building(building: Building) -> Array[UnitData]:
 
 func _garrison_lines(building: Building) -> String:
 	if building.needs_lord():
-		return "It stands empty. Send a unit here to become its lord.\n"
+		return "It stands empty. Send a unit here to become its lord, or raze it.\n"
 	var lines := ""
 	if building.garrison.lord:
 		lines += "Ruled by %s, %s\n%s" % [building.garrison.lord.name, Squad.RANKS[building.garrison.lord.rank], Describe.lord(building.garrison)]
@@ -283,6 +288,17 @@ func _show_queue(queue: Array[UnitData]) -> void:
 		tile.tooltip_text = "Click to cancel the last one (X)"
 		tile.pressed.connect(controller.stop)
 		_queue.add_child(tile)
+
+
+## For buildings, beside the orders of units.
+func _add_action(text: String, tooltip: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.tooltip_text = tooltip
+	button.focus_mode = Control.FOCUS_NONE
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_orders.add_sibling(button)
+	return button
 
 
 func _add_order(picture: Texture2D, tooltip: String) -> Button:

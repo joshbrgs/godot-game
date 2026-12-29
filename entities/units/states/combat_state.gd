@@ -35,7 +35,7 @@ func current_target() -> Health:
 
 func _find(id: int) -> Health:
 	var health := unit.game.entities.get_health(id)
-	return health if health and unit.game.fog.is_known(unit.owner_id, health) else null
+	return health if health and not health.sealed and unit.game.fog.is_known(unit.owner_id, health) else null
 
 
 ## Looks for something to fight, or something closer than a target still being chased.

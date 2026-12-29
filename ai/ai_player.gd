@@ -114,8 +114,9 @@ func account() -> Account:
 	return game.economy.account(player_id)
 
 
+## All but lords, who take no orders.
 func units() -> Array[Unit]:
-	return game.entities.units_of(player_id)
+	return game.entities.units_of(player_id).filter(func(u: Unit) -> bool: return not u.data.is_lord)
 
 
 func buildings() -> Array[Building]:

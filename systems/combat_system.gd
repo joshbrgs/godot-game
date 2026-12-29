@@ -106,7 +106,7 @@ func _buildings_near(point: Vector3, radius: float) -> Array[Building]:
 		_building_grid_version = _game.entities.building_changes
 		_building_grid.clear()
 		for building in _game.entities.all_buildings():
-			if not building.data.capturable:
+			if not building.data.capturable and not building.breached:
 				for cell in _cells_in(building.footprint):
 					_building_grid.get_or_add(cell, []).append(building)
 	var found: Array[Building] = []

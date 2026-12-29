@@ -17,11 +17,11 @@ func execute(_game: Match) -> void:
 	pass
 
 
-## The issuing player's living units among [param ids].
+## The issuing player's living units among [param ids]. Lords take no orders.
 func own_units(game: Match, ids: PackedInt32Array) -> Array[Unit]:
 	var result: Array[Unit] = []
 	for id in ids:
 		var unit := game.entities.get_unit(id)
-		if unit and unit.owner_id == player_id:
+		if unit and unit.owner_id == player_id and not unit.data.is_lord:
 			result.append(unit)
 	return result

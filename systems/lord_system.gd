@@ -1,0 +1,240 @@
+class_name LordSystem
+extends Node
+## Last stands. A keep beaten down to nothing is breached rather than destroyed: it stops working, and its lord
+## comes out to fight with the garrison. Whoever kills the lord gets the keep, to rule or to raze. Driven off, the
+## attackers have to start over.
+
+signal breached(keep: Building)
+
+## Ticks between looking around.
+const INTERVAL := 15
+## How far from the walls enemies count as still being there, and seconds without any until the breach is closed.
+const RADIUS := 18.0
+const QUIET := 12.0
+## Share of its health that the keep has left when the breach is closed, and when it falls into other hands.
+const HELD := 0.12
+const TAKEN := 0.2
+## Share of their health that wounded lords regain each second back inside.
+const REST := 0.005
+
+## What a lord starts from, and what each further tier of the keep adds to that. Rank comes on top, as for any squad.
+const HEALTH := 650.0
+const DAMAGE_PER_SECOND := 34.0
+const PER_TIER := 0.25
+## Those who fight from afar are harder to get at.
+const SHOOTER_DAMAGE := 0.8
+const SCALE := 1.45
+const RADIUS_ON_FOOT := 0.8
+## What beating one is worth.
+const WORTH := 300
+## Rank from which lords know what their old unit can learn, whether it has or not: Lieutenant.
+const ABILITY_RANK := 3
+const PREFIX := "lord_"
+
+
+class Stand:
+	var unit_id: int
+	var quiet := 0.0
+	## Who gets the keep once the lord is dead.
+	var victor := -1
+
+
+var _game: Match
+## By the id of the keep.
+var _stands: Dictionary[int, Stand] = {}
+## Made when they are first needed, by id.
+var _kinds: Dictionary[StringName, UnitData] = {}
+
+
+func setup(game: Match) -> void:
+	_game = game
+	game.entities.unit_lost.connect(_on_unit_lost)
+
+
+## The lord of a breached keep. Null if there is none out there.
+func lord_of(keep: Building) -> Unit:
+	return _game.entities.get_unit(_stands[keep.entity_id].unit_id) if _stands.has(keep.entity_id) else null
+
+
+## The keep that a lord fights for, or null.
+func keep_of(lord: Unit) -> Building:
+	for id in _stands:
+		if _stands[id].unit_id == lord.entity_id:
+			return _game.entities.get_building(id)
+	return null
+
+
+## A lord as a unit. The id tells which unit it used to be and the tier of the keep.
+func kind(id: StringName) -> UnitData:
+	if _kinds.has(id):
+		return _kinds[id]
+	var parts := id.trim_prefix(PREFIX).split("_", true, 1)
+	var power := 1.0 + PER_TIER * (int(parts[0]) - 1)
+	var from := _game.get_unit_data(parts[1])
+	var data: UnitData = from.duplicate()
+	data.id = id
+	data.display_name = "Lord"
+	data.stands_for = from.line()
+	data.description = "Fights for the keep to the last. Takes no orders."
+	data.is_lord = true
+	data.soldiers = 1
+	data.soldier_scale = from.soldier_scale * SCALE
+	data.radius = maxf(RADIUS_ON_FOOT, from.radius)
+	data.population = 0
+	data.max_health = HEALTH * power
+	data.attack = from.attack.duplicate()
+	data.attack.damage = (DAMAGE_PER_SECOND * from.attack.cooldown * power
+			* (SHOOTER_DAMAGE if from.attack.projectile_speed > 0.0 else 1.0))
+	data.cost = Cost.new()
+	data.cost.gold = WORTH
+	_kinds[id] = data
+	return data
+
+
+## What lords can do, whose unit may not have learned it yet.
+func ability_of(lord: Unit) -> Ability:
+	var known := _game.research.ability_of(lord.owner_id, lord.data)
+	if known or lord.squad.rank < ABILITY_RANK:
+		return known
+	for ability in _game.research.abilities():
+		if lord.data.line() in ability.units:
+			return ability
+	return null
+
+
+## Call once the keep has nothing left. [param attacker_id] is who did it.
+func breach(keep: Building, attacker_id: int) -> void:
+	var lord := keep.garrison.lord
+	var attacker := _game.entities.get_health(attacker_id)
+	var towards := attacker.entity.global_position if attacker else keep.global_position + Vector3.BACK * 20.0
+	keep.set_breached(true)
+	keep.garrison.release()
+	var data := kind(StringName("%s%d_%s" % [PREFIX, keep.upgrader.tier, _calling(keep)]))
+	var door := _game.navigation.closest_point(keep.approach_point(towards, data.radius + 0.8))
+	var unit := _game.entities.spawn_unit(data, keep.owner_id, door)
+	unit.squad.restore(1, maxf(lord.get("experience", 0.0), Squad.THRESHOLDS[lord.rank] * WORTH))
+	unit.refresh_stats()
+	unit.health.restore(unit.health.maximum * _fitness(lord))
+	unit.show_name(lord.name)
+	var stand := Stand.new()
+	stand.unit_id = unit.entity_id
+	_stands[keep.entity_id] = stand
+	breached.emit(keep)
+	EventBus.notice.emit(keep.owner_id, "The %s is breached! %s makes a last stand" % [keep.title(), lord.name])
+	if attacker and attacker.owner_id != keep.owner_id:
+		EventBus.notice.emit(attacker.owner_id, "The %s is breached. Beat %s to take it" % [keep.title(), lord.name])
+
+
+func save_state() -> Dictionary:
+	var states := {}
+	for id in _stands:
+		states[id] = [_stands[id].unit_id, _stands[id].quiet, _stands[id].victor]
+	return states
+
+
+## Needs units and buildings to be there.
+func load_state(states: Dictionary) -> void:
+	for id: int in states:
+		var stand := Stand.new()
+		stand.unit_id = states[id][0]
+		stand.quiet = states[id][1]
+		stand.victor = states[id][2]
+		_stands[id] = stand
+		var unit := _game.entities.get_unit(stand.unit_id)
+		if unit:
+			unit.show_name(_game.entities.get_building(id).garrison.lord.name)
+
+
+func _physics_process(delta: float) -> void:
+	for id: int in _stands.keys():
+		var stand := _stands[id]
+		var keep := _game.entities.get_building(id)
+		var lord := _game.entities.get_unit(stand.unit_id)
+		if keep == null:
+			_stands.erase(id)
+			if lord:
+				_game.entities.remove(lord.entity_id)
+		elif lord == null:
+			_stands.erase(id)
+			_fall(keep, stand.victor)
+		elif Engine.get_physics_frames() % INTERVAL == 0:
+			var enemies := _enemies_at(keep)
+			stand.quiet = 0.0 if enemies else stand.quiet + delta * INTERVAL
+			if stand.quiet >= QUIET:
+				_stands.erase(id)
+				_hold(keep, lord)
+			elif enemies and lord.attacker.is_striking():
+				for ability in lord.abilities:
+					if lord.can_use(ability) and not lord.is_using_ability():
+						lord.use_ability(ability)
+
+
+## The attackers are gone.
+func _hold(keep: Building, unit: Unit) -> void:
+	var lord := keep.garrison.lord
+	if unit.squad.rank > lord.rank:
+		lord.rank = unit.squad.rank # Earned in office.
+	lord.experience = unit.squad.experience
+	lord.fitness = unit.health.fraction()
+	lord.hurt_at = _game.time_played
+	_game.entities.remove(unit.entity_id)
+	keep.set_breached(false)
+	keep.health.restore(keep.health.maximum * HELD)
+	EventBus.notice.emit(keep.owner_id, "%s held the %s. Repair it" % [lord.name, keep.title()])
+
+
+func _fall(keep: Building, victor: int) -> void:
+	var title := keep.title()
+	var lord: String = keep.garrison.lord.name
+	var loser := keep.owner_id
+	keep.garrison.lord = {}
+	keep.set_breached(false)
+	if victor < 0 or victor == _game.neutral:
+		EventBus.notice.emit(loser, "%s has fallen, and the %s with them" % [lord, title])
+		keep.refresh_stats()
+		keep.health.take_damage(INF, 0)
+		return
+	keep.health.restore(keep.health.maximum * TAKEN)
+	EventBus.notice.emit(loser, "%s has fallen. The %s is lost" % [lord, title])
+	EventBus.notice.emit(victor, "%s has fallen. The %s is yours, to rule or to raze" % [lord, title])
+	_game.entities.change_owner(keep, victor)
+
+
+func _on_unit_lost(unit: Unit) -> void:
+	if not unit.data.is_lord:
+		return
+	var keep := keep_of(unit)
+	if keep == null:
+		return
+	var killer := _game.entities.get_health(unit.last_attacker)
+	var victor := killer.owner_id if killer else -1
+	if victor < 0 or victor == unit.owner_id:
+		var enemies := _enemies_at(keep)
+		enemies.sort_custom(func(a: Unit, b: Unit) -> bool:
+			return (a.global_position.distance_squared_to(unit.global_position)
+					< b.global_position.distance_squared_to(unit.global_position)))
+		victor = enemies[0].owner_id if enemies else -1
+	_stands[keep.entity_id].victor = victor
+
+
+func _enemies_at(keep: Building) -> Array[Unit]:
+	return _game.combat.units_near(keep.global_position, RADIUS + keep.footprint.size.length() / 2.0).filter(func(u: Unit) -> bool:
+		return u.owner_id != keep.owner_id and u.data.attack != null and keep.distance_to(u.global_position) <= RADIUS)
+
+
+## Share of their health that they have got back since the last time.
+func _fitness(lord: Dictionary) -> float:
+	return minf(lord.get("fitness", 1.0) + (_game.time_played - lord.get("hurt_at", 0.0)) * REST, 1.0)
+
+
+## Which unit the lord used to be. Those who were there from the beginning come from the proudest one of their people.
+func _calling(keep: Building) -> StringName:
+	var type: StringName = keep.garrison.lord.get("type", &"")
+	if type:
+		return type
+	var best := _game.soldier
+	var faction := _game.faction_of(keep.owner_id)
+	for unit: UnitData in faction.units.values() if faction else []:
+		if unit.attack and not unit.is_machine() and unit.cost.total() > best.cost.total():
+			best = unit
+	return best.id

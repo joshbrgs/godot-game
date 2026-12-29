@@ -24,6 +24,8 @@ extends Resource
 @export var averts: Dictionary[AttackData.Kind, float] = {}
 ## Only for heroes: what they can learn.
 @export var hero: HeroClass
+## The lord of a breached keep. Takes no orders. Made by [LordSystem].
+@export var is_lord := false
 ## Seconds until it is gone again, for what was summoned. Zero for everyone else.
 @export var lifetime := 0.0
 ## Leave empty for units that cannot fight.

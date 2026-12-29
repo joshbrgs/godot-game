@@ -36,11 +36,12 @@ func toggle(item: Selectable) -> void:
 		add([item])
 
 
+## Those that take orders.
 func unit_ids(builders_only := false) -> PackedInt32Array:
 	var ids := PackedInt32Array()
 	for item in _items:
 		var unit := item.entity as Unit
-		if unit and (unit.data.can_build() or not builders_only):
+		if unit and not unit.data.is_lord and (unit.data.can_build() or not builders_only):
 			ids.append(item.entity_id)
 	return ids
 

@@ -130,6 +130,7 @@
 [ext_resource type="Script" path="res://player/camera_rig.gd" id="7"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="9"]
+[ext_resource type="Script" path="res://systems/lord_system.gd" id="lords"]
 [ext_resource type="Resource" path="res://data/buildings/keep.tres" id="10"]
 [ext_resource type="Resource" path="res://data/buildings/barracks.tres" id="11"]
 [ext_resource type="Resource" path="res://data/buildings/watchtower.tres" id="12"]
@@ -269,6 +270,9 @@ script = ExtResource("23")
 
 [node name="CaptureSystem" type="Node" parent="."]
 script = ExtResource("90")
+
+[node name="LordSystem" type="Node" parent="."]
+script = ExtResource("lords")
 
 [node name="RecoverySystem" type="Node" parent="."]
 script = ExtResource("recovery")

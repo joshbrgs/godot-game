@@ -319,7 +319,8 @@ func _next_leg(center: Vector3, goal: Vector3) -> Vector3:
 
 ## Exposed income first; the keep once we clearly have the upper hand.
 func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
-	var dominant := ours > _ai.intel.strength() * 1.3
+	# After the walls there is still the lord to beat.
+	var dominant := ours > _ai.intel.strength() * 1.3 + LordSystem.WORTH
 	var best: BuildingSighting = null
 	var best_score := -INF
 	for building in _ai.intel.buildings():

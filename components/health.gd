@@ -5,6 +5,8 @@ extends Node
 signal changed
 signal damaged(attacker_id: int)
 signal died
+## Down to nothing, but not destroyed; see [member stands].
+signal gave_in(attacker_id: int)
 
 var entity: Node3D
 var entity_id: int
@@ -14,6 +16,10 @@ var maximum := 1.0
 var current := 1.0
 ## Share of all damage that is averted.
 var protection := 0.0
+## Whether it gives in rather than die. A keep with a lord does; see [LordSystem].
+var stands := false
+## Out of the fight: can't be targeted or hurt.
+var sealed := false
 
 var _radius := 0.0
 var _aim_height := 0.0
@@ -40,17 +46,19 @@ func fraction() -> float:
 
 
 func take_damage(amount: float, attacker_id: int) -> void:
-	if is_dead():
+	if is_dead() or sealed:
 		return
-	current = maxf(current - amount * (1.0 - protection), 0.0)
+	current = maxf(current - amount * (1.0 - protection), 1.0 if stands else 0.0)
 	changed.emit()
 	damaged.emit(attacker_id)
 	if is_dead():
 		died.emit()
+	elif stands and current <= 1.0:
+		gave_in.emit(attacker_id)
 
 
 func heal(amount: float) -> void:
-	if not is_dead():
+	if not is_dead() and not sealed:
 		current = minf(current + amount, maximum)
 		changed.emit()
 

@@ -122,6 +122,8 @@ func load_state(state: Dictionary, research: ResearchSystem) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if (get_parent() as Building).breached:
+		return
 	_elapsed += delta
 	if _elapsed < project.time:
 		return
