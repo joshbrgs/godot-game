@@ -158,7 +158,9 @@ A section of rampart has room for one of these:
 - **Cauldron**: pours boiling oil on enemies at the foot of the wall, for 5 wood each time.
 - **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew.
 
-The AI attacks ramparts but doesn't build them yet.
+On all but the smallest map, the AI builds a rampart with all of these on the side of its first keep that faces the
+enemy, and thin wall around the rest. Some of its archers and casters stand guard up there, and the others join them when
+enemies come close from outside.
 
 The top of a rampart simply counts as the ground there, as with bridges (`Terrain.set_deck()`): the navmesh,
 movement and pointing at things all follow from that. Its gate is a passage that leads below it, and whether someone is in
@@ -332,6 +334,7 @@ Add `-- test_name` to run just some of them.
 - [x] Gold, wood, ore and food; upkeep; bridges
 - [x] Ramparts to stand on, with stairs
 - [x] Gates, archer posts, cauldrons and catapults on ramparts
+- [x] Computer players that build and man ramparts
 - [x] Textured ground; sounds and music; alarms
 - [x] Models, icons, a title screen, a new HUD, settings
 

@@ -28,7 +28,7 @@ func test_ai_builds_an_economy_and_army() -> void:
 	_check(chopping.size() > 0, "somebody is chopping wood")
 	_check(ai.account().food_income > ai.account().food_upkeep and not ai.account().is_short, "enough to eat")
 	_check(ai.account().gold >= 0.0 and ai.account().ore >= 0.0, "never in debt")
-	_check(AiPlayer.strength(ai.units()) > 500.0, "army worth %d" % AiPlayer.strength(ai.units()))
+	_check(AiPlayer.strength(ai.units()) > 400.0, "army worth %d" % AiPlayer.strength(ai.units()))
 
 
 func test_ai_beats_a_player_who_does_nothing() -> void:

@@ -18,6 +18,8 @@ const LONG_WALK := 14.0
 const FIGHTERS_PER_HEALER := 12
 ## Repair what has less than this share of its health, one building at a time.
 const WORTH_REPAIRING := 0.75
+## No more mines while there is this much.
+const PLENTY_OF_ORE := 600.0
 
 
 class Option:
@@ -52,7 +54,7 @@ const MAX_WANTED_ARMY := 1600.0
 
 var _ai: AiPlayer
 var _placer: AiPlacer
-var _walls: AiWalls
+var walls: AiWalls
 var _roads: AiRoads
 ## The best purchase that we can't afford yet.
 var _saving_for: Cost
@@ -64,7 +66,7 @@ var _avoid: Dictionary[Vector3, float] = {}
 func _init(ai: AiPlayer) -> void:
 	_ai = ai
 	_placer = AiPlacer.new(ai)
-	_walls = AiWalls.new(ai)
+	walls = AiWalls.new(ai)
 	_roads = AiRoads.new(ai, _placer)
 
 
@@ -72,7 +74,7 @@ func save_state() -> Dictionary:
 	var projects := {}
 	for id in _projects:
 		projects[id] = [_projects[id].position, _projects[id].deadline]
-	return {projects = projects, avoid = _avoid}
+	return {projects = projects, avoid = _avoid, walls = walls.save_state()}
 
 
 func load_state(state: Dictionary) -> void:
@@ -82,6 +84,7 @@ func load_state(state: Dictionary) -> void:
 		project.deadline = state.projects[id][1]
 		_projects[id] = project
 	_avoid.assign(state.avoid)
+	walls.load_state(state.get("walls", {}))
 
 
 func think() -> void:
@@ -128,7 +131,7 @@ func _options() -> Array[Option]:
 	if not _ai.army.under_attack:
 		_add_upgrades(options)
 		_add_research(options)
-		if _walls.is_wanted():
+		if walls.is_wanted():
 			_add_walls(options)
 		if _roads.is_wanted():
 			_add_road(options)
@@ -172,7 +175,8 @@ func _add_upgrades(options: Array[Option]) -> void:
 	for building in _ai.buildings():
 		var tier := building.upgrader.next()
 		if (tier == null or not building.is_complete() or building.upgrader.is_working()
-				or base_tier < tier.base_tier or offered.has(building.data)):
+				or base_tier < tier.base_tier or offered.has(building.data)
+				or (building.data.is_rampart() and not walls.may_upgrade(building))):
 			continue
 		offered[building.data] = true # One of each kind at a time.
 		var second := building.upgrader.tier == 1
@@ -187,6 +191,7 @@ func _add_upgrades(options: Array[Option]) -> void:
 			&"tavern": score = 0.56
 			&"watchtower": score = 0.3
 			&"wall": score = 0.33
+			&"rampart": score = 0.4
 		if markets >= 2:
 			options.append(Option.new(score, tier.cost, _upgrade.bind(building)))
 
@@ -217,16 +222,24 @@ func _research_score(technology: Technology) -> float:
 
 
 func _add_walls(options: Array[Option]) -> void:
-	var fitting := _walls.next_fitting()
+	var fitting := walls.next_fitting()
 	if fitting:
 		var wall: Building = fitting[0]
 		var technology: Technology = fitting[1]
 		# A section meant as a gate is in the way until it is one.
-		options.append(Option.new(0.7 if technology.is_gate else 0.45, technology.cost, _research.bind(wall, technology)))
-	if _walls.unfinished():
+		options.append(Option.new(0.7 if technology.is_gate else 0.58 if wall.data.is_rampart() else 0.45, technology.cost, _research.bind(wall, technology)))
+	var stairs := walls.next_stairs()
+	if stairs and _free_worker(Vector3.ZERO):
+		var kind := _ai.game.get_building_data(&"stairs")
+		options.append(Option.new(0.65, kind.cost, _build.bind(kind, stairs[0], stairs[1])))
+	if walls.unfinished():
 		return
+	var rampart := _ai.game.get_building_data(&"rampart")
+	var sections := walls.next_ramparts()
+	if sections:
+		options.append(Option.new(0.61, _line_cost(rampart, sections.size()), _build_line.bind(rampart, sections)))
 	var data := _ai.game.get_building_data(&"wall")
-	var stretch := _walls.next_stretch()
+	var stretch := walls.next_stretch()
 	if stretch:
 		options.append(Option.new(0.59, _line_cost(data, stretch.size()), _build_line.bind(data, stretch)))
 
@@ -259,7 +272,7 @@ func _build_line(data: BuildingData, stretch: Array[Vector2i]) -> void:
 
 ## One worker for all of a wall or road, if the one who was at it is gone.
 func _staff_lines() -> void:
-	var sites := _walls.unfinished() + _roads.unfinished()
+	var sites := walls.unfinished() + _roads.unfinished()
 	if sites.is_empty() or sites.any(_has_builder):
 		return
 	var worker := _free_worker(sites[0].global_position)
@@ -286,7 +299,7 @@ func _add_buildings(options: Array[Option]) -> void:
 	if markets < 1 + towns:
 		_add_building(options, [0.9, 0.75, 0.6][mini(markets, 2)], &"market", _place_in_town)
 	var mines := _count(&"mine")
-	if mines < 1 + towns and account.ore < 600.0:
+	if mines < 1 + towns and account.ore < PLENTY_OF_ORE:
 		_add_building(options, [0.82, 0.68, 0.56][mini(mines, 2)], &"mine", _place_mine)
 	# Food for those who live here, and some left over for training.
 	var spare := account.food_income - account.food_upkeep
@@ -336,12 +349,12 @@ func _add_building(options: Array[Option], score: float, id: StringName, place: 
 	options.append(option)
 
 
-func _build(data: BuildingData, cell: Vector2i) -> void:
-	var area := _ai.game.placement.cells_to_world(Rect2i(cell, data.size))
+func _build(data: BuildingData, cell: Vector2i, turns := 0) -> void:
+	var area := _ai.game.placement.cells_to_world(Rect2i(cell, data.rotated_size(turns)))
 	var worker := _free_worker(Vector3(area.get_center().x, 0, area.get_center().y))
 	if worker == null:
 		return
-	_ai.submit(BuildCommand.new(_ai.player_id, PackedInt32Array([worker.entity_id]), data.id, cell))
+	_ai.submit(BuildCommand.new(_ai.player_id, PackedInt32Array([worker.entity_id]), data.id, cell, turns))
 
 
 func _train(building: Building, unit: UnitData) -> void:
@@ -414,7 +427,7 @@ func _is_avoided(point: Vector3) -> bool:
 	for place in _avoid:
 		if AiPlayer.flat_distance(place, point) < AVOID_RADIUS:
 			return true
-	return false
+	return walls.is_in_the_way(point)
 
 
 ## Notices new building sites, and those that were finished, lost or are taking too long.

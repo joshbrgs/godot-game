@@ -19,6 +19,12 @@ const RAID_TIMEOUT := 180.0
 const GUARDS := 2
 const MIN_RESERVE := 10
 
+## At most this many on the rampart in quiet times, and one for so many who shoot.
+const MAX_WALL_GUARDS := 6
+const SHOOTERS_PER_GUARD := 2
+## Everyone who shoots goes up when enemies are this close to it, outside.
+const WALL_RADIUS := 26.0
+
 var under_attack := false
 
 var _ai: AiPlayer
@@ -27,6 +33,8 @@ var _target_id := 0
 ## When to give up on taking a camp; 0 when not out to do so.
 var _raid_until := 0.0
 var _waves := 0
+## Who stands guard on which section of rampart.
+var _guards: Dictionary[int, int] = {}
 ## Where the force is looking for something to attack.
 var _search_goal := Vector3.INF
 ## Where each unit was last sent, to avoid repeating orders.
@@ -56,6 +64,9 @@ func think() -> void:
 	var force := soldiers.filter(func(u: Unit) -> bool: return _force.has(u.entity_id))
 	var reserve := soldiers.filter(func(u: Unit) -> bool: return not _force.has(u.entity_id))
 	_forget_dead(soldiers)
+	var posts := _ai.economy.walls.posts()
+	_guard_walls(reserve, posts)
+	reserve = reserve.filter(func(u: Unit) -> bool: return not _guards.has(u.entity_id))
 
 	var threat: Variant = _find_threat()
 	under_attack = threat != null
@@ -64,7 +75,7 @@ func think() -> void:
 			reserve.append_array(force)
 			force.clear()
 			_disband()
-		_send(reserve, threat)
+		_send(_man_ramparts(reserve, posts, threat), threat)
 	else:
 		_man_buildings(reserve)
 		_gather(reserve)
@@ -78,6 +89,62 @@ func think() -> void:
 				force = reserve
 	if force:
 		_advance(force)
+
+
+## Keeps some archers and casters on the rampart, taken out of [param reserve] as others are lost.
+func _guard_walls(reserve: Array[Unit], posts: Array[Building]) -> void:
+	var game := _ai.game
+	for id: int in _guards.keys():
+		if game.entities.get_building(_guards[id]) not in posts:
+			_guards.erase(id)
+	var shooters := reserve.filter(_can_man_wall)
+	var wanted := mini(mini(shooters.size() / SHOOTERS_PER_GUARD, MAX_WALL_GUARDS), posts.size())
+	for post in posts:
+		if _guards.size() >= wanted:
+			break
+		if _guards.values().has(post.entity_id):
+			continue
+		var free := shooters.filter(func(u: Unit) -> bool: return not _guards.has(u.entity_id))
+		free.sort_custom(func(a: Unit, b: Unit) -> bool:
+			return AiPlayer.flat_distance(a.global_position, post.global_position) < AiPlayer.flat_distance(b.global_position, post.global_position))
+		_guards[free[0].entity_id] = post.entity_id
+		_go_up([free[0]], post)
+	for id in _guards:
+		var unit := game.entities.get_unit(id)
+		var post := game.entities.get_building(_guards[id])
+		if unit.is_idle() and game.combat.rampart_below(unit.global_position) != post:
+			_go_up([unit], post)
+
+
+## Sends those who shoot up there when enemies come near it from outside. Returns the others.
+func _man_ramparts(units: Array[Unit], posts: Array[Building], threat: Vector3) -> Array[Unit]:
+	var nearest: Building = null
+	for post in posts:
+		if nearest == null or post.distance_to(threat) < nearest.distance_to(threat):
+			nearest = post
+	var home := _ai.home().global_position
+	if (nearest == null or nearest.distance_to(threat) > WALL_RADIUS
+			or AiPlayer.flat_distance(home, threat) < AiPlayer.flat_distance(home, nearest.global_position)):
+		return units
+	var shooters := units.filter(_can_man_wall)
+	var climbing := shooters.filter(func(u: Unit) -> bool:
+		return (not _ai.game.combat.is_on_wall(u.global_position)
+				and (u.is_idle() or _sent.get(u.entity_id) != nearest.global_position)))
+	if climbing:
+		_go_up(climbing, nearest)
+	return units.filter(func(u: Unit) -> bool: return not _can_man_wall(u))
+
+
+func _go_up(units: Array[Unit], post: Building) -> void:
+	var ids := PackedInt32Array()
+	for unit in units:
+		ids.append(unit.entity_id)
+		_sent[unit.entity_id] = post.global_position
+	_ai.submit(MoveCommand.new(_ai.player_id, ids, post.global_position))
+
+
+static func _can_man_wall(unit: Unit) -> bool:
+	return unit.data.attack != null and unit.data.attack.projectile_speed > 0.0 and not unit.data.is_machine()
 
 
 ## A lord for each new keep, and archers for places far from the army. One at a time, taken out
@@ -102,7 +169,7 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 
 
 func save_state() -> Dictionary:
-	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent, raid_until = _raid_until}
+	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent, raid_until = _raid_until, guards = _guards}
 
 
 func load_state(state: Dictionary) -> void:
@@ -113,6 +180,7 @@ func load_state(state: Dictionary) -> void:
 	_search_goal = state.goal
 	_raid_until = state.raid_until
 	_sent.assign(state.sent)
+	_guards.assign(state.get("guards", {}))
 
 
 func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
@@ -278,6 +346,9 @@ func _forget_dead(soldiers: Array[Unit]) -> void:
 	for id: int in _sent.keys():
 		if not alive.has(id):
 			_sent.erase(id)
+	for id: int in _guards.keys():
+		if not alive.has(id):
+			_guards.erase(id)
 
 
 func _center(units: Array[Unit]) -> Vector3:

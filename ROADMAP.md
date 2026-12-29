@@ -5,21 +5,19 @@ and the ideas behind it.
 
 ## Next
 
-1. **An AI that builds ramparts**, with stairs, gates and guards, instead of its thin wall. Moats. See below.
-2. **More upgrades.** Separate armour against blades, arrows and magic. Unit abilities: shield wall,
+1. **More upgrades.** Separate armour against blades, arrows and magic. Unit abilities: shield wall,
    volley, cavalry charge.
-3. **Factions**, two first to get the system right, then the rest. See below.
-4. **Heroes**: experience, a skill tree, equipment.
-5. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
-6. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
-7. **First person**, as the hero or any soldier on foot.
-8. **Textures**: see below. Can come in between, since nothing else depends on it.
-9. **Curses**: vampires and werewolves.
+2. **Factions**, two first to get the system right, then the rest. See below.
+3. **Heroes**: experience, a skill tree, equipment.
+4. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
+5. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
+6. **First person**, as the hero or any soldier on foot.
+7. **Textures**: see below. Can come in between, since nothing else depends on it.
+8. **Curses**: vampires and werewolves.
+9. **Moats**: see below.
 
 ## Wall defences, what is left
 
-- **The AI** draws a ring of thin wall with towers. It should do so with ramparts once it can pay for them, and
-  send archers up there when it is attacked.
 - **Moats**, which first need ground that can be dug.
 - **Arrow stores**, where players in first person refill. A soldier next to a catapult platform is its crew already,
   so taking over from him comes easily then.
