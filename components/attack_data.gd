@@ -20,6 +20,9 @@ const STONE_FACTOR := 0.35
 ## Share of the damage done to units that heals the attacker.
 @export var drain := 0.0
 @export var projectile_scale := 1.0
+## Names of sounds in art/sounds. The first is only for what flies.
+@export var launch_sound := &"bow"
+@export var hit_sound := &"blade"
 ## Damage multiplier per armor type; anything missing counts as 1.
 @export var multipliers: Dictionary[Armor, float] = {}
 

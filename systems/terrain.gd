@@ -58,6 +58,7 @@ func setup(plan: MapPlan = null) -> void:
 	if plan == null:
 		_generate_valley()
 	material.shader = preload("res://shaders/terrain.gdshader")
+	_prepare_ground()
 	_prepare_roads()
 	water_material.shader = preload("res://shaders/water.gdshader")
 	_has_water = Array(_heights).min() < WATER_LEVEL
@@ -239,6 +240,23 @@ func _tint(ix: int, iz: int, normal: Vector3) -> Color:
 	return COLORS[Ground.GRASS].lerp(COLORS[Ground.SNOW], smoothstep(SNOW_FROM, SNOW_LINE, height))
 
 
+## The shader decides what grows where, by height and slope, the way [method _tint] does for the minimap.
+func _prepare_ground() -> void:
+	for kind: String in ["grass", "rock", "snow", "sand", "deep"]:
+		material.set_shader_parameter(kind + "_color", COLORS[Ground[kind.to_upper()]])
+	material.set_shader_parameter(&"snow_from", SNOW_FROM)
+	material.set_shader_parameter(&"snow_line", SNOW_LINE)
+	material.set_shader_parameter(&"water_level", WATER_LEVEL)
+	material.set_shader_parameter(&"wading_level", WADING_LEVEL)
+	material.set_shader_parameter(&"ground", preload("res://art/textures/ground.png"))
+	Settings.changed.connect(_apply_settings)
+	_apply_settings()
+
+
+func _apply_settings() -> void:
+	material.set_shader_parameter(&"textured", Settings.textures > 0)
+
+
 ## Roads are drawn by the shader from two small pictures, so building one needs no new meshes.
 func _prepare_roads() -> void:
 	material.set_shader_parameter(&"cells", float(_quads))
@@ -269,31 +287,36 @@ func _add_blocks() -> void:
 		add_child(visual)
 
 
-## Flat-shaded, so every triangle has its own vertices.
 func _build_block(block: Vector2i) -> Array:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
 	var from := block * BLOCK
-	for iz in range(from.y, mini(from.y + BLOCK, _quads)):
-		for ix in range(from.x, mini(from.x + BLOCK, _quads)):
-			var a := _vertex(ix, iz)
-			var b := _vertex(ix + 1, iz)
-			var c := _vertex(ix + 1, iz + 1)
-			var d := _vertex(ix, iz + 1)
-			for corners: Array in [[a, b, c], [a, c, d]]:
-				var normal: Vector3 = (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
-				var tint := _tint(ix, iz, normal)
-				for corner: Vector3 in corners:
-					vertices.append(corner)
-					normals.append(normal)
-					colors.append(tint)
+	var to := (from + Vector2i.ONE * BLOCK).min(Vector2i.ONE * _quads)
+	var wide := to.x - from.x + 1
+	for iz in range(from.y, to.y + 1):
+		for ix in range(from.x, to.x + 1):
+			vertices.append(_vertex(ix, iz))
+			normals.append(_smooth_normal(ix, iz))
+	for iz in to.y - from.y:
+		for ix in to.x - from.x:
+			var a := iz * wide + ix
+			indices.append_array([a, a + 1, a + wide + 1, a, a + wide + 1, a + wide])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
 	return arrays
+
+
+## From the corners on all four sides.
+func _smooth_normal(ix: int, iz: int) -> Vector3:
+	var west := _vertex(maxi(ix - 1, 0), iz)
+	var east := _vertex(mini(ix + 1, _quads), iz)
+	var north := _vertex(ix, maxi(iz - 1, 0))
+	var south := _vertex(ix, mini(iz + 1, _quads))
+	return (south - north).cross(east - west).normalized()
 
 
 ## One sheet for the whole map; the land hides most of it.

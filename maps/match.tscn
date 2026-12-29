@@ -18,6 +18,8 @@
 [ext_resource type="Script" path="res://systems/settlement_system.gd" id="settlements"]
 [ext_resource type="Script" path="res://systems/village_life.gd" id="village_life"]
 [ext_resource type="Script" path="res://systems/slumber.gd" id="slumber"]
+[ext_resource type="Script" path="res://systems/alarm.gd" id="alarm"]
+[ext_resource type="Script" path="res://systems/soundscape.gd" id="soundscape"]
 [ext_resource type="Resource" path="res://data/buildings/house.tres" id="house"]
 [ext_resource type="Resource" path="res://data/buildings/village.tres" id="village"]
 [ext_resource type="Script" path="res://systems/night_raids.gd" id="night_raids"]
@@ -208,6 +210,12 @@ script = ExtResource("recovery")
 
 [node name="Autosave" type="Node" parent="."]
 script = ExtResource("85")
+
+[node name="Alarm" type="Node" parent="."]
+script = ExtResource("alarm")
+
+[node name="Soundscape" type="Node" parent="."]
+script = ExtResource("soundscape")
 
 [node name="CommandQueue" type="Node" parent="."]
 script = ExtResource("6")

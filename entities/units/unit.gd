@@ -61,8 +61,12 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 
 func _physics_process(_delta: float) -> void:
 	if visible:
-		var busy := order != null and order.state in [&"Build", &"Gather"] and not mover.is_moving()
-		squad.animate(mover.is_moving(), busy or attacker.is_striking())
+		squad.animate(mover.is_moving(), is_working() or attacker.is_striking())
+
+
+## Building or gathering, rather than on the way there.
+func is_working() -> bool:
+	return order != null and order.state in [&"Build", &"Gather"] and not mover.is_moving()
 
 
 ## Call when the owner's research or the squad changes.

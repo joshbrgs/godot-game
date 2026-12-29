@@ -17,6 +17,8 @@ projectile_scale = 3.0
 splash = 3.0
 siege = true
 multipliers = Dictionary[int, float]({0: 0.5, 1: 0.5, 2: 0.5, 4: 0.5})
+launch_sound = &"catapult"
+hit_sound = &"crash"
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")

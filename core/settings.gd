@@ -6,6 +6,7 @@ signal changed
 const FILE := "user://settings.cfg"
 const SECTION := "settings"
 const RENDER_SCALES: PackedFloat32Array = [0.5, 0.67, 0.8, 1.0]
+const VOLUMES: PackedFloat32Array = [0.0, 0.25, 0.5, 0.75, 1.0]
 const CAMERA_SPEEDS: PackedFloat32Array = [0.6, 1.0, 1.5, 2.0]
 
 ## Indices into the choices that the settings page offers.
@@ -16,6 +17,10 @@ var smooth_edges := 1
 var shadows := 1
 var effects := 1
 var scenery := 1
+var textures := 1
+var volume := 4
+var music := 3
+var effects_volume := 4
 var camera_speed := 1
 var edge_scroll := 1
 
@@ -31,6 +36,8 @@ func _ready() -> void:
 				set(key, value)
 	render_scale = clampi(render_scale, 0, RENDER_SCALES.size() - 1)
 	camera_speed = clampi(camera_speed, 0, CAMERA_SPEEDS.size() - 1)
+	for key: String in ["volume", "music", "effects_volume"]:
+		set(key, clampi(get(key), 0, VOLUMES.size() - 1))
 	_apply_to_window()
 
 
@@ -67,4 +74,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "camera_speed", "edge_scroll"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll"]

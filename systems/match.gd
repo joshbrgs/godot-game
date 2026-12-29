@@ -54,6 +54,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var settlements: SettlementSystem = $SettlementSystem
 @onready var recovery: RecoverySystem = $RecoverySystem
 @onready var commands: CommandQueue = $CommandQueue
+@onready var alarm: Alarm = $Alarm
 @onready var autosave: Autosave = $Autosave
 
 
@@ -88,6 +89,8 @@ func _ready() -> void:
 	night_raids.setup(self)
 	commands.setup(self)
 	autosave.setup(self)
+	alarm.setup(self, $CameraRig)
+	($Soundscape as Soundscape).setup(self, $CameraRig)
 
 
 func _physics_process(delta: float) -> void:

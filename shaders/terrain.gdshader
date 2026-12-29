@@ -9,11 +9,36 @@ uniform sampler2D paved : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform vec3 dirt_color : source_color = vec3(0.47, 0.41, 0.31);
-uniform vec3 stone_color : source_color = vec3(0.52, 0.51, 0.48);
+uniform vec3 stone_color : source_color = vec3(0.46, 0.45, 0.43);
+// Set from Terrain.COLORS, which the minimap uses too.
+uniform vec3 grass_color : source_color;
+uniform vec3 rock_color : source_color;
+uniform vec3 snow_color : source_color;
+uniform vec3 sand_color : source_color;
+uniform vec3 deep_color : source_color;
+uniform float snow_from = 3.6;
+uniform float snow_line = 5.6;
+uniform float water_level = -0.45;
+uniform float wading_level = -1.0;
 
-varying vec2 world;
-varying float height;
-varying float steep;
+// Made by tools/build_textures.gd. Grey in the middle, to multiply with the colours above; alpha is height.
+uniform sampler2DArray ground : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool textured = true;
+const float GRASS = 0.0;
+const float DIRT = 1.0;
+const float ROCK = 2.0;
+const float SNOW = 3.0;
+const float SAND = 4.0;
+const float PAVING = 5.0;
+// Metres that each picture covers.
+const float TILE[6] = {4.5, 5.0, 8.0, 9.0, 5.0, 4.0};
+// How deep the seam between two kinds of ground is.
+const float SEAM = 0.25;
+// How much of the facets shows. The rest is smooth.
+const float FACETS = 0.45;
+
+varying vec3 at;
+varying vec3 up;
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -23,48 +48,110 @@ float hash(vec2 p) {
 
 float value_noise(vec2 p) {
 	vec2 cell = floor(p);
-	vec2 at = smoothstep(0.0, 1.0, fract(p));
-	return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), at.x),
-			mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), at.x), at.y);
+	vec2 part = smoothstep(0.0, 1.0, fract(p));
+	return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), part.x),
+			mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), part.x), part.y);
+}
+
+// With given derivatives, since it is called in branches.
+vec4 picture(float layer, vec2 where, vec2 across, vec2 down) {
+	if (!textured) {
+		return vec4(1.0, 1.0, 1.0, 0.5);
+	}
+	float tile = TILE[int(layer)];
+	vec4 found = textureGrad(ground, vec3(where / tile, layer), across / tile, down / tile);
+	return vec4(found.rgb * 2.0, found.a);
+}
+
+// From the side as well, so that it doesn't smear on cliffs.
+vec4 cliff(vec3 across, vec3 down) {
+	vec3 share = pow(abs(up), vec3(4.0));
+	share /= share.x + share.y + share.z;
+	vec4 found = vec4(0.0);
+	if (share.x > 0.02) {
+		found += share.x * picture(ROCK, -at.zy, -across.zy, -down.zy);
+	}
+	if (share.y > 0.02) {
+		found += share.y * picture(ROCK, at.xz, across.xz, down.xz);
+	}
+	if (share.z > 0.02) {
+		found += share.z * picture(ROCK, -at.xy, -across.xy, -down.xy);
+	}
+	return found;
+}
+
+// Lays one kind of ground over what is there. What sticks out furthest shows first.
+void lay(inout vec4 below, vec4 layer, float amount) {
+	float top = layer.a + amount * 2.0 - 1.0;
+	float bottom = below.a - amount * 2.0 + 1.0;
+	float cover = smoothstep(-SEAM, SEAM, top - bottom);
+	cover = mix(cover, step(0.5, amount), step(0.99, abs(amount * 2.0 - 1.0)));
+	below = mix(below, layer, cover);
 }
 
 void vertex() {
-	if (!OUTPUT_IS_SRGB) {
-		COLOR.rgb = to_linear(COLOR.rgb);
-	}
-	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world = at.xz;
-	height = at.y;
-	steep = 1.0 - NORMAL.y;
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	up = NORMAL;
 }
 
 void fragment() {
+	vec2 world = at.xz;
 	float light = fog_light(world);
+	vec3 across = dFdx(at);
+	vec3 down = dFdy(at);
 	// Wide patches, and tufts up close.
 	float patches = value_noise(world * 0.09) * 0.6 + value_noise(world * 0.9) * 0.4;
-	vec3 color = COLOR.rgb * mix(0.72, 1.28, patches);
-	color.r *= mix(1.12, 0.92, value_noise(world * 0.05 + 40.0));
-	vec2 grid = world / cell_size + cells * 0.5;
+	float shade = mix(0.72, 1.28, patches);
 	// Uneven edges.
 	float ragged = (value_noise(world * 1.7) - 0.5) * 0.45;
+
+	vec4 color = vec4(0.0);
+	float sand = 1.0 - smoothstep(water_level + 0.05, water_level + 0.25, at.y + ragged * 0.3);
+	float snow = smoothstep(snow_from, snow_line, at.y + ragged * 2.0);
+	float rock = smoothstep(0.08, 0.15, 1.0 - up.y + ragged * 0.05) * (1.0 - sand);
+	if (sand < 1.0 && snow < 1.0 && rock < 1.0) {
+		color = picture(GRASS, world, across.xz, down.xz);
+		color.rgb *= grass_color * shade;
+		color.r *= mix(1.12, 0.92, value_noise(world * 0.05 + 40.0));
+	}
+	if (sand > 0.0) {
+		vec4 layer = picture(SAND, world, across.xz, down.xz);
+		layer.rgb *= mix(deep_color, sand_color, smoothstep(wading_level, water_level, at.y)) * shade;
+		lay(color, layer, sand);
+	}
+	if (snow > 0.0) {
+		vec4 layer = picture(SNOW, world, across.xz, down.xz);
+		layer.rgb *= snow_color * mix(0.9, 1.1, patches);
+		lay(color, layer, snow);
+	}
+	if (rock > 0.0) {
+		vec4 layer = cliff(across, down);
+		layer.rgb *= rock_color * shade;
+		lay(color, layer, rock);
+	}
+
+	vec2 grid = world / cell_size + cells * 0.5;
 	float track = smoothstep(0.35, 0.6, texture(dirt, (grid + 0.5) / (cells + 1.0)).r + ragged);
-	color = mix(color, dirt_color * mix(0.8, 1.15, patches), track);
+	if (track > 0.0) {
+		vec4 layer = picture(DIRT, world, across.xz, down.xz);
+		layer.rgb *= dirt_color * mix(0.8, 1.15, patches);
+		lay(color, layer, track);
+	}
 	float road = texture(paved, grid / cells).r;
 	if (road > 0.01) {
-		// Rows of stones, every other one shifted.
-		vec2 stone = world * 1.5;
-		stone.x += floor(mod(stone.y, 2.0)) * 0.5;
-		vec2 inside = abs(fract(stone) - 0.5);
-		float joint = smoothstep(0.36, 0.48, max(inside.x, inside.y));
-		vec3 cobbles = stone_color * mix(0.78, 1.15, hash(floor(stone))) * mix(1.0, 0.55, joint);
+		vec4 layer = picture(PAVING, world, across.xz, down.xz);
+		layer.rgb *= stone_color * mix(0.9, 1.08, patches);
 		// Steps where it climbs: a bright edge above a dark riser.
-		float step_at = fract(height * 4.0);
-		float flight = smoothstep(0.012, 0.03, steep);
+		float step_at = fract(at.y * 4.0);
+		float flight = smoothstep(0.012, 0.03, 1.0 - up.y);
 		vec3 treads = stone_color * mix(0.6, 1.05, smoothstep(0.16, 0.26, step_at)) * mix(1.0, 1.15, smoothstep(0.82, 0.92, step_at));
-		cobbles = mix(cobbles, treads * mix(0.9, 1.08, hash(floor(world * 0.8))), flight);
-		color = mix(color, cobbles, smoothstep(0.3, 0.5, road + ragged * 0.5));
+		layer.rgb = mix(layer.rgb, treads * mix(0.9, 1.08, hash(floor(world * 0.8))), flight);
+		lay(color, layer, smoothstep(0.3, 0.5, road + ragged * 0.5));
 	}
-	ALBEDO = color * light;
+
+	vec3 facet = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), FACETS));
+	ALBEDO = color.rgb * light;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.2 * light;
 }

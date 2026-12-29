@@ -20,6 +20,8 @@ reach = 19.0
 projectile_speed = 34.0
 projectile_scale = 2.0
 multipliers = Dictionary[int, float]({4: 2.5})
+launch_sound = &"catapult"
+hit_sound = &"club"
 
 [resource]
 script = ExtResource("1")

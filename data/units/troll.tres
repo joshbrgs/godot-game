@@ -13,6 +13,7 @@ damage = 34.0
 cooldown = 1.6
 reach = 1.4
 multipliers = Dictionary[int, float]({})
+hit_sound = &"club"
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")

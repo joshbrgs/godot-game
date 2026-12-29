@@ -2,6 +2,12 @@ class_name Entities
 extends Node3D
 ## Spawns, removes and looks up everything that has an entity id.
 
+signal unit_added(unit: Unit)
+signal building_added(building: Building)
+## Killed or destroyed, rather than gone inside or changing hands.
+signal unit_lost(unit: Unit)
+signal building_lost(building: Building)
+
 ## Share of its health that a unit loses when the rampart below it is destroyed.
 const FALL_DAMAGE := 0.35
 
@@ -32,6 +38,7 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 	_awake[unit.entity_id] = unit
 	_by_owner.get_or_add(owner_id, {})[unit.entity_id] = unit
 	_game.fog.on_unit_spawned(unit)
+	unit_added.emit(unit)
 	return unit
 
 
@@ -47,6 +54,7 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	_game.fog.on_building_spawned(building)
 	_game.scenery.clear(building.cells)
 	_game.placement.reserve(building.cells, building.entity_id)
+	building_added.emit(building)
 	if data.is_road:
 		building.completed.connect(_finish_road.bind(building))
 		return building
@@ -65,6 +73,8 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 
 func remove(id: int) -> void:
 	if _units.has(id):
+		if _units[id].health.is_dead():
+			unit_lost.emit(_units[id])
 		_game.navigation.close_passage(id)
 		_by_owner[_units[id].owner_id].erase(id)
 		_awake.erase(id)
@@ -72,6 +82,8 @@ func remove(id: int) -> void:
 		_units.erase(id)
 	elif _buildings.has(id):
 		var building := _buildings[id]
+		if building.health.is_dead():
+			building_lost.emit(building)
 		building.garrison.release(building.health.is_dead())
 		_buildings.erase(id)
 		building_changes += 1

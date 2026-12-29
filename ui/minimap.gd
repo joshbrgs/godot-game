@@ -5,6 +5,8 @@ extends TextureRect
 const RESOLUTION := 192
 ## Seconds between redraws of the dots.
 const INTERVAL := 0.2
+## Seconds that an alarm is shown.
+const ALARM_TIME := 6.0
 
 var game: Match
 var controller: PlayerController
@@ -37,7 +39,7 @@ func _paint(pixel: Vector2i) -> void:
 
 func _process(delta: float) -> void:
 	_until_redraw -= delta
-	if game == null or _until_redraw > 0.0:
+	if game == null or (_until_redraw > 0.0 and game.time_played - game.alarm.time > ALARM_TIME):
 		return
 	_until_redraw = INTERVAL
 	var look := material as ShaderMaterial
@@ -75,7 +77,16 @@ func _draw_dots() -> void:
 	for unit in game.entities.awake_units():
 		if unit.visible:
 			_dot(unit.global_position, 2.0, game.get_player_color(unit.owner_id).lightened(0.3))
+	_draw_alarm()
 	_draw_view()
+
+
+## A ring that closes in on the place, again and again for a few seconds.
+func _draw_alarm() -> void:
+	var since := game.time_played - game.alarm.time
+	if since < ALARM_TIME:
+		var at := _map_at(game.alarm.place)
+		_dots.draw_arc(at, lerpf(22.0, 5.0, fmod(since, 1.0)), 0.0, TAU, 20, Color(1.0, 0.35, 0.25), 2.0)
 
 
 func _dot(at: Vector3, width: float, color: Color) -> void:

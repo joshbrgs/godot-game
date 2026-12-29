@@ -13,6 +13,8 @@ const EDGE_PIXELS := 6.0
 
 var using_gamepad := false
 
+## Hears from halfway between the camera and what it looks at.
+var _ears := AudioListener3D.new()
 ## 0 is closest, 1 is furthest.
 var _zoom := 0.45
 var _smooth_zoom := 0.45
@@ -21,6 +23,8 @@ var _smooth_zoom := 0.45
 
 
 func _ready() -> void:
+	add_child(_ears)
+	_ears.make_current()
 	_place_camera()
 
 
@@ -60,6 +64,7 @@ func _place_camera() -> void:
 	var distance := lerpf(12.0, 60.0, _smooth_zoom)
 	camera.position = Vector3(0, sin(pitch), cos(pitch)) * distance
 	camera.rotation.x = -pitch
+	_ears.position = camera.position * 0.4
 
 
 func _edge_direction() -> Vector2:

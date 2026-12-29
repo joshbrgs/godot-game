@@ -6,6 +6,8 @@ extends Node
 ## hunting lodges bring in meat: how much depends on where they stand. Wood has to be chopped.
 ## Villagers and taverns use up food and firewood.
 
+signal paid(player_id: int)
+
 ## Mines, mills and the like draw on the land around them. Right next to each other, two of a kind
 ## share it all and bring in no more than one. The further apart, the less they share, until
 ## at the second distance each has its own.
@@ -76,6 +78,7 @@ func account(player_id: int) -> Account:
 ## Spends [param cost], or tells the player why not and returns false.
 func try_spend(player_id: int, cost: Cost) -> bool:
 	if _accounts[player_id].spend(cost):
+		paid.emit(player_id)
 		return true
 	EventBus.notice.emit(player_id, _accounts[player_id].describe_shortage(cost))
 	return false

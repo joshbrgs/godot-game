@@ -19,6 +19,7 @@ cooldown = 2.0
 reach = 13.0
 projectile_speed = 30.0
 multipliers = Dictionary[int, float]({1: 1.4, 4: 1.3})
+hit_sound = &"arrow_hit"
 
 [resource]
 script = ExtResource("1")

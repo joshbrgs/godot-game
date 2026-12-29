@@ -2,6 +2,11 @@ class_name CombatSystem
 extends MultiMeshInstance3D
 ## Target search, damage, and projectiles. All projectiles are drawn as one multimesh.
 
+## A shot was fired from there.
+signal launched(attack: AttackData, at: Vector3)
+## A blow or a shot hit.
+signal landed(attack: AttackData, target: Health, at: Vector3)
+
 const MAX_PROJECTILES := 256
 ## Side of the squares that buildings are sorted into, in metres.
 const BUILDING_CELL := 16.0
@@ -116,6 +121,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	var before := squad.alive if squad else 0
 	if squad and attack.projectile_speed > 0.0 and is_on_wall(target.entity.global_position):
 		multiplier *= 1.0 - COVER
+	landed.emit(attack, target, target.aim_point())
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
 	if attacker == null:
@@ -145,6 +151,7 @@ func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, 
 	projectile.to = target.aim_point()
 	projectile.duration = maxf(from.distance_to(projectile.to) / attack.projectile_speed, 0.05)
 	_projectiles.append(projectile)
+	launched.emit(attack, from)
 
 
 func _splash(projectile: Projectile) -> void:

@@ -5,8 +5,11 @@ extends VBoxContainer
 signal closed
 
 const OFF_ON: PackedStringArray = ["Off", "On"]
+const VOLUMES: PackedStringArray = ["Off", "25%", "50%", "75%", "100%"]
 
 var _first: Stepper
+var _side: VBoxContainer
+var _rows: Array[Control] = []
 
 
 func _ready() -> void:
@@ -15,13 +18,24 @@ func _ready() -> void:
 	heading.theme_type_variation = &"Heading"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(heading)
+	var sides := HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 24)
+	add_child(sides)
+	_side = VBoxContainer.new()
+	sides.add_child(_side)
 	_first = _add("Window", ["Windowed", "Fullscreen"], &"fullscreen")
 	_add("Vertical sync", OFF_ON, &"vsync")
 	_add("3D resolution", ["50%", "67%", "80%", "100%"], &"render_scale")
 	_add("Smooth edges", OFF_ON, &"smooth_edges")
 	_add("Shadows", OFF_ON, &"shadows")
 	_add("Glow", OFF_ON, &"effects")
+	_add("Ground textures", OFF_ON, &"textures")
+	_side = VBoxContainer.new()
+	sides.add_child(_side)
 	_add("Grass and stones", OFF_ON, &"scenery")
+	_add("Volume", VOLUMES, &"volume")
+	_add("Music", VOLUMES, &"music")
+	_add("Sounds", VOLUMES, &"effects_volume")
 	_add("Camera speed", ["Slow", "Normal", "Fast", "Very fast"], &"camera_speed")
 	_add("Scroll at the screen's edge", OFF_ON, &"edge_scroll")
 	var back := Button.new()
@@ -29,6 +43,11 @@ func _ready() -> void:
 	back.custom_minimum_size.y = 42
 	back.pressed.connect(closed.emit)
 	add_child(back)
+	_rows.append(back)
+	# Left and right change a setting, so up and down have to go through both columns.
+	for i in _rows.size():
+		_rows[i].focus_neighbor_bottom = _rows[i].get_path_to(_rows[(i + 1) % _rows.size()])
+		_rows[i].focus_neighbor_top = _rows[i].get_path_to(_rows[i - 1])
 
 
 func open() -> void:
@@ -38,6 +57,7 @@ func open() -> void:
 
 func _add(title: String, choices: PackedStringArray, key: StringName) -> Stepper:
 	var stepper := Stepper.create(title, choices, Settings.get(key), func(index: int) -> void: Settings.change(key, index))
-	stepper.custom_minimum_size.x = 520
-	add_child(stepper)
+	stepper.custom_minimum_size.x = 480
+	_side.add_child(stepper)
+	_rows.append(stepper)
 	return stepper

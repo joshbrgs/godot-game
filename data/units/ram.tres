@@ -14,6 +14,7 @@ cooldown = 2.5
 reach = 1.0
 siege = true
 multipliers = Dictionary[int, float]({0: 0.1, 1: 0.1, 2: 0.1, 4: 0.1})
+hit_sound = &"crash"
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")

@@ -16,6 +16,7 @@ damage = 12.0
 cooldown = 1.2
 reach = 12.0
 projectile_speed = 25.0
+hit_sound = &"arrow_hit"
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")

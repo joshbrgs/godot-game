@@ -1,0 +1,147 @@
+class_name Soundscape
+extends Node
+## What the local player hears of a match. Follows the other systems, which know nothing about it.
+
+## How far around the point the camera looks at one hears people at work, in metres.
+const EARSHOT := 30.0
+const LISTEN_INTERVAL := 8
+## Ticks between looking for water, and how far.
+const WATER_INTERVAL := 15
+const WATER_RADII: PackedFloat32Array = [4.0, 10.0, 18.0]
+## Chance per listening that somebody at work is heard, or a creature.
+const WORK_CHANCE := 0.75
+const GROWL_CHANCE := 0.05
+## This many units in the middle of a fight make a battle, and the music stays for so many seconds.
+const BATTLE := 4
+const BATTLE_LASTS := 14.0
+
+const WORK_SOUNDS: Dictionary[Account.Kind, StringName] = {Account.Kind.WOOD: &"chop", Account.Kind.ORE: &"pick"}
+
+var _game: Match
+var _rig: CameraRig
+## Nothing is heard of what is there when the match begins.
+var _started := false
+var _over := false
+var _battle_until := -INF
+
+
+func setup(game: Match, rig: CameraRig) -> void:
+	_game = game
+	_rig = rig
+	game.combat.launched.connect(func(attack: AttackData, at: Vector3) -> void: _play(attack.launch_sound, at, -4.0))
+	game.combat.landed.connect(_on_landed)
+	game.entities.unit_added.connect(_on_unit_added)
+	game.entities.unit_lost.connect(func(unit: Unit) -> void: _play(&"fall", unit.global_position))
+	game.entities.building_added.connect(_on_building_added)
+	game.entities.building_lost.connect(func(building: Building) -> void:
+		_play(&"crash" if building.data.is_line() else &"collapse", building.global_position, 2.0))
+	game.economy.paid.connect(func(player_id: int) -> void:
+		if player_id == Match.LOCAL_PLAYER:
+			Audio.play(&"coins", -6.0))
+	game.day_night.night_fell.connect(Audio.play.bind(&"howl", -5.0))
+	game.day_night.day_broke.connect(Audio.play.bind(&"bell", -3.0))
+	game.alarm.raised.connect(func(_at: Vector3) -> void: Audio.play(&"horn"))
+	EventBus.match_ended.connect(_on_match_ended)
+	EventBus.selection_changed.connect(func(selected: Array[Selectable]) -> void:
+		if selected:
+			Audio.play(&"select"))
+
+
+func _exit_tree() -> void:
+	Audio.stop_surroundings()
+
+
+func _physics_process(_delta: float) -> void:
+	_started = true
+	var tick := Engine.get_physics_frames()
+	if tick % LISTEN_INTERVAL == 0:
+		_listen()
+	if tick % WATER_INTERVAL == 0:
+		_update_surroundings()
+
+
+func _play(sound: StringName, at: Vector3, volume_db := 0.0) -> void:
+	if _started and sound and _game.fog.can_see(Match.LOCAL_PLAYER, at):
+		Audio.play_at(sound, at, volume_db)
+
+
+func _on_landed(attack: AttackData, _target: Health, at: Vector3) -> void:
+	_play(attack.hit_sound, at, -5.0)
+
+
+func _on_unit_added(unit: Unit) -> void:
+	if unit.owner_id == Match.LOCAL_PLAYER:
+		_play(&"order", unit.global_position)
+
+
+func _on_building_added(building: Building) -> void:
+	if building.owner_id != Match.LOCAL_PLAYER:
+		return
+	_play(&"place", building.global_position)
+	var told := func(_project: Resource = null) -> void:
+		if _started:
+			Audio.play(&"finished", -4.0)
+	building.upgrader.upgraded.connect(told)
+	if not building.data.is_line() and not building.data.is_road and not building.data.is_bridge:
+		building.completed.connect(told)
+
+
+func _on_match_ended(winner: int) -> void:
+	_over = true
+	Audio.play_music(&"")
+	Audio.play(&"victory" if winner == Match.LOCAL_PLAYER else &"defeat")
+
+
+## Picks one of those at work or growling nearby, and decides on the music.
+func _listen() -> void:
+	var workers: Array[Unit] = []
+	var creatures: Array[Unit] = []
+	var fighting := 0
+	var involved := false
+	for unit in _game.combat.units_near(_rig.position, EARSHOT):
+		if not unit.visible:
+			continue
+		if unit.attacker.is_striking():
+			fighting += 1
+			involved = involved or unit.owner_id == Match.LOCAL_PLAYER
+		elif unit.is_working():
+			workers.append(unit)
+		if unit.data in _game.night_raids.creatures:
+			creatures.append(unit)
+	if workers and randf() < WORK_CHANCE:
+		var worker: Unit = workers.pick_random()
+		var sound: StringName = &"hammer" if worker.order.state == &"Build" else WORK_SOUNDS.get(worker.order.kind, &"")
+		_play(sound, worker.global_position, -9.0)
+	if creatures and randf() < GROWL_CHANCE:
+		_play(&"growl", (creatures.pick_random() as Unit).global_position)
+	if fighting >= BATTLE and involved:
+		_battle_until = _game.time_played + BATTLE_LASTS
+	if not _over:
+		Audio.play_music(music())
+
+
+## What suits the moment.
+func music() -> StringName:
+	if _game.time_played < _battle_until:
+		return &"battle"
+	return &"night" if _game.day_night.darkness() > 0.5 else &"day"
+
+
+func _update_surroundings() -> void:
+	var dark := _game.day_night.darkness()
+	Audio.set_surroundings(&"day_air", 1.0 - dark)
+	Audio.set_surroundings(&"night_air", dark)
+	# Fainter from high above.
+	var height := clampf(_rig.camera.position.length() / 60.0, 0.0, 1.0)
+	Audio.set_surroundings(&"water", _water_near(_rig.position) * lerpf(1.0, 0.25, height))
+
+
+## From 0 to 1.
+func _water_near(point: Vector3) -> float:
+	var found := 0.0
+	for radius in WATER_RADII:
+		for i in 8:
+			var at := Vector2(point.x, point.z) + Vector2.from_angle(TAU * i / 8) * radius
+			if _game.terrain.is_water(at.x, at.y):
+				found += 1.0 / (8 * WATER_RADII.size())
+	return minf(found * 2.0, 1.0)

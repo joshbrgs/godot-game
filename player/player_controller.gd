@@ -449,14 +449,17 @@ func _issue_order() -> void:
 	var picked := _pick(true)
 	if picked and picked.owner_id != Match.LOCAL_PLAYER:
 		game.commands.submit(AttackCommand.new(Match.LOCAL_PLAYER, ids, picked.entity_id, queued))
+		Audio.play(&"order")
 		return
 	var building := picked.entity as Building if picked else null
 	if building and building.owner_id == Match.LOCAL_PLAYER and (not building.is_complete() or
 			(building.needs_repair() and selection.unit_ids(true))):
 		game.commands.submit(AssistBuildCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
+		Audio.play(&"order")
 		return
 	if building and building.owner_id == Match.LOCAL_PLAYER and _wants_in(building, ids):
 		game.commands.submit(GarrisonCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
+		Audio.play(&"order")
 		return
 	# On a market, mine the vein below it.
 	var ground: Variant = building.global_position if building and building.data.walkway == 0.0 else _ground_under_pointer()
@@ -464,6 +467,7 @@ func _issue_order() -> void:
 	var source: Variant = game.economy.gatherable_at(Match.LOCAL_PLAYER, ground) if ground != null else null
 	if source != null and workers.size() == ids.size():
 		game.commands.submit(GatherCommand.new(Match.LOCAL_PLAYER, workers, source, ground, queued))
+		Audio.play(&"order")
 		return
 	_issue_move(false)
 
@@ -488,6 +492,7 @@ func _issue_move(aggressive: bool, patrol := false) -> void:
 				Input.is_action_pressed(&"queue") and not patrol, aggressive)
 		command.patrol = patrol
 		game.commands.submit(command)
+		Audio.play(&"order")
 
 
 ## Of the first selected own unit; -1 without one.

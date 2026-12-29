@@ -28,13 +28,11 @@ Pieces that go on a rampart's walkway or replace a section, like the towers on t
 
 ## Textures
 
-Everything is drawn in flat colours for now. Step by step, looking at the result each time:
+The ground is textured. Buildings and people are still in flat colours. Step by step, looking at the result each time:
 
-1. **Ground**: grass, dirt, rock, snow and paving with a texture each, blended where they meet and laid on
-   from all sides so that cliffs don't smear.
-2. **Buildings**: planks, stone blocks, thatch and slate, chosen by the kind of surface, so that
+1. **Buildings**: planks, stone blocks, thatch and slate, chosen by the kind of surface, so that
    `build_models.gd` only has to say what something is made of.
-3. **People**: cloth, leather and mail, and more detail for first person.
+2. **People**: cloth, leather and mail, and more detail for first person.
 
 - Painted rather than photographic, to go with the simple shapes. Made by a script or under a licence that allows
   it (CC0), and noted in `art/`.

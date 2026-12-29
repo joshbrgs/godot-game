@@ -21,6 +21,7 @@ var _opener: Button
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Audio.play_music(&"menu")
 	_size.choices = PackedStringArray(MatchSettings.SIZES.keys())
 	_size.stepped.connect(func(i: int) -> void: _settings.size = MatchSettings.SIZES.values()[i])
 	for i in MatchSettings.MAX_OPPONENTS:

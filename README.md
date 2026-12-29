@@ -271,6 +271,28 @@ weapons on the graphics card, and darkens what is in the fog of war. To use a mo
 instead, set it as the `body_mesh` of a unit or in the `models` of a building; vertex colours with an
 alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
 
+The ground is painted by `terrain.gdshader`: grass, dirt, rock, snow, sand and paving, chosen by height and slope and
+laid over each other so that stones stick out of the grass first. Their pictures come from a script too. Change it, run
+it, and import again:
+
+    godot --headless --path . -s res://tools/build_textures.gd
+
+## Sound
+
+All sounds and music are calculated by `tools/build_sounds.py` (needs Python with numpy, and ffmpeg), so there are no
+licences to mind. It puts them in `art/sounds`:
+
+    python3 tools/build_sounds.py          # all of them, takes a minute
+    python3 tools/build_sounds.py blade    # or just some
+
+To use a recording instead, replace a file and keep its name; `blade_1.wav`, `blade_2.wav` and so on are picked at random.
+
+- `Audio` (autoload) plays things by name, with a limit on how many at once. Volumes are in the settings.
+- `Soundscape` decides what a match sounds like. It follows signals of the other systems, which know nothing about it.
+  One hears only what one can see, and people at work only near where one looks. Music changes with day, night and battle.
+- `Alarm` blows a horn, says what is under attack and marks it on the minimap, unless one is looking at it already.
+- What a weapon sounds like is part of its `AttackData`.
+
 ## Tests
 
     godot --headless --path . --import      # once after cloning
@@ -299,6 +321,7 @@ Add `-- test_name` to run just some of them.
 - [x] Villages, garrisons, lords of keeps, maps up to 2 km
 - [x] Gold, wood, ore and food; upkeep; bridges
 - [x] Ramparts to stand on, with stairs
+- [x] Textured ground; sounds and music; alarms
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).
