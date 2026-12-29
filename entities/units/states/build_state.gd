@@ -30,6 +30,8 @@ func physics_update(delta: float) -> void:
 		unit.mover.face(building.global_position, delta)
 		if unit.data.is_caravan:
 			if building.awaits > 0:
+				if unit.haul:
+					unit.game.cargo.unload(unit)
 				building.take_caravan()
 				unit.game.entities.remove(unit.entity_id)
 			else:

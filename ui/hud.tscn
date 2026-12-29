@@ -17,6 +17,8 @@
 [ext_resource type="Texture2D" path="res://art/icons/symbols/upgrades.svg" id="upgrades"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/menu.svg" id="menu"]
 
+[ext_resource type="Script" path="res://ui/army_panel.gd" id="army_panel"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/army.svg" id="army"]
 [ext_resource type="Script" path="res://ui/captain_view.gd" id="captain_view"]
 [ext_resource type="Script" path="res://ui/roster.gd" id="roster"]
 
@@ -28,32 +30,32 @@ content_margin_left = 5.0
 content_margin_top = 5.0
 content_margin_right = 5.0
 content_margin_bottom = 5.0
-bg_color = Color(0.063, 0.075, 0.098, 0.93)
+bg_color = Color(0.045, 0.054, 0.072, 0.86)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.62, 0.5, 0.28, 0.85)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(1, 0.93, 0.78, 0.13)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="tight"]
 content_margin_left = 12.0
 content_margin_top = 10.0
 content_margin_right = 12.0
 content_margin_bottom = 10.0
-bg_color = Color(0.063, 0.075, 0.098, 0.93)
+bg_color = Color(0.045, 0.054, 0.072, 0.86)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.62, 0.5, 0.28, 0.85)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(1, 0.93, 0.78, 0.13)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="white"]
 content_margin_left = 0.0
@@ -251,6 +253,19 @@ focus_mode = 0
 tooltip_text = "Sleep until morning, or until someone comes (Z)"
 text = "Sleep"
 
+[node name="ArmyButton" type="Button" parent="Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"Tile"
+theme_override_font_sizes/font_size = 16
+custom_minimum_size = Vector2(40, 30)
+tooltip_text = "Who carries what, the armoury and wagons (I)"
+icon_alignment = 1
+icon = ExtResource("army")
+expand_icon = true
+
 [node name="UpgradesButton" type="Button" parent="Top/Row"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -258,9 +273,9 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"Tile"
 theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(110, 30)
+custom_minimum_size = Vector2(40, 30)
 tooltip_text = "Upgrade trees (T)"
-text = "Upgrades"
+icon_alignment = 1
 icon = ExtResource("upgrades")
 expand_icon = true
 
@@ -271,9 +286,9 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"Tile"
 theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(84, 30)
+custom_minimum_size = Vector2(40, 30)
 tooltip_text = "Save, settings and controls (Esc)"
-text = "Menu"
+icon_alignment = 1
 icon = ExtResource("menu")
 expand_icon = true
 
@@ -308,8 +323,8 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 232.0
-offset_top = -152.0
-offset_right = 792.0
+offset_top = -92.0
+offset_right = 612.0
 offset_bottom = -12.0
 grow_vertical = 0
 theme_override_styles/panel = SubResource("tight")
@@ -322,7 +337,7 @@ theme_override_constants/separation = 14
 
 [node name="Portrait" type="TextureRect" parent="Selection/Columns"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 104)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -330,6 +345,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Details" type="VBoxContainer" parent="Selection/Columns"]
+custom_minimum_size = Vector2(250, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -426,7 +442,7 @@ mouse_filter = 2
 [node name="Card" type="PanelContainer" parent="Right"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(364, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("tight")
@@ -448,7 +464,7 @@ theme_override_font_sizes/font_size = 16
 
 [node name="CardText" type="Label" parent="Right/Card/Lines"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(276, 0)
 layout_mode = 2
 theme_type_variation = &"Quiet"
 autowrap_mode = 3
@@ -621,6 +637,14 @@ horizontal_alignment = 1
 [node name="UpgradePanel" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
 visible = false
+
+[node name="ArmyPanel" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("army_panel")
 
 [node name="PauseMenu" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true

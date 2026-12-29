@@ -27,6 +27,8 @@ trying things out; F2 sends an enemy wave.
 | Look at a keep, or your caravans | H, or click the minimap | Press left stick |
 | Menu (pauses) | Esc with nothing selected, F10 | Start |
 | Upgrades | T or the button | Press right stick |
+| Army, armoury and wagons, also in person | I or the button | LT + press right stick; in person, press right stick |
+| Explain what is selected | N, or click its panel | LT + press left stick |
 | Repair (with a worker) | Right-click a damaged building | X |
 | Post a unit in a keep, village or tower | Right-click the building | X |
 | Board a boat, land, fish | Right-click the boat, a place on land, a shoal | X |
@@ -35,7 +37,7 @@ trying things out; F2 sends an enemy wave.
 | Abilities; again for the next spell | G, or their buttons | LT + D-pad down |
 | Sleep until morning | Z, or the button at night | LT + Back |
 | Sneak | C, or the button | LT + B |
-| Lead a squad in person, and let go again | Enter, or the button | LT + Y, Back |
+| Lead a squad in person (your own, if none is selected), and let go again | Enter, or the button | LT + Y, Back |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
@@ -120,7 +122,7 @@ build or manage anything from there.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
 - Your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above,
-  the same list shows when one squad is selected. A soldier who becomes a lord keeps their name. There is no minimap in person.
+  from above they are just a squad, but yours keeps a **gold crown and ring**, and a gold diamond on the minimap. A soldier who becomes a lord keeps their name. There is no minimap in person.
 - **Call out** to the squads around you to follow, hold or charge.
 - When your squad falls, you choose which soldier to be next, or go back above the map.
 
@@ -247,7 +249,7 @@ Barrows, sunken ruins and standing stones hide things that somebody buried for a
 ground, where there is less to find; never on land that a keep covers. The map shows known sites as pale violet dots.
 
 - The diggers go down **layer by layer**, about a third of a day each and longer further down. They eat, and stop when there is no food.
-- Gold, ore and **weapons with a name** pile up at the camp. They are only yours once you **break camp**, which also gives back both caravans.
+- Gold, ore and **weapons with a name** pile up at the camp. **Break camp** to load them onto both wagons; see [Wagons](#wagons-and-the-armoury).
   You can stop, go on or leave at any time, and whoever comes later goes on where you stopped. Tomes are read on the spot.
 - After the first layer **word gets around**, and the camp is on everybody's map. Whoever takes it takes what lies there, so post guards.
 - Each layer tells a little about **who sleeps at the bottom**. In front of the last one the diggers wait for you: break the seal, burn it out
@@ -256,12 +258,24 @@ ground, where there is less to find; never on land that a keep covers. The map s
 - An **ancient vampire** that is losing at night turns into mist. It then sleeps in a lair and hunts in villages at night. Every night leaves tracks: the
   red circle on the map gets smaller until you find the lair. There, or in daylight, it can't slip away.
 - Now and then somebody down there wants to talk. Listen closely to how the diggers describe them.
-- A named weapon goes to the most seasoned unit that can use it: +30% damage, and half as much again against whatever the sun burns. It goes with a unit that
+- A named weapon goes to the most seasoned guard who can use it, or else onto the wagons: +30% damage, and half as much again against whatever the sun burns. It goes with a unit that
   becomes a lord, and to whoever strikes its bearer down.
 
 What a place hides is decided when the map is made. `DigSite` holds the state and the odds, `DigSystem` digs, `Fiend` is the vampire at large, and
 `DigChoice` lists the decisions, which show up as tiles like units and upgrades and go through `DigCommand`. The AI digs as well (`AiDigger`): it posts guards,
 reads the clues and waits for the morning.
+
+## Wagons and the armoury
+
+What a wagon carries is worth nothing until it reaches one of your keeps. There, gold and ore go to the treasury and weapons to the **armoury**.
+Loaded wagons set off for the nearest keep by themselves, or go where you send them; give them an escort.
+
+- A loaded wagon that is beaten **changes hands**, with everything on it. Win it back before it is behind their walls, or rob theirs.
+- It can't found anything but a new keep, which takes in what is on it.
+- The **army screen** (I) lists your squads, what they carry, the armoury and the wagons on the road. Pick a squad, then a weapon to hand it over, or
+  click the one they carry to put it back. They have to be close to a keep for that.
+
+`CargoSystem` moves the goods, `EquipCommand` hands out weapons, and `ArmyPanel` shows it all.
 
 ## Villages, lords and garrisons
 
@@ -444,6 +458,9 @@ Anything that shows or targets the enemy must ask `FogSystem`. The sandbox has f
 
 ## Look
 
+The interface names things and shows what matters right now. It explains them only when asked to: point at an option for a moment, or press N.
+Tents, awnings and wagon covers are sheets of cloth (`ModelKit.cloth`) that sag between their poles, with ropes and pegs.
+
 Every model is put together from boxes, cones and cylinders by `tools/build_models.gd`, so there are
 no files from elsewhere apart from the two fonts. After changing it, make the models and then the
 icons, which are photographs of them:
@@ -534,6 +551,7 @@ Add `-- test_name` to run just some of them.
 - [x] Swordsmen first and spears to learn, helmets and headshots, soldiers with names, gates that open and shut
 - [x] High mountains, skies with clouds and stars
 - [x] Deep woods in first person
+- [x] Loaded wagons, the armoury and the army screen
 - [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Models, icons, a title screen, a new HUD, settings
 

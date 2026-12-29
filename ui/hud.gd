@@ -2,6 +2,8 @@ extends CanvasLayer
 ## Resources along the top; the map, the selection and what can be made along the bottom.
 
 const NOTICE_TIME := 2.5
+## How long one has to look at something before it is explained.
+const CURIOUS := 0.7
 const LOSS := Color("ff9d85")
 
 @export var game: Match
@@ -9,6 +11,8 @@ const LOSS := Color("ff9d85")
 
 var _notice_left := 0.0
 var _tiles: Array[OptionTile] = []
+var _looked_at: Resource
+var _looked_for := 0.0
 
 @onready var _notice: Label = %Notice
 @onready var _build_bar: GridContainer = %BuildBar
@@ -26,11 +30,13 @@ func _ready() -> void:
 	EventBus.notice.connect(_on_notice)
 	EventBus.match_ended.connect(_on_match_ended)
 	%UpgradesButton.pressed.connect(%UpgradePanel.toggle)
+	%ArmyButton.pressed.connect(%ArmyPanel.toggle)
 	%MenuButton.pressed.connect(%PauseMenu.open)
 	%SleepButton.pressed.connect(func() -> void: game.rest.sleep())
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
+	game.ready.connect(%ArmyPanel.setup.bind(game, controller))
 	game.ready.connect(%Minimap.setup.bind(game, controller))
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
@@ -46,7 +52,7 @@ func _process(delta: float) -> void:
 	%PointerOverlay.visible = above
 	_update_top()
 	_update_bar()
-	_update_card()
+	_update_card(delta)
 	_notice_left -= delta
 	if _notice_left <= 0.0:
 		_notice.text = ""
@@ -126,16 +132,18 @@ func _update_bar() -> void:
 		_rebuild_bar()
 	var account := game.economy.account(Match.LOCAL_PLAYER)
 	var caravans := game.placement.free_caravans(Match.LOCAL_PLAYER).size()
+	var for_keeps := game.placement.free_caravans(Match.LOCAL_PLAYER, game.get_building_data(&"keep")).size()
 	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_option()
 	for tile in _tiles:
-		tile.disabled = not account.can_afford(tile.cost) if tile.cost else caravans < tile.caravans
+		var is_keep := tile.option is BuildingData and (tile.option as BuildingData).is_base
+		tile.disabled = not account.can_afford(tile.cost) if tile.cost else (for_keeps if is_keep else caravans) < tile.caravans
 		if tile.cost and tile.caravans > 0 and caravans >= tile.caravans:
 			tile.disabled = false
 		tile.highlighted = tile.option == highlighted and (controller.using_gamepad or controller.ghost.is_active() or controller.uses_keys)
 
 
-## Explains the option that the mouse is on, or that was picked without one.
-func _update_card() -> void:
+## Names the option that the mouse is on, or that was picked without one, and after a while explains it.
+func _update_card(delta: float) -> void:
 	var wanted: OptionTile = null
 	for tile in _tiles:
 		if tile.is_hovered():
@@ -143,7 +151,11 @@ func _update_card() -> void:
 		elif wanted == null and tile.highlighted and not controller.ghost.is_active():
 			wanted = tile
 	_card.visible = wanted != null
+	var option: Resource = wanted.option if wanted else null
+	_looked_for = _looked_for + delta if option == _looked_at else 0.0
+	_looked_at = option
 	if wanted:
+		%CardText.visible = controller.details or _looked_for > CURIOUS
 		%CardTitle.text = OptionTile.title_of(wanted.option)
 		%CardCost.text = wanted.price()
 		%CardText.text = Describe.option(wanted.option, game.faction_of(Match.LOCAL_PLAYER))

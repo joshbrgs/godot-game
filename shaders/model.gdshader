@@ -8,7 +8,7 @@ global uniform float night;
 global uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform bool surfaces_shown;
 // Metres that each picture covers.
-const float TILE[5] = {2.2, 3.4, 2.6, 2.8, 4.0};
+const float TILE[6] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8};
 const int WOOD = 1;
 
 uniform vec3 team_color : source_color = vec3(0.6);

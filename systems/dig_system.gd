@@ -292,7 +292,7 @@ func _finish_layer(site: DigSite, camp: Building) -> void:
 	layer_opened.emit(site)
 	if last:
 		site.phase = DigSite.Phase.DONE
-		_tell(camp, "The dig is finished. Break camp to bring home what they found")
+		_tell(camp, "The dig is finished. Break camp and bring home what they found")
 	elif site.depth == site.layers() - 1 and site.sleeper != DigSite.Sleeper.NOBODY and not site.is_opened:
 		site.phase = DigSite.Phase.SEALED
 		_tell(camp, "%s The diggers wait for your word" % DigSite.SEALS[site.sleeper])
@@ -403,26 +403,22 @@ func _burn(site: DigSite, seconds: float) -> void:
 		unit.health.take_damage(unit.health.maximum * SUNBURN * seconds, 0)
 
 
+## The finds go onto the wagons, half on each, and have to be brought home.
 func _break_camp(site: DigSite, camp: Building) -> void:
 	var owner := camp.owner_id
-	var account := _game.economy.account(owner)
 	var finds := describe_finds(site)
-	account.gold += site.gold
-	account.ore += site.ore
+	var wagon := _game.caravan
+	var share := 1.0 / camp.data.caravans
+	for i in camp.data.caravans:
+		var beside := camp.approach_point(camp.global_position + Vector3.BACK.rotated(Vector3.UP, i * 1.2) * 20.0, wagon.radius + 0.5)
+		var unit := _game.entities.spawn_unit(wagon, owner, _game.navigation.closest_point(beside))
+		_game.cargo.load_up(unit, {gold = site.gold * share, ore = site.ore * share, weapons = site.weapons.duplicate() if i == 0 else []})
 	site.gold = 0.0
 	site.ore = 0.0
-	for weapon in site.weapons:
-		var bearer := _bearer(weapon, _game.entities.units_of(owner))
-		if bearer:
-			_arm(bearer, weapon)
 	site.weapons.clear()
 	site.camp_id = 0
 	site.phase = DigSite.Phase.DIGGING if site.phase == DigSite.Phase.STOPPED else site.phase
-	_tell(camp, "The wagons bring home %s" % finds if finds else "They pack up with nothing to show for it")
-	var wagon := _game.caravan
-	for i in camp.data.caravans:
-		var beside := camp.approach_point(camp.global_position + Vector3.BACK.rotated(Vector3.UP, i * 1.2) * 20.0, wagon.radius + 0.5)
-		_game.entities.spawn_unit(wagon, owner, _game.navigation.closest_point(beside))
+	_tell(camp, "On the wagons: %s. It is yours once they reach a keep" % finds if finds else "They pack up with nothing to show for it")
 	_game.entities.remove(camp.entity_id)
 
 
@@ -444,8 +440,13 @@ func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) 
 	var taken := {}
 	for unit in _game.entities.all_units():
 		taken[unit.relic.get("name", "")] = true
+		for weapon: Dictionary in unit.haul.get("weapons", []):
+			taken[weapon.name] = true
 	for each in sites:
 		for weapon in each.weapons:
+			taken[weapon.name] = true
+	for player_id in _game.player_count:
+		for weapon: Dictionary in _game.cargo.armoury(player_id):
 			taken[weapon.name] = true
 	var is_bow := random.randf() < 0.35
 	var free := Array(BOWS if is_bow else BLADES).filter(func(each: String) -> bool: return not taken.has(each))
@@ -460,15 +461,15 @@ func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) 
 ## Whoever guards the camp may as well use what lies there.
 func _hand_out(site: DigSite, camp: Building) -> void:
 	for weapon: Dictionary in site.weapons.duplicate():
-		var bearer := _bearer(weapon, _game.combat.units_near(camp.global_position, FIGHT_RADIUS).filter(
+		var bearer := best_bearer(weapon, _game.combat.units_near(camp.global_position, FIGHT_RADIUS).filter(
 				func(u: Unit) -> bool: return u.owner_id == camp.owner_id))
 		if bearer:
 			site.weapons.erase(weapon)
-			_arm(bearer, weapon)
+			arm(bearer, weapon)
 
 
 ## The most seasoned of them who can use it, or null.
-func _bearer(weapon: Dictionary, units: Array[Unit]) -> Unit:
+func best_bearer(weapon: Dictionary, units: Array[Unit]) -> Unit:
 	var best: Unit = null
 	for unit in units:
 		if can_bear(unit, weapon) and (best == null or unit.squad.experience > best.squad.experience):
@@ -477,11 +478,16 @@ func _bearer(weapon: Dictionary, units: Array[Unit]) -> Unit:
 
 
 func can_bear(unit: Unit, weapon: Dictionary) -> bool:
-	return (unit.owner_id != _game.neutral and unit.relic.is_empty() and not unit.health.is_dead() and unit.data.lifetime <= 0.0
+	return unit.relic.is_empty() and suits(unit, weapon)
+
+
+## Whether it would know how to use that.
+func suits(unit: Unit, weapon: Dictionary) -> bool:
+	return (unit.owner_id != _game.neutral and not unit.health.is_dead() and unit.data.lifetime <= 0.0
 			and (unit.data.can_be_led() or unit.data.is_lord) and unit.data.attack.kind == weapon.kind)
 
 
-func _arm(unit: Unit, weapon: Dictionary) -> void:
+func arm(unit: Unit, weapon: Dictionary) -> void:
 	unit.relic = weapon
 	unit.refresh_stats()
 	unit.squad.introduce(_game.faction_of(unit.owner_id))
@@ -497,12 +503,12 @@ func _pass_on(unit: Unit) -> void:
 	var killer := _game.entities.get_unit(unit.last_attacker)
 	if killer and killer.owner_id != unit.owner_id and can_bear(killer, weapon):
 		EventBus.notice.emit(unit.owner_id, "%s has fallen into the hands of the enemy" % weapon.name)
-		_arm(killer, weapon)
+		arm(killer, weapon)
 		return
-	var friend := _bearer(weapon, _game.combat.units_near(unit.global_position, FIGHT_RADIUS).filter(
+	var friend := best_bearer(weapon, _game.combat.units_near(unit.global_position, FIGHT_RADIUS).filter(
 			func(u: Unit) -> bool: return u != unit and u.owner_id == unit.owner_id))
 	if friend:
-		_arm(friend, weapon)
+		arm(friend, weapon)
 	else:
 		EventBus.notice.emit(unit.owner_id, "%s is lost" % weapon.name)
 

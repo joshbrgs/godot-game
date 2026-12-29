@@ -60,6 +60,8 @@ const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
 var mode := Mode.AWAY
 var unit_id := 0
+## The squad whose captain one was last, also while looking from above. It wears a mark; see [CaptainMark].
+var own_id := 0
 var yaw := 0.0
 var pitch := 0.0
 ## How far the weapon is drawn back, from 0 to 1.
@@ -108,6 +110,11 @@ func is_active() -> bool:
 	return mode != Mode.AWAY
 
 
+## Whom one would be again; null if they fell, are inside somewhere, or there never was anybody.
+func own() -> Unit:
+	return _game.entities.get_unit(own_id)
+
+
 ## Null unless the player is somebody right now.
 func unit() -> Unit:
 	return _game.entities.get_unit(unit_id) if mode == Mode.LEADING else null
@@ -119,6 +126,7 @@ func take_over(next: Unit) -> void:
 		_leave_body()
 	mode = Mode.LEADING
 	unit_id = next.entity_id
+	own_id = unit_id
 	yaw = next.rotation.y
 	pitch = 0.0
 	drawn = 0.0
@@ -206,6 +214,8 @@ func _control(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"pause") or (event is InputEventKey and event.is_action_pressed(&"cancel")):
 		_controller.menu_requested.emit()
+	elif event.is_action_pressed(&"army") or event.is_action_pressed(&"skills"):
+		_controller.army_requested.emit()
 	elif event.is_action_pressed(&"lead"):
 		let_go()
 	elif event.is_action_pressed(&"captain_sneak") and unit():

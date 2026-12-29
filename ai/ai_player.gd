@@ -70,6 +70,7 @@ func _physics_process(delta: float) -> void:
 	_next_think = time + think_interval / 2.0
 	if home() == null:
 		settler.think()
+	_look_after_finds()
 	if _economy_next:
 		economy.think()
 	else:
@@ -83,6 +84,19 @@ func _tune(interval: float, attack_time: float, strength_wanted: float, growth: 
 	first_attack_time = attack_time
 	first_attack_strength = strength_wanted
 	attack_growth = growth
+
+
+## Sends loaded wagons on that lost their way, and hands out what lies in the armoury.
+func _look_after_finds() -> void:
+	for wagon in game.cargo.laden(player_id):
+		var goal: Variant = game.cargo.way_home(wagon) if wagon.is_idle() else null
+		if goal != null:
+			submit(MoveCommand.new(player_id, PackedInt32Array([wagon.entity_id]), goal))
+	for weapon: Dictionary in game.cargo.armoury(player_id):
+		var bearer := game.digs.best_bearer(weapon, units().filter(game.cargo.is_at_armoury))
+		if bearer:
+			submit(EquipCommand.new(player_id, bearer.entity_id, weapon.name))
+			return
 
 
 ## When the first attack may start. Everything is further apart on large maps.

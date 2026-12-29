@@ -7,6 +7,8 @@ extends Node
 
 ## Escape was pressed with nothing left to cancel.
 signal menu_requested
+## The army and what it carries.
+signal army_requested
 
 ## An order that waits for a click to say where.
 enum Aim { NONE, ATTACK_MOVE, PATROL, ABILITY }
@@ -31,6 +33,8 @@ var uses_keys := false
 var aiming := Aim.NONE
 ## What the next click uses while aiming an ability.
 var aimed_ability: Ability
+## Whether the interface explains things, rather than only naming them.
+var details := false
 ## While a menu is open, input goes there instead of to the world.
 var menu_open := false:
 	set(value):
@@ -60,6 +64,9 @@ var _idle_index := -1
 
 func _ready() -> void:
 	captain.setup(game, self)
+	var mark := CaptainMark.new()
+	mark.setup(self)
+	game.add_child.call_deferred(mark)
 
 
 func pointer() -> Vector2:
@@ -312,6 +319,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		lead()
 	elif event.is_action_pressed(&"sneak") or (held and event.is_action_pressed(&"cancel")):
 		sneak()
+	elif event.is_action_pressed(&"details") or (held and event.is_action_pressed(&"go_home")):
+		details = not details
 	elif event.is_action_pressed(&"cancel"):
 		if ghost.is_active():
 			ghost.stop()
@@ -618,6 +627,8 @@ func lead() -> void:
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "You can only be a soldier on foot")
 		return
 	able.sort_custom(func(a: Unit, b: Unit) -> bool:
+		if (a == captain.own()) != (b == captain.own()):
+			return a == captain.own()
 		return a.global_position.distance_squared_to(rig.position) < b.global_position.distance_squared_to(rig.position))
 	ghost.stop()
 	aiming = Aim.NONE

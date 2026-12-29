@@ -8,7 +8,7 @@ extends RefCounted
 
 enum Part { STILL, LEG_A, LEG_B, ARM }
 ## What something is made of, for its texture. Has to match shaders/model.gdshader.
-enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER }
+enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER, CANVAS }
 
 const SEGMENTS := 6
 
@@ -24,7 +24,7 @@ var _swing := 0.0
 var _frame := Transform3D.IDENTITY
 ## For each vertex, which way the shape it belongs to is longest: 0 to 2.
 var _grain := PackedByteArray()
-## For each vertex, whether it belongs to a roof.
+## For each vertex, whether it belongs to a roof (1), or to cloth (2).
 var _on_roof := PackedByteArray()
 
 
@@ -113,11 +113,64 @@ func roof(size: Vector3, at: Vector3, color: Color, turn := Vector3.ZERO) -> Mod
 	return _add(mesh, size.y / 2.0, at, color, turn, true)
 
 
+## A pole or rope from one point to another.
+func rod(from: Vector3, to: Vector3, radius: float, color: Color, segments := 4) -> ModelKit:
+	var up := (to - from).normalized()
+	var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
+	var before := _frame
+	_frame = before * Transform3D(Basis(side, up, side.cross(up)), from)
+	cylinder(radius, radius, from.distance_to(to), Vector3.ZERO, color, Vector3.ZERO, segments)
+	_frame = before
+	return self
+
+
+## A sheet of cloth. [param shape] says where a point of it hangs, from two shares of its width and length. Smooth, and
+## darker on the side that isn't [param outside], roughly the way that one looks from.
+func cloth(shape: Callable, across: int, down: int, color: Color, outside: Vector3) -> ModelKit:
+	const STEP := 0.01
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for j in down + 1:
+		for i in across + 1:
+			var u := float(i) / across
+			var v := float(j) / down
+			var along: Vector3 = shape.call(minf(u + STEP, 1.0), v) - shape.call(maxf(u - STEP, 0.0), v)
+			var below: Vector3 = shape.call(u, minf(v + STEP, 1.0)) - shape.call(u, maxf(v - STEP, 0.0))
+			var normal := along.cross(below)
+			normal = normal.normalized() if normal.length_squared() > 1e-12 else outside.normalized()
+			points.append(shape.call(u, v))
+			normals.append(normal if normal.dot(outside) > 0.0 else -normal)
+	var turn := _frame.basis.orthonormalized()
+	for side: float in [1.0, -1.0]:
+		for j in down:
+			for i in across:
+				var at := j * (across + 1) + i
+				var corners: Array[int] = [at, at + 1, at + across + 2, at, at + across + 2, at + across + 1]
+				for k in 2:
+					var three := corners.slice(k * 3, k * 3 + 3)
+					var facing := (points[three[2]] - points[three[0]]).cross(points[three[1]] - points[three[0]])
+					if facing.length_squared() < 1e-10:
+						continue
+					if facing.dot(normals[three[0]] + normals[three[1]] + normals[three[2]]) * side < 0.0:
+						three.reverse()
+					for index: int in three:
+						_vertices.append(_frame * (points[index] - normals[index] * (0.0 if side > 0.0 else 0.015)))
+						_normals.append((turn * normals[index] * side).normalized())
+						_colors.append(color if side > 0.0 else Color(color.r * 0.55, color.g * 0.55, color.b * 0.55, color.a))
+						_uvs.append(Vector2(_part, _pivot.x))
+						_uv2s.append(Vector2(_pivot.y, _swing))
+						_grain.append(0)
+						_on_roof.append(2)
+	return self
+
+
 ## Gives everything of these colours, or slightly different shades of them, a texture. Roofs in the owner's colour get shingles.
 func cover(surfaces: Dictionary[Color, Surface]) -> ModelKit:
 	for i in _colors.size():
 		var surface := Surface.PLAIN
-		if _colors[i].a < 0.5:
+		if _on_roof[i] == 2:
+			surface = Surface.CANVAS
+		elif _colors[i].a < 0.5:
 			surface = Surface.SHINGLES if _on_roof[i] else Surface.PLAIN
 		else:
 			var closest := 0.012

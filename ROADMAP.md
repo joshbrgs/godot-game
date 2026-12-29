@@ -23,6 +23,13 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 5. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
 6. **Moats**: see below.
 
+## Equipment, what is left
+
+- **Armour and shields** to find, buy and hand out, not only weapons.
+- Wagons that carry wood, food and ore between keeps and villages on orders.
+- Loot from battlefields and from castles that were taken.
+- Named weapons that look different in one's hand.
+
 ## Sneaking, what is left
 
 Squads and captains can sneak and strike out of hiding; see the [README](README.md#sneaking).
@@ -45,7 +52,6 @@ See the [README](README.md#dig-sites) for how they work now.
 
 - Going down there in person: chambers and tunnels in first person.
 - More who sleep below, and more decisions, some of which come back days later.
-- Named weapons that look different in one's hand, and that a lord can hand on.
 - A lair one can see: a coffin, bones, an old cellar.
 - Sounds of their own for shovels, seals and what is behind them.
 - Diggers who are seen at work.

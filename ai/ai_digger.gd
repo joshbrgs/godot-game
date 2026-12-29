@@ -14,11 +14,16 @@ const AFTERNOON := 15.0
 ## Seconds it waits for enough guards before it goes home with what it has.
 const PATIENCE := 1200.0
 const NEXT_TO_IT := 9.0
+## Every so often a dig gets the next two caravans, before any new village or keep: the seconds between those times,
+## and how long it saves up for one.
+const PAUSE := 900.0
+const TURN := 360.0
 
 var _ai: AiPlayer
 ## Unit ids.
 var _guards: Array[int] = []
 var _gives_up_at := 0.0
+var _next_dig := 0.0
 
 
 func _init(ai: AiPlayer) -> void:
@@ -26,12 +31,20 @@ func _init(ai: AiPlayer) -> void:
 
 
 func save_state() -> Dictionary:
-	return {guards = _guards, gives_up_at = _gives_up_at}
+	return {guards = _guards, gives_up_at = _gives_up_at, next_dig = _next_dig}
 
 
 func load_state(state: Dictionary) -> void:
 	_guards.assign(state.get("guards", []))
 	_gives_up_at = state.get("gives_up_at", 0.0)
+	_next_dig = state.get("next_dig", 0.0)
+
+
+## Whether other plans for caravans have to wait for this one.
+func is_due() -> bool:
+	if camp() or _ai.time > _next_dig + TURN:
+		_next_dig = _ai.time + PAUSE
+	return _ai.time >= _next_dig
 
 
 func camp() -> Building:

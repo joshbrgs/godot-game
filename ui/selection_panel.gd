@@ -1,6 +1,7 @@
 class_name SelectionPanel
 extends PanelContainer
-## What is selected, or about to be built: one thing in detail, or a tile for each kind.
+## What is selected, or about to be built: one thing with what matters about it right now, or a tile for each kind.
+## Says what it is for only when asked to; see [member PlayerController.details].
 
 
 const STANCES: Array[Array] = [
@@ -63,7 +64,20 @@ func _ready() -> void:
 	_land.pressed.connect(func() -> void: controller.land())
 	_gate = _add_action("Gate", "Opens by itself for your own units, stands open to everybody, or is barred to all (V)")
 	_gate.pressed.connect(func() -> void: controller.cycle_gates())
+	tooltip_text = "Click to explain it (N)"
 	hide()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+		controller.details = not controller.details
+		accept_event()
+
+
+## [param text] if one wants to know more.
+func _more(text: String) -> String:
+	return text if controller.details else ""
 
 
 func _process(_delta: float) -> void:
@@ -87,6 +101,8 @@ func _process(_delta: float) -> void:
 		_show_unit(items[0].entity)
 	else:
 		queue = _show_building(items[0].entity)
+	_info.text = _info.text.strip_edges()
+	_info.visible = _info.visible and _info.text != ""
 	_show_queue(queue)
 	_release.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool:
 		return b.garrison.size() > 0 and b.producer.queue().is_empty())
@@ -138,6 +154,9 @@ func _show_abilities() -> void:
 func _show_unit(unit: Unit) -> void:
 	_portrait.texture = unit.data.icon
 	_title.text = unit.data.display_name
+	_title.self_modulate = CaptainMark.COLOR if unit == controller.captain.own() else Color.WHITE
+	if unit == controller.captain.own():
+		_title.text = "Your squad, %s" % unit.data.display_name
 	if unit.squad.rank > 0:
 		_title.text += ", %s" % unit.squad.rank_name()
 	_show_health(game.entities.get_health(unit.entity_id))
@@ -147,13 +166,15 @@ func _show_unit(unit: Unit) -> void:
 		_title.text = keep.garrison.lord.name
 		lines.append("Lord of the %s, %s" % [keep.title(), unit.squad.rank_name()])
 	if unit.squad.size > 1:
-		lines.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
+		lines.append("%d of %d" % [unit.squad.alive, unit.squad.size])
 	if unit.data.attack:
 		lines.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
 		if unit.squad.skill(unit.data.attack.kind) > 0:
 			lines.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
 	if unit.relic:
-		lines.append("Carries %s: +%d%% damage, and far more against the dead" % [unit.relic.name, roundi(DigSystem.WEAPON_BONUS * 100)])
+		lines.append(unit.relic.name)
+	if unit.haul:
+		lines.append("Loaded with %s" % CargoSystem.describe(unit.haul))
 	if unit.weariness >= RestSystem.LIMITS[1]:
 		lines.append(RestSystem.NAMES[RestSystem.fatigue_of(unit.weariness)])
 	if unit.data.carries > 0 and unit.owner_id == Match.LOCAL_PLAYER:
@@ -162,9 +183,7 @@ func _show_unit(unit: Unit) -> void:
 		lines.append("%d of %d fish" % [unit.cargo, unit.data.carry_capacity])
 	if unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("Send it to an enemy wall")
-	_info.text = "   ".join(lines) + ("\n" if lines else "")
-	var armored := Describe.armor(unit.averted)
-	_info.text += armored + "\n" + unit.data.description if armored else unit.data.description
+	_info.text = "  ·  ".join(lines) + "\n" + _more(Describe.armor(unit.averted) + "\n") + _more(unit.data.description)
 
 
 ## Returns the units it is training.
@@ -173,7 +192,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 	var tier := building.upgrader.tier if seen else 1
 	_portrait.texture = game.icon_for(building.data.icon if tier == 1 else building.data.upgrades[tier - 2].icon, building.owner_id)
 	_title.text = building.title() if seen else building.data.display_name
-	_info.text = building.data.description
+	_info.text = _more(building.data.description)
+	_title.self_modulate = Color.WHITE
 	if seen and building.data.villagers > 0 and building.is_complete():
 		_info.text = "%d of %d villagers" % [building.villagers(), building.room()]
 		if game.economy.account(building.owner_id).is_short:
@@ -194,7 +214,7 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_info.text = "Breached. " + ("Nothing here works until the enemy is dead or gone.\n" if own else "Beat its lord to take it.\n") + _info.text
 	if building.data.capturable:
 		if not own:
-			_info.text = "Beat its guards, then stay next to it to take it.\n" + building.data.description
+			_info.text = "Beat its guards, then stay next to it to take it.\n" + _more(building.data.description)
 	elif seen:
 		_show_health(game.entities.get_health(building.entity_id))
 	if not seen:
@@ -223,32 +243,34 @@ func _garrison_lines(building: Building) -> String:
 		return "It stands empty. Send a unit here to become its lord, or raze it.\n"
 	var lines := ""
 	if building.garrison.lord:
-		lines += "Ruled by %s, %s\n%s" % [building.garrison.lord.name, Squad.RANKS[building.garrison.lord.rank], Describe.lord(building.garrison)]
+		lines += "Ruled by %s, %s\n" % [building.garrison.lord.name, Squad.RANKS[building.garrison.lord.rank]]
+		lines += _more(Describe.lord(building.garrison))
 	if building.garrison.size() > 0:
 		lines += "Garrison %d of %d: %s\n" % [building.garrison.size(), building.garrison.capacity(), building.garrison.describe()]
 	elif building.garrison.capacity() > 0 and building.is_complete():
-		lines += "Room for a garrison of %d\n" % building.garrison.capacity()
+		lines += _more("Room for a garrison of %d\n" % building.garrison.capacity())
 	return lines
 
 
 func _show_placement(data: BuildingData) -> void:
 	_portrait.texture = game.icon_for(data.icon, Match.LOCAL_PLAYER)
 	_title.text = data.display_name
-	_info.text = data.description
+	_title.self_modulate = Color.WHITE
+	_info.text = _more(data.description)
 	if data.is_dig:
 		var site := game.digs.site_near(game.placement.cells_to_world(controller.ghost.cells))
 		_info.text = ("%s: a good place to dig\n" % site.title() if site and site.kind != DigSite.Kind.OPEN_GROUND
-				else "Open ground: there won't be much here\n") + data.description
+				else "Open ground: there won't be much here\n") + _more(data.description)
 	elif data.is_line():
 		var sections := controller.ghost.good_sections(game, Match.LOCAL_PLAYER)
 		_info.text = ("%d sections, %s" % [sections, data.cost.describe(sections)]
-				if controller.ghost.is_drawing() else data.description)
+				if controller.ghost.is_drawing() else "Hold and drag\n" + _more(data.description))
 	elif data.earns():
 		var area := game.placement.cells_to_world(controller.ghost.cells)
 		_info.text = "+%.1f %s a second here%s\n%s" % [
 			game.economy.income_at(data, area, Match.LOCAL_PLAYER), Account.NAMES[data.income_kind],
 			_quality(game.economy.richness_at(data, area)) if data.source != BuildingData.Source.NOTHING else "",
-			_crowding(data, area) + data.description]
+			_crowding(data, area) + _more(data.description)]
 
 
 ## Says why a good spot brings in little.
@@ -288,6 +310,7 @@ func _show_group(items: Array[Selectable]) -> void:
 	for id in counts:
 		var total: Vector2 = health.get(id, Vector2.ZERO)
 		_kinds[id].update(counts[id], total.x / total.y if total.y > 0.0 else -1.0)
+	_title.self_modulate = Color.WHITE
 	_title.text = "%d selected" % items.size()
 
 

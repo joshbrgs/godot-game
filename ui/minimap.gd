@@ -86,8 +86,20 @@ func _draw_dots() -> void:
 	for unit in game.entities.awake_units():
 		if unit.visible:
 			_dot(unit.global_position, 2.0, game.get_player_color(unit.owner_id).lightened(0.3))
+	_draw_own_squad()
 	_draw_alarm()
 	_draw_view()
+
+
+## A gold diamond where one would be in person.
+func _draw_own_squad() -> void:
+	var own := controller.captain.own()
+	if own == null or not own.visible:
+		return
+	var at := _map_at(own.global_position)
+	for part: Array in [[6.5, Color.BLACK], [4.8, CaptainMark.COLOR]]:
+		var r: float = part[0]
+		_dots.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), part[1])
 
 
 ## A ring that closes in on the place, again and again for a few seconds.

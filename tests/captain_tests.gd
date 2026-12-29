@@ -129,6 +129,11 @@ func test_everyone_has_a_name_and_a_rank() -> void:
 	controller.selection.replace([unit.selectable])
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_check(not roster.visible, "from above nobody has a name")
+	controller.captain.take_over(unit)
+	await _ticks(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	_check(roster.visible and unit.squad.names.size() == 6, "all six are listed")
 	_check(unit.squad.rank_of(0) == unit.squad.rank and unit.squad.rank_of(1) <= unit.squad.rank, "nobody outranks their leader")
 	var names := unit.squad.names.duplicate()
@@ -141,10 +146,16 @@ func test_everyone_has_a_name_and_a_rank() -> void:
 	var other := _unit(&"soldier", 0, Vector3(9, 0, 6))
 	other.load_state(state)
 	_check(other.squad.names == names, "the same names after loading")
-	controller.captain.take_over(unit)
+	_check(roster.visible and not game.find_child("Map", true, false).visible, "in person the list stays, and the map goes")
+	controller.captain.let_go()
 	await _ticks(3)
 	await get_tree().process_frame
-	_check(roster.visible and not game.find_child("Map", true, false).visible, "in person the list stays, and the map goes")
+	await get_tree().process_frame
+	var mark: Node3D = game.find_children("*", "CaptainMark", true, false)[0]
+	_check(not roster.visible and mark.visible and mark.global_position.distance_to(unit.global_position) < 1.0, "from above they wear a mark")
+	controller.selection.replace([])
+	controller.lead()
+	_check(controller.captain.unit() == unit, "and one goes back to them")
 	controller.captain.let_go()
 
 

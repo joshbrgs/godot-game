@@ -354,10 +354,14 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.74, &"house", _place_in_town)
 	elif cap < economy.population_limit:
 		_add_building(options, 0.46, &"house", _place_in_town)
+	if markets >= 2 and barracks >= 1 and _ai.time > FIRST_DIG and _ai.digger.camp() == null:
+		var site: Variant = _ai.digger.find_place(_ai.game.get_building_data(&"dig_camp"), _is_avoided)
+		if site != null:
+			_add_settlement(options, 0.62 if _ai.digger.is_due() else 0.45, &"dig_camp", func(_data: BuildingData) -> Variant: return site)
+			if _ai.digger.is_due():
+				return
 	if _count(&"village") < 1 + _ai.game.terrain.size / 512 and markets >= 2 and barracks >= 1:
 		_add_settlement(options, 0.55, &"village", _place_expansion)
-	if markets >= 2 and barracks >= 1 and _ai.time > FIRST_DIG and _ai.digger.camp() == null:
-		_add_settlement(options, 0.5, &"dig_camp", func(data: BuildingData) -> Variant: return _ai.digger.find_place(data, _is_avoided))
 	if keeps < 2:
 		_add_settlement(options, 0.3, &"keep", _place_in_base)
 	# More land means more income, which matters more once home is built up.
@@ -380,7 +384,7 @@ func _add_settlement(options: Array[Option], score: float, id: StringName, place
 	var caravan := _ai.game.caravan
 	var option := Option.new(score, Cost.new(), Callable())
 	option.place = place.bind(data)
-	if _ai.game.placement.free_caravans(_ai.player_id).size() >= data.caravans:
+	if _ai.game.placement.free_caravans(_ai.player_id, data).size() >= data.caravans:
 		option.buy = func(cell: Vector2i) -> void: _ai.settler.found(data, cell)
 	else:
 		var economy := _ai.game.economy

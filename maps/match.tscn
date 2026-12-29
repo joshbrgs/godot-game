@@ -89,6 +89,7 @@
 [ext_resource type="Script" path="res://systems/autosave.gd" id="85"]
 [ext_resource type="Resource" path="res://data/buildings/dig_camp.tres" id="b_dig"]
 [ext_resource type="Script" path="res://systems/dig_system.gd" id="digs"]
+[ext_resource type="Script" path="res://systems/cargo_system.gd" id="cargo"]
 [ext_resource type="Resource" path="res://data/units/barrow_king.tres" id="barrow_king"]
 [ext_resource type="Resource" path="res://data/units/ancient_vampire.tres" id="ancient_vampire"]
 [ext_resource type="Resource" path="res://data/units/sellsword.tres" id="dig_prisoner"]
@@ -273,6 +274,9 @@ vampire = ExtResource("ancient_vampire")
 prisoner = ExtResource("dig_prisoner")
 models = Array[Mesh]([ExtResource("dig_barrow"), ExtResource("dig_ruins"), ExtResource("dig_stones")])
 pit = ExtResource("dig_pit")
+
+[node name="CargoSystem" type="Node" parent="."]
+script = ExtResource("cargo")
 
 [node name="SpellEffects" type="Node3D" parent="."]
 script = ExtResource("h2")

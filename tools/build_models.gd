@@ -41,7 +41,7 @@ const BEARD := Color("b0632f")
 const SURFACES: Dictionary[Color, Kit.Surface] = {
 	WOOD: Kit.Surface.WOOD, DARK_WOOD: Kit.Surface.WOOD, LIGHT_WOOD: Kit.Surface.WOOD,
 	STONE: Kit.Surface.STONE, DARK_STONE: Kit.Surface.STONE, PALE_STONE: Kit.Surface.STONE,
-	MOSSY_STONE: Kit.Surface.STONE,
+	MOSSY_STONE: Kit.Surface.STONE, EARTH: Kit.Surface.PLAIN,
 	THATCH: Kit.Surface.THATCH, SLATE: Kit.Surface.SHINGLES, WHITE: Kit.Surface.PLASTER,
 }
 
@@ -102,7 +102,7 @@ func _initialize() -> void:
 
 func _save(path: String, kit: Kit) -> void:
 	var file := "res://art/models/%s.res" % path
-	if path.begins_with("buildings/") or path.get_file() in ["barrow", "ruins", "standing_stones", "dig_pit"]:
+	if path.begins_with("buildings/") or path.get_file() in ["caravan", "barrow", "ruins", "standing_stones", "dig_pit"]:
 		kit.cover(SURFACES)
 	assert(ResourceSaver.save(kit.build(), file, ResourceSaver.FLAG_COMPRESS) == OK)
 	print("%s: %d triangles" % [path, kit.triangles()])
@@ -785,9 +785,23 @@ func _caravan() -> Kit:
 	kit.box(Vector3(1.15, 0.14, 2.1), Vector3(0, 0.62, 0.15), WOOD)
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(0.08, 0.4, 2.1), Vector3(0.56 * side, 0.74, 0.15), LIGHT_WOOD)
-	kit.cylinder(0.6, 0.6, 1.75, Vector3(0, 1.12, 1.0), WHITE.darkened(0.08), Vector3(-90, 0, 0), 8)
-	for z: float in [-0.5, 0.1, 0.7]:
-		kit.cylinder(0.63, 0.63, 0.16, Vector3(0, 1.12, z + 0.16), Kit.team(1.0), Vector3(-90, 0, 0), 8)
+	# Canvas over four hoops. It hangs a little between them.
+	var cover := func(u: float, v: float) -> Vector3:
+		var r := 0.63 - 0.05 * absf(sin(u * PI * 3.0))
+		var angle := PI * (v * 1.16 - 0.08)
+		return Vector3(cos(angle) * r * 0.95, 1.1 + sin(angle) * r * 1.12, lerpf(-0.78, 1.14, u))
+	kit.cloth(cover, 12, 8, CANVAS.lightened(0.12), Vector3.UP)
+	for i in 4:
+		var z := lerpf(-0.78, 1.14, i / 3.0)
+		for step in 6:
+			var from := PI * (step / 6.0 * 1.16 - 0.08)
+			var to := PI * ((step + 1) / 6.0 * 1.16 - 0.08)
+			kit.rod(Vector3(cos(from) * 0.61, 1.1 + sin(from) * 0.72, z), Vector3(cos(to) * 0.61, 1.1 + sin(to) * 0.72, z), 0.03, DARK_WOOD, 3)
+	for z: float in [-0.14, 0.5]:
+		var band := func(u: float, v: float) -> Vector3:
+			var at: Vector3 = cover.call((z + (u - 0.5) * 0.34 + 0.78) / 1.92, v)
+			return at + (at - Vector3(0, 1.1, at.z)).normalized() * 0.015
+		kit.cloth(band, 3, 8, Kit.team(1.05), Vector3.UP)
 	kit.box(Vector3(0.5, 0.36, 0.3), Vector3(0, 0.76, -0.75), DARK_WOOD)
 	kit.cylinder(0.14, 0.18, 0.42, Vector3(0, 1.1, -0.75), CLOTH)
 	kit.box(Vector3(0.2, 0.2, 0.2), Vector3(0, 1.52, -0.77), SKIN)
@@ -1288,9 +1302,8 @@ func _market(tier: int) -> Kit:
 		for z: float in [-1.0, 1.0]:
 			kit.box(Vector3(0.1, 1.6, 0.1), Vector3(0.88 * x + 0.55, 0.2, 0.9 * z + 0.6), DARK_WOOD)
 			kit.box(Vector3(0.1, 1.6, 0.1), Vector3(0.88 * x - 0.55, 0.2, 0.9 * z + 0.6), DARK_WOOD)
-			for stripe in 4:
-				var shade := Kit.team(1.15) if stripe % 2 == 0 else WHITE
-				kit.box(Vector3(0.36, 0.07, 1.5), Vector3(0.88 * x - 0.54 + 0.36 * stripe, 1.75, 0.88 * z), shade, Vector3(14, 0, 0))
+			var colors: Array[Color] = [Kit.team(1.15), CANVAS, Kit.team(1.15), CANVAS]
+			_awning(kit, Vector3(0.88 * x, 2.0, 0.88 * z + 0.12), Vector3(1.5, 0.34, 1.6), colors)
 			kit.box(Vector3(1.2, 0.6, 0.6), Vector3(0.88 * x, 0.2, 0.9 * z), LIGHT_WOOD)
 			for i in 3:
 				kit.ball(0.14, Vector3(0.88 * x - 0.35 + 0.35 * i, 0.8, 0.9 * z), [EMBER, Color("9c3f34"), Color("7f9a4a")][i], 0.8)
@@ -1453,7 +1466,14 @@ func _orcs_house(tier: int) -> Kit:
 	var height := 1.9 + 0.35 * tier
 	kit.cylinder(radius + 0.1, radius + 0.2, 0.2, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 8)
 	kit.cylinder(radius * 0.86, radius, 0.6, Vector3.UP * 0.1, WOOD, Vector3.ZERO, 8)
-	kit.cone(radius + 0.18, height, Vector3.UP * 0.65, THATCH, Vector3.ZERO, 8)
+	for i in 8:
+		var hide := func(u: float, v: float) -> Vector3:
+			var angle := (u - 0.5) * TAU / 8.0
+			var r := lerpf(0.1, radius + 0.18, v) - 0.09 * sin(PI * v) - 0.05 * sin(PI * u) * v
+			return Vector3(sin(angle) * r, 0.65 + height * (1.0 - v) + 0.1 * sin(PI * u) * pow(v, 6.0), cos(angle) * r)
+		kit.within(Transform3D(Basis(Vector3.UP, TAU * i / 8.0), Vector3.ZERO))
+		kit.cloth(hide, 3, 5, LEATHER.lightened(0.12 + 0.09 * (i * 3 % 4)), Vector3(0, 0.6, 1))
+	kit.within(Transform3D.IDENTITY)
 	kit.cylinder(radius * 0.93, radius * 0.98, 0.14, Vector3.UP * 0.5, Kit.team(1.05), Vector3.ZERO, 8)
 	for i in 4:
 		var angle := TAU * (i + 0.5) / 4.0
@@ -1636,35 +1656,138 @@ func _boathouse(tier: int) -> Kit:
 
 
 ## A log cabin with hides and antlers.
-## A fire with a ring of stones, two tents and logs to sit on.
+const CANVAS := Color("c9bd9f")
+const ROPE := Color("a8956c")
+
+
+## A ridge tent, open towards +z. It hangs between two poles, and ropes and pegs hold it down.
+func _tent(kit: Kit, at: Vector3, turn: float, size: Vector3, color: Color) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), at)
+	kit.within(frame)
+	var half := size / 2.0
+	var ridge := func(u: float) -> Vector3: return Vector3(0, size.y - 0.09 * size.y * 4.0 * u * (1.0 - u), lerpf(-half.z, half.z, u))
+	for side: float in [-1.0, 1.0]:
+		# Hangs inwards between ridge and ground, and is pulled down to the pegs.
+		var slope := func(u: float, v: float) -> Vector3:
+			var top: Vector3 = ridge.call(u)
+			var belly := sin(PI * v) * (0.05 + 0.07 * sin(PI * u)) * size.x
+			var hem := absf(sin(u * PI * 3.0)) * pow(v, 5.0) * 0.1
+			return Vector3(side * (half.x * v - belly * 0.7), top.y * (1.0 - v) - belly * 0.35 + hem, top.z)
+		kit.cloth(slope, 9, 5, color, Vector3(side, 0.8, 0))
+		# The back, and a flap of the front that is tied open.
+		var back := func(u: float, v: float) -> Vector3:
+			return Vector3(side * half.x * v * u, size.y * (1.0 - v), -half.z - 0.1 * sin(PI * v) * sin(PI * u * 0.5))
+		kit.cloth(back, 3, 4, color, Vector3.FORWARD)
+		var flap := func(u: float, v: float) -> Vector3:
+			var open := lerpf(1.0, 0.62 - 0.22 * sin(PI * v), u)
+			return Vector3(side * half.x * v * open, size.y * (1.0 - v) + 0.02, half.z + 0.22 * u * sin(PI * v * 0.8))
+		kit.cloth(flap, 3, 5, color, Vector3.BACK)
+		for i in 4:
+			var z := lerpf(-half.z, half.z, i / 3.0)
+			var peg := Vector3(side * (half.x + 0.34), 0, z * 1.08)
+			kit.rod(Vector3(side * half.x * 0.86, size.y * 0.13, z), peg, 0.012, ROPE, 3)
+			kit.box(Vector3(0.05, 0.16, 0.05), peg, DARK_WOOD, Vector3(0, 0, -20 * side))
+	for end: float in [-1.0, 1.0]:
+		var pole := Vector3(0, 0, end * half.z)
+		kit.rod(pole, pole + Vector3.UP * (size.y + 0.2), 0.045, WOOD, 5)
+		var peg := Vector3(0, 0, end * (half.z + size.y * 0.75))
+		kit.rod(pole + Vector3.UP * (size.y + 0.02), peg, 0.014, ROPE, 3)
+		kit.box(Vector3(0.05, 0.16, 0.05), peg, DARK_WOOD, Vector3(20 * end, 0, 0))
+	# What one sees inside: trodden ground and somebody's bed.
+	kit.box(Vector3(size.x * 0.84, 0.03, size.z * 0.94), Vector3.ZERO, EARTH.darkened(0.45))
+	kit.box(Vector3(size.x * 0.26, 0.12, size.z * 0.66), Vector3(-size.x * 0.2, 0.02, -0.05), FUR)
+	kit.cylinder(0.1, 0.1, size.x * 0.24, Vector3(-size.x * 0.32, 0.17, -half.z * 0.55), CLOTH, Vector3(0, 0, -90), 6)
+	kit.within(Transform3D.IDENTITY)
+
+
+## A round tent for whoever is in charge, open towards +z: low walls, a steep roof around one pole, and a scalloped edge in
+## the owner's colour.
+func _pavilion(kit: Kit, at: Vector3, turn: float, radius: float, height: float) -> void:
+	const PANELS := 10
+	var wall := height * 0.42
+	var frame := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), at)
+	for i in PANELS:
+		kit.within(frame * Transform3D(Basis(Vector3.UP, TAU * i / PANELS), Vector3.ZERO))
+		var place := func(u: float, r: float, y: float) -> Vector3:
+			var angle := (u - 0.5) * TAU / PANELS
+			return Vector3(sin(angle) * r, y, cos(angle) * r)
+		var roof := func(u: float, v: float) -> Vector3:
+			var sag := sin(PI * u) * v * (1.0 - 0.5 * v) * 0.1
+			return place.call(u, lerpf(0.05, radius * 1.1, v), wall + (height - wall) * (pow(1.0 - v, 1.35)) - sag)
+		kit.cloth(roof, 4, 6, CANVAS if i % 2 else Kit.team(1.05), Vector3(0, 1, 0.7))
+		var edge := func(u: float, v: float) -> Vector3:
+			return place.call(u, radius * 1.1 + 0.02 * v, wall + 0.01 - v * (0.1 + 0.12 * sin(PI * u)) - sin(PI * u) * 0.05)
+		kit.cloth(edge, 5, 1, Kit.team(0.8), Vector3.BACK)
+		if i > 0:
+			var side := func(u: float, v: float) -> Vector3:
+				return place.call(u, radius * (1.0 + 0.06 * v) - 0.05 * sin(PI * u), wall * (1.0 - v))
+			kit.cloth(side, 3, 2, CANVAS.darkened(0.06), Vector3.BACK)
+		else: # The door, drawn aside to the left.
+			var curtain := func(u: float, v: float) -> Vector3:
+				return place.call(u * lerpf(0.55, 0.22, sin(PI * v * 0.6)), radius + 0.05 * sin(u * TAU * 2.0), wall * (1.0 - v))
+			kit.cloth(curtain, 5, 3, Kit.team(0.8), Vector3.BACK)
+		var post: Vector3 = place.call(1.0, radius, 0.0)
+		kit.rod(post, post + Vector3.UP * wall, 0.03, WOOD, 4)
+		var peg: Vector3 = place.call(1.0, radius * 1.1 + 0.45, 0.0)
+		kit.rod(place.call(1.0, radius * 1.09, wall), peg, 0.012, ROPE, 3)
+		kit.box(Vector3(0.05, 0.14, 0.05), peg, DARK_WOOD)
+	kit.within(frame)
+	kit.cylinder(radius * 0.96, radius * 0.96, 0.03, Vector3.ZERO, EARTH.darkened(0.45), Vector3.ZERO, PANELS)
+	kit.cylinder(0.05, 0.06, height + 0.3, Vector3.ZERO, WOOD, Vector3.ZERO, 5)
+	kit.ball(0.08, Vector3.UP * (height + 0.28), GOLD)
+	var pennon := func(u: float, v: float) -> Vector3:
+		return Vector3(0.03 + 0.6 * u, height + 0.28 - 0.26 * v * (1.0 - u) - 0.13 * u, 0.05 * sin(u * TAU))
+	kit.cloth(pennon, 5, 1, Kit.team(1.15), Vector3.BACK)
+	kit.within(Transform3D.IDENTITY)
+
+
+## A cloth over a stall, from its high edge at the front down to the back, with a scalloped hem.
+func _awning(kit: Kit, at: Vector3, size: Vector3, colors: Array[Color]) -> void:
+	kit.within(Transform3D(Basis.IDENTITY, at))
+	for i in colors.size():
+		var top := func(u: float, v: float) -> Vector3:
+			var x := (i + u) / colors.size()
+			return Vector3((x - 0.5) * size.x, -size.y * v - 0.14 * sin(PI * v) * (0.55 + 0.45 * sin(PI * x)), (0.5 - v) * size.z)
+		kit.cloth(top, 3, 5, colors[i], Vector3.UP)
+		var hem := func(u: float, v: float) -> Vector3:
+			return Vector3(((i + u) / colors.size() - 0.5) * size.x, -v * (0.08 + 0.12 * sin(PI * u)), size.z / 2.0 + 0.02 * v)
+		kit.cloth(hem, 4, 1, colors[i], Vector3.BACK)
+	kit.within(Transform3D.IDENTITY)
+
+
+func _campfire(kit: Kit) -> void:
+	for i in 9:
+		var at := Vector3(0, 0, 0.56).rotated(Vector3.UP, TAU * i / 9.0)
+		kit.box(Vector3(0.24 + 0.05 * (i % 3), 0.15 + 0.04 * (i % 2), 0.2), at, STONE.darkened(0.08 * (i % 3)), Vector3(6 * (i % 2), i * 40 + 9 * (i % 4), 5))
+	kit.cylinder(0.46, 0.5, 0.05, Vector3.ZERO, HOLLOW, Vector3.ZERO, 8)
+	for i in 5:
+		kit.cylinder(0.045, 0.07, 0.8, Vector3(0, 0.04, 0.34).rotated(Vector3.UP, TAU * i / 5.0), DARK_WOOD.darkened(0.12 * (i % 2)), Vector3(-34 - 5 * (i % 2), i * 72, 0), 5)
+	kit.cone(0.24, 0.6, Vector3(0, 0.08, 0), EMBER, Vector3.ZERO, 5)
+	# A pot over it.
+	for side: float in [-1.0, 1.0]:
+		kit.rod(Vector3(0.78 * side, 0, 0.12), Vector3(0.7 * side, 1.12, 0), 0.03, WOOD)
+	kit.rod(Vector3(-0.82, 1.08, 0), Vector3(0.82, 1.08, 0), 0.028, WOOD)
+	kit.rod(Vector3(0, 0.95, 0), Vector3(0, 1.08, 0), 0.012, DARK_IRON, 3)
+	kit.cylinder(0.17, 0.12, 0.2, Vector3(0, 0.76, 0), DARK_IRON, Vector3.ZERO, 8)
+
+
+## A fire with a pot over it, two tents and logs to sit on.
 func _camp() -> Kit:
 	var kit := Kit.new()
-	for i in 8:
-		var at := Vector3(0, 0, 0.55).rotated(Vector3.UP, TAU * i / 8.0)
-		kit.box(Vector3(0.26, 0.2, 0.22), at, STONE, Vector3(0, i * 45, 0))
-	for i in 3:
-		kit.cylinder(0.07, 0.09, 0.75, Vector3(0, 0.05, 0.3).rotated(Vector3.UP, TAU * i / 3.0), DARK_WOOD, Vector3(-32, i * 120, 0), 5)
-	kit.cone(0.26, 0.75, Vector3(0, 0.1, 0), EMBER, Vector3.ZERO, 5)
-	for side: float in [-1.0, 1.0]:
-		# Two slopes of cloth that meet at the ridge.
-		for slope: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.07, 1.25, 1.5), Vector3(1.3 * side + 0.42 * slope, 0, -0.55), CLOTH if side > 0.0 else Kit.team(0.9), Vector3(0, 0, 40 * slope))
-		kit.cylinder(0.04, 0.04, 1.15, Vector3(1.3 * side, 0, 0.2), WOOD, Vector3.ZERO, 4)
-	return kit.cylinder(0.14, 0.14, 1.1, Vector3(-0.55, 0.14, 1.15), WOOD, Vector3(0, 0, -90), 6)
+	_campfire(kit)
+	_tent(kit, Vector3(-1.25, 0, -0.85), 14, Vector3(1.45, 1.2, 1.7), Kit.team(0.95))
+	_tent(kit, Vector3(1.25, 0, -0.85), -16, Vector3(1.45, 1.15, 1.7), CANVAS)
+	kit.cylinder(0.14, 0.16, 1.1, Vector3(-0.55, 0.14, 1.25), WOOD, Vector3(0, 0, -90), 7)
+	kit.cylinder(0.12, 0.14, 0.9, Vector3(1.15, 0.12, 0.75), DARK_WOOD, Vector3(0, 60, -90), 7)
+	return kit
 
 
 ## Tents, a crane over a shaft, and whatever came up so far.
 func _dig_camp() -> Kit:
 	var kit := Kit.new()
-	for i in 8:
-		kit.box(Vector3(0.26, 0.2, 0.22), Vector3(0, 0, 0.55).rotated(Vector3.UP, TAU * i / 8.0), STONE, Vector3(0, i * 45, 0))
-	for i in 3:
-		kit.cylinder(0.07, 0.09, 0.75, Vector3(0, 0.05, 0.3).rotated(Vector3.UP, TAU * i / 3.0), DARK_WOOD, Vector3(-32, i * 120, 0), 5)
-	kit.cone(0.26, 0.75, Vector3(0, 0.1, 0), EMBER, Vector3.ZERO, 5)
-	for side: float in [-1.0, 1.0]:
-		for slope: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.07, 1.6, 2.0), Vector3(1.75 * side + 0.53 * slope, 0, -1.6), CLOTH if side > 0.0 else Kit.team(0.9), Vector3(0, 0, 40 * slope))
-		kit.cylinder(0.05, 0.05, 1.45, Vector3(1.75 * side, 0, -0.58), WOOD, Vector3.ZERO, 4)
+	_campfire(kit)
+	_pavilion(kit, Vector3(-1.75, 0, -1.6), 35, 1.05, 2.15)
+	_tent(kit, Vector3(1.45, 0, -1.75), -12, Vector3(1.8, 1.45, 2.1), CANVAS.darkened(0.08))
 	# The shaft, framed with timber, under a tripod with a bucket.
 	kit.box(Vector3(1.7, 0.06, 1.7), Vector3(1.55, 0, 1.55), HOLLOW)
 	for side: float in [-1.0, 1.0]:

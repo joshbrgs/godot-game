@@ -1,9 +1,9 @@
 class_name UpgradePanel
 extends Control
 ## The upgrade tree of one building: a row for each tier, starting with the tier itself.
-## Tabs lead to the player's other kinds of buildings.
+## The one that is pointed at is explained below. Tabs lead to the player's other kinds of buildings.
 
-const BUTTON_SIZE := Vector2(152, 112)
+const BUTTON_SIZE := Vector2(152, 64)
 const DONE_COLOR := Color(0.6, 1.0, 0.6)
 const ACTIVE_COLOR := Color(1.0, 0.9, 0.55)
 const LOCKED_COLOR := Color(0.55, 0.55, 0.6)
@@ -21,6 +21,7 @@ var _tabs_shown: Array[StringName] = []
 @onready var _tabs: HBoxContainer = %Tabs
 @onready var _tiers: VBoxContainer = %Tiers
 @onready var _lines: Control = %Lines
+@onready var _explained: Label = %Explained
 
 
 func setup(p_game: Match, p_controller: PlayerController) -> void:
@@ -80,6 +81,19 @@ func _process(_delta: float) -> void:
 	for i in _tier_buttons.size():
 		_refresh_tier(_tier_buttons[i], building, i + 1)
 	_lines.queue_redraw()
+	_explain(building)
+
+
+func _explain(building: Building) -> void:
+	_explained.text = ""
+	var faction := game.faction_of(Match.LOCAL_PLAYER)
+	for technology in _buttons:
+		if _buttons[technology].is_hovered() or _buttons[technology].has_focus():
+			_explained.text = "%s  (%s)" % [faction.wording(technology.description) if faction else technology.description,
+					"for all you own" if technology.shared else "for this building"]
+	for i in range(1, _tier_buttons.size()):
+		if _tier_buttons[i].is_hovered() or _tier_buttons[i].has_focus():
+			_explained.text = Describe.tier(building.data.upgrades[i - 1], faction)
 
 
 func _show_building(building: Building) -> void:
@@ -180,10 +194,8 @@ func _refresh(button: Button, building: Building, technology: Technology) -> voi
 			color = LOCKED_COLOR
 		ResearchSystem.Status.BUSY:
 			color = BUSY_COLOR
-	var faction := game.faction_of(Match.LOCAL_PLAYER)
-	var description := faction.wording(technology.description) if faction else technology.description
-	button.text = "%s\n%s\n%s" % [technology.display_name, description, note]
-	button.tooltip_text = "Counts for all you own" if technology.shared else "Counts for this building only"
+	button.text = "%s
+%s" % [technology.display_name, note]
 	button.modulate = color
 
 

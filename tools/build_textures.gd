@@ -10,7 +10,7 @@ extends SceneTree
 const SIDE := 256
 const SHEETS: Dictionary[String, Array] = {
 	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving", "litter"],
-	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster"],
+	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas"],
 }
 
 var _random := RandomNumberGenerator.new()
@@ -271,6 +271,27 @@ func _plaster() -> void:
 			angle += _random.randf_range(-0.5, 0.5)
 			at += Vector2.from_angle(angle)
 			_dab(at, Vector3.ONE * 0.7, 0.5, 0.6)
+
+
+## Coarse linen: threads both ways, a seam where two lengths are sewn together, folds and old rain.
+func _canvas() -> void:
+	const SEAM := SIDE / 2
+	var broad := _cloud(3, 3)
+	var fine := _cloud(64, 2)
+	var folds := _cloud(5, 2)
+	for i in _colors.size():
+		var x := i % SIDE
+		var y := i / SIDE
+		var weave := 1.0 + 0.07 * (sin(x * PI) + cos(x * PI / 2.0) * cos(y * PI / 2.0)) + 0.16 * (fine[i] - 0.5)
+		var fold := folds[(y / 5) * SIDE + x]
+		var light := weave * (0.76 + 0.3 * broad[i] + 0.3 * fold)
+		var off := absi(posmod(x + SEAM / 2, SEAM) - SEAM / 2)
+		if off < 6:
+			light *= 1.1 if off > 1 else 0.68
+			if off in [3, 4] and y % 8 < 4:
+				light *= 0.7 # Stitches.
+		var stain := smoothstep(0.58, 0.75, broad[posmod(i * 7 + 91, SIDE * SIDE)] * 0.2 + broad[i] * 0.8)
+		_colors[i] = Vector3.ONE.lerp(Vector3(0.93, 0.86, 0.74), stain) * light
 
 
 ## Paints a soft dot, a little over one pixel wide. Goes round the edges, so that the picture repeats.

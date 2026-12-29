@@ -133,10 +133,11 @@ func caravans_needed(data: BuildingData, cells: Rect2i, player_id: int) -> int:
 	return data.caravans
 
 
-## Those that aren't on their way to a site.
-func free_caravans(player_id: int) -> Array[Unit]:
+## Those that could found [param data], and aren't on their way to a site. One that carries something can only
+## go into a keep, which takes in what is on it.
+func free_caravans(player_id: int, data: BuildingData = null) -> Array[Unit]:
 	return _game.entities.units_of(player_id).filter(func(u: Unit) -> bool:
-		return u.data.is_caravan and not (u.order and u.order.state == &"Build"))
+		return u.data.is_caravan and (u.haul.is_empty() or (data != null and data.is_base)) and not (u.order and u.order.state == &"Build"))
 
 
 ## Those stand in the way of boats.

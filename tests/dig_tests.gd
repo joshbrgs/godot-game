@@ -65,7 +65,7 @@ func test_layers_take_time_and_food() -> void:
 	var found := site.gold
 	game.commands.submit(DigCommand.new(0, site.camp_id, &"break_camp"))
 	await _ticks(5)
-	_check(account.gold >= gold + found and site.gold == 0.0, "it comes home with the camp")
+	_check(found > 0.0 and game.cargo.laden(0).size() == 2 and site.gold == 0.0, "it goes onto the wagons")
 	_check(_ids(&"caravan").size() == 2 and _camp() == null, "so do the caravans")
 	_check(site.depth == 1, "someone could go on here")
 

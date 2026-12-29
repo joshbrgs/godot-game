@@ -50,7 +50,7 @@ func execute(game: Match) -> void:
 func _found(game: Match, data: BuildingData, builders: Array[Unit], needed: int) -> void:
 	var middle := game.placement.cells_to_world(Rect2i(cell, data.rotated_size(turns))).get_center()
 	var at := Vector3(middle.x, 0, middle.y)
-	var wagons := game.placement.free_caravans(player_id)
+	var wagons := game.placement.free_caravans(player_id, data)
 	if wagons.size() < needed:
 		EventBus.notice.emit(player_id, "A %s takes %d caravan%s here, and you have %d to spare" % [data.display_name, needed, "" if needed == 1 else "s", wagons.size()])
 		return

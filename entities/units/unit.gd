@@ -57,6 +57,8 @@ var weariness := 0.0
 ## A weapon with a name, which the leader carries: its name and [enum AttackData.Kind]. Empty for nearly everyone.
 ## See [DigSystem].
 var relic := {}
+## What a caravan brings home; see [CargoSystem].
+var haul := {}
 ## Who is aboard, as they were saved when they got in. See [method take_aboard].
 var passengers: Array[Dictionary] = []
 
@@ -401,6 +403,15 @@ func set_cargo(kind: Account.Kind, amount: float) -> void:
 	_cargo_mesh.visible = amount > 0.0
 
 
+## Chests in the back of the wagon show that there is something on it.
+func set_haul(value: Dictionary) -> void:
+	haul = value
+	if data.is_caravan:
+		_cargo_mesh.position = Vector3(0, 0.98, 1.05)
+		_cargo_mesh.material_override = game.get_cargo_material(Account.Kind.GOLD)
+		_cargo_mesh.visible = not haul.is_empty()
+
+
 func save_state() -> Dictionary:
 	var orders := _orders.duplicate()
 	if order:
@@ -427,6 +438,7 @@ func save_state() -> Dictionary:
 		waits = _waits,
 		weariness = weariness,
 		relic = relic,
+		haul = haul,
 		age = _age,
 		run = _run,
 		passengers = passengers,
@@ -448,6 +460,7 @@ func load_state(state: Dictionary) -> void:
 	_waits.assign(state.get("waits", {}))
 	weariness = state.get("weariness", 0.0)
 	relic = state.get("relic", {})
+	set_haul(state.get("haul", {}))
 	refresh_stats()
 	active = known_ability(state.get("ability", &""))
 	if active:
@@ -461,7 +474,8 @@ func load_state(state: Dictionary) -> void:
 	set_sneaking(state.get("sneaking", false))
 	arrows = state.get("arrows", QUIVER)
 	passengers.assign(state.get("passengers", []))
-	set_cargo(state.cargo_kind, state.cargo)
+	if haul.is_empty():
+		set_cargo(state.cargo_kind, state.cargo)
 
 
 func resume_orders(state: Dictionary) -> void:

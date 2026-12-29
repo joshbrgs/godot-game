@@ -1,9 +1,7 @@
 class_name Roster
 extends VBoxContainer
-## The soldiers of one squad by name and rank, in the bottom left corner: one's own in first person, or the only
-## one selected.
+## The soldiers of one's own squad by name and rank, in the bottom left corner. Only in first person.
 
-const GAP := 12.0
 const YOU := Color("ffe3a0")
 
 var game: Match
@@ -19,14 +17,12 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 
 
 func _process(_delta: float) -> void:
-	var unit := _whose() if game else null
+	var unit := controller.captain.unit() if game else null
 	visible = unit != null
 	if not visible:
 		return
-	# Above the map, if that is there.
-	offset_bottom = -GAP - (0.0 if controller.captain.is_active() else 216.0)
 	unit.squad.introduce(game.faction_of(unit.owner_id))
-	var now := "%d %d %d %.0f %s" % [unit.entity_id, unit.squad.alive, unit.squad.rank, unit.squad.experience, controller.captain.is_active()]
+	var now := "%d %d %d %.0f" % [unit.entity_id, unit.squad.alive, unit.squad.rank, unit.squad.experience]
 	if now == _shown:
 		return
 	_shown = now
@@ -42,16 +38,6 @@ func _process(_delta: float) -> void:
 	for i in _lines.size():
 		_lines[i].visible = i < unit.squad.alive
 		if _lines[i].visible:
-			var you := i == 0 and controller.captain.is_active()
-			_lines[i].text = "%s %s%s" % [Squad.RANKS[unit.squad.rank_of(i)], unit.squad.names[i], "  (you)" if you else ""]
+			_lines[i].text = "%s %s%s" % [Squad.RANKS[unit.squad.rank_of(i)], unit.squad.names[i], "  (you)" if i == 0 else ""]
 			_lines[i].modulate = YOU if i == 0 else Color.WHITE
 	reset_size.call_deferred()
-
-
-## Null if there is nobody to show.
-func _whose() -> Unit:
-	if controller.captain.is_active():
-		return controller.captain.unit()
-	var ids := controller.selection.unit_ids()
-	var unit := game.entities.get_unit(ids[0]) if ids.size() == 1 else null
-	return unit if unit and unit.data.can_sneak() and unit.data.attack else null

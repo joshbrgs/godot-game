@@ -15,7 +15,7 @@ func _init(ai: AiPlayer) -> void:
 
 ## Until there is a keep.
 func think() -> void:
-	var wagons := _ai.game.placement.free_caravans(_ai.player_id)
+	var wagons := _ai.game.placement.free_caravans(_ai.player_id, _ai.game.get_building_data(&"keep"))
 	var keep := _ai.game.get_building_data(&"keep")
 	if wagons.size() < keep.caravans:
 		return
@@ -39,7 +39,7 @@ func found(data: BuildingData, cell: Vector2i) -> void:
 func hurry(site: Building) -> void:
 	var missing := site.awaits - _ai.units().filter(func(u: Unit) -> bool:
 		return u.data.is_caravan and u.order and u.order.state == &"Build" and u.order.target_id == site.entity_id).size()
-	for wagon in _ai.game.placement.free_caravans(_ai.player_id):
+	for wagon in _ai.game.placement.free_caravans(_ai.player_id, site.data):
 		if missing <= 0:
 			return
 		missing -= 1
