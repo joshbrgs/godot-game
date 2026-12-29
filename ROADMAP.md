@@ -19,8 +19,11 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 1. **First person**: see below. A walk around as one soldier comes first, then fighting.
 2. **Sneaking**: see below. Goes together with first person, but counts for the army too.
 3. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-4. **Curses**: vampires and werewolves.
-5. **Moats**: see below.
+4. **Dig sites**: see below. Caravans, tomes and the undead they need are all there already.
+5. **Burials and effigies**: see below.
+6. **Feasts and truces**: see below. Lords need a mind of their own first.
+7. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
+8. **Moats**: see below.
 
 ## Sneaking in the woods
 
@@ -36,6 +39,47 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 - Caravans as loot: whoever beats the escort may drive them home.
 - Watches at a camp, so that a sneak attack costs less. Rain and snow that make nights worse.
 - Schools for a tome: study it for a stronger spell. Tomes to steal from a keep that falls.
+
+## Dig sites
+
+Old things lie under the hills, and not all of them are dead.
+
+- **Two caravans** set up a dig camp, anywhere outside the reach of a keep. Barrows, sunken ruins and standing stones on the map
+  mark the good places; elsewhere there is less to find.
+- **It takes long**, days rather than minutes, and goes down layer by layer. Each layer says a little about the next: scratched
+  warnings, bones that lie the wrong way round, a door that was barred from the outside. You can stop at any of them.
+- **What comes up**: treasure and ore, named weapons for a captain or a lord, tomes. The deeper, the better.
+- **What wakes up**: wights, a barrow full of them, or an **ancient vampire** that was walled in for a reason. It may attack the camp,
+  or slip away and hunt your villages by night until somebody tracks it down.
+- **Preparing pays off.** Clues tell what sleeps there and what it can't stand, such as fire, silver or daylight. Opening the last
+  door at noon with the right squad is another fight than opening it at midnight.
+- Now and then there is a **choice** instead of a fight: something that offers knowledge or service for a price.
+- A dig needs guards and food, and shows on everybody's map once word gets around. Others can raid it or take it over.
+
+## Burials and effigies
+
+The dead matter, above all those who earned a rank.
+
+- **The fallen stay on the field.** When a captain, a lord or a squad of high rank dies, a body with a name is left there for a while.
+- **Win, and bring them home.** A caravan carries them back for burial. The first grave starts a small **cemetery** at a keep or
+  village, which grows with every name in it.
+- A cemetery is worth having: soldiers trained nearby start with a little experience, and lords think well of those who bury
+  their dead. Neglected, or full on a bad night, it can give up a wight.
+- **Lose, and the enemy may make an effigy of them.** Your soldiers close to it lose heart: slower, and weaker in a fight, until it
+  is **torn down**. The enemy has to keep it standing, so it is worth a raid.
+- It works both ways: you can raise effigies of theirs as well. Lords who are honourable will hold that against you.
+- Your own dead, taken back from an effigy, can still be buried, and those who bring them home take heart.
+
+## Feasts and truces
+
+- **Lords have a mood.** They remember ground gained and lost, hunger, neglected dead and rivals who were favoured. A lord who
+  is content serves better; one who is bitter sends less, holds back his garrison, and in the end goes over to somebody else.
+- **Host a feast** at a keep to win them round. It takes much food and some gold, and the lords have to travel there, so their
+  own keeps are weaker for a night or two. A feast in the middle of a hungry winter does the opposite.
+- **Truces** for a few days: offer gold, prisoners or a border village, or ask for them. The computer weighs how the war goes and
+  how often you kept your word.
+- Breaking a truce is allowed, and remembered by everybody, your own lords included.
+- Later: tribute, exchanging prisoners, marriages between houses, and two weak kingdoms against a strong one.
 
 ## Wall defences, what is left
 
