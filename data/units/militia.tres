@@ -33,6 +33,7 @@ radius = 0.85
 soldiers = 5
 soldier_scale = 0.68
 body_mesh = ExtResource("model")
+weapon = &"spear"
 attack = SubResource("attack")
 cost = SubResource("cost")
 train_time = 4.0

@@ -16,21 +16,21 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **First person**: see below. A walk around as one soldier comes first, then fighting.
-2. **Sneaking**: see below. Goes together with first person, but counts for the army too.
-3. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-4. **Dig sites**: see below. Caravans, tomes and the undead they need are all there already.
-5. **Burials and effigies**: see below.
-6. **Feasts and truces**: see below. Lords need a mind of their own first.
-7. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
-8. **Moats**: see below.
+1. **Dig sites**: see below. Caravans, tomes and the undead they need are all there already.
+2. **First person, the rest**: see below. Horses, siege engines and a second weapon.
+3. **Textures for people**: see below. First person shows how much they are needed.
+4. **Burials and effigies**: see below.
+5. **Feasts and truces**: see below. Lords need a mind of their own first.
+6. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
+7. **Moats**: see below.
 
-## Sneaking in the woods
+## Sneaking, what is left
 
-- **Crouch**: slower, and seen only from close by. Among trees, from closer still; on a road or in a field, hardly any better.
-- Works for squads seen from above and for a captain in first person, with the same rules for the computer.
-- A first blow out of hiding hits much harder. Fires, torches and running give one away; the dark helps.
+Squads and captains can sneak and strike out of hiding; see the [README](README.md#sneaking).
+
+- **The computer** sneaks too, for raids and to scout.
 - Sentries and dogs that notice sooner, for camps and keeps.
+- Fires, torches and running give one away. Roads and open fields hide less than tall grass.
 - An army that sleeps in the woods without a fire is harder to find, but rests badly.
 
 ## Caravans, camps and tomes, what is left
@@ -127,7 +127,7 @@ All six are in the game; see the [README](README.md#factions). Still missing:
 
 A keep falls with its lord, who fights in front of it; see the [README](README.md#villages-lords-and-garrisons).
 
-- A hall inside the keep for that fight, once there is first person.
+- A hall inside the keep for that fight, in first person.
 - A fallen lord is remembered in the name of whoever follows.
 - The AI razes keeps it can't hold, and pulls out of a last stand it is losing.
 
@@ -142,22 +142,17 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 - Small isles without an owner, worth fighting over.
 - Sounds of their own: oars, sails and hulls that break.
 
-## First person
+## First person, what is left
 
-- Step into the boots of a **captain**, any soldier on foot, at any time, and let go again. Mount & Blade style: aimed
-  blows and blocks, bows drawn and led by hand. **Crouch** to sneak through the woods.
-- Ranks go on from there. A captain can rise further, or start lower and earn it.
-- **Skills grow with use**, as they do for squads: archery with every arrow that hits, blades and magic likewise.
-- While in someone's boots there is no building and no managing from afar; squads keep their orders, and those
-  nearby follow simple calls such as follow, hold and charge.
-- Taking over a soldier leads their whole squad. When the captain falls, **you choose who to be next**: another in the squad,
-  or any other soldier. After the last one you are back above the map.
-- **Two weapons** at a time, such as a bow and a sword. **Arrows run out** and are refilled at walls and in keeps.
+Any squad on foot can be led in person, with aimed blows, blocks, bows and simple calls; see the [README](README.md#in-person).
+
+- **Two weapons** at a time, such as a bow and a sword.
 - **Mount** horses, and **man siege engines** and what stands on walls: aim a ballista, load a catapult.
-- It is a mode of its own: another camera and controls, combat by hits instead of by numbers,
-  and models and ground that hold up from close by. The world keeps running at the same speed, so nothing in the simulation has to
-  change for everybody else.
-- **Try it early:** walking around as one soldier, without fighting, is small and shows whether it is fun.
+- **Blows from the left, right and above**, which have to be blocked the same way.
+- Ranks that show in person: a captain can rise further, or start lower and earn it.
+- Named weapons and armour that a captain keeps, from digs, markets and fallen lords.
+- **From close by**: faces and cloth, enemies that show whom they are about to hit, footsteps, and a hall inside the keep.
+- Choosing another soldier of the same squad after a fall, rather than only another squad.
 
 ## Curses: vampirism and lycanthropy
 

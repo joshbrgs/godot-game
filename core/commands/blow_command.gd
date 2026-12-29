@@ -1,0 +1,23 @@
+class_name BlowCommand
+extends Command
+## The captain of a unit strikes or shoots in some direction.
+
+var unit_id: int
+var yaw: float
+var pitch: float
+## How far it was drawn, from 0 to 1.
+var power: float
+
+
+func _init(p_player_id: int, p_unit_id: int, p_yaw: float, p_pitch: float, p_power: float) -> void:
+	super(p_player_id)
+	unit_id = p_unit_id
+	yaw = p_yaw
+	pitch = p_pitch
+	power = p_power
+
+
+func execute(game: Match) -> void:
+	for unit in own_units(game, PackedInt32Array([unit_id])):
+		if unit.led():
+			unit.led().strike(yaw, pitch, power)

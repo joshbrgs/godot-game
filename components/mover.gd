@@ -41,6 +41,14 @@ var water: WaterSystem:
 			if _moving:
 				_request_path())
 
+## Goes where [member steering] says rather than along a path, and looks wherever it is turned.
+var steered := false:
+	set(value):
+		steered = value
+		avoidance_priority = 1.0 if steered else 0.5 # Others make way.
+## Direction on the ground, up to 1 long.
+var steering := Vector3.ZERO
+
 var _body: Node3D
 var _moving := false
 var _target := Vector3.ZERO
@@ -88,7 +96,7 @@ func stop() -> void:
 
 
 func is_moving() -> bool:
-	return _moving
+	return _moving or steering != Vector3.ZERO
 
 
 ## False while waiting for a path, when it is not yet known where it will lead.
@@ -122,11 +130,11 @@ func face(point: Vector3, delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not _navmesh_ready():
 		return
-	_pace = navigation.pace_at(_body.global_position) if _moving and water == null else 1.0
+	_pace = navigation.pace_at(_body.global_position) if is_moving() and water == null else 1.0
 	if _moving and not _path_pending:
 		_heading = _follow_path(delta)
 	# While waiting for a path, keep going the way we were.
-	velocity = _heading if _moving else Vector3.ZERO
+	velocity = steering * speed * _pace if steered else _heading if _moving else Vector3.ZERO
 
 
 func _follow_path(delta: float) -> Vector3:
@@ -203,6 +211,8 @@ func _on_map_changed(map: RID) -> void:
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	if not _navmesh_ready():
 		return
+	if steered:
+		safe_velocity = velocity
 	safe_velocity.y = 0.0
 	if safe_velocity.length() < 0.05 and not _off_navmesh:
 		return
@@ -224,7 +234,8 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	if lift == 0.0 and absf(next.y - from.y) > DROP and absf(terrain.height_at(from.x, from.z) - from.y) < 0.1:
 		return
 	_body.global_position = next
-	_turn_towards(safe_velocity, delta)
+	if not steered:
+		_turn_towards(safe_velocity, delta)
 
 
 func _turn_towards(direction: Vector3, delta: float) -> void:

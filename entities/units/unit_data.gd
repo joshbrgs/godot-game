@@ -26,6 +26,9 @@ extends Resource
 @export var is_lord := false
 ## Seconds until it is gone again, for what was summoned. Zero for everyone else.
 @export var lifetime := 0.0
+## What a captain of theirs holds in first person. See art/models/hands.
+@export var weapon := &"sword"
+@export var has_shield := false
 ## Leave empty for units that cannot fight.
 @export var attack: AttackData
 ## How far it notices enemies, in metres.
@@ -66,6 +69,15 @@ func can_gather() -> bool:
 ## Siege engines and boats have no wounds to tend.
 func is_machine() -> bool:
 	return is_boat or is_caravan or scales_walls or (attack != null and attack.siege)
+
+
+func can_sneak() -> bool:
+	return not is_machine() and not is_lord and armor != AttackData.Armor.CAVALRY
+
+
+## In person: any soldier on foot.
+func can_be_led() -> bool:
+	return can_sneak() and attack != null
 
 
 func can_build() -> bool:

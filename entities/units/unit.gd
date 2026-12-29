@@ -14,6 +14,17 @@ const ARMOR_STATS: Dictionary[AttackData.Kind, TechEffect.Stat] = {
 	AttackData.Kind.ARROW: TechEffect.Stat.ARROW_ARMOR,
 	AttackData.Kind.MAGIC: TechEffect.Stat.MAGIC_ARMOR,
 }
+## Arrows that a captain carries.
+const QUIVER := 24
+## Those who sneak are seen from this close, in the open and among trees. Darkness helps.
+const SEEN_FROM := 10.0
+const SEEN_IN_WOODS := 4.5
+## So many trees this close make a wood.
+const THICKET := 3
+const THICKET_RADIUS := 4.5
+const SNEAKING_SPEED := 0.55
+## How much harder the first blow out of hiding hits.
+const AMBUSH := 2.0
 const STANCE_NAMES: PackedStringArray = ["Aggressive", "Defensive", "Hold position"]
 
 var game: Match
@@ -28,6 +39,10 @@ var cargo := 0.0
 var cargo_kind := Account.Kind.WOOD
 
 var stance := Stance.DEFENSIVE
+## Crouched: slower, and only seen from close by. Ends with the first blow, struck or taken.
+var sneaking := false
+## Only counts while led; see [LedState].
+var arrows := QUIVER
 ## Match time at which it last took damage.
 var last_hurt := -INF
 var last_attacker := 0
@@ -85,7 +100,8 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 		last_hurt = game.time_played
 		last_attacker = attacker_id
 		if is_hidden():
-			_end_ability())
+			_end_ability()
+		set_sneaking(false))
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
 	($RankBadge as RankBadge).setup(squad, top + 1.2)
@@ -108,7 +124,7 @@ func _physics_process(delta: float) -> void:
 		if ability_left <= 0.0:
 			_end_ability()
 	if visible:
-		squad.animate(mover.is_moving(), is_working() or attacker.is_striking())
+		squad.animate(mover.is_moving(), is_working() or attacker.is_striking() or (led() != null and led().is_fighting()))
 
 
 ## Building or gathering, rather than on the way there.
@@ -135,6 +151,45 @@ func wait_for(ability: Ability) -> float:
 
 func is_using_ability() -> bool:
 	return active != null
+
+
+## Its state while somebody walks around as its captain; null otherwise.
+func led() -> LedState:
+	return _states.current as LedState
+
+
+func follow_captain() -> void:
+	_orders.clear()
+	order = null
+	_states.transition(&"Led")
+
+
+## Above its feet.
+func eye_height() -> float:
+	return minf(data.body_mesh.get_aabb().end.y, 1.7) * data.soldier_scale * (0.62 if sneaking else 0.9)
+
+
+func set_sneaking(value: bool) -> void:
+	if value != sneaking:
+		sneaking = value
+		squad.crouch(value)
+		refresh_stats()
+
+
+## How close others have to come to see it while it sneaks.
+func seen_from() -> float:
+	var at := Vector2(global_position.x, global_position.z)
+	var hidden := game.forest.count_near(at, THICKET_RADIUS) >= THICKET
+	return (SEEN_IN_WOODS if hidden else SEEN_FROM) * lerpf(1.0, 0.7, game.day_night.darkness())
+
+
+## Harder on those who don't know that it is there. Gives itself away.
+func take_surprise(target: Health) -> float:
+	if not sneaking:
+		return 1.0
+	var unaware := target == null or not game.combat.is_noticed(self, target.owner_id)
+	set_sneaking(false)
+	return AMBUSH if unaware else 1.0
 
 
 ## From everyone but its owner.
@@ -282,7 +337,7 @@ func refresh_stats() -> void:
 	for kind in ARMOR_STATS:
 		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind])
 				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
-	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0)
+	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -360,6 +415,8 @@ func save_state() -> Dictionary:
 		maximum = health.maximum,
 		cooldown = attacker.cooldown_left,
 		stance = stance,
+		sneaking = sneaking,
+		arrows = arrows,
 		ability = active.id if active else &"",
 		ability_left = ability_left,
 		waits = _waits,
@@ -392,6 +449,8 @@ func load_state(state: Dictionary) -> void:
 	($RankBadge as RankBadge).refresh()
 	attacker.cooldown_left = state.cooldown
 	stance = state.stance
+	set_sneaking(state.get("sneaking", false))
+	arrows = state.get("arrows", QUIVER)
 	passengers.assign(state.get("passengers", []))
 	set_cargo(state.cargo_kind, state.cargo)
 

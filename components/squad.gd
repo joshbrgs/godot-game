@@ -41,6 +41,9 @@ var _hidden := false
 ## Health of one soldier.
 var _toughness := 1.0
 var _forming: Tween
+var _formation := Ability.Formation.RING
+## Whether the first one isn't drawn, for those who look through his eyes.
+var _headless := false
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -61,6 +64,7 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 
 ## Everyone walks to a new place. Only for looks.
 func form(formation: Ability.Formation) -> void:
+	_formation = formation
 	if _forming:
 		_forming.kill()
 	var from: Array[Vector3] = []
@@ -69,8 +73,28 @@ func form(formation: Ability.Formation) -> void:
 	_forming = create_tween()
 	_forming.tween_method(func(t: float) -> void:
 		for i in size:
-			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * _data.soldier_scale),
+			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(i)),
 					from[i].lerp(_place(i, formation), t))), 0.0, 1.0, FORMING)
+
+
+## Where one of them stands, seen from the middle of the unit.
+func place_of(index: int) -> Vector3:
+	return _place(index, _formation)
+
+
+## Leaves out the first soldier, whose eyes one looks through.
+func hide_first(value: bool) -> void:
+	_headless = value
+	var at := multimesh.get_instance_transform(0).origin
+	multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(0)), at))
+
+
+func _size_of(index: int) -> float:
+	return 0.001 if _headless and index == 0 else _data.soldier_scale
+
+
+func crouch(value: bool) -> void:
+	set_instance_shader_parameter(&"crouching", float(value))
 
 
 ## Moves legs and weapons.
@@ -180,6 +204,9 @@ func _place(index: int, formation := Ability.Formation.RING) -> Vector3:
 	if formation == Ability.Formation.WEDGE:
 		var row := 0 if index == 0 else 1 if index < 3 else 2
 		return Vector3((index - row * (row + 1) / 2 - row / 2.0) * 0.95, 0, row * 0.8 - 0.7) * _data.radius
+	if formation == Ability.Formation.TRAIL:
+		# The first one leads; the others follow, two abreast.
+		return Vector3.ZERO if index == 0 else Vector3(0.75 if index % 2 == 0 else -0.75, 0, 0.35 + 0.8 * ((index - 1) / 2))
 	var in_ring := size if size < 6 else size - 1
 	if index == in_ring:
 		return Vector3.ZERO

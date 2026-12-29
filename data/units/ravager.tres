@@ -28,6 +28,7 @@ description = "Heavy infantry that hits first and thinks later. Little shields t
 icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
+weapon = &"axe"
 attack = SubResource("s1")
 cost = SubResource("s2")
 speed = 5.0

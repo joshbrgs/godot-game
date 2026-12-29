@@ -99,7 +99,7 @@ func strike(target: Health) -> void:
 		return
 	cooldown_left = attack.cooldown / rate
 	var unit := _entity as Unit
-	var multiplier := damage_multiplier * (unit.take_impact(target) if unit else 1.0)
+	var multiplier := damage_multiplier * (unit.take_impact(target) * unit.take_surprise(target) if unit else 1.0)
 	if attack.projectile_speed > 0.0:
 		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height, target, multiplier, splash)
 	else:

@@ -1,0 +1,405 @@
+class_name Captain
+extends Node3D
+## First person: the player walks around as the first soldier of a squad. Everything that matters goes through
+## commands like everywhere else; this is only eyes, hands and controls. When the captain falls, the player picks
+## who to be next.
+
+enum Mode { AWAY, LEADING, FALLEN }
+
+const LOOK_SPEED := 0.0024
+const STICK_SPEED := 2.6
+const STEEPEST := 1.35
+const VIEW := 74.0
+const AIMED_VIEW := 52.0
+## Seconds to draw back a blade and a bow all the way.
+const DRAW_BLADE := 0.55
+const DRAW_BOW := 0.85
+const SWING_TIME := 0.32
+## For the health bars and such of one's own unit, which would hang in front of one's eyes.
+const UNSEEN_LAYER := 1 << 10
+## Land that isn't known yet is never darker than this from here, and lost in mist instead.
+const DIMMEST := 0.62
+const MIST := 0.011
+const DAY_SKY := Color("5f86b0")
+const DAY_MIST := Color("8fa3b3")
+const NIGHT_SKY := Color("070b16")
+const NIGHT_MIST := Color("121b2b")
+
+## Where each weapon is held, and how it is turned in degrees: at rest, drawn back, at the end of a blow, and
+## raised to ward one off. The grip is at the origin and the rest points up.
+const POSES: Dictionary[StringName, Array] = {
+	&"sword": [[Vector3(0.27, -0.27, -0.5), Vector3(-28, 0, 8)], [Vector3(0.36, -0.06, -0.42), Vector3(22, 0, -32)],
+		[Vector3(-0.16, -0.3, -0.56), Vector3(-80, 30, 40)], [Vector3(0.2, -0.16, -0.46), Vector3(-8, 0, 68)]],
+	&"axe": [[Vector3(0.28, -0.32, -0.52), Vector3(-24, 0, 6)], [Vector3(0.34, -0.06, -0.4), Vector3(38, 0, -20)],
+		[Vector3(-0.04, -0.4, -0.6), Vector3(-92, 14, 22)], [Vector3(0.22, -0.22, -0.46), Vector3(-8, 0, 64)]],
+	&"hammer": [[Vector3(0.28, -0.34, -0.52), Vector3(-24, 0, 6)], [Vector3(0.3, -0.04, -0.38), Vector3(46, 0, -12)],
+		[Vector3(0.02, -0.42, -0.62), Vector3(-96, 8, 14)], [Vector3(0.24, -0.24, -0.46), Vector3(-8, 0, 62)]],
+	&"spear": [[Vector3(0.26, -0.27, -0.42), Vector3(-74, 6, 0)], [Vector3(0.28, -0.2, -0.14), Vector3(-84, 5, 0)],
+		[Vector3(0.12, -0.18, -0.86), Vector3(-87, 5, 0)], [Vector3(0.26, -0.3, -0.42), Vector3(-30, 0, 48)]],
+	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.09, -0.1, -0.62), Vector3(0, -4, -16)],
+		[Vector3(-0.1, -0.11, -0.64), Vector3(-6, -4, -16)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
+	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
+		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
+}
+const SHIELD_REST := Vector3(-0.42, -0.42, -0.62)
+const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
+
+var mode := Mode.AWAY
+var unit_id := 0
+var yaw := 0.0
+var pitch := 0.0
+## How far the weapon is drawn back, from 0 to 1.
+var drawn := 0.0
+## Whom one could be next, the closest first, after having fallen.
+var heirs: Array[Unit] = []
+var heir := 0
+
+var _game: Match
+var _controller: PlayerController
+## Until the match has carried out the order to take over.
+var _settling := 0
+var _place := Vector3.ZERO
+var _height := 1.0
+var _stride := 0.0
+var _swing := 1.0
+var _was_drawing := false
+var _surroundings: Environment
+var _weapon := &"sword"
+var _sky := ProceduralSkyMaterial.new()
+## Of the sky as it was last painted.
+var _darkness := -1.0
+
+@onready var camera: Camera3D = $Camera3D
+@onready var _ears: AudioListener3D = $Camera3D/Ears
+@onready var _hand: MeshInstance3D = $Camera3D/Hand
+@onready var _shield: MeshInstance3D = $Camera3D/Shield
+@onready var _arrow: MeshInstance3D = $Camera3D/Hand/Arrow
+
+
+func setup(game: Match, controller: PlayerController) -> void:
+	_game = game
+	_controller = controller
+	camera.cull_mask &= ~UNSEEN_LAYER
+	EventBus.match_ended.connect(func(_winner: int) -> void: let_go())
+
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
+
+
+func is_active() -> bool:
+	return mode != Mode.AWAY
+
+
+## Null unless the player is somebody right now.
+func unit() -> Unit:
+	return _game.entities.get_unit(unit_id) if mode == Mode.LEADING else null
+
+
+## Becomes the captain of [param next].
+func take_over(next: Unit) -> void:
+	if mode == Mode.LEADING:
+		_leave_body()
+	mode = Mode.LEADING
+	unit_id = next.entity_id
+	yaw = next.rotation.y
+	pitch = 0.0
+	drawn = 0.0
+	_settling = 5
+	_place = next.global_position
+	_height = next.eye_height()
+	_controller.selection.replace([])
+	_controller.captain_changed()
+	_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
+	next.squad.hide_first(true)
+	_mark(next, UNSEEN_LAYER)
+	_arm(next)
+	_surroundings = _game.surroundings().duplicate()
+	_surroundings.background_mode = Environment.BG_SKY
+	_surroundings.sky = Sky.new()
+	_surroundings.sky.sky_material = _sky
+	_surroundings.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	_surroundings.fog_density = MIST
+	_surroundings.fog_light_energy = 1.0
+	_surroundings.fog_sky_affect = 0.0
+	_darkness = -1.0
+	camera.environment = _surroundings
+	RenderingServer.global_shader_parameter_set(&"fog_floor", DIMMEST)
+	camera.make_current()
+	_ears.make_current()
+	show()
+	_follow(0.0)
+
+
+## Back above the map, and the squad is on its own again.
+func let_go() -> void:
+	if mode == Mode.AWAY:
+		return
+	var left := unit()
+	if left:
+		_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, false))
+	_leave_body()
+	mode = Mode.AWAY
+	_controller.rig.look_at_point(_place)
+	if left:
+		_controller.rig.rotation.y = yaw
+		_controller.selection.replace([left.selectable])
+	_controller.captain_changed()
+
+
+func call_out(what: CallCommand.Call) -> void:
+	_game.commands.submit(CallCommand.new(Match.LOCAL_PLAYER, unit_id, what))
+	Audio.play(&"horn" if what == CallCommand.Call.CHARGE else &"order")
+	var count := CallCommand.hearers(_game, unit()).size() if unit() else 0
+	var words: String = ["follow you", "hold their ground", "charge"][what]
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "Nobody is close enough to hear you" if count == 0
+			else "%d %s" % [count, words if count != 1 else words.replace("their", "its").replace("follow", "follows").replace("hold", "holds").replace("charge", "charges")])
+
+
+func _input(event: InputEvent) -> void:
+	if mode == Mode.AWAY or _controller.menu_open or _game.rest.sleeping:
+		return
+	_controller.note_device(event)
+	if mode == Mode.FALLEN:
+		_choose_heir(event)
+	else:
+		_control(event)
+	get_viewport().set_input_as_handled()
+
+
+func _control(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_look(-motion.relative * LOOK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * (0.6 if drawn > 0.5 else 1.0))
+		return
+	if event is InputEventMouseButton and event.is_pressed():
+		_controller.apply_mouse_mode() # A browser lets go of it on its own.
+	if event.is_echo():
+		return
+	if event.is_action_pressed(&"pause") or (event is InputEventKey and event.is_action_pressed(&"cancel")):
+		_controller.menu_requested.emit()
+	elif event.is_action_pressed(&"lead"):
+		let_go()
+	elif event.is_action_pressed(&"captain_sneak") and unit():
+		_game.commands.submit(SneakCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id]), not unit().sneaking))
+	elif event.is_action_pressed(&"call_follow"):
+		call_out(CallCommand.Call.FOLLOW)
+	elif event.is_action_pressed(&"call_hold"):
+		call_out(CallCommand.Call.HOLD)
+	elif event.is_action_pressed(&"call_charge"):
+		call_out(CallCommand.Call.CHARGE)
+	elif event.is_action_pressed(&"captain_ability"):
+		_use_ability()
+
+
+## Whatever the squad knows and is ready, one thing at a time, where one looks.
+func _use_ability() -> void:
+	if unit() == null:
+		return
+	for ability in unit().abilities:
+		if unit().can_use(ability):
+			var ground: Variant = _game.terrain.intersect_ray(camera.global_position, -camera.global_basis.z)
+			var at: Vector3 = ground if ground != null else unit().global_position - camera.global_basis.z * ability.reach
+			_game.commands.submit(AbilityCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id]), ability.id, at))
+			return
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "Nothing is ready" if unit().abilities else "They haven't learned anything special")
+
+
+func _look(turn: Vector2) -> void:
+	yaw = wrapf(yaw + turn.x, -PI, PI)
+	pitch = clampf(pitch + turn.y, -STEEPEST, STEEPEST)
+
+
+func _physics_process(_delta: float) -> void:
+	if mode != Mode.LEADING:
+		return
+	var body := unit()
+	_settling -= 1
+	if body == null:
+		_fall()
+		return
+	if body.led() == null and _settling <= 0:
+		let_go() # Something else became of it.
+		return
+	var wish := Vector2.ZERO if _controller.menu_open else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
+	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, unit_id, Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw,
+			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow()))
+
+
+func _process(delta: float) -> void:
+	if mode != Mode.LEADING:
+		return
+	var body := unit()
+	if body == null:
+		return
+	if not _controller.menu_open:
+		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
+				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
+	_draw_weapon(body, delta)
+	_follow(delta)
+	_pose(body, delta)
+	_match_weather()
+
+
+func _stick_pushed() -> bool:
+	return Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).length() > 0.18
+
+
+func _is_pressed(action: StringName) -> bool:
+	return Input.is_action_pressed(action) and not _controller.menu_open
+
+
+func _is_bow() -> bool:
+	return _weapon == &"bow"
+
+
+## Holding draws it back, and letting go strikes.
+func _draw_weapon(body: Unit, delta: float) -> void:
+	var drawing := _is_pressed(&"captain_strike")
+	var empty := _is_bow() and body.arrows <= 0
+	if drawing and body.attacker.cooldown_left <= 0.0 and not empty:
+		drawn = minf(drawn + delta / (DRAW_BOW if body.data.attack.projectile_speed > 0.0 else DRAW_BLADE), 1.0)
+	elif not drawing and _was_drawing and (drawn > 0.0 or empty):
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, unit_id, yaw, pitch, drawn))
+		_swing = 0.0
+		drawn = 0.0
+	if _is_pressed(&"captain_guard"):
+		drawn = 0.0 # Changed one's mind.
+	_was_drawing = drawing
+
+
+func _follow(delta: float) -> void:
+	var body := unit()
+	var at := body.get_global_transform_interpolated().origin
+	var moved := ((at - _place) * Vector3(1, 0, 1)).length()
+	_stride += moved
+	_place = at
+	_height = lerpf(_height, body.eye_height(), 1.0 - exp(-12.0 * delta))
+	var bob := sin(_stride * 4.2) * 0.022
+	global_position = at + Vector3.UP * (_height + bob)
+	camera.rotation = Vector3(pitch, yaw, 0)
+	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.0, 1.0, drawn)) if _is_bow() else VIEW
+	# So that one hears, and comes back, where one is.
+	_controller.rig.position = at
+
+
+func _pose(body: Unit, delta: float) -> void:
+	_swing = minf(_swing + delta / SWING_TIME, 1.0)
+	var poses: Array = POSES[_weapon]
+	var guarding := body.led() != null and body.led().is_guarding()
+	var from: Array = poses[3] if guarding else poses[0]
+	var place: Vector3 = (from[0] as Vector3).lerp(poses[1][0], smoothstep(0.0, 1.0, drawn))
+	var turn: Vector3 = (from[1] as Vector3).lerp(poses[1][1], smoothstep(0.0, 1.0, drawn))
+	if _swing < 1.0:
+		# Out quickly, back slowly.
+		var out := smoothstep(0.0, 0.35, _swing) * (1.0 - smoothstep(0.5, 1.0, _swing))
+		place = place.lerp(poses[2][0], out)
+		turn = turn.lerp(poses[2][1], out)
+	var sway := Vector3(sin(_stride * 2.1) * 0.012, absf(cos(_stride * 2.1)) * 0.014, 0)
+	var ease := 1.0 - exp(-22.0 * delta)
+	_hand.position = _hand.position.lerp(place + sway, ease)
+	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
+	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway, ease)
+	_arrow.visible = _is_bow() and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
+	_arrow.position = Vector3(0, 0.02, lerpf(0.145, 0.36, drawn))
+
+
+## Puts the right things into one's hands.
+func _arm(body: Unit) -> void:
+	_weapon = body.data.weapon
+	_hand.mesh = load("res://art/models/hands/%s.res" % _weapon)
+	_shield.visible = body.data.has_shield
+	for part: MeshInstance3D in [_hand, _shield, _arrow]:
+		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
+	_hand.position = POSES[_weapon][0][0]
+	_shield.position = SHIELD_REST
+
+
+## The same light as from above, but with a sky, and mist in the distance.
+func _match_weather() -> void:
+	var outside := _game.surroundings()
+	_surroundings.ambient_light_color = outside.ambient_light_color
+	_surroundings.ambient_light_energy = outside.ambient_light_energy
+	# In steps, since each change paints the sky anew.
+	var dark := snappedf(_game.day_night.darkness(), 0.04)
+	if dark == _darkness:
+		return
+	_darkness = dark
+	var mist := DAY_MIST.lerp(NIGHT_MIST, dark)
+	_surroundings.fog_light_color = mist
+	_sky.sky_top_color = DAY_SKY.lerp(NIGHT_SKY, dark)
+	_sky.sky_horizon_color = mist
+	_sky.sky_curve = 0.18
+	_sky.ground_horizon_color = mist
+	_sky.ground_bottom_color = mist
+
+
+func _mark(body: Unit, layer: int) -> void:
+	for part: VisualInstance3D in [body.get_node("HealthBar"), body.get_node("RankBadge"), body.get_node("Selectable")]:
+		part.layers = layer
+
+
+func _leave_body() -> void:
+	var body := _game.entities.get_unit(unit_id)
+	if body:
+		body.squad.hide_first(false)
+		_mark(body, 1)
+	unit_id = 0
+	hide()
+	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
+	_controller.rig.take_view()
+
+
+# Falling ----------------------------------------------------------------------------------------
+
+func _fall() -> void:
+	_leave_body()
+	mode = Mode.FALLEN
+	heir = 0
+	_controller.captain_changed()
+	Audio.play(&"defeat", -6.0)
+	if not _find_heirs():
+		let_go()
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "You fell, and there is no soldier left to be")
+		return
+	_controller.rig.look_at_point(heirs[0].global_position)
+
+
+func _find_heirs() -> bool:
+	heirs = _game.entities.units_of(Match.LOCAL_PLAYER).filter(func(u: Unit) -> bool: return u.data.can_be_led())
+	heirs.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return a.global_position.distance_squared_to(_place) < b.global_position.distance_squared_to(_place))
+	return not heirs.is_empty()
+
+
+func _choose_heir(event: InputEvent) -> void:
+	if event.is_echo() or not event.is_pressed():
+		return
+	var is_key := event is InputEventKey
+	var step := (int(event.is_action(&"build_next") or (is_key and event.is_action(&"cam_right")))
+			- int(event.is_action(&"build_prev") or (is_key and event.is_action(&"cam_left"))))
+	if event.is_action(&"cancel") or event.is_action(&"pause") or event.is_action(&"demolish"):
+		let_go()
+	elif step != 0 or event.is_action(&"select") or event.is_action(&"lead"):
+		var before := _current_heir()
+		if not _find_heirs():
+			let_go()
+			return
+		# They move and die while one hesitates.
+		heir = posmod(maxi(heirs.find(before), 0) + step, heirs.size())
+		if step == 0:
+			take_over(heirs[heir])
+		else:
+			_controller.rig.look_at_point(heirs[heir].global_position)
+
+
+func _current_heir() -> Unit:
+	return heirs[heir] if heir < heirs.size() and is_instance_valid(heirs[heir]) else null
+
+
+## For the HUD, e.g. "4 Spearmen of 6, Sergeant".
+func describe_heir() -> String:
+	var next := _current_heir()
+	if next == null:
+		return ""
+	return "%s, %s, %d of %d left" % [next.data.display_name, next.squad.rank_name(), next.squad.alive, next.squad.size]

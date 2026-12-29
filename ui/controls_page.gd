@@ -14,6 +14,8 @@ const CONTROLS: Array[Array] = [
 	["Patrol to the pointer", "P", "LT + D-pad up"],
 	["Stance: aggressive, defensive, hold", "V", "D-pad up"],
 	["Abilities; again for the next spell", "G", "LT + D-pad down"],
+	["Sneak", "C", "LT + B"],
+	["Lead in person / let go", "Enter", "LT + Y / Back"],
 	["Stop / cancel training / send garrison out", "X", "D-pad down"],
 	["Add to selection / queue orders", "Hold Shift", "Hold LT"],
 	["Build, train or upgrade", "The buttons, or B and [ ]", "Y, D-pad left and right"],
@@ -29,6 +31,10 @@ const CONTROLS: Array[Array] = [
 	["Demolish", "Delete", "Back"],
 	["Camera", "WASD, Q and E, wheel", "Sticks"],
 	["Menu", "Esc or F10", "Start"],
+	["In person: strike, or draw and loose", "Hold and let go of left", "RT"],
+	["In person: raise shield or weapon", "Right-click", "LT"],
+	["In person: run / sneak / ability", "Shift / C / G", "Press left stick / B / Y"],
+	["In person: follow / hold / charge", "1 / 2 / 3", "D-pad left / down / up"],
 ]
 
 var _back: Button
@@ -43,7 +49,7 @@ func _ready() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override(&"h_separation", 34)
-	grid.add_theme_constant_override(&"v_separation", 3)
+	grid.add_theme_constant_override(&"v_separation", 1)
 	add_child(grid)
 	for title: String in ["", "Mouse and keyboard", "Gamepad (Xbox names)"]:
 		_add(grid, title, &"Name")
@@ -68,5 +74,5 @@ func _add(grid: GridContainer, text: String, variation: StringName) -> void:
 	label.text = text
 	label.theme_type_variation = variation
 	if variation != &"Name":
-		label.add_theme_font_size_override(&"font_size", 16)
+		label.add_theme_font_size_override(&"font_size", 15)
 	grid.add_child(label)

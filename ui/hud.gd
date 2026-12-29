@@ -32,10 +32,16 @@ func _ready() -> void:
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
 	game.ready.connect(%Minimap.setup.bind(game, controller))
+	game.ready.connect(%CaptainView.setup.bind(game, controller))
 	_rebuild_bar()
 
 
 func _process(delta: float) -> void:
+	# In first person there is no managing from afar.
+	var above := not controller.captain.is_active()
+	$Top.visible = above
+	$Right.visible = above
+	%PointerOverlay.visible = above
 	_update_top()
 	_update_bar()
 	_update_card()

@@ -28,6 +28,7 @@ description = "A rune, a rock, and a grudge."
 icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
+weapon = &"hammer"
 attack = SubResource("s1")
 cost = SubResource("s2")
 speed = 4.2

@@ -36,7 +36,7 @@ var menu_open := false:
 	set(value):
 		menu_open = value
 		_select_held = false
-		rig.set_process(not menu_open)
+		captain_changed()
 
 var _select_held := false
 var _select_time := 0.0
@@ -54,6 +54,12 @@ var _idle_index := -1
 
 @onready var selection: Selection = $Selection
 @onready var ghost: PlacementGhost = $PlacementGhost
+## First person. While that is on, nothing else here takes any input.
+@onready var captain: Captain = $Captain
+
+
+func _ready() -> void:
+	captain.setup(game, self)
 
 
 func pointer() -> Vector2:
@@ -227,7 +233,11 @@ func _input(event: InputEvent) -> void:
 			game.rest.wake(false)
 			get_viewport().set_input_as_handled()
 		return
-	# Runs before the GUI so that device switching is noticed even over buttons.
+	note_device(event)
+
+
+## Called before the GUI, so that device switching is noticed even over buttons.
+func note_device(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion
 			and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
 		_set_gamepad(true)
@@ -238,6 +248,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if captain.is_active():
+		return
 	# Polled because a trigger sends many events per pull.
 	if Input.is_action_just_pressed(&"attack_move") and not menu_open and not ghost.is_active():
 		_issue_move(true)
@@ -269,11 +281,16 @@ func _drop_hidden_from_selection() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if menu_open or event.is_echo() or _handle_control_group(event):
+	if menu_open or captain.is_active() or event.is_echo() or _handle_control_group(event):
 		return
 	if aiming != Aim.NONE and _handle_aim(event):
 		return
-	if event.is_action_pressed(&"cancel"):
+	var held := event is InputEventJoypadButton and Input.is_action_pressed(&"queue")
+	if (event.is_action_pressed(&"lead") and event is InputEventKey) or (held and event.is_action_pressed(&"build_menu")):
+		lead()
+	elif event.is_action_pressed(&"sneak") or (held and event.is_action_pressed(&"cancel")):
+		sneak()
+	elif event.is_action_pressed(&"cancel"):
 		if ghost.is_active():
 			ghost.stop()
 		elif selection.items().is_empty() and event is InputEventKey:
@@ -570,6 +587,41 @@ func _issue_move(aggressive: bool, patrol := false) -> void:
 		Audio.play(&"order")
 
 
+## Goes on in first person, as the captain of a selected unit, or else of the one closest to where the camera looks.
+func lead() -> void:
+	var able := Array(selection.unit_ids()).map(game.entities.get_unit).filter(func(u: Unit) -> bool: return u.data.can_be_led())
+	if able.is_empty() and selection.unit_ids().is_empty():
+		able = game.entities.units_of(Match.LOCAL_PLAYER).filter(func(u: Unit) -> bool: return u.data.can_be_led())
+	if able.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "You can only be a soldier on foot")
+		return
+	able.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return a.global_position.distance_squared_to(rig.position) < b.global_position.distance_squared_to(rig.position))
+	ghost.stop()
+	aiming = Aim.NONE
+	_select_held = false
+	captain.take_over(able[0])
+
+
+## Selected units that can go crouched.
+func sneakers() -> Array[Unit]:
+	var found: Array[Unit] = []
+	for id in selection.unit_ids():
+		if game.entities.get_unit(id).data.can_sneak():
+			found.append(game.entities.get_unit(id))
+	return found
+
+
+## Everyone selected crouches, or gets up if they all do already.
+func sneak() -> void:
+	var units := sneakers()
+	if units.is_empty():
+		return
+	var down := not units.all(func(u: Unit) -> bool: return u.sneaking)
+	game.commands.submit(SneakCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), down))
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "Sneaking: slower, and only seen from close by" if down else "On their feet again")
+
+
 ## Of the first selected own unit; -1 without one.
 func current_stance() -> int:
 	var ids := selection.unit_ids()
@@ -706,4 +758,19 @@ func _set_gamepad(active: bool) -> void:
 	using_gamepad = active
 	rig.using_gamepad = active
 	_select_held = false
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if active else Input.MOUSE_MODE_VISIBLE
+	apply_mouse_mode()
+
+
+## Whoever moves the camera with the mouse has no pointer.
+func apply_mouse_mode() -> void:
+	if captain.mode == Captain.Mode.LEADING and not menu_open:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if using_gamepad else Input.MOUSE_MODE_VISIBLE
+
+
+## Call when first person begins or ends.
+func captain_changed() -> void:
+	rig.set_process(not menu_open and not captain.is_active())
+	rig.set_process_unhandled_input(not captain.is_active())
+	apply_mouse_mode()

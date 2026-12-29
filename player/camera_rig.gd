@@ -45,6 +45,12 @@ func _process(delta: float) -> void:
 	_place_camera()
 
 
+## Looks and listens from here again, after [Captain] did.
+func take_view() -> void:
+	camera.make_current()
+	_ears.make_current()
+
+
 ## Jumps there at once.
 func look_at_point(point: Vector3) -> void:
 	position = Vector3(point.x, terrain.height_at(point.x, point.z), point.z)

@@ -34,9 +34,21 @@ trying things out; F2 sends an enemy wave.
 | Stance / patrol to the pointer | V / P, or the buttons | D-pad up / LT + D-pad up |
 | Abilities; again for the next spell | G, or their buttons | LT + D-pad down |
 | Sleep until morning | Z, or the button at night | LT + Back |
+| Sneak | C, or the button | LT + B |
+| Lead a squad in person, and let go again | Enter, or the button | LT + Y, Back |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
+
+In first person:
+
+| | Mouse and keyboard | Gamepad (Xbox names) |
+|---|---|---|
+| Walk, look, run | WASD, mouse, Shift | Left stick, right stick, press left stick |
+| Strike, or draw a bow | Hold left and let go; the longer, the harder | RT |
+| Raise shield or weapon, or ease the bow | Right-click | LT |
+| Sneak / ability | C / G | B / Y |
+| Follow me / hold / charge | 1 / 2 / 3 | D-pad left / down / up |
 
 Hold and drag to draw a wall, road or bridge; double-click a section to select everything connected to it.
 The same list is in the game, under Controls in the main menu and the pause menu.
@@ -91,6 +103,27 @@ Tavern (homes and Sellswords for hire). Beat the guards, then keep fighting unit
 building for 8 seconds to take it (`CaptureSystem`). These buildings can't be destroyed, and enemies
 can take them back. Camps further from the players' starts are stronger. Neutrals are simply one
 more player without a keep (`Match.neutral`).
+
+## In person
+
+Select a squad on foot and press Enter to go on in first person as its captain. The match runs on at the same speed; you just can't
+build or manage anything from there.
+
+- **Your squad** falls in behind you and fights whoever comes within reach.
+- **Blades** hit whoever is in front of you, up to three times as hard when drawn all the way back. **Arrows and spells** fly where you
+  aim them, arrows drop on the way, and heads hurt more. You carry 24 arrows; keeps, walls and camps refill them.
+- **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
+  nothing, and throws the other one off for a moment.
+- **Call out** to the squads around you to follow, hold or charge.
+- When your squad falls, you choose which soldier to be next, or go back above the map.
+
+`Captain` is only eyes, hands and controls. It sends a `SteerCommand` every tick and a `BlowCommand` for each blow, and `LedState` carries them out.
+
+## Sneaking
+
+Squads on foot can sneak (C). They are slower, but others only see them from 10 m away, or 4.5 m among trees, and from closer still
+at night. The first blow out of hiding hits twice as hard. Striking or being hit ends it. Those who follow a captain sneak along.
+The rules are the same for everybody, but the computer doesn't sneak yet.
 
 ## Looking after an army
 
@@ -441,6 +474,8 @@ Add `-- test_name` to run just some of them.
 - [x] Spells from ancient tomes, and skills that grow with practice
 - [x] A start on the road, and caravans that found keeps and villages
 - [x] Tired soldiers, camps, and sleeping until morning
+- [x] First person as the captain of any squad on foot
+- [x] Sneaking and ambushes
 - [x] Large woods with a few open fields
 - [x] Armour against blades, arrows and magic; shield wall, volley and charge
 - [x] Buildings near keeps only, neutral camps to capture

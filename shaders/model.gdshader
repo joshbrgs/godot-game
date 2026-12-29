@@ -22,6 +22,7 @@ instance uniform float walking = 0.0;
 instance uniform float fighting = 0.0;
 // See-through, for those of our own whom nobody else can see.
 instance uniform float hidden = 0.0;
+instance uniform float crouching = 0.0;
 
 varying vec2 world;
 // Windows, fires and eyes: whatever has the colour of embers shines in the dark.
@@ -67,6 +68,7 @@ void vertex() {
 		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fighting * UV2.y);
 	}
 	VERTEX.y += abs(cos(beat)) * 0.06 * walking;
+	VERTEX = mix(VERTEX, vec3(VERTEX.x, VERTEX.y * 0.68, VERTEX.z - VERTEX.y * 0.16), crouching);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;
 	if (!OUTPUT_IS_SRGB) {

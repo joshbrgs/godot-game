@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://player/player_controller.gd" id="1"]
 [ext_resource type="Script" path="res://player/selection.gd" id="2"]
 [ext_resource type="Script" path="res://player/placement_ghost.gd" id="3"]
+[ext_resource type="Script" path="res://player/captain.gd" id="captain"]
+[ext_resource type="ArrayMesh" path="res://art/models/hands/shield.res" id="shield"]
+[ext_resource type="ArrayMesh" path="res://art/models/hands/arrow.res" id="arrow"]
 
 [sub_resource type="StandardMaterial3D" id="box_mat"]
 resource_local_to_scene = true
@@ -66,3 +69,27 @@ outline_size = 14
 top_level = true
 cast_shadow = 0
 multimesh = SubResource("border")
+
+[node name="Captain" type="Node3D" parent="."]
+physics_interpolation_mode = 2
+visible = false
+script = ExtResource("captain")
+
+[node name="Camera3D" type="Camera3D" parent="Captain"]
+fov = 74.0
+near = 0.04
+far = 220.0
+
+[node name="Ears" type="AudioListener3D" parent="Captain/Camera3D"]
+
+[node name="Hand" type="MeshInstance3D" parent="Captain/Camera3D"]
+cast_shadow = 0
+
+[node name="Arrow" type="MeshInstance3D" parent="Captain/Camera3D/Hand"]
+visible = false
+cast_shadow = 0
+mesh = ExtResource("arrow")
+
+[node name="Shield" type="MeshInstance3D" parent="Captain/Camera3D"]
+cast_shadow = 0
+mesh = ExtResource("shield")

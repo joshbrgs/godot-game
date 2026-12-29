@@ -6,6 +6,9 @@ extends MultiMeshInstance3D
 signal launched(attack: AttackData, at: Vector3)
 ## A blow or a shot hit.
 signal landed(attack: AttackData, target: Health, at: Vector3)
+## A captain struck somebody, and how. See [LedState].
+signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
+signal parried(captain: Unit)
 signal ability_used(unit: Unit, ability: Ability)
 signal spell_cast(ability: Ability, at: Vector3)
 
@@ -22,6 +25,15 @@ const VOLLEY := 6
 const VOLLEY_SPREAD := 0.8
 ## Seconds by which each shot of a spell takes longer than the one before.
 const SHOT_DELAY := 0.06
+## Of shots that are aimed by hand: how they fall, how long they fly at most, and how close to somebody counts.
+const GRAVITY := 9.8
+const FLIGHT := 4.0
+const GIRTH := 0.42
+## From this share of somebody's height on, it is the head, which hurts more.
+const NECK := 0.76
+const TO_THE_HEAD := 1.5
+## Cosine of how far beside the middle a blow still lands.
+const SWING := 0.75
 
 
 class Projectile:
@@ -37,8 +49,16 @@ class Projectile:
 	## Drawn as so many.
 	var count := 1
 	var time := 0.0
+	## Only for shots aimed by hand, which fly on their own rather than to a target.
+	var velocity := Vector3.ZERO
+
+	func is_free() -> bool:
+		return velocity != Vector3.ZERO
 
 	func position_at(at_time: float) -> Vector3:
+		if is_free():
+			var fall := GRAVITY if attack.kind != AttackData.Kind.MAGIC else 0.0
+			return from + velocity * at_time + Vector3.DOWN * fall * at_time * at_time / 2.0
 		var t := clampf(at_time / duration, 0.0, 1.0)
 		return from.lerp(to, t) + Vector3.UP * sin(t * PI) * from.distance_to(to) * ARC
 
@@ -69,10 +89,25 @@ func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionar
 		if unit == null or unit.owner_id == owner_id or unit.is_hidden() or ignored.has(id) or (unit.data.is_boat and not boats):
 			continue
 		var distance := unit.health.distance_to(from)
-		if distance <= best_distance:
+		if distance <= best_distance and not (unit.sneaking and not is_noticed(unit, owner_id)):
 			best = unit.health
 			best_distance = distance
 	return best if best else find_building(owner_id, from, radius, ignored)
+
+
+## Whether anyone of that player is close enough to see through its sneaking.
+func is_noticed(unit: Unit, by_player: int) -> bool:
+	if not unit.sneaking:
+		return true
+	var at := unit.global_position
+	var distance := unit.seen_from()
+	for other in units_near(at, distance + 1.0):
+		if other.owner_id == by_player and other.global_position.distance_to(at) <= distance:
+			return true
+	for building in _buildings_near(at, distance):
+		if building.owner_id == by_player and building.is_complete() and building.distance_to(at) <= distance:
+			return true
+	return false
 
 
 func units_near(point: Vector3, radius: float) -> Array[Unit]:
@@ -134,7 +169,10 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	if squad and attack.projectile_speed > 0.0 and is_on_wall(target.entity.global_position):
 		multiplier *= 1.0 - cover_at(target.entity.global_position)
 	if squad:
-		multiplier *= 1.0 - (target.entity as Unit).averted(attack.kind)
+		var struck := target.entity as Unit
+		multiplier *= 1.0 - struck.averted(attack.kind)
+		if struck.led():
+			multiplier *= struck.led().let_through(attack.kind, _game.entities.get_unit(attacker_id))
 	landed.emit(attack, target, target.aim_point())
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
@@ -193,7 +231,7 @@ func high_ground(point: Vector3) -> float:
 func find_below(owner_id: int, from: Vector3, radius: float, height: float) -> Health:
 	var best: Health = null
 	for unit in units_near(from, radius):
-		if unit.owner_id != owner_id and not unit.is_hidden() and unit.global_position.y < from.y + height / 3.0 and unit.health.distance_to(from) <= radius:
+		if unit.owner_id != owner_id and not unit.is_hidden() and is_noticed(unit, owner_id) and unit.global_position.y < from.y + height / 3.0 and unit.health.distance_to(from) <= radius:
 			if best == null or unit.health.distance_to(from) < best.distance_to(from):
 				best = unit.health
 	return best
@@ -215,6 +253,96 @@ func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, 
 	projectile.duration = maxf(from.distance_to(projectile.to) / attack.projectile_speed, 0.05)
 	_projectiles.append(projectile)
 	launched.emit(attack, from)
+
+
+## A shot that flies where it was aimed and hits whatever is in the way.
+func shoot(attack: AttackData, captain: Unit, from: Vector3, velocity: Vector3, multiplier: float) -> void:
+	var projectile := Projectile.new()
+	projectile.attack = attack
+	projectile.multiplier = multiplier
+	projectile.splash = attack.splash
+	projectile.attacker_id = captain.entity_id
+	projectile.owner_id = captain.owner_id
+	projectile.from = from
+	projectile.velocity = velocity
+	projectile.duration = FLIGHT
+	_projectiles.append(projectile)
+	launched.emit(attack, from)
+
+
+## The enemy that a blow in that direction lands on: whichever soldier is closest, or else a building.
+func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float) -> Health:
+	var forward := (direction * Vector3(1, 0, 1)).normalized()
+	var best: Health = null
+	var best_distance := reach
+	for unit in units_near(eyes, reach + 2.0):
+		if unit.owner_id == captain.owner_id or unit.data.is_boat:
+			continue
+		for i in unit.squad.alive:
+			var offset := unit.global_transform * unit.squad.place_of(i) - eyes
+			var level := (offset * Vector3(1, 0, 1)).length() - (unit.data.radius if unit.squad.size == 1 else 0.0)
+			if absf(offset.y) > Attacker.ARMS_LENGTH + 0.6 or level >= best_distance:
+				continue
+			if (offset * Vector3(1, 0, 1)).length() < 0.3 or forward.dot((offset * Vector3(1, 0, 1)).normalized()) >= SWING:
+				best = unit.health
+				best_distance = level
+	if best == null:
+		for step in 4:
+			var at := eyes + forward * reach * (step + 1) / 4.0
+			for building in _buildings_near(at, 0.1):
+				if building.owner_id != captain.owner_id and building.distance_to(at) <= 0.1:
+					return building.health
+	if best:
+		captain_hit.emit(captain, best, false)
+	return best
+
+
+## Moves on a shot that was aimed by hand. Returns whether it is over.
+func _fly(projectile: Projectile, delta: float) -> bool:
+	var before := projectile.position_at(projectile.time)
+	projectile.time += delta
+	var after := projectile.position_at(projectile.time)
+	var path := after - before
+	var hits: Unit = null
+	var first := 2.0
+	var height := 0.0
+	for unit in units_near((before + after) / 2.0, path.length() / 2.0 + 3.0):
+		if unit.owner_id == projectile.owner_id:
+			continue
+		var tall := unit.data.body_mesh.get_aabb().end.y * unit.data.soldier_scale
+		var girth := maxf(GIRTH, unit.data.radius if unit.squad.size == 1 else 0.0)
+		for i in unit.squad.alive:
+			var feet := unit.global_transform * unit.squad.place_of(i)
+			var level := path * Vector3(1, 0, 1)
+			var along := clampf((feet - before).dot(level) / maxf(level.length_squared(), 0.0001), 0.0, 1.0)
+			var at := before + path * along
+			var above := (at.y - feet.y) / tall
+			if along < first and above > -0.1 and above < 1.05 and ((at - feet) * Vector3(1, 0, 1)).length() < girth:
+				first = along
+				hits = unit
+				height = above
+	projectile.to = after
+	if hits:
+		projectile.to = before + path * first
+		projectile.target_id = hits.entity_id
+		var to_the_head := height > NECK
+		var captain := _game.entities.get_unit(projectile.attacker_id)
+		if captain:
+			captain_hit.emit(captain, hits.health, to_the_head)
+		hit(projectile.attack, projectile.attacker_id, hits.health, projectile.multiplier * (TO_THE_HEAD if to_the_head else 1.0))
+		_splash(projectile)
+		return true
+	for building in _buildings_near(after, 0.1):
+		if (building.owner_id != projectile.owner_id and building.distance_to(after) <= 0.1
+				and after.y < building.global_position.y + building.data.height):
+			projectile.target_id = building.entity_id
+			hit(projectile.attack, projectile.attacker_id, building.health, projectile.multiplier)
+			_splash(projectile)
+			return true
+	if after.y <= _game.terrain.height_at(after.x, after.z):
+		_splash(projectile)
+		return true
+	return projectile.time >= projectile.duration
 
 
 ## Carries out a spell at [param at].
@@ -283,6 +411,10 @@ func _physics_process(delta: float) -> void:
 		_grid.rebuild(_game.entities.awake_units())
 	var flying: Array[Projectile] = []
 	for projectile in _projectiles:
+		if projectile.is_free():
+			if not _fly(projectile, delta):
+				flying.append(projectile)
+			continue
 		var target := _game.entities.get_health(projectile.target_id)
 		if target:
 			projectile.to = target.aim_point()

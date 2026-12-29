@@ -40,5 +40,6 @@ soldier_scale = 0.72
 train_time = 14.0
 population = 2
 body_mesh = ExtResource("model")
+weapon = &"staff"
 attack = SubResource("attack")
 cost = SubResource("cost")

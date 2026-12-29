@@ -88,6 +88,8 @@ func _initialize() -> void:
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
 			"daisies", "poppies", "bluebells", "wheat", "fish", "tome"]:
 		_save("nature/%s" % id, call("_" + id))
+	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow"]:
+		_save("hands/%s" % id, call("_held_" + id))
 	quit()
 
 
@@ -97,6 +99,99 @@ func _save(path: String, kit: Kit) -> void:
 		kit.cover(SURFACES)
 	assert(ResourceSaver.save(kit.build(), file, ResourceSaver.FLAG_COMPRESS) == OK)
 	print("%s: %d triangles" % [path, kit.triangles()])
+
+
+# In first person. The grip is at the origin and the rest points up; sizes are in front of one's eyes. -------------
+
+## A hand and the forearm that comes from below.
+func _hand(kit: Kit, right := true) -> Kit:
+	var side := 1.0 if right else -1.0
+	kit.box(Vector3(0.075, 0.085, 0.085), Vector3(0, -0.045, 0), SKIN)
+	for i in 4:
+		kit.box(Vector3(0.08, 0.018, 0.03), Vector3(0, -0.04 + i * 0.021, -0.042), SKIN.lightened(0.05))
+	kit.box(Vector3(0.085, 0.36, 0.09), Vector3(0.03 * side, -0.35, 0.21), Kit.team(0.8), Vector3(-38, 0, 6.0 * side))
+	return kit.box(Vector3(0.1, 0.09, 0.1), Vector3(0.015 * side, -0.16, 0.055), LEATHER, Vector3(-38, 0, 6.0 * side))
+
+
+func _held_sword() -> Kit:
+	var kit := _hand(Kit.new())
+	kit.cylinder(0.018, 0.018, 0.16, Vector3(0, -0.08, 0), LEATHER, Vector3.ZERO, 6)
+	kit.ball(0.028, Vector3(0, -0.12, 0), GOLD)
+	kit.box(Vector3(0.05, 0.025, 0.2), Vector3(0, 0.07, 0), GOLD)
+	kit.box(Vector3(0.012, 0.6, 0.052), Vector3(0, 0.09, 0), STEEL)
+	kit.box(Vector3(0.016, 0.5, 0.012), Vector3(0, 0.1, 0), IRON)
+	return kit.cone(0.03, 0.09, Vector3(0, 0.69, 0), STEEL, Vector3(0, 45, 0), 4)
+
+
+func _held_axe() -> Kit:
+	var kit := _hand(Kit.new())
+	kit.cylinder(0.017, 0.021, 0.78, Vector3(0, -0.16, 0), DARK_WOOD, Vector3.ZERO, 6)
+	kit.box(Vector3(0.05, 0.1, 0.08), Vector3(0, 0.46, -0.01), DARK_IRON)
+	for i in 4:
+		kit.box(Vector3(0.026 - i * 0.005, 0.11 + i * 0.045, 0.04), Vector3(0, 0.455 - i * 0.026, -0.06 - i * 0.036), STEEL if i > 1 else IRON)
+	return kit.cone(0.025, 0.1, Vector3(0, 0.51, 0.03), IRON, Vector3(90, 0, 0), 4)
+
+
+func _held_hammer() -> Kit:
+	var kit := _hand(Kit.new())
+	kit.cylinder(0.02, 0.023, 0.8, Vector3(0, -0.18, 0), DARK_WOOD, Vector3.ZERO, 6)
+	kit.box(Vector3(0.12, 0.13, 0.26), Vector3(0, 0.47, 0), IRON)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.14, 0.15, 0.04), Vector3(0, 0.46, 0.13 * side), STEEL)
+	return kit.box(Vector3(0.13, 0.03, 0.12), Vector3(0, 0.52, 0), GOLD)
+
+
+func _held_spear() -> Kit:
+	# Held level, unlike the others, so the arm comes from another side.
+	var kit := Kit.new()
+	_hand(kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(76.0)), Vector3.ZERO))).within(Transform3D.IDENTITY)
+	kit.cylinder(0.014, 0.017, 1.75, Vector3(0, -0.75, 0), WOOD, Vector3.ZERO, 6)
+	kit.cylinder(0.022, 0.022, 0.09, Vector3(0, 0.96, 0), Kit.team(1.1), Vector3.ZERO, 6)
+	return kit.cone(0.036, 0.24, Vector3(0, 1.04, 0), STEEL, Vector3(0, 45, 0), 4)
+
+
+## Held in the left hand. The string is towards one's eyes, at the back.
+func _held_bow() -> Kit:
+	var kit := _hand(Kit.new(), false)
+	kit.box(Vector3(0.03, 0.18, 0.035), Vector3(0, -0.09, 0), LEATHER)
+	for side: float in [-1.0, 1.0]:
+		var middles := [Vector3(0, 0.17, 0.012), Vector3(0, 0.33, 0.05), Vector3(0, 0.46, 0.115)]
+		for i in 3:
+			var at: Vector3 = middles[i] * Vector3(1, side, 1)
+			kit.box(Vector3(0.026 - i * 0.004, 0.19, 0.028 - i * 0.004), at - Vector3(0, 0.095, 0).rotated(Vector3.RIGHT, side * (0.08 + i * 0.2)),
+					LIGHT_WOOD if i < 2 else WHITE, Vector3(rad_to_deg(side * (0.08 + i * 0.2)), 0, 0))
+	return kit.box(Vector3(0.004, 1.06, 0.004), Vector3(0, -0.53, 0.145), WHITE)
+
+
+func _held_staff() -> Kit:
+	var kit := _hand(Kit.new())
+	kit.cylinder(0.022, 0.018, 1.2, Vector3(0, -0.6, 0), DARK_WOOD, Vector3.ZERO, 6)
+	for i in 3:
+		kit.box(Vector3(0.018, 0.16, 0.018), Vector3(0, 0.58, 0) + Vector3(0, 0, 0.05).rotated(Vector3.UP, TAU * i / 3), GOLD, Vector3(0, rad_to_deg(TAU * i / 3), 0))
+	return kit.ball(0.05, Vector3(0, 0.64, 0), FROST, 1.3)
+
+
+## Seen from behind, with the arm that carries it.
+func _held_shield() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.3, 0.3, 0.03, Vector3(0, 0, -0.06), WOOD, Vector3(90, 0, 0), 12)
+	kit.cylinder(0.31, 0.31, 0.02, Vector3(0, 0, -0.08), Kit.team(1.1), Vector3(90, 0, 0), 12)
+	kit.cylinder(0.325, 0.325, 0.022, Vector3(0, 0, -0.072), IRON, Vector3(90, 0, 0), 12)
+	for x: float in [-0.13, 0.0, 0.13]:
+		kit.box(Vector3(0.012, 0.52, 0.012), Vector3(x, -0.26, -0.036), DARK_WOOD)
+	kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
+	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
+	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+
+
+## Points forward, with its feathers at the origin.
+func _held_arrow() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.005, 0.005, 0.5, Vector3(0, 0, 0.0), WOOD, Vector3(-90, 0, 0), 5)
+	kit.cone(0.011, 0.045, Vector3(0, 0, -0.5), STEEL, Vector3(-90, 0, 0), 4)
+	for i in 3:
+		kit.box(Vector3(0.002, 0.013, 0.05), Vector3(0, 0.004, -0.06).rotated(Vector3.BACK, TAU * i / 3), Kit.team(1.2), Vector3(0, 0, rad_to_deg(TAU * i / 3)))
+	return kit
 
 
 # People ------------------------------------------------------------------------------------------

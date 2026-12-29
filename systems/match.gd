@@ -146,6 +146,11 @@ func icon_for(standard: Texture2D, player_id: int) -> Texture2D:
 	return faction.icon(standard) if faction else standard
 
 
+## Light, sky and mist.
+func surroundings() -> Environment:
+	return ($WorldEnvironment as WorldEnvironment).environment
+
+
 ## For the list of saves.
 func describe() -> String:
 	return "Valley"

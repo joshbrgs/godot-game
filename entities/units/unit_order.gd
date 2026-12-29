@@ -72,6 +72,14 @@ static func fish(near: Vector3) -> UnitOrder:
 	return order
 
 
+## Stay with one of our own units.
+static func follow(leader_id: int) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Follow"
+	order.target_id = leader_id
+	return order
+
+
 static func build(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Build"

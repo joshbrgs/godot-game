@@ -32,5 +32,6 @@ radius = 0.8
 soldiers = 5
 soldier_scale = 0.68
 body_mesh = ExtResource("model")
+weapon = &"axe"
 attack = SubResource("attack")
 cost = SubResource("cost")

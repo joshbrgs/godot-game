@@ -8,6 +8,8 @@ global uniform sampler2D fog_before : filter_linear, repeat_disable, hint_defaul
 global uniform sampler2D fog_now : filter_linear, repeat_disable, hint_default_black;
 global uniform float fog_blend;
 global uniform float fog_map_size;
+// Never darker than this. For first person, where mist hides what is far away.
+global uniform float fog_floor;
 
 const float EXPLORED_BRIGHTNESS = 0.38;
 
@@ -19,7 +21,7 @@ float fog_light(vec2 world) {
 	vec2 at = world / fog_map_size + 0.5;
 	vec2 fog = mix(texture(fog_before, at).rg, texture(fog_now, at).rg, fog_blend);
 	fog = smoothstep(vec2(0.1), vec2(0.9), fog);
-	return max(fog.r, fog.g * EXPLORED_BRIGHTNESS);
+	return max(max(fog.r, fog.g * EXPLORED_BRIGHTNESS), fog_floor);
 }
 
 // Vertex colours are written the way they look, not in linear light.

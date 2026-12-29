@@ -21,6 +21,8 @@ var _stance_buttons: Array[Button] = []
 var _release: Button
 var _raze: Button
 var _land: Button
+var _sneak: Button
+var _lead: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
@@ -47,6 +49,11 @@ func _ready() -> void:
 			func() -> void: controller.aim(PlayerController.Aim.PATROL))
 	_add_order(preload("res://art/icons/symbols/stop.svg"), "Stop (X)").pressed.connect(
 			func() -> void: controller.stop())
+	_sneak = _add_order(preload("res://art/icons/symbols/sneak.svg"), "Sneak: slower, but only seen from close by, above all in the woods. The first blow hits twice as hard (C)")
+	_sneak.toggle_mode = true
+	_sneak.pressed.connect(func() -> void: controller.sneak())
+	_lead = _add_order(preload("res://art/icons/symbols/lead.svg"), "Lead them in person, in first person (Enter)")
+	_lead.pressed.connect(func() -> void: controller.lead())
 	_release = _add_action("Send out", "The garrison leaves the building (X)")
 	_release.pressed.connect(func() -> void: controller.stop())
 	_raze = _add_action("Raze", "Tear it down, so that nobody has it (Delete)")
@@ -86,6 +93,10 @@ func _process(_delta: float) -> void:
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
 		_stance_buttons[i].set_pressed_no_signal(i == stance)
+	var sneakers := controller.sneakers()
+	_sneak.visible = not sneakers.is_empty()
+	_sneak.set_pressed_no_signal(not sneakers.is_empty() and sneakers.all(func(u: Unit) -> bool: return u.sneaking))
+	_lead.visible = sneakers.any(func(u: Unit) -> bool: return u.data.can_be_led())
 	_show_abilities()
 
 

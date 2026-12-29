@@ -4,6 +4,8 @@ extends Node3D
 
 ## Ticks between updates of one player's vision. Players take turns.
 const INTERVAL := 6
+## How much further one sees who looks around in person.
+const CAPTAIN_VISION := 2.5
 
 ## When off, everybody sees everything.
 @export var enabled := true
@@ -50,7 +52,8 @@ func can_see(player_id: int, point: Vector3) -> bool:
 
 ## False for those who hide, too.
 func can_see_unit(player_id: int, unit: Unit) -> bool:
-	return unit.owner_id == player_id or not unit.is_hidden() and can_see(player_id, unit.global_position)
+	return unit.owner_id == player_id or not unit.is_hidden() and can_see(player_id, unit.global_position) \
+			and (not unit.sneaking or _game.combat.is_noticed(unit, player_id))
 
 
 func is_explored(player_id: int, point: Vector3) -> bool:
@@ -171,7 +174,7 @@ func _viewers(vision: PlayerVision, player_id: int) -> Dictionary[Vector2i, floa
 	var reach := _game.day_night.vision()
 	for unit in _game.entities.units_of(player_id):
 		var cell := vision.cell_of(unit.global_position)
-		viewers[cell] = maxf(viewers.get(cell, 0.0), unit.data.vision * reach)
+		viewers[cell] = maxf(viewers.get(cell, 0.0), unit.data.vision * reach * (CAPTAIN_VISION if unit.led() else 1.0))
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id and building.is_started():
 			var cell := vision.cell_of(building.global_position)

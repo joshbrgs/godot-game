@@ -20,6 +20,8 @@
 [ext_resource type="Script" path="res://entities/units/states/fish_state.gd" id="fish"]
 [ext_resource type="Script" path="res://entities/units/states/board_state.gd" id="board"]
 [ext_resource type="Script" path="res://entities/units/states/land_state.gd" id="land"]
+[ext_resource type="Script" path="res://entities/units/states/led_state.gd" id="led"]
+[ext_resource type="Script" path="res://entities/units/states/follow_state.gd" id="follow"]
 [ext_resource type="Script" path="res://components/squad.gd" id="16"]
 [ext_resource type="Script" path="res://components/rank_badge.gd" id="17"]
 [ext_resource type="Material" path="res://components/rank_badge.tres" id="18"]
@@ -120,3 +122,9 @@ script = ExtResource("board")
 
 [node name="Land" type="Node" parent="StateMachine"]
 script = ExtResource("land")
+
+[node name="Led" type="Node" parent="StateMachine"]
+script = ExtResource("led")
+
+[node name="Follow" type="Node" parent="StateMachine"]
+script = ExtResource("follow")
