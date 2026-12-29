@@ -6,9 +6,12 @@ shader_type spatial;
 uniform sampler2D dirt : filter_linear, repeat_disable, hint_default_black;
 // Roads that were built, one pixel for each cell.
 uniform sampler2D paved : filter_linear, repeat_disable, hint_default_black;
+// How thick trees grow, one pixel for each corner of a cell.
+uniform sampler2D wooded : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform vec3 dirt_color : source_color = vec3(0.47, 0.41, 0.31);
+uniform vec3 litter_color : source_color = vec3(0.44, 0.36, 0.25);
 uniform vec3 stone_color : source_color = vec3(0.46, 0.45, 0.43);
 // Set from Terrain.COLORS, which the minimap uses too.
 uniform vec3 grass_color : source_color;
@@ -34,8 +37,9 @@ const float ROCK = 2.0;
 const float SNOW = 3.0;
 const float SAND = 4.0;
 const float PAVING = 5.0;
+const float LITTER = 6.0;
 // Metres that each picture covers.
-const float TILE[6] = {4.5, 5.0, 8.0, 9.0, 5.0, 4.0};
+const float TILE[7] = {4.5, 5.0, 14.0, 9.0, 5.0, 4.0, 3.0};
 // How deep the seam between two kinds of ground is.
 const float SEAM = 0.25;
 // How much of the facets shows. The rest is smooth.
@@ -44,6 +48,8 @@ const float FACETS = 0.45;
 varying vec3 at;
 varying vec3 up;
 varying float rise;
+// The pictures are made to be multiplied with colours the way they look. Only browsers do that; elsewhere light is linear.
+varying flat float linear;
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -65,7 +71,7 @@ vec4 picture(float layer, vec2 where, vec2 across, vec2 down) {
 	}
 	float tile = TILE[int(layer)];
 	vec4 found = textureGrad(ground, vec3(where / tile, layer), across / tile, down / tile);
-	return vec4(found.rgb * 2.0, found.a);
+	return vec4(pow(found.rgb * 2.0, vec3(linear)), found.a);
 }
 
 // From the side as well, so that it doesn't smear on cliffs.
@@ -95,6 +101,7 @@ void lay(inout vec4 below, vec4 layer, float amount) {
 }
 
 void vertex() {
+	linear = OUTPUT_IS_SRGB ? 1.0 : 2.2;
 	rise = 0.0;
 	if (mountains) {
 		rise = UV.x;
@@ -132,6 +139,15 @@ void fragment() {
 		color.rgb *= grass_color * shade;
 		color.r *= mix(1.12, 0.92, value_noise(world * 0.05 + 40.0));
 	}
+	vec2 grid = world / cell_size + cells * 0.5;
+	float under_trees = texture(wooded, (grid + 0.5) / (cells + 1.0)).r * (1.0 - sand) * (1.0 - snow);
+	float litter = smoothstep(0.3, 0.75, under_trees * 0.75 + (patches - 0.5) * 0.8 + ragged * 0.5);
+	if (litter > 0.0 && rock < 1.0) {
+		vec4 layer = picture(LITTER, world, across.xz, down.xz);
+		layer.rgb *= litter_color * shade;
+		// Less of it from above, where the woods should stay green.
+		lay(color, layer, litter * mix(0.55, 1.0, tall));
+	}
 	if (sand > 0.0) {
 		vec4 layer = picture(SAND, world, across.xz, down.xz);
 		layer.rgb *= mix(deep_color, sand_color, smoothstep(wading_level, water_level, at.y)) * shade;
@@ -148,7 +164,6 @@ void fragment() {
 		lay(color, layer, rock);
 	}
 
-	vec2 grid = world / cell_size + cells * 0.5;
 	float track = smoothstep(0.35, 0.6, texture(dirt, (grid + 0.5) / (cells + 1.0)).r + ragged);
 	if (track > 0.0) {
 		vec4 layer = picture(DIRT, world, across.xz, down.xz);
@@ -168,7 +183,18 @@ void fragment() {
 	}
 
 	vec3 facet = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), FACETS));
+	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), FACETS * (1.0 - tall)));
+	if (tall > 0.0 && textured) {
+		// What sticks out catches the light, close by.
+		vec3 beside = dFdx(VERTEX);
+		vec3 below = dFdy(VERTEX);
+		vec3 r1 = cross(below, NORMAL);
+		vec3 r2 = cross(NORMAL, beside);
+		float size = dot(beside, r1);
+		float height = color.a * mix(0.05, 0.3, rock);
+		vec3 slope = sign(size) * (dFdx(height) * r1 + dFdy(height) * r2);
+		NORMAL = normalize(max(abs(size), 1e-7) * NORMAL - slope * smoothstep(mix(16.0, 90.0, rock), 3.0, -VERTEX.z));
+	}
 	ALBEDO = color.rgb * light;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.2 * light;

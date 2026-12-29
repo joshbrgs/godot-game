@@ -29,6 +29,8 @@ varying vec2 world;
 varying flat float glow;
 // Which picture, or below zero for none, and where on it.
 varying flat float layer;
+// The pictures are made to be multiplied with colours the way they look. Only browsers do that; elsewhere light is linear.
+varying flat float linear;
 varying vec2 spot;
 
 vec3 swing(vec3 point, vec2 pivot, float angle) {
@@ -71,6 +73,7 @@ void vertex() {
 	VERTEX = mix(VERTEX, vec3(VERTEX.x, VERTEX.y * 0.68, VERTEX.z - VERTEX.y * 0.16), crouching);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;
+	linear = OUTPUT_IS_SRGB ? 1.0 : 2.2;
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_linear(COLOR.rgb);
 	}
@@ -88,7 +91,7 @@ void fragment() {
 	vec2 across = dFdx(spot);
 	vec2 down = dFdy(spot);
 	if (surfaces_shown && layer > -0.5) {
-		color *= mix(vec3(1.0), textureGrad(surfaces, vec3(spot, layer), across, down).rgb * 2.0, 0.85);
+		color *= pow(mix(vec3(1.0), textureGrad(surfaces, vec3(spot, layer), across, down).rgb * 2.0, 0.85), vec3(linear));
 	}
 	ALBEDO = color * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
 	EMISSION = COLOR.rgb * glow * 1.6 * light;

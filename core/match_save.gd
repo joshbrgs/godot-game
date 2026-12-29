@@ -9,6 +9,8 @@ extends RefCounted
 
 ## Raise this whenever older saves can no longer be loaded.
 const VERSION := 13
+## What Godot puts at the end of a compressed file.
+const ENDING := "GCPF"
 const FOLDER := "user://saves"
 const EXTENSION := ".save"
 
@@ -53,7 +55,7 @@ static func list() -> Array[Dictionary]:
 	for file_name in DirAccess.get_files_at(FOLDER) if DirAccess.dir_exists_absolute(FOLDER) else PackedStringArray():
 		if file_name.ends_with(EXTENSION):
 			var path := FOLDER.path_join(file_name)
-			var file := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+			var file := _open(path)
 			var header := _read_header(file)
 			if header:
 				header.path = path
@@ -65,7 +67,7 @@ static func list() -> Array[Dictionary]:
 ## Prepares the next match to continue from a save. Returns the scene to change to, or an
 ## empty string if the file can't be used.
 static func prepare(path: String) -> String:
-	var file := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var file := _open(path)
 	var header := _read_header(file)
 	if header.is_empty():
 		return ""
@@ -76,6 +78,17 @@ static func prepare(path: String) -> String:
 	MatchSettings.current.load_state(header.settings)
 	pending = state
 	return header.scene
+
+
+## Null for a file that was cut short. Reading one would go on into whatever is in memory.
+static func _open(path: String) -> FileAccess:
+	var plain := FileAccess.open(path, FileAccess.READ)
+	if plain == null or plain.get_length() < ENDING.length() * 2:
+		return null
+	plain.seek_end(-ENDING.length())
+	if plain.get_buffer(ENDING.length()) != ENDING.to_ascii_buffer():
+		return null
+	return FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 
 
 static func _read_header(file: FileAccess) -> Dictionary:

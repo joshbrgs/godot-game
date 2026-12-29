@@ -104,6 +104,36 @@ func test_woods_are_mixed() -> void:
 	_check(kinds.size() >= 3, "several kinds of trees")
 
 
+func test_woods_are_tall_in_person() -> void:
+	var forest := game.forest
+	var block: Forest.Block = forest._blocks.values()[0]
+	var kind: Forest.Kind = block.trees.keys()[0]
+	var simple := block.trees[kind].mesh
+	var before := Settings.woods
+	Settings.woods = 2
+	forest.show_in_person(Vector3(block.middle.x, 0, block.middle.y))
+	_check(block.model == Forest.Model.NEAR and block.trees[kind].mesh.get_aabb().size.y > simple.get_aabb().size.y * 1.8, "tall ones close by")
+	forest.show_in_person(Vector3(block.middle.x + 200.0, 0, block.middle.y))
+	_check(block.model == Forest.Model.FAR, "simpler ones further away")
+	Settings.woods = 0
+	forest.show_in_person(Vector3(block.middle.x, 0, block.middle.y))
+	_check(block.trees[kind].mesh == simple, "none of them with the simple look")
+	Settings.woods = 2
+	var grass := Undergrowth.new()
+	game.add_child(grass)
+	grass.setup(game)
+	grass.follow(Vector3(3, 0, 3))
+	var near := grass.get_children().filter(func(square: Node3D) -> bool: return absf(square.position.x - 3.0) < 8.0 and absf(square.position.z - 3.0) < 8.0).size()
+	grass.follow(Vector3(63, 0, -41))
+	var again := grass.get_children().filter(func(square: Node3D) -> bool: return absf(square.position.x - 63.0) < 8.0 and absf(square.position.z + 41.0) < 8.0).size()
+	_check(near >= 4 and again >= 4, "the grass comes along")
+	grass.free()
+	game.scenery.clear(Rect2i(2, 3, 2, 2))
+	_check(game.scenery.bare.get_pixel(2 + game.scenery._half, 3 + game.scenery._half).r > 0.5, "none grows through a floor")
+	forest.show_from_above()
+	Settings.woods = before
+
+
 func _finished(id: StringName, cell: Vector2i) -> Building:
 	var data := game.get_building_data(id)
 	var building := game.entities.spawn_building(data, 0, cell, 0)

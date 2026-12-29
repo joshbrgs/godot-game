@@ -9,6 +9,8 @@ uniform vec3 snow_color : source_color;
 
 varying vec3 at;
 varying vec3 up;
+// The pictures are made to be multiplied with colours the way they look. Only browsers do that; elsewhere light is linear.
+varying flat float linear;
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -26,12 +28,14 @@ float value_noise(vec2 p) {
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up = NORMAL;
+	linear = OUTPUT_IS_SRGB ? 1.0 : 2.2;
 }
 
 void fragment() {
 	float patches = value_noise(at.xz * 0.05) * 0.6 + value_noise(at.xz * 0.3) * 0.4;
 	vec2 side = abs(up.x) > abs(up.z) ? at.zy : at.xy;
-	vec3 stone = texture(ground, vec3(mix(side, at.xz, step(0.8, up.y)) / 26.0, 2.0)).rgb * 2.0;
+	vec3 stone = texture(ground, vec3(mix(side, at.xz, step(0.8, up.y)) / 40.0, 2.0)).rgb * 2.0;
+	stone = pow(stone, vec3(linear));
 	vec3 woods = grass_color * mix(0.35, 0.8, patches);
 	vec3 color = mix(grass_color * mix(0.8, 1.2, patches), woods, smoothstep(2.0, 9.0, at.y));
 	float rock = max(smoothstep(0.86, 0.72, up.y + (patches - 0.5) * 0.2), smoothstep(36.0, 60.0, at.y + patches * 20.0));

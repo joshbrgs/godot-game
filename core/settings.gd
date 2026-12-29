@@ -17,6 +17,8 @@ var smooth_edges := 1
 var shadows := 1
 var effects := 1
 var scenery := 1
+## In first person: the simple woods, or full ones with less or more of everything.
+var woods := 2
 var textures := 1
 var volume := 4
 var music := 3
@@ -29,6 +31,7 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set(&"surfaces", load("res://art/textures/surfaces.png"))
 	# In a browser, the mouse is often at the edge only because it is outside of the page.
 	edge_scroll = 0 if OS.has_feature("web") else 1
+	woods = 1 if OS.has_feature("web") else 2
 	var file := ConfigFile.new()
 	if file.load(FILE) == OK:
 		for key in _keys():
@@ -36,6 +39,7 @@ func _ready() -> void:
 			if value is int:
 				set(key, value)
 	render_scale = clampi(render_scale, 0, RENDER_SCALES.size() - 1)
+	woods = clampi(woods, 0, 2)
 	camera_speed = clampi(camera_speed, 0, CAMERA_SPEEDS.size() - 1)
 	for key: String in ["volume", "music", "effects_volume"]:
 		set(key, clampi(get(key), 0, VOLUMES.size() - 1))
@@ -76,4 +80,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll"]

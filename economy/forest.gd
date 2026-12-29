@@ -29,9 +29,25 @@ const TREE_LINE := 2.4
 const DEAD_TREES := 23
 const MATERIAL := preload("res://art/tree.tres")
 
+## For first person: up close, and further away.
+const TALL_MODELS: Dictionary[Kind, Array] = {
+	Kind.PINE: ["spruce", "spruce_far"],
+	Kind.SPRUCE: ["pine", "pine_far"],
+	Kind.BIRCH: ["birch", "birch_far"],
+	Kind.OAK: ["oak", "oak_far"],
+	Kind.DEAD: ["dead_tree", "dead_tree_far"],
+}
+## How far away they change, for each choice of [member Settings.woods].
+const CLOSE_BY: Array[float] = [0.0, 34.0, 64.0]
+const TALLEST := 16.0
+## How far a tree may stand from the middle of its cell, so that they aren't in rows.
+const ASTRAY := 0.55
+
 ## Blocks further than this from the camera aren't drawn, which only matters in first person.
 const VISIBLE_RANGE := 260.0
 
+## Which models are drawn; the tall ones only in first person.
+enum Model { SIMPLE, NEAR, FAR }
 enum Look { HIDDEN, DIMMED, LIT }
 ## Only for looks: the wood is the same.
 enum Kind { PINE, SPRUCE, BIRCH, OAK, DEAD }
@@ -42,6 +58,8 @@ class Block:
 	var trees: Dictionary[Kind, MultiMesh] = {}
 	## Every tree that is still drawn, with its index in the multimesh of its kind.
 	var indices: Dictionary[Vector2i, int] = {}
+	var middle := Vector2.ZERO
+	var model := Model.SIMPLE
 
 
 ## x and z are the middle of a grove, y is its radius.
@@ -92,22 +110,52 @@ func setup(game: Match) -> void:
 		var area := AABB(position_of(block.indices.keys()[0]), Vector3.ZERO)
 		for cell in block.indices:
 			area = area.expand(position_of(cell))
+		block.middle = Vector2(area.get_center().x, area.get_center().z)
 		for kind: Kind in counts[key]:
 			var trees := MultiMesh.new()
 			trees.transform_format = MultiMesh.TRANSFORM_3D
 			trees.use_colors = true
-			trees.mesh = MODELS[kind]
+			trees.mesh = _simple(kind)
 			trees.instance_count = counts[key][kind]
 			block.trees[kind] = trees
 			var visual := MultiMeshInstance3D.new()
 			visual.multimesh = trees
-			visual.material_override = MATERIAL
 			visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-			visual.custom_aabb = area.grow(5.0)
+			visual.custom_aabb = area.grow(5.0).expand(area.end + Vector3.UP * TALLEST)
 			visual.visibility_range_end = VISIBLE_RANGE
 			add_child(visual)
 		for cell in block.indices:
 			_draw_tree(cell, Look.HIDDEN)
+
+
+## Tall trees for somebody who stands at [param eyes]. Call it again now and then as they walk.
+func show_in_person(eyes: Vector3) -> void:
+	var near := CLOSE_BY[Settings.woods]
+	for block: Block in _blocks.values():
+		var away := block.middle.distance_to(Vector2(eyes.x, eyes.z)) - BLOCK
+		# Not back and forth at the same place.
+		var limit := near + (4.0 if block.model == Model.NEAR else 0.0)
+		_change_model(block, Model.SIMPLE if near == 0.0 else Model.NEAR if away < limit else Model.FAR)
+
+
+func show_from_above() -> void:
+	for block: Block in _blocks.values():
+		_change_model(block, Model.SIMPLE)
+
+
+func _change_model(block: Block, model: Model) -> void:
+	if block.model == model:
+		return
+	block.model = model
+	for kind in block.trees:
+		block.trees[kind].mesh = _simple(kind) if model == Model.SIMPLE else load("res://art/models/woods/%s.res" % TALL_MODELS[kind][model - 1])
+
+
+## With its material, since a tall one has several of its own.
+static func _simple(kind: Kind) -> Mesh:
+	var mesh := MODELS[kind]
+	mesh.surface_set_material(0, MATERIAL)
+	return mesh
 
 
 ## The same every time. Groves are mostly of one kind, with others at the edges.
@@ -308,5 +356,8 @@ func _draw_tree(cell: Vector2i, look: Look) -> void:
 	var size := 0.0 if look == Look.HIDDEN else 0.8 + 0.4 * (posmod(cell.x * 7 + cell.y * 13, 10) / 10.0)
 	var tree_basis := Basis(Vector3.UP, cell.x * 1.7 + cell.y * 2.9).scaled(Vector3.ONE * size)
 	var trees := block.trees[kind_of(cell)]
-	trees.set_instance_transform(index, Transform3D(tree_basis, position_of(cell)))
+	var astray := Vector2(sin(cell.x * 12.9 + cell.y * 78.2), cos(cell.x * 39.3 + cell.y * 11.1)) * ASTRAY
+	var at := position_of(cell)
+	at = Vector3(at.x + astray.x, _game.terrain.height_at(at.x + astray.x, at.z + astray.y), at.z + astray.y)
+	trees.set_instance_transform(index, Transform3D(tree_basis, at))
 	trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)

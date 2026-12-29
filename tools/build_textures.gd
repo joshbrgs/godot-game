@@ -9,7 +9,7 @@ extends SceneTree
 
 const SIDE := 256
 const SHEETS: Dictionary[String, Array] = {
-	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving"],
+	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving", "litter"],
 	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster"],
 }
 
@@ -75,37 +75,50 @@ func _dirt() -> void:
 				_random.randf_range(0.95, 1.3))
 
 
+## Bare rock, in ledges that lie on each other, broken by cracks.
 func _rock() -> void:
-	var points := PackedVector2Array()
-	var shades := PackedFloat32Array()
-	for y in 6:
-		for x in 5:
-			points.append((Vector2(x, y) + Vector2(_random.randf(), _random.randf()) * 0.95) / Vector2(5, 6) * SIDE)
-			shades.append(_random.randf_range(0.8, 1.14))
-	var warp := _cloud(8, 3)
-	var fine := _cloud(32, 3)
+	var bend := _cloud(3, 4)
+	var rough := _cloud(10, 5)
+	var fine := _cloud(48, 2)
+	var breaks := _cloud(6, 4)
 	for y in SIDE:
 		for x in SIDE:
 			var i := y * SIDE + x
-			var at := Vector2(x, y) + Vector2(warp[i] - 0.5, warp[(i + 7919) % warp.size()] - 0.5) * 34.0
-			var first := INF
-			var second := INF
-			var nearest := 0
-			for p in points.size():
-				var offset := _around(at - points[p])
-				# Slabs lie flat, so they are wider than high.
-				var distance := (offset * Vector2(0.72, 1.25)).length()
-				if distance < first:
-					second = first
-					first = distance
-					nearest = p
-				elif distance < second:
-					second = distance
-			var edge := second - first
-			var crack := smoothstep(0.0, 3.2, edge)
-			var lit := smoothstep(9.0, 3.0, edge) * (0.16 if _around(at - points[nearest]).y < 0.0 else -0.13)
-			_colors[i] *= (shades[nearest] + lit + (fine[i] - 0.5) * 0.42) * lerpf(0.48, 1.0, crack)
-			_heights[i] = crack * (0.55 + 0.45 * fine[i])
+			# Whole ledges from top to bottom, so without a seam. Each juts out and falls back again.
+			var ledge := (float(y) / SIDE * 7.0) + (bend[i] - 0.5) * 5.0
+			var part := ledge - floorf(ledge)
+			var jut := smoothstep(0.0, 0.16, part) * (1.0 - 0.55 * smoothstep(0.35, 1.0, part))
+			var crack := smoothstep(0.0, 0.035, absf(breaks[i] - 0.5))
+			var height := (0.35 + 0.65 * jut) * (0.55 + 0.75 * (rough[i] - 0.2)) * lerpf(0.45, 1.0, crack)
+			_heights[i] = clampf(height, 0.0, 1.0)
+			_colors[i] *= lerpf(0.5, 1.2, height) * (0.75 + 0.5 * fine[i]) * lerpf(0.72, 1.0, crack)
+			# Lichen here and there.
+			_colors[i] *= Vector3.ONE.lerp(Vector3(1.05, 1.05, 0.86), smoothstep(0.5, 0.7, rough[(i + 9001) % rough.size()]))
+
+
+## What lies under trees: fallen needles, twigs, dead leaves and a bit of moss.
+func _litter() -> void:
+	var broad := _cloud(4, 4)
+	var fine := _cloud(40, 2)
+	for i in _colors.size():
+		_colors[i] *= (0.45 + 0.4 * broad[i] + 0.2 * fine[i])
+		_colors[i] *= Vector3.ONE.lerp(Vector3(0.75, 1.15, 0.7), smoothstep(0.55, 0.75, broad[i]))
+		_heights[i] = 0.3 * broad[i]
+	for n in 6500:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var way := Vector2.RIGHT.rotated(_random.randf() * TAU)
+		var hue := Vector3(1.15, 0.92, 0.66).lerp(Vector3(0.8, 0.72, 0.62), _random.randf()) * _random.randf_range(0.6, 1.35)
+		var twig := n % 130 == 0
+		for step in (34 if twig else _random.randi_range(5, 10)):
+			_dab(at + way * step, hue * (0.7 if twig else 1.0), 0.9 if twig else 0.55, 0.85)
+	for n in 130:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var hue := Vector3(1.5, 1.05, 0.5).lerp(Vector3(1.1, 0.8, 0.5), _random.randf()) * _random.randf_range(0.8, 1.2)
+		var way := Vector2.RIGHT.rotated(_random.randf() * TAU)
+		for step in 7:
+			var half := int(2.4 * sin(PI * (step + 0.5) / 7.0))
+			for side in range(-half, half + 1):
+				_dab(at + way * step + way.orthogonal() * side, hue * (1.1 if side == 0 else 0.92), 0.8, 0.9)
 
 
 func _snow() -> void:

@@ -47,6 +47,9 @@ var _roads := PackedFloat32Array()
 ## What mountains have on top of that in first person. Empty without any.
 var _rises := PackedFloat32Array()
 var _highest := 0.0
+var _woods := PackedFloat32Array()
+var _dirt_texture: ImageTexture
+var _land: ImageTexture
 var _has_water := false
 ## Cells where one walks on top of something: a bridge or a rampart. How high its corners are, in the
 ## order of [method corners_of].
@@ -62,6 +65,7 @@ func setup(plan: MapPlan = null) -> void:
 		size = plan.size
 		_heights = plan.heights
 		_roads = plan.roads
+		_woods = plan.woods
 		if plan.mountains:
 			_rises = plan.rises
 	_quads = size / SPACING
@@ -304,7 +308,36 @@ func _prepare_roads() -> void:
 	if _roads:
 		var dirt := Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RF, _roads.to_byte_array())
 		dirt.convert(Image.FORMAT_L8)
-		material.set_shader_parameter(&"dirt", ImageTexture.create_from_image(dirt))
+		_dirt_texture = ImageTexture.create_from_image(dirt)
+		material.set_shader_parameter(&"dirt", _dirt_texture)
+	if _woods:
+		material.set_shader_parameter(&"wooded", _wooded())
+
+
+## How thick trees grow, one pixel for each corner of a cell.
+func _wooded() -> ImageTexture:
+	var image := Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RF, _woods.to_byte_array())
+	image.convert(Image.FORMAT_L8)
+	return ImageTexture.create_from_image(image)
+
+
+## Tells a material that includes growing.gdshaderinc what the land is like.
+func describe_to(plants: ShaderMaterial) -> void:
+	if _land == null:
+		var land := PackedFloat32Array()
+		land.resize(_heights.size() * 2)
+		for i in _heights.size():
+			land[i * 2] = _heights[i]
+			land[i * 2 + 1] = _rises[i] if _rises else 0.0
+		_land = ImageTexture.create_from_image(Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RGF, land.to_byte_array()))
+	plants.set_shader_parameter(&"land", _land)
+	for picture: Array in [[&"wooded", material.get_shader_parameter(&"wooded")], [&"dirt", _dirt_texture], [&"paved", _paved_texture]]:
+		if picture[1]:
+			plants.set_shader_parameter(picture[0], picture[1])
+	plants.set_shader_parameter(&"cells", float(_quads))
+	plants.set_shader_parameter(&"cell_size", float(SPACING))
+	plants.set_shader_parameter(&"water_level", WATER_LEVEL)
+	plants.set_shader_parameter(&"snow_from", SNOW_FROM)
 
 
 func _add_blocks() -> void:

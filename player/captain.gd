@@ -21,7 +21,12 @@ const SWING_TIME := 0.32
 const UNSEEN_LAYER := 1 << 10
 ## Land that isn't known yet is never darker than this from here, and lost in mist instead.
 const DIMMEST := 0.62
-const MIST := 0.0024
+## Mist gets thicker over this distance in metres, and hides this much at most, so that mountains still stand out.
+const MIST_REACH := 260.0
+const MIST := 0.62
+const BEAMS := 0.16
+## Metres to walk before trees further on are drawn in full.
+const WOODS_STEP := 4.0
 const DAY_SKY := Color("3f6ea6")
 const DAY_MIST := Color("8ea6bd")
 const DUSK_MIST := Color("c08a6a")
@@ -75,6 +80,9 @@ var _was_drawing := false
 var _surroundings: Environment
 var _weapon := &"sword"
 var _vista: Vista
+var _undergrowth: Undergrowth
+## Where the woods were last drawn for.
+var _woods_at := Vector3.INF
 
 @onready var camera: Camera3D = $Camera3D
 @onready var _sky: MeshInstance3D = $Sky
@@ -124,6 +132,10 @@ func take_over(next: Unit) -> void:
 	_mark(next, UNSEEN_LAYER)
 	_arm(next)
 	_surroundings = _game.surroundings().duplicate()
+	_surroundings.fog_mode = Environment.FOG_MODE_DEPTH
+	_surroundings.fog_depth_begin = 4.0
+	_surroundings.fog_depth_end = MIST_REACH
+	_surroundings.fog_depth_curve = 0.75
 	_surroundings.fog_density = MIST
 	_surroundings.fog_light_energy = 1.0
 	camera.environment = _surroundings
@@ -136,6 +148,11 @@ func take_over(next: Unit) -> void:
 		_vista.setup(_game.terrain)
 		_game.add_child(_vista)
 	_vista.show()
+	if _undergrowth == null:
+		_undergrowth = Undergrowth.new()
+		_game.add_child(_undergrowth)
+		_undergrowth.setup(_game)
+	_woods_at = Vector3.INF
 	camera.make_current()
 	_ears.make_current()
 	show()
@@ -271,6 +288,7 @@ func _process(delta: float) -> void:
 	_follow(delta)
 	_pose(body, delta)
 	_match_weather()
+	_show_woods()
 
 
 func _stick_pushed() -> bool:
@@ -347,17 +365,30 @@ func _arm(body: Unit) -> void:
 	_shield.position = SHIELD_REST
 
 
+## Draws what grows around here in full.
+func _show_woods() -> void:
+	if _woods_at.distance_to(_place) > WOODS_STEP:
+		_woods_at = _place
+		_game.forest.show_in_person(_place)
+		_game.scenery.show_in_person(true)
+	_undergrowth.visible = Settings.woods > 0 and Settings.scenery > 0
+	_undergrowth.follow(_place)
+
+
 ## The same light as from above, but with a sky, and mist in the distance.
 func _match_weather() -> void:
 	var outside := _game.surroundings()
 	_surroundings.ambient_light_color = outside.ambient_light_color
-	_surroundings.ambient_light_energy = outside.ambient_light_energy
+	_surroundings.ambient_light_energy = outside.ambient_light_energy * 1.35
 	var dark := _game.day_night.darkness()
 	var low := 1.0 - absf(dark * 2.0 - 1.0)
 	var mist := DAY_MIST.lerp(NIGHT_MIST, dark).lerp(DUSK_MIST, low * 0.6)
 	_surroundings.fog_light_color = mist
 	_surroundings.background_color = mist
 	var sun := _game.day_night.sun_direction()
+	RenderingServer.global_shader_parameter_set(&"sunward", _game.day_night.light_direction())
+	if _undergrowth:
+		_undergrowth.set_beams(BEAMS * (1.0 - dark * 0.8), DayNight.SUN.lerp(DayNight.MOON, dark).lerp(DayNight.LOW_SUN, low * 0.6))
 	var hours := _game.time_played / DayNight.DAY_LENGTH * 24.0
 	var cover := lerpf(LEAST_CLOUDS, MOST_CLOUDS, sin(hours * 0.37) * 0.5 + 0.5)
 	for parameter: Array in [[&"zenith", DAY_SKY.lerp(NIGHT_SKY, dark)], [&"horizon", mist], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
@@ -384,6 +415,10 @@ func _leave_body() -> void:
 	_game.day_night.set_shadow_splits(false)
 	if _vista:
 		_vista.hide()
+	if _undergrowth:
+		_undergrowth.hide()
+	_game.forest.show_from_above()
+	_game.scenery.show_in_person(false)
 	_controller.rig.take_view()
 
 

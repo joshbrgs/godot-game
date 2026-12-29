@@ -126,6 +126,12 @@ build or manage anything from there.
 
 `Captain` is only eyes, hands and controls. It sends a `SteerCommand` every tick and a `BlowCommand` for each blow, and `LedState` carries them out.
 
+**The woods** look different from there: tall pines with bark and cut-out branches, birches and oaks, grass and ferns up to the knees, fallen needles,
+mist, and light that falls through gaps in the leaves. "Woods in person" in the settings chooses between Rich, Light for weaker computers
+and browsers, and Simple, which keeps the trees as they are from above. `Forest` swaps its models, `Undergrowth` moves squares of grass
+along with the player, and `terrain.gdshader` puts needles under the trees. The pictures come from `tools/build_foliage.gd` and the models from
+`tools/build_woods.gd`.
+
 ## Sneaking
 
 Squads on foot can sneak (C). They are slower, but others only see them from 10 m away, or 4.5 m among trees, and from closer still
@@ -505,6 +511,7 @@ Add `-- test_name` to run just some of them.
 - [x] Textured buildings, fires, mixed woods, wheat fields, flowers and reeds, wind, better water
 - [x] Swordsmen first and spears to learn, helmets and headshots, soldiers with names, gates that open and shut
 - [x] High mountains, skies with clouds and stars
+- [x] Deep woods in first person
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

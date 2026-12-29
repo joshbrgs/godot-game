@@ -16,14 +16,13 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **A walk through the woods**: the first piece of the [mood board](#mood-board). Needs no models from elsewhere.
-2. **Dig sites**: see below. Caravans, tomes and the undead they need are all there already.
-3. **First person, the rest**: see below. Horses, siege engines and a second weapon.
-4. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics).
-5. **Burials and effigies**: see below.
-6. **Feasts and truces**: see below. Lords need a mind of their own first.
-7. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
-8. **Moats**: see below.
+1. **Dig sites**: see below. Caravans, tomes and the undead they need are all there already.
+2. **First person, the rest**: see below. Horses, siege engines and a second weapon.
+3. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics).
+4. **Burials and effigies**: see below.
+5. **Feasts and truces**: see below. Lords need a mind of their own first.
+6. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
+7. **Moats**: see below.
 
 ## Sneaking, what is left
 
@@ -121,8 +120,8 @@ aren't in here; this is what to take from them.
   armour of their own.
 - **Battles**: open fields with hundreds of soldiers, and hills behind them.
 
-The first piece to get right is a **walk through the woods** in first person: trees, grass, mist and light together. The next is a
-**village by the water**, and then the people in both.
+The **walk through the woods** is there: trees, grass, mist and light together. The next piece is a **village by the water**, and then the
+people in both.
 
 - **Two levels of detail.** From above there are hundreds of soldiers, who can stay simple. Only what is near a captain needs the full
   model. The Switch and browsers keep the simple look, as a setting.

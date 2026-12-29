@@ -90,6 +90,11 @@ func sun_direction() -> Vector3:
 	return Vector3(towards.x, towards.y * (1.0 - 0.8 * from_noon * from_noon), towards.z).normalized()
 
 
+## Where the light comes from that casts shadows.
+func light_direction() -> Vector3:
+	return _sun.global_basis.z
+
+
 ## Two maps for the shadows, one of them for what is close, or a single one for all that can be seen from above.
 func set_shadow_splits(near_and_far: bool) -> void:
 	_sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if near_and_far
