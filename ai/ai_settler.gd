@@ -35,10 +35,15 @@ func found(data: BuildingData, cell: Vector2i) -> void:
 	_ai.submit(BuildCommand.new(_ai.player_id, ids, data.id, cell))
 
 
+## How many a site waits for that aren't on their way.
+func missing_at(site: Building) -> int:
+	return site.awaits - _ai.units().filter(func(u: Unit) -> bool:
+		return u.data.is_caravan and u.order and u.order.state == &"Build" and u.order.target_id == site.entity_id).size()
+
+
 ## Caravans that stand next to a site they were meant for, or that lost their way, are sent on.
 func hurry(site: Building) -> void:
-	var missing := site.awaits - _ai.units().filter(func(u: Unit) -> bool:
-		return u.data.is_caravan and u.order and u.order.state == &"Build" and u.order.target_id == site.entity_id).size()
+	var missing := missing_at(site)
 	for wagon in _ai.game.placement.free_caravans(_ai.player_id, site.data):
 		if missing <= 0:
 			return

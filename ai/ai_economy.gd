@@ -378,13 +378,20 @@ func _add_building(options: Array[Option], score: float, id: StringName, place: 
 	options.append(option)
 
 
-## Founds it as soon as there are enough caravans, and trains those until then.
+## Founds it as soon as there are enough caravans, and trains those until then. One at a time: a site that still waits for
+## some comes first.
 func _add_settlement(options: Array[Option], score: float, id: StringName, place: Callable) -> void:
 	var data := _ai.game.get_building_data(id)
 	var caravan := _ai.game.caravan
 	var option := Option.new(score, Cost.new(), Callable())
 	option.place = place.bind(data)
-	if _ai.game.placement.free_caravans(_ai.player_id, data).size() >= data.caravans:
+	var missing := 0
+	for site in _ai.buildings():
+		missing += maxi(_ai.settler.missing_at(site), 0) if site.awaits > 0 else 0
+	var free := _ai.game.placement.free_caravans(_ai.player_id, data).size()
+	if missing > 0 and free >= missing:
+		return
+	if missing == 0 and free >= data.caravans:
 		option.buy = func(cell: Vector2i) -> void: _ai.settler.found(data, cell)
 	else:
 		var economy := _ai.game.economy
