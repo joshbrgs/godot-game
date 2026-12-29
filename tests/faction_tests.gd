@@ -45,7 +45,7 @@ func test_each_trains_its_own() -> void:
 	await _with(&"vikingr")
 	var barracks := _barracks()
 	var trained := barracks.trainable().map(func(u: UnitData) -> StringName: return u.id)
-	_check(&"shieldmaiden" in trained and &"berserker" in trained and &"rider" in trained, "its own and the rest")
+	_check(&"shieldmaiden" in trained and &"berserker" in trained and &"archer" in trained, "its own and the rest")
 	_check(&"soldier" not in trained and &"ironguard" not in trained, "but not what they replace")
 	_check(_ids(&"shieldmaiden").size() == 3, "from the very beginning")
 	game.economy.account(0).refund(barracks.data.cost, 10.0)

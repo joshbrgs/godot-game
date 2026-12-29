@@ -340,6 +340,8 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.8, &"barracks", _place_in_base)
 	elif barracks < 2 + keeps and account.gold_income >= 6.0 * barracks:
 		_add_building(options, 0.5, &"barracks", _place_in_base)
+	if _count(&"stable") < 1 and barracks >= 1 and markets >= 2:
+		_add_building(options, 0.57, &"stable", _place_in_base)
 	var trees: Variant = _nearest_trees()
 	if trees != null and _walk_from(trees) > LONG_WALK:
 		_add_building(options, 0.86, &"lumber_yard", _place_near_trees)

@@ -24,6 +24,7 @@ var _raze: Button
 var _land: Button
 var _gate: Button
 var _sneak: Button
+var _ride: Button
 var _lead: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
@@ -54,6 +55,9 @@ func _ready() -> void:
 	_sneak = _add_order(preload("res://art/icons/symbols/sneak.svg"), "Sneak: slower, but only seen from close by, above all in the woods. The first blow hits twice as hard (C)")
 	_sneak.toggle_mode = true
 	_sneak.pressed.connect(func() -> void: controller.sneak())
+	_ride = _add_order(preload("res://art/icons/symbols/horse.svg"), "")
+	_ride.toggle_mode = true
+	_ride.pressed.connect(func() -> void: controller.ride())
 	_lead = _add_order(preload("res://art/icons/symbols/lead.svg"), "Lead them in person, in first person (Enter)")
 	_lead.pressed.connect(func() -> void: controller.lead())
 	_release = _add_action("Send out", "The garrison leaves the building (X)")
@@ -119,9 +123,25 @@ func _process(_delta: float) -> void:
 	var sneakers := controller.sneakers()
 	_sneak.visible = not sneakers.is_empty()
 	_sneak.set_pressed_no_signal(not sneakers.is_empty() and sneakers.all(func(u: Unit) -> bool: return u.sneaking))
+	var horsemen := controller.horsemen()
+	_ride.visible = not horsemen.is_empty()
+	_ride.set_pressed_no_signal(not horsemen.is_empty() and horsemen.all(func(u: Unit) -> bool: return u.horses == Unit.Horses.RIDDEN))
+	if horsemen:
+		_ride.tooltip_text = _horse_text(horsemen)
 	_lead.visible = Array(controller.selection.unit_ids()).any(func(id: int) -> bool:
 		return game.entities.get_unit(id).data.can_be_led())
 	_show_abilities()
+
+
+func _horse_text(units: Array[Unit]) -> String:
+	var price := Cost.new()
+	for unit in units:
+		if unit.horses == Unit.Horses.NONE:
+			price.gold += unit.horse_price().gold
+			price.food += unit.horse_price().food
+	if price.total() > 0:
+		return "Buy horses from the stable and mount up (%s)" % price.describe()
+	return "Mount up, or get off and lead the horses. Riders are faster, but spears hurt them and they can't sneak"
 
 
 ## A button for each thing the selected units have learned, with the seconds until it can be used.

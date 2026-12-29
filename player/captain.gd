@@ -313,7 +313,7 @@ func at_hand() -> Array:
 	match own_unit.horses:
 		Unit.Horses.RIDDEN: return ["dismount", _ride.bind(false)]
 		Unit.Horses.LED: return ["mount up", _ride.bind(true)]
-	if _game.cargo.is_at_armoury(own_unit):
+	if RideCommand.is_at_stable(_game, own_unit):
 		return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
 	return []
 

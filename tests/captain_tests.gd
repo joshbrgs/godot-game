@@ -324,9 +324,23 @@ func test_horses_gather_speed_and_run_people_over() -> void:
 	_check(spears.health.fraction() == 1.0 and rider.led().gallop() < 0.2, "but not through spears")
 
 
+func test_cavalry_comes_from_the_stable() -> void:
+	for data in game.buildings:
+		var trained := data.trains.duplicate()
+		for tier in data.upgrades:
+			trained.append_array(tier.trains)
+		_check(trained.any(func(u: UnitData) -> bool: return u.is_cavalry()) == data.sells_horses, "%s: only a stable" % data.id)
+	var stable := game._place_finished(&"stable", 0, Vector3(12, 0, 6))
+	_check(game.rider in stable.trainable(), "riders")
+	for account: Account.Kind in [Account.Kind.GOLD, Account.Kind.ORE]:
+		game.economy.account(0).add(account, 1000.0)
+	var tree := game.research.tree(&"stable", 0)
+	_check(tree.size() == 3, "three upgrades")
+	for technology in tree:
+		_check(game.research.status(stable, technology) == ResearchSystem.Status.AVAILABLE, "%s at once" % technology.display_name)
+
+
 func test_buying_horses() -> void:
-	for keep in game.placement.keeps_of(0):
-		game.entities.remove(keep.entity_id)
 	var unit := _unit(&"soldier", 0, Vector3(0, 0, 8))
 	var id := unit.entity_id
 	var account := game.economy.account(0)
@@ -339,10 +353,15 @@ func test_buying_horses() -> void:
 	_check(unit.horses == Unit.Horses.NONE and account.gold >= 1000.0, "nobody sells any out here, %d and %.1f" % [unit.horses, account.gold])
 	game._place_finished(&"keep", 0, unit.global_position + Vector3(9, 0, 4))
 	await _ticks(2)
+	ride.call(true)
+	await _ticks(2)
+	_check(unit.horses == Unit.Horses.NONE, "nor at a keep")
+	game._place_finished(&"stable", 0, unit.global_position + Vector3(-9, 0, 4))
+	await _ticks(2)
 	account.gold = 1000.0
 	ride.call(true)
 	await _ticks(2)
-	_check(unit.horses == Unit.Horses.RIDDEN and account.gold < 1000.0 - Unit.HORSE_GOLD * 5, "at a keep they do")
+	_check(unit.horses == Unit.Horses.RIDDEN and account.gold < 1000.0 - Unit.HORSE_GOLD * 5, "at a stable they do")
 	_check(unit.mover.speed > speed * 1.5 and unit.health.armor == AttackData.Armor.CAVALRY and not unit.can_sneak(), "faster, and easy prey for spears")
 	var state := unit.save_state()
 	game.entities.remove(unit.entity_id)

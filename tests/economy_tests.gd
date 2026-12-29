@@ -115,18 +115,20 @@ func test_training_spawns_at_rally_point() -> void:
 	_add_homes()
 	var account := _account()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
-	barracks.upgrader.finish_tier() # Riders need a War Hall.
+	var stable := _finished(&"stable", Vector3(-10, 0, -8))
 	account.gold = 1000
 	account.wood = 1000
 	account.ore = 100
 	account.food = 500
 	var before := game.entities.all_units()
 	game.commands.submit(RallyCommand.new(0, barracks.entity_id, Vector3(-6, 0, -4)))
+	game.commands.submit(RallyCommand.new(0, stable.entity_id, Vector3(-6, 0, -4)))
 	for type: StringName in [&"soldier", &"archer", &"rider"]:
-		game.commands.submit(TrainCommand.new(0, barracks.entity_id, type))
+		game.commands.submit(TrainCommand.new(0, barracks.entity_id, type)) # Has no horses.
+	game.commands.submit(TrainCommand.new(0, stable.entity_id, &"rider"))
 	await _ticks(2)
 	_check(absf(account.gold - 905.0) < 0.5 and absf(account.ore - 60.0) < 0.5 and absf(account.food - 395.0) < 0.5, "paid up front")
-	await _until(func() -> bool: return barracks.producer.queue().is_empty(), 40.0)
+	await _until(func() -> bool: return barracks.producer.queue().is_empty() and stable.producer.queue().is_empty(), 40.0)
 	await _ticks(150)
 	var trained := game.entities.all_units().filter(func(u: Unit) -> bool: return u not in before)
 	_check(trained.size() == 3, "three units trained (%d)" % trained.size())
@@ -162,15 +164,15 @@ func test_training_limits() -> void:
 func test_big_units_never_exceed_population() -> void:
 	_add_homes()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
-	barracks.upgrader.finish_tier()
+	var stable := _finished(&"stable", Vector3(-10, 0, -8))
 	_account().gold = 10000
 	_account().ore = 1000
 	_account().food = 1000
 	while game.economy.population(0) < game.economy.population_cap(0) - 1:
 		game.entities.spawn_unit(game.get("soldier"), 0, Vector3(0, 0, -10))
-	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"rider"))
+	game.commands.submit(TrainCommand.new(0, stable.entity_id, &"rider"))
 	await _ticks(2)
-	_check(barracks.producer.queue().is_empty(), "a rider needs two places")
+	_check(stable.producer.queue().is_empty(), "a rider needs two places")
 	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"soldier"))
 	await _ticks(2)
 	_check(barracks.producer.queue().size() == 1, "a spearman still fits")

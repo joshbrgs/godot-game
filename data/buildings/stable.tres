@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/stable_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/stable_1.res" id="model"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
+[ext_resource type="Resource" path="res://data/units/rider.tres" id="50"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 120
+wood = 140
+
+[resource]
+script = ExtResource("1")
+id = &"stable"
+display_name = "Stable"
+description = "The only place that trains cavalry, and that sells horses to squads on foot."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(3, 2)
+height = 3.4
+max_health = 700.0
+build_time = 12.0
+max_unevenness = 1.0
+sells_horses = true
+cost = SubResource("cost")
+trains = Array[ExtResource("30")]([ExtResource("50")])
+models = Array[Mesh]([ExtResource("model")])

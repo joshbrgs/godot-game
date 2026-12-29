@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 130
+ore = 60
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 12
+amount = 0.15
+applies_to = Array[StringName]([&"rider"])
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+stat = 11
+amount = 0.15
+applies_to = Array[StringName]([&"rider"])
+
+[resource]
+script = ExtResource("1")
+id = &"barding"
+display_name = "Barding"
+description = "Riders take 15% less from arrows and blades"
+building = &"stable"
+tier = 1
+shared = true
+cost = SubResource("cost")
+time = 30.0
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])

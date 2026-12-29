@@ -33,6 +33,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var caravans := 0
 ## A fire to sleep around, which soldiers can light. Gone in the morning.
 @export var is_camp := false
+## Whether squads on foot can buy horses there.
+@export var sells_horses := false
 ## Made of a fallen enemy by soldiers, and a place for one's own. See [BurialSystem].
 @export var is_effigy := false
 @export var is_cemetery := false

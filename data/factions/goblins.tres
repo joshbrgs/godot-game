@@ -31,19 +31,19 @@
 script = ExtResource("e25")
 stat = 9
 amount = 0.2
-applies_to = Array[StringName]([&"barracks"])
+applies_to = Array[StringName]([&"barracks", &"stable"])
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("e25")
 stat = 2
 amount = -0.12
-applies_to = Array[StringName]([&"keep", &"barracks", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
+applies_to = Array[StringName]([&"keep", &"barracks", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
 
 [resource]
 script = ExtResource("e26")
 id = &"goblins"
 display_name = "The Goblins"
-description = "Small, many, and never where one looks. Runts replace Swordsmen, Wolf Riders replace Riders, Sappers replace Siege Rams. Barracks train 20% faster, but buildings have 12% less health."
+description = "Small, many, and never where one looks. Runts replace Swordsmen, Wolf Riders replace Riders, Sappers replace Siege Rams. Barracks and stables train 20% faster, but buildings have 12% less health."
 units = Dictionary[StringName, ExtResource("e3")]({&"soldier": ExtResource("e0"), &"rider": ExtResource("e1"), &"ram": ExtResource("e2")})
 effects = Array[ExtResource("e25")]([SubResource("s1"), SubResource("s2")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e4"): ExtResource("e5"), ExtResource("e8"): ExtResource("e9"), ExtResource("e12"): ExtResource("e13"), ExtResource("e16"): ExtResource("e17"), ExtResource("e20"): ExtResource("e21")})

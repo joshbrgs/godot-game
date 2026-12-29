@@ -127,7 +127,7 @@ build or manage anything from there.
   they are just a squad, but yours keeps a **gold crown and ring**, and a gold diamond on the minimap. A soldier who becomes a lord keeps their name. There is no minimap in person.
 - **The other weapon** (Q, or D-pad right): those who shoot also carry a sword, and everyone else a bow. Only you use it; the rest of the squad
   keeps to what it knows. A weapon with a name only helps with its own kind.
-- **Horses**: lead riders, or buy horses for a squad on foot near one of your keeps (E; 15 gold and 10 food for each soldier). Horses need a
+- **Horses**: lead riders, or buy horses for a squad on foot next to one of your **stables** (E, or the horse button from above; 15 gold and 10 food for each soldier). Horses need a
   run-up and turn wide at a gallop. Blows from a gallop hit up to twice as hard, and people in the way are run over, but spears and
   anything big stop a horse dead. A squad on horseback counts as cavalry, so spears hurt it more, and it can't sneak. E gets off
   and on again; on foot they lead their horses along.
@@ -214,7 +214,7 @@ Choose yours under New match; opponents get different ones as long as there are 
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
-| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
+| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks and stables train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
@@ -434,7 +434,7 @@ Buildings are upgraded with gold and ore, one tier at a time; training there pau
 | Building | Tier 2 | Tier 3 |
 |---|---|---|
 | Keep | Stronghold: +2 workers, +10 population | Citadel: the same again |
-| Barracks | War Hall: Rider, Ironguard | Siege Works: Siege Ram, Catapult, Siege Tower (needs a Stronghold) |
+| Barracks | War Hall: Ironguard | Siege Works: Siege Ram, Catapult, Siege Tower (needs a Stronghold) |
 | Market | Trading Hall: +50% income | |
 | Mine | Deep Mine: +50% ore | |
 | Mill | Great Mill: +50% wheat | |
@@ -442,6 +442,9 @@ Buildings are upgraded with gold and ore, one tier at a time; training there pau
 | Shrine | Sanctum: Stormcaller (needs a Stronghold) | |
 | Watchtower | Bastion: +75% health (needs a Stronghold) | |
 | Palisade | Stone Wall: 3x health, resists all but siege | Fortified Wall: 6x health (needs a Stronghold) |
+
+The **Stable** (120 gold, 140 wood) needs no tier: it is the only place that trains cavalry and sells horses. Its upgrades are Couched Lances
+(the Charge), Swift Breeds and Barding.
 
 Every kind of building has its own upgrade tree on top of its tiers (T, the right stick, or the
 Upgrades button). A building works on one thing at a time; training only pauses for a new tier.

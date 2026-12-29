@@ -182,7 +182,7 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 Any squad can be led in person, on foot or on horseback, with aimed blows, blocks, a second weapon, siege engines, wall weapons and simple calls; see the [README](README.md#in-person).
 
 - **Choosing the second weapon** in the army screen, and finding named ones for it.
-- **More about horses**: loose ones after a fight, wounds of their own, barding, lances that are couched, and enemies in the way who jump aside.
+- **More about horses**: loose ones after a fight, wounds of their own, and enemies in the way who jump aside.
 - **Ships in person**: at the helm, and at the ballista of a warship.
 - Computer opponents that buy horses.
 - **Blows from the left, right and above**, which have to be blocked the same way.
