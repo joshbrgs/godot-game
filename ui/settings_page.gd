@@ -39,6 +39,7 @@ func _ready() -> void:
 	_add("Sounds", VOLUMES, &"effects_volume")
 	_add("Camera speed", ["Slow", "Normal", "Fast", "Very fast"], &"camera_speed")
 	_add("Scroll at the screen's edge", OFF_ON, &"edge_scroll")
+	_add("Lessons in a new match", OFF_ON, &"lessons")
 	var back := Button.new()
 	back.text = "Back"
 	back.custom_minimum_size.y = 42

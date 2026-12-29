@@ -25,6 +25,8 @@ var music := 3
 var effects_volume := 4
 var camera_speed := 1
 var edge_scroll := 1
+## Whether a new match explains the basics. Turns itself off after the last lesson.
+var lessons := 1
 
 
 func _ready() -> void:
@@ -80,4 +82,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll", "lessons"]

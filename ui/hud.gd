@@ -1,3 +1,4 @@
+class_name HUD
 extends CanvasLayer
 ## Resources along the top; the map, the selection and what can be made along the bottom.
 
@@ -49,6 +50,18 @@ func _ready() -> void:
 	add_child(loading)
 	loading.setup(controller)
 	_rebuild_bar()
+
+
+## For a new match: the road there, and then the basics.
+func show_opening() -> void:
+	var opening := Opening.new()
+	add_child(opening)
+	opening.over.connect(func() -> void:
+		if Settings.lessons:
+			var lessons := Lessons.new()
+			add_child(lessons)
+			lessons.setup(game, controller))
+	opening.setup(game as Realm, controller)
 
 
 func _process(delta: float) -> void:

@@ -59,7 +59,9 @@ func _ready() -> void:
 	%SettingsPage.closed.connect(_close)
 	%ControlsPage.closed.connect(_close)
 	%Back.pressed.connect(_close)
-	%Start.pressed.connect(_start.bind(REALM))
+	%Start.pressed.connect(func() -> void:
+		MatchSettings.opening = true
+		_start(REALM))
 	%Valley.pressed.connect(_start.bind(VALLEY))
 	%Quit.pressed.connect(func() -> void: get_tree().quit())
 	%Quit.visible = not OS.has_feature("web")
@@ -137,6 +139,7 @@ func _duration(seconds: float) -> String:
 
 
 func _load(path: String) -> void:
+	MatchSettings.opening = false
 	var scene := MatchSave.prepare(path)
 	if scene:
 		_start(scene)

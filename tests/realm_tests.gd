@@ -200,3 +200,35 @@ func test_mountains_stand_in_the_way() -> void:
 		for site in Array(plan.ore) + Array(plan.camps) + Array(plan.tomes) + Array(plan.starts):
 			_check(not game.terrain.is_mountain(Vector2i((Vector2(site.x, site.z) / Terrain.SPACING).floor())), "nothing is buried")
 		await super.end_match()
+
+
+func test_the_road_there() -> void:
+	for map_seed: int in [3, 8]:
+		MatchSettings.settled = false
+		await _start_realm(256, 1, map_seed)
+		MatchSettings.settled = true
+		await _travel()
+		await end_match()
+
+
+func _travel() -> void:
+	var before := {}
+	for unit in game.entities.units_of(0):
+		before[unit.entity_id] = unit.global_position
+	var wagon: Unit = await (game as Realm).come_by_road()
+	_check(wagon != null and wagon.data.is_caravan, "there is a road")
+	for unit in game.entities.units_of(0):
+		_check(unit.global_position.distance_to(before[unit.entity_id]) > 15.0, "%s starts further back" % unit.data.id)
+	(game as Realm).set_out()
+	await _ticks(3)
+	await _until(func() -> bool: return game.entities.units_of(0).all(func(u: Unit) -> bool: return u.is_idle()), 40.0)
+	for unit in game.entities.units_of(0):
+		_check(unit.global_position.distance_to(before[unit.entity_id]) < 6.0, "%s gets there (%.1f from it, order %s)" % [unit.data.id, unit.global_position.distance_to(before[unit.entity_id]), unit.order.state if unit.order else &"none"])
+	var ids := PackedInt32Array()
+	for unit in game.entities.units_of(0):
+		if unit.data.is_caravan:
+			ids.append(unit.entity_id)
+	var cell := Vector2i((Vector2(game.plan.starts[0].x, game.plan.starts[0].z) / PlacementSystem.CELL).floor())
+	game.commands.submit(BuildCommand.new(0, ids, &"keep", cell))
+	await _until(func() -> bool: return game.entities.units_of(0).size() == 2, 30.0)
+	_check(game.entities.units_of(0).size() == 2, "and a keep founded there uses up the wagons")

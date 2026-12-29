@@ -223,6 +223,10 @@ standard unit it counts as, so upgrades and abilities for that one work for it t
 
 ## Starting out: caravans
 
+A new match on a large map opens in first person: a few words in the dark, and then you walk beside your wagons until they reach a place for
+a keep (`Opening`; Space or A skips it). Ten short **lessons** follow, each ticked off once you did it (`Lessons`). They turn themselves off
+after the last one; Backspace ends them early, and *Settings* brings them back.
+
 A match begins on the road, with a worker, a unit of soldiers and three **caravans**: an ox, a wagon, and all that settlers need.
 
 - **Three caravans found a keep**, anywhere, and it costs nothing else. Select one and pick the Keep: the three nearest drive there and become
@@ -653,6 +657,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] An opening on the road in first person, and lessons for the basics
 - [x] Great halls and taverns to walk into, and last stands inside them
 - [x] Levels, stats and a tree of skills for the captain
 - [x] Moods of lords, feasts, truces, and kingdoms that split off

@@ -22,6 +22,8 @@ const FACTIONS: Array[StringName] = [
 static var current := MatchSettings.new()
 ## Everyone begins with a keep and a small army rather than on the road. For tests.
 static var settled := false
+## Whether a new match begins with the road there; see [Opening]. Only the menu asks for that.
+static var opening := false
 
 var size := 512
 var opponents := 1

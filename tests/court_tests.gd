@@ -144,13 +144,14 @@ func test_a_fed_up_lord_changes_sides() -> void:
 	far.garrison.lord.mood = 5.0
 	far.garrison.lord.nature = CourtSystem.Nature.JOVIAL
 	far.garrison.lord.best = 0.0
-	var called: String = far.garrison.lord.name
+	var called := "Somebody Else" # Names are random, and two lords may share one.
+	far.garrison.lord.name = called
 	await _ticks(CourtSystem.INTERVAL + 2)
 	_check(far.garrison.lord.has("fed_up"), "he thinks about it")
 	far.garrison.lord.fed_up = CourtSystem.PATIENCE
 	await _ticks(CourtSystem.INTERVAL * 2 + 2)
 	var gone := game.court.seats(1).filter(func(b: Building) -> bool: return b.garrison.lord.name == called)
-	_check(gone.size() == 1 and game.court.seats(0).size() == 1, "and takes his keep along")
+	_check(gone.size() == 1 and game.court.seats(0).size() == 1, "and takes his keep along (%s; theirs %s, ours %s)" % [called, game.court.seats(1).map(func(b: Building) -> String: return b.garrison.lord.name), game.court.seats(0).map(func(b: Building) -> String: return b.garrison.lord.name)])
 	home.garrison.lord.mood = 0.0
 	home.garrison.lord.fed_up = CourtSystem.PATIENCE
 	await _ticks(CourtSystem.INTERVAL * 2 + 2)

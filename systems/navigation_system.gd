@@ -292,6 +292,19 @@ func is_room_ready(chunk: Vector2i) -> bool:
 	return NavigationServer3D.region_get_closest_point(_regions[chunk].get_rid(), middle).distance_to(middle) < CHUNK_SIZE / 2.0
 
 
+## Whether anybody can ask for a way yet.
+func is_ready() -> bool:
+	return NavigationServer3D.map_get_iteration_id(map) > 0
+
+
+static func length_of(path: PackedVector3Array) -> float:
+	return _length(path)
+
+
+static func point_along(path: PackedVector3Array, distance: float) -> Vector3:
+	return _point_along(path, distance)[0]
+
+
 func is_busy() -> bool:
 	return not (_dirty.is_empty() and _baking.is_empty())
 

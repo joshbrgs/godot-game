@@ -15,6 +15,7 @@ const STICK_SPEED := 2.6
 const STEEPEST := 1.35
 ## How far away a gate can be opened and barred.
 const HAND_REACH := 4.0
+const GUIDE_GAP := 3.2
 ## The light in a room where no fire reaches, and how far one sees there.
 const ROOM_LIGHT := Color("8a7560")
 const ROOM_BRIGHTNESS := 0.5
@@ -73,6 +74,8 @@ const SHIELD := preload("res://art/models/hands/shield.res")
 const SHIELD_REST := Vector3(-0.42, -0.42, -0.62)
 const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
+## While set, one walks beside this unit and can only look around.
+var guide: Unit
 var mode := Mode.AWAY
 var unit_id := 0
 ## The squad whose captain one was last, also while looking from above. It wears a mark; see [CaptainMark].
@@ -270,6 +273,8 @@ func _control(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"pause") or (event is InputEventKey and event.is_action_pressed(&"cancel")):
 		_controller.menu_requested.emit()
+	elif guide:
+		return
 	elif event.is_action_pressed(&"army") or event.is_action_pressed(&"skills"):
 		_controller.army_requested.emit()
 	elif event.is_action_pressed(&"captain") or event.is_action_pressed(&"court"):
@@ -308,7 +313,7 @@ func gate_at_hand() -> Building:
 ## What one could do right here: what it is called, and how. Empty if there is nothing.
 func at_hand() -> Array:
 	var own_unit := unit()
-	if own_unit == null or led() == null:
+	if own_unit == null or led() == null or guide:
 		return []
 	if _room:
 		var spot := _room.at_hand(own_unit)
@@ -463,8 +468,18 @@ func _physics_process(_delta: float) -> void:
 		let_go() # Something else became of it.
 		return
 	var wish := Vector2.ZERO if _controller.menu_open or _passing else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
+	if guide:
+		_walk_along()
+		return
 	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw,
 			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow()))
+
+
+## Keeps up with the guide, on its right.
+func _walk_along() -> void:
+	var beside := guide.global_position + guide.global_basis * Vector3(GUIDE_GAP, 0, 0.5)
+	var way := (beside - unit().global_position) * Vector3(1, 0, 1)
+	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, unit_id, (way / 2.0).limit_length(1.0) if way.length() > 0.25 else Vector3.ZERO, yaw, way.length() > 3.0, false))
 
 
 func _steered_id() -> int:
@@ -498,7 +513,7 @@ func _stick_pushed() -> bool:
 
 
 func _is_pressed(action: StringName) -> bool:
-	return Input.is_action_pressed(action) and not _controller.menu_open and not _passing
+	return Input.is_action_pressed(action) and not _controller.menu_open and not _passing and guide == null
 
 
 func _is_bow() -> bool:
@@ -600,7 +615,7 @@ func _show_mark() -> void:
 
 func _pose(body: Unit, delta: float) -> void:
 	_swing = minf(_swing + delta / SWING_TIME, 1.0)
-	_hand.visible = weapon() != &""
+	_hand.visible = weapon() != &"" and guide == null
 	_shield.visible = _hand.visible and body.has_shield() and not _is_bow()
 	var poses: Array = POSES[_weapon]
 	var guarding := body.led() != null and body.led().is_guarding()

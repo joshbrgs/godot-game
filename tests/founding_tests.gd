@@ -87,3 +87,17 @@ func _place_for(id: StringName, distance: float) -> Vector2i:
 		if game.placement.check(data, cell, 0, 0) == PlacementSystem.Result.OK:
 			return cell
 	return Vector2i.ZERO
+
+
+func test_lessons_follow_what_is_done() -> void:
+	var kept := Settings.lessons
+	Settings.lessons = 1
+	var lessons := Lessons.new()
+	game.add_child(lessons)
+	lessons.setup(game, game.get_node("PlayerController"))
+	await _ticks(150)
+	_check(lessons.step() == 4, "from above, there is nothing to learn about walking (%d)" % lessons.step())
+	Settings.lessons = 0
+	await _ticks(3)
+	_check(not is_instance_valid(lessons), "gone when they aren't wanted")
+	Settings.lessons = kept

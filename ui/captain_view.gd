@@ -61,7 +61,7 @@ func _earned() -> float:
 
 
 func _process(delta: float) -> void:
-	visible = captain != null and captain.is_active()
+	visible = captain != null and captain.is_active() and captain.guide == null
 	if not visible:
 		return
 	_mark_left -= delta

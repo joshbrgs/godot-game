@@ -169,6 +169,16 @@ func kind_of(cell: Vector2i) -> Kind:
 	return Kind.BIRCH if part > 0.17 else Kind.OAK if part < -0.2 else Kind.SPRUCE
 
 
+func trees_near(at: Vector3, radius: float) -> int:
+	var count := 0
+	var reach := ceili(radius / PlacementSystem.CELL)
+	var middle := Vector2i((Vector2(at.x, at.z) / PlacementSystem.CELL).floor())
+	for y in range(-reach, reach + 1):
+		for x in range(-reach, reach + 1):
+			count += int(has_tree(middle + Vector2i(x, y)))
+	return count
+
+
 func has_tree(cell: Vector2i) -> bool:
 	return _wood.has(cell)
 

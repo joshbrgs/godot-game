@@ -3,6 +3,14 @@ extends Match
 ## A match on a generated map, as set up in [MatchSettings].
 
 const REBEL_SEATS := 2
+## The way that a player's people come in an opening, in metres, and how far apart the wagons are.
+const ROAD := 36.0
+const WAGON_GAP := 6.5
+## How far beside it trees are in the way.
+const ROADSIDE := 3.0
+
+## Where everyone of theirs stops at the end of it.
+var _goals: Dictionary[int, Vector3] = {}
 
 
 func _ready() -> void:
@@ -32,6 +40,68 @@ func _ready() -> void:
 		digs.place(plan.dig_kinds[i] as DigSite.Kind, plan.digs[i], hash([settings.map_seed, i]))
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
+	if MatchSettings.opening and not MatchSettings.settled:
+		($HUD as HUD).show_opening()
+
+
+## Puts the player's people some way back on the road, for [Opening]. Returns the wagon in the middle, or null if there is
+## no good road.
+func come_by_road() -> Unit:
+	while not navigation.is_ready():
+		await get_tree().physics_frame
+	var start := plan.starts[LOCAL_PLAYER]
+	var path := _road_to(start)
+	var wagons := entities.units_of(LOCAL_PLAYER).filter(func(u: Unit) -> bool: return u.data.is_caravan)
+	if path.is_empty() or wagons.is_empty():
+		return null
+	var others := 0
+	for unit in entities.units_of(LOCAL_PLAYER):
+		_goals[unit.entity_id] = unit.global_position
+		var wagon := wagons.find(unit)
+		var along := (wagons.size() - 1.0 - wagon if wagon >= 0 else others + 0.5) * WAGON_GAP
+		var at := NavigationSystem.point_along(path, along)
+		var ahead := NavigationSystem.point_along(path, along + 1.0)
+		var way := ((ahead - at) * Vector3(1, 0, 1)).normalized()
+		if wagon < 0:
+			at += way.cross(Vector3.UP) * 3.0
+			others += 1
+		at = navigation.closest_point(at)
+		unit.global_position = Vector3(at.x, terrain.height_at(at.x, at.z), at.z)
+		unit.rotation.y = atan2(-way.x, -way.z)
+		unit.reset_physics_interpolation()
+	return wagons[1 % wagons.size()]
+
+
+## Everyone goes to where they would have begun.
+func set_out() -> void:
+	for id in _goals:
+		var unit := entities.get_unit(id)
+		if unit and unit.led() == null:
+			commands.submit(MoveCommand.new(LOCAL_PLAYER, PackedInt32Array([id]), _goals[id]))
+	_goals.clear()
+
+
+## The straightest way to there with the fewest trees on it, or empty.
+func _road_to(start: Vector3) -> PackedVector3Array:
+	var best := PackedVector3Array()
+	var least := INF
+	var long := ROAD + WAGON_GAP * 2.0
+	for i in 16:
+		var from := start + Vector3.BACK.rotated(Vector3.UP, TAU * i / 16) * long
+		if not terrain.bounds().grow(-8.0).has_point(Vector2(from.x, from.z)):
+			continue
+		var path := navigation.find_path(navigation.closest_point(from), start, LOCAL_PLAYER)
+		var length := NavigationSystem.length_of(path)
+		if path.is_empty() or length < long * 0.9 or length > long * 1.25 or (path[-1] - start).length() > 3.0:
+			continue
+		var trouble := (length - long) * 2.0
+		for metre in int(length):
+			var at := NavigationSystem.point_along(path, metre)
+			trouble += forest.trees_near(at, ROADSIDE) + absf(terrain.height_at(at.x, at.z) - start.y) * 0.1
+		if trouble < least:
+			least = trouble
+			best = path
+	return best
 
 
 func _choose_factions() -> Array[StringName]:
