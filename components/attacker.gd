@@ -25,6 +25,8 @@ var _entity_id: int
 var _owner_id: int
 ## Where projectiles start, above the ground.
 var muzzle_height := 0.0
+## From the middle to where shots begin.
+var muzzle_ahead := Vector3.ZERO
 
 var _radius: float
 
@@ -101,6 +103,6 @@ func strike(target: Health) -> void:
 	var unit := _entity as Unit
 	var multiplier := damage_multiplier * (unit.take_impact(target) * unit.take_surprise(target) if unit else 1.0)
 	if attack.projectile_speed > 0.0:
-		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height, target, multiplier, splash)
+		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height + muzzle_ahead, target, multiplier, splash)
 	else:
 		_combat.hit(attack, _entity_id, target, multiplier)

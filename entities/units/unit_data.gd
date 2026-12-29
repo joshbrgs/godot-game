@@ -29,6 +29,8 @@ extends Resource
 ## What a captain of theirs holds in first person. See art/models/hands.
 @export var weapon := &"sword"
 @export var has_shield := false
+## Without one, an aimed shot to the head kills; see [CombatSystem].
+@export var has_helmet := false
 ## Leave empty for units that cannot fight.
 @export var attack: AttackData
 ## How far it notices enemies, in metres.

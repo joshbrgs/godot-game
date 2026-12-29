@@ -242,16 +242,31 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 		return Result.OCCUPIED
 	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL:
 		return Result.WATER
+	if _game.terrain.is_mountain(cell):
+		return Result.TOO_STEEP
 	return Result.TREES if _game.forest.has_tree(cell) else Result.OK
 
 
 ## Whether wheat could grow there.
 func is_open_field(cell: Vector2i) -> bool:
 	var area := cells_to_world(Rect2i(cell, Vector2i.ONE))
-	if not _game.terrain.bounds().encloses(area) or _occupied.has(cell) or _game.forest.has_tree(cell):
+	if not _game.terrain.bounds().encloses(area) or _occupied.has(cell) or _game.forest.has_tree(cell) or _game.terrain.is_mountain(cell):
 		return false
 	var heights := _game.terrain.height_range(area)
 	return heights.x > Terrain.WATER_LEVEL and heights.y - heights.x < 1.2 and heights.y < Terrain.SNOW_FROM
+
+
+## Those with a cell within [param reach] metres along the axes.
+func buildings_around(point: Vector3, reach: float) -> Array[Building]:
+	var found: Array[Building] = []
+	var from := Vector2i((Vector2(point.x - reach, point.z - reach) / CELL).floor())
+	var to := Vector2i((Vector2(point.x + reach, point.z + reach) / CELL).floor())
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var building := _game.entities.get_building(building_id_in(Vector2i(x, y)))
+			if building and building not in found:
+				found.append(building)
+	return found
 
 
 ## Id of the building standing there, or 0.

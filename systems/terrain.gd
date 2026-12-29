@@ -32,6 +32,11 @@ const SNOW_LINE := 5.6
 @export var noise_seed := 7
 @export var hill_height := 7.0
 
+## Whoever is on something this much higher in first person is on a mountain, where nobody can walk.
+const MOUNTAIN := 0.3
+## Of the part that is only shown in first person. From here on up there is snow.
+const SNOWCAP := 19.0
+
 ## Both are darkened by [FogSystem].
 var material := ShaderMaterial.new()
 var water_material := ShaderMaterial.new()
@@ -39,6 +44,9 @@ var water_material := ShaderMaterial.new()
 var _quads: int
 var _heights := PackedFloat32Array()
 var _roads := PackedFloat32Array()
+## What mountains have on top of that in first person. Empty without any.
+var _rises := PackedFloat32Array()
+var _highest := 0.0
 var _has_water := false
 ## Cells where one walks on top of something: a bridge or a rampart. How high its corners are, in the
 ## order of [method corners_of].
@@ -54,9 +62,12 @@ func setup(plan: MapPlan = null) -> void:
 		size = plan.size
 		_heights = plan.heights
 		_roads = plan.roads
+		if plan.mountains:
+			_rises = plan.rises
 	_quads = size / SPACING
 	if plan == null:
 		_generate_valley()
+	_highest = Array(_heights).max()
 	material.shader = preload("res://shaders/terrain.gdshader")
 	_prepare_ground()
 	_prepare_roads()
@@ -117,6 +128,18 @@ static func _blend(h00: float, h10: float, h11: float, h01: float, fx: float, fz
 	return h00 + fz * (h01 - h00) + fx * (h11 - h01)
 
 
+## Whether a cell is part of a mountain, where nobody can walk or build.
+func is_mountain(cell: Vector2i) -> bool:
+	return _rises and _is_steep(cell.x + _quads / 2, cell.y + _quads / 2)
+
+
+func _is_steep(ix: int, iz: int) -> bool:
+	if ix < 0 or iz < 0 or ix >= _quads or iz >= _quads:
+		return false
+	var at := iz * (_quads + 1) + ix
+	return maxf(maxf(_rises[at], _rises[at + 1]), maxf(_rises[at + _quads + 1], _rises[at + _quads + 2])) > MOUNTAIN
+
+
 ## Lowest (x) and highest (y) ground in a grid-aligned area.
 func height_range(area: Rect2) -> Vector2:
 	var result := Vector2(INF, -INF)
@@ -155,7 +178,7 @@ func intersect_ray(from: Vector3, direction: Vector3) -> Variant:
 	if direction.y >= -0.01:
 		return null
 	# Nothing is higher than the highest hill, so start there.
-	var start := maxf((from.y - hill_height * 1.5) / -direction.y, 0.0)
+	var start := maxf((from.y - _highest - 4.0) / -direction.y, 0.0)
 	var last := start
 	var step := 1.0
 	for i in 400:
@@ -189,6 +212,8 @@ func get_faces(area: Rect2, walkable_only := false) -> PackedVector3Array:
 					b.y = deck[1]
 					c.y = deck[2]
 					d.y = deck[3]
+			if walkable_only and _rises and _is_steep(ix, iz):
+				continue
 			if walkable_only and minf(minf(a.y, b.y), minf(c.y, d.y)) < WADING_LEVEL:
 				continue
 			faces.append_array([a, b, c, a, c, d])
@@ -203,7 +228,7 @@ func ground_at(x: float, z: float) -> Ground:
 	if height < WATER_LEVEL + 0.05:
 		return Ground.SAND
 	var quad := _quads_in(Rect2(x, z, 0.01, 0.01)).position
-	if _normal(quad.x, quad.y).y < 0.88:
+	if _normal(quad.x, quad.y).y < 0.88 or (_rises and _is_steep(quad.x, quad.y)):
 		return Ground.ROCK
 	if _roads and _roads[quad.y * (_quads + 1) + quad.x] > 0.35:
 		return Ground.ROAD
@@ -243,6 +268,8 @@ func _tint(ix: int, iz: int, normal: Vector3) -> Color:
 		return COLORS[Ground.DEEP]
 	if height < WATER_LEVEL + 0.05:
 		return COLORS[Ground.SAND]
+	if _rises and _is_steep(ix, iz):
+		return COLORS[Ground.ROCK].lerp(COLORS[Ground.SNOW], smoothstep(SNOWCAP * 0.7, SNOWCAP * 1.3, _rises[iz * (_quads + 1) + ix]))
 	if normal.y < 0.88:
 		return COLORS[Ground.ROCK]
 	return COLORS[Ground.GRASS].lerp(COLORS[Ground.SNOW], smoothstep(SNOW_FROM, SNOW_LINE, height))
@@ -254,6 +281,8 @@ func _prepare_ground() -> void:
 		material.set_shader_parameter(kind + "_color", COLORS[Ground[kind.to_upper()]])
 	material.set_shader_parameter(&"snow_from", SNOW_FROM)
 	material.set_shader_parameter(&"snow_line", SNOW_LINE)
+	material.set_shader_parameter(&"mountains", not _rises.is_empty())
+	material.set_shader_parameter(&"snowcap", SNOWCAP)
 	material.set_shader_parameter(&"water_level", WATER_LEVEL)
 	material.set_shader_parameter(&"wading_level", WADING_LEVEL)
 	material.set_shader_parameter(&"ground", preload("res://art/textures/ground.png"))
@@ -292,12 +321,17 @@ func _add_blocks() -> void:
 		mesh.surface_set_material(0, material)
 		var visual := MeshInstance3D.new()
 		visual.mesh = mesh
+		if _rises:
+			visual.custom_aabb = mesh.get_aabb().expand(mesh.get_aabb().position + Vector3.UP * (_highest / MapPlan.REAL_SHARE + 5.0))
 		add_child(visual)
 
 
 func _build_block(block: Vector2i) -> Array:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
+	# How much higher it is in first person, and its normal then.
+	var rises := PackedVector2Array()
+	var slopes := PackedVector2Array()
 	var indices := PackedInt32Array()
 	var from := block * BLOCK
 	var to := (from + Vector2i.ONE * BLOCK).min(Vector2i.ONE * _quads)
@@ -306,6 +340,10 @@ func _build_block(block: Vector2i) -> Array:
 		for ix in range(from.x, to.x + 1):
 			vertices.append(_vertex(ix, iz))
 			normals.append(_smooth_normal(ix, iz))
+			if _rises:
+				var up := _smooth_normal(ix, iz, true)
+				rises.append(Vector2(_rises[iz * (_quads + 1) + ix], 0))
+				slopes.append(Vector2(up.x, up.z))
 	for iz in to.y - from.y:
 		for ix in to.x - from.x:
 			var a := iz * wide + ix
@@ -314,16 +352,24 @@ func _build_block(block: Vector2i) -> Array:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	if _rises:
+		arrays[Mesh.ARRAY_TEX_UV] = rises
+		arrays[Mesh.ARRAY_TEX_UV2] = slopes
 	arrays[Mesh.ARRAY_INDEX] = indices
 	return arrays
 
 
 ## From the corners on all four sides.
-func _smooth_normal(ix: int, iz: int) -> Vector3:
+func _smooth_normal(ix: int, iz: int, in_full := false) -> Vector3:
 	var west := _vertex(maxi(ix - 1, 0), iz)
 	var east := _vertex(mini(ix + 1, _quads), iz)
 	var north := _vertex(ix, maxi(iz - 1, 0))
 	var south := _vertex(ix, mini(iz + 1, _quads))
+	if in_full:
+		west.y += _rises[iz * (_quads + 1) + maxi(ix - 1, 0)]
+		east.y += _rises[iz * (_quads + 1) + mini(ix + 1, _quads)]
+		north.y += _rises[maxi(iz - 1, 0) * (_quads + 1) + ix]
+		south.y += _rises[mini(iz + 1, _quads) * (_quads + 1) + ix]
 	return (south - north).cross(east - west).normalized()
 
 

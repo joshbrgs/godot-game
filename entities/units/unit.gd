@@ -411,6 +411,8 @@ func save_state() -> Dictionary:
 		alive = squad.alive,
 		experience = squad.experience,
 		skills = squad.skills,
+		names = squad.names,
+		merits = squad.merits,
 		health = health.current,
 		maximum = health.maximum,
 		cooldown = attacker.cooldown_left,
@@ -435,6 +437,8 @@ func load_state(state: Dictionary) -> void:
 	rotation.y = state.yaw
 	reset_physics_interpolation()
 	squad.restore(state.alive, state.experience, state.get("skills", {}))
+	squad.names = state.get("names", PackedStringArray())
+	squad.merits = state.get("merits", PackedFloat32Array())
 	_run = state.get("run", 0.0)
 	_age = state.get("age", 0.0)
 	_waits.assign(state.get("waits", {}))

@@ -62,6 +62,9 @@ func _process(delta: float) -> void:
 		_status.text = "    ".join(parts)
 		_keys.text = ("Left: follow   Down: hold   Up: charge   B: sneak   Y: ability   Back: let go" if controller.using_gamepad
 				else "1 follow   2 hold   3 charge   C sneak   G ability   Enter: let go")
+		var gate := captain.gate_at_hand()
+		if gate:
+			_keys.text = "%s: %s the gate   " % ["X" if controller.using_gamepad else "E", "bar" if gate.gate == Building.Gate.OPEN else "open"] + _keys.text
 		if unit.sneaking:
 			var seen := _watchers(unit) > 0
 			_hidden.text = "Seen" if seen else "Hidden"

@@ -179,3 +179,24 @@ func test_bridges_open_a_way_and_can_fall() -> void:
 func _is_dry(cell: Vector2i) -> bool:
 	return game.placement.check_cell(cell, 0) != PlacementSystem.Result.WATER and game.placement.check_cell(cell + Vector2i.DOWN, 0) != PlacementSystem.Result.WATER \
 			and game.terrain.height_range(Rect2(Vector2(cell) * 2.0, Vector2(2, 4))).x > Terrain.WATER_LEVEL
+
+
+func test_mountains_stand_in_the_way() -> void:
+	for map_seed in [4, 7]:
+		await _start_realm(256, 1, map_seed)
+		var plan := game.plan
+		_check(plan.mountains.size() >= 2 and plan.mountains.size() % 2 == 0, "as many for everyone, %d" % plan.mountains.size())
+		_check(Array(plan.rises).max() + Array(plan.heights).max() > 40.0, "high into the sky, %.0f m" % (Array(plan.rises).max() + Array(plan.heights).max()))
+		_check(Array(plan.heights).max() < 24.0, "but not in the way from above, %.0f m" % Array(plan.heights).max())
+		var peak := plan.mountains[0]
+		var top := Vector3(peak.x, 0, peak.z)
+		var cell := Vector2i((Vector2(peak.x, peak.z) / Terrain.SPACING).floor())
+		_check(game.terrain.is_mountain(cell), "steep")
+		var near := game.navigation.closest_point(top)
+		_check(_flat_distance(near, top) > peak.y * 0.5, "nobody gets up there, %.0f m away" % _flat_distance(near, top))
+		game.fog.explore(0, top, 10.0)
+		game.fog.update_all()
+		_check(game.placement.check_cell(cell, 0) == PlacementSystem.Result.TOO_STEEP, "or builds there")
+		for site in Array(plan.ore) + Array(plan.camps) + Array(plan.tomes) + Array(plan.starts):
+			_check(not game.terrain.is_mountain(Vector2i((Vector2(site.x, site.z) / Terrain.SPACING).floor())), "nothing is buried")
+		await super.end_match()

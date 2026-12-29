@@ -18,7 +18,7 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 1. **Dig sites**: see below. Caravans, tomes and the undead they need are all there already.
 2. **First person, the rest**: see below. Horses, siege engines and a second weapon.
-3. **Textures for people**: see below. First person shows how much they are needed.
+3. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics).
 4. **Burials and effigies**: see below.
 5. **Feasts and truces**: see below. Lords need a mind of their own first.
 6. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
@@ -83,11 +83,37 @@ The dead matter, above all those who earned a rank.
 
 ## Wall defences, what is left
 
+- **Gates** that can be rammed open on their own, and a computer that opens and bars them on purpose.
 - **Moats**, which first need ground that can be dug.
 - **Arrow stores**, where players in first person refill. A soldier next to a catapult platform is its crew already,
   so taking over from him comes easily then.
 
+## Graphics
+
+The aim is Mount & Blade first, and Skyrim's landscapes after that. What there is now is made by scripts out of simple shapes. That was
+quick, and it runs anywhere, but no script will turn it into that. In order of how much each step changes:
+
+1. **People.** Real human models with bones, animations for walking, striking, blocking and dying, and clothes and armour as separate
+   pieces, so that a helmet can be seen, and found. This matters more than everything below together. It needs models made by an
+   artist or taken from a library, under a licence that allows it (CC0 is simplest), and one set of bones for all of them.
+2. **Materials.** Photographed or sculpted textures with normal and roughness maps for ground, rock, wood, stone, cloth and steel. Light
+   then shows the grain and the dents, which flat colours can't.
+3. **Buildings and trees** as real models, with beams, tiles and bark, and simpler versions of each for further away.
+4. **Ground cover.** Dense grass around the player, stones, roots and fallen leaves; paths that are worn in; trees at the foot of mountains.
+5. **Light.** On a computer with a good graphics card, Godot's Forward+ renderer adds light that bounces, soft shading in corners,
+   fog with rays of light in it, and reflections. The Mobile renderer used now has none of
+   those four, and in a browser there is only the shading in corners.
+6. **Weather.** Rain, snow and storms, shadows of clouds that drift over the land, snow that stays on the ground.
+
+- **Two levels of detail.** From above there are hundreds of soldiers, who can stay simple. Only what is near a captain needs the full
+  model. The Switch and browsers keep the simple look, as a setting.
+- **What it costs**: gigabytes rather than megabytes, a real graphics card, and most of all the time to choose and fit models that
+  belong together. A few that match look better than many that don't.
+- Done: mountains to look up at, distant ranges, clouds, sun, moon and stars, and sharper shadows in first person.
+
 ## Textures
+
+Only until the models above are there, and for the simple look.
 
 The ground and buildings are textured. **People** are still in flat colours: cloth, leather and mail come next, and more
 detail for first person.
@@ -152,6 +178,8 @@ Any squad on foot can be led in person, with aimed blows, blocks, bows and simpl
 - Ranks that show in person: a captain can rise further, or start lower and earn it.
 - Named weapons and armour that a captain keeps, from digs, markets and fallen lords.
 - **From close by**: faces and cloth, enemies that show whom they are about to hit, footsteps, and a hall inside the keep.
+- **A name that stays with you**: what each soldier did, who they beat, and a rank of their own rather than a share of the squad's.
+- Helmets that can be knocked off, and found.
 - Choosing another soldier of the same squad after a fall, rather than only another squad.
 
 ## Curses: vampirism and lycanthropy

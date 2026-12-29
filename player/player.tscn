@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="sky_shader"]
+[ext_resource type="Texture2D" path="res://art/textures/clouds.png" id="clouds"]
 [ext_resource type="Script" path="res://player/player_controller.gd" id="1"]
 [ext_resource type="Script" path="res://player/selection.gd" id="2"]
 [ext_resource type="Script" path="res://player/placement_ghost.gd" id="3"]
@@ -37,6 +39,16 @@ size = Vector3(0.35, 0.6, 0.35)
 [sub_resource type="MultiMesh" id="border"]
 transform_format = 1
 mesh = SubResource("mark")
+
+[sub_resource type="SphereMesh" id="dome"]
+radius = 1600.0
+height = 3200.0
+radial_segments = 24
+rings = 12
+
+[sub_resource type="ShaderMaterial" id="sky"]
+shader = ExtResource("sky_shader")
+shader_parameter/clouds = ExtResource("clouds")
 
 [node name="PlayerController" type="Node"]
 script = ExtResource("1")
@@ -77,8 +89,13 @@ script = ExtResource("captain")
 
 [node name="Camera3D" type="Camera3D" parent="Captain"]
 fov = 74.0
-near = 0.04
-far = 220.0
+near = 0.05
+far = 1800.0
+
+[node name="Sky" type="MeshInstance3D" parent="Captain"]
+cast_shadow = 0
+mesh = SubResource("dome")
+material_override = SubResource("sky")
 
 [node name="Ears" type="AudioListener3D" parent="Captain/Camera3D"]
 

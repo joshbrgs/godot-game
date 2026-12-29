@@ -89,6 +89,23 @@ func selected_buildings() -> Array[Building]:
 	return result
 
 
+## Those of them that can be opened and barred.
+func selected_gates() -> Array[Building]:
+	return selected_buildings().filter(func(b: Building) -> bool: return b.is_gate())
+
+
+## Opens all selected gates to everybody, bars them, or lets only one's own through again.
+func cycle_gates() -> void:
+	var gates := selected_gates()
+	if gates.is_empty():
+		return
+	var ids := PackedInt32Array()
+	for building in gates:
+		ids.append(building.entity_id)
+	game.commands.submit(GateCommand.new(Match.LOCAL_PLAYER, ids, wrapi(gates[0].gate + 1, 0, Building.Gate.size())))
+	Audio.play(&"order")
+
+
 ## Those of them that train units.
 func selected_producers() -> Array[Building]:
 	return selected_buildings().filter(func(b: Building) -> bool: return not b.trainable().is_empty())
@@ -630,7 +647,9 @@ func current_stance() -> int:
 
 func cycle_stance() -> void:
 	var stance := current_stance()
-	if stance >= 0:
+	if stance < 0:
+		cycle_gates()
+	else:
 		set_stance((stance + 1) % Unit.Stance.size())
 
 

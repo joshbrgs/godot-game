@@ -36,3 +36,4 @@ soldier_scale = 0.68
 body_mesh = ExtResource("model")
 attack = SubResource("attack")
 cost = SubResource("cost")
+has_helmet = true

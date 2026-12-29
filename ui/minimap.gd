@@ -99,12 +99,6 @@ func _dot(at: Vector3, width: float, color: Color) -> void:
 
 ## What the camera shows, measured on level ground.
 func _draw_view() -> void:
-	var captain := controller.captain
-	if captain.unit():
-		var at := _map_at(captain.unit().global_position)
-		var ahead := Vector2(-sin(captain.yaw), -cos(captain.yaw))
-		_dots.draw_colored_polygon([at + ahead * 9.0, at + ahead.orthogonal() * 4.0 - ahead * 4.0, at - ahead.orthogonal() * 4.0 - ahead * 4.0], Color.WHITE)
-		return
 	var screen := get_viewport().get_visible_rect().size
 	var ground := Plane(Vector3.UP, controller.rig.position.y)
 	var outline := PackedVector2Array()

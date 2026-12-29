@@ -15,8 +15,10 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var height := 4.0
 ## How it looks at each tier. Made by tools/build_models.gd.
 @export var models: Array[Mesh] = []
-## For walls: how a section with a gate looks at each tier.
+## For walls: how a section with a gate looks at each tier. For ramparts: with the wall going along x, and along z.
 @export var gate_models: Array[Mesh] = []
+## What closes the gate at each tier.
+@export var door_models: Array[Mesh] = []
 @export var cost: Cost
 ## Units that can be trained here.
 @export var trains: Array[UnitData] = []

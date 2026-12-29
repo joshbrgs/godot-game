@@ -12,7 +12,7 @@ const CONTROLS: Array[Array] = [
 	["Board a boat / land", "Right-click the boat / the shore", "X on it"],
 	["Attack-move: fight on the way", "F", "RT"],
 	["Patrol to the pointer", "P", "LT + D-pad up"],
-	["Stance: aggressive, defensive, hold", "V", "D-pad up"],
+	["Stance of units / open or bar a gate", "V", "D-pad up"],
 	["Abilities; again for the next spell", "G", "LT + D-pad down"],
 	["Sneak", "C", "LT + B"],
 	["Lead in person / let go", "Enter", "LT + Y / Back"],
@@ -33,7 +33,7 @@ const CONTROLS: Array[Array] = [
 	["Menu", "Esc or F10", "Start"],
 	["In person: strike, or draw and loose", "Hold and let go of left", "RT"],
 	["In person: raise shield or weapon", "Right-click", "LT"],
-	["In person: run / sneak / ability", "Shift / C / G", "Press left stick / B / Y"],
+	["In person: run / sneak / ability / gate", "Shift / C / G / E", "Press left stick / B / Y / X"],
 	["In person: follow / hold / charge", "1 / 2 / 3", "D-pad left / down / up"],
 ]
 

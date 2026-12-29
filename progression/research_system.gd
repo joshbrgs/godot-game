@@ -90,6 +90,15 @@ func ability_of(player_id: int, unit: UnitData) -> Ability:
 	return known.get(unit.id, known.get(unit.line()))
 
 
+## What a kind of building can train beyond the usual, thanks to what that player knows.
+func taught_units(player_id: int, building_id: StringName) -> Array[UnitData]:
+	var units: Array[UnitData] = []
+	for technology in technologies:
+		if technology.trains and technology.building == building_id and _players[player_id].done.has(technology.id):
+			units.append(technology.trains)
+	return units
+
+
 ## Everything there is to learn.
 func abilities() -> Array[Ability]:
 	var found: Array[Ability] = []
@@ -108,6 +117,7 @@ func complete(player_id: int, technology: Technology) -> void:
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
 			building.refresh_stats()
+			building.producer.refresh()
 	_game.economy.refresh_income()
 
 

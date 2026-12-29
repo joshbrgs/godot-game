@@ -43,6 +43,8 @@ const LADDER_WIDTH := 2.0
 class Passage:
 	var area: Rect2
 	var player_id: int
+	## Lets everybody through, not just that player.
+	var is_public := false
 	## How high it leads over what is there.
 	var lift: float
 	## For one that leads up onto a rampart rather than across: which way, from the outside.
@@ -52,6 +54,9 @@ class Passage:
 	## The part of each lane to keep to, away from the walls beside it.
 	var tracks: Array[Rect2] = []
 	var links: Array[RID] = []
+
+	func admits(player: int) -> bool:
+		return player == player_id or (is_public and player != NOBODY)
 
 
 class Trunk:
@@ -187,13 +192,14 @@ func remove_obstacle(id: int) -> void:
 ## Lets one player's units through an obstacle, straight across from side to side. With
 ## [param lift], they climb over it at that height, or below it if that is negative, or with [param onto] up to the walkway there, in that
 ## direction. Returns false if all sides are blocked.
-func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0, onto := Vector2.ZERO) -> bool:
+func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0, onto := Vector2.ZERO, is_public := false) -> bool:
 	close_passage(id)
 	var passage := Passage.new()
 	passage.area = area
 	passage.player_id = player_id
 	passage.lift = lift
 	passage.onto = onto
+	passage.is_public = is_public
 	_passages[id] = passage
 	_connect_passage(passage)
 	return not passage.lanes.is_empty()
@@ -213,10 +219,10 @@ func close_passage(id: int) -> void:
 func lift_at(point: Vector3, player_id: int) -> float:
 	for passage: Passage in _passages.values():
 		if passage.lift < 0.0:
-			if passage.player_id == player_id and _is_below(passage, point) and _lane_at(passage, point) >= 0:
+			if passage.admits(player_id) and _is_below(passage, point) and _lane_at(passage, point) >= 0:
 				return passage.lift
 			continue
-		if passage.lift > 0.0 and passage.player_id == player_id and _lane_at(passage, point) >= 0:
+		if passage.lift > 0.0 and passage.admits(player_id) and _lane_at(passage, point) >= 0:
 			var flat := Vector2(point.x, point.z)
 			var outside := flat.distance_to(flat.clamp(passage.area.position, passage.area.end))
 			if passage.onto and outside == 0.0:
@@ -233,7 +239,7 @@ func is_in_tunnel(point: Vector3, player_id: int) -> bool:
 ## From below a walkway, a search would begin on top of it. This is the end of the gate to begin from instead.
 func _out_of_tunnel(from: Vector3, to: Vector3, player_id: int) -> Vector3:
 	for passage: Passage in _passages.values():
-		if passage.lift >= 0.0 or passage.player_id != player_id or not _is_below(passage, from):
+		if passage.lift >= 0.0 or not passage.admits(player_id) or not _is_below(passage, from):
 			continue
 		var best := from
 		for lane in passage.lanes:
@@ -289,7 +295,7 @@ func closest_point(point: Vector3) -> Vector3:
 func clamp_to_navmesh(point: Vector3, player_id := NOBODY) -> Vector3:
 	if player_id != NOBODY and _passages:
 		for passage: Passage in _passages.values():
-			if passage.player_id == player_id:
+			if passage.admits(player_id):
 				var lane := _lane_at(passage, point)
 				if lane >= 0:
 					var area := passage.tracks[lane]
@@ -482,7 +488,7 @@ func _connect_ladder(passage: Passage) -> void:
 func _link(passage: Passage, from: Vector2, to: Vector2) -> void:
 	var link := NavigationServer3D.link_create()
 	NavigationServer3D.link_set_map(link, map)
-	NavigationServer3D.link_set_navigation_layers(link, _layers_of(passage.player_id) & ~1)
+	NavigationServer3D.link_set_navigation_layers(link, 0xfffffffe if passage.is_public else _layers_of(passage.player_id) & ~1)
 	NavigationServer3D.link_set_start_position(link, _on_ground(from))
 	NavigationServer3D.link_set_end_position(link, _on_ground(to))
 	NavigationServer3D.link_set_bidirectional(link, true)

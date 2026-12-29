@@ -44,6 +44,11 @@ func test_ai_puts_a_rampart_towards_the_enemy() -> void:
 
 func test_ai_mans_its_rampart() -> void:
 	var ai := _ai()
+	# Nothing else to do for its army, such as driving neighbours off or fetching a tome.
+	for thing: Node3D in game.entities.all_units() + game.entities.all_buildings():
+		if thing.owner_id == game.neutral:
+			game.entities.remove(thing.entity_id)
+	game.tomes._tomes.clear()
 	_explore(ai.home().global_position)
 	_build_all(ai)
 	await _navmesh_settled()
@@ -54,7 +59,7 @@ func test_ai_mans_its_rampart() -> void:
 	var post := ai.economy.walls.posts()[0]
 	var outwards := (post.global_position - ai.home().global_position) * Vector3(1, 0, 1)
 	var facing := Vector3(signf(outwards.x), 0, 0) if absf(outwards.x) > absf(outwards.z) else Vector3(0, 0, signf(outwards.z))
-	var enemy := game.entities.spawn_unit(game.soldier, 0, game.navigation.closest_point(post.global_position + facing * 13.0))
+	var enemy := game.entities.spawn_unit(game.soldier, 0, game.navigation.closest_point(post.global_position + facing * 10.0))
 	enemy.stance = Unit.Stance.HOLD
 	enemy.health.maximum = 90000.0
 	enemy.health.current = 90000.0

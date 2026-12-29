@@ -8,7 +8,7 @@ extends RefCounted
 ## Arrows in the air are the one thing that is lost.
 
 ## Raise this whenever older saves can no longer be loaded.
-const VERSION := 12
+const VERSION := 13
 const FOLDER := "user://saves"
 const EXTENSION := ".save"
 

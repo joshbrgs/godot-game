@@ -233,6 +233,9 @@ func _research_score(technology: Technology) -> float:
 		score = 0.61
 	elif technology.shared:
 		score = {&"keep": 0.64, &"barracks": 0.58, &"shrine": 0.5}.get(technology.building, 0.42)
+	if technology.trains:
+		# Spears are urgent once somebody comes on horseback.
+		score = 0.7 if _ai.intel.remembered_units().any(func(u: AiIntel.UnitSighting) -> bool: return u.data.armor == AttackData.Armor.CAVALRY) else 0.6
 	return score - 0.02 * (technology.tier - 1)
 
 

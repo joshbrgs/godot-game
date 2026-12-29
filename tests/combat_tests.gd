@@ -3,7 +3,7 @@ extends MatchTest
 
 func test_counter_triangle() -> void:
 	# Each type beats the one it counters with a clear margin, whoever is player 0.
-	for pair: Array in [[&"soldier", &"rider"], [&"rider", &"archer"], [&"archer", &"soldier"]]:
+	for pair: Array in [[&"spearman", &"rider"], [&"rider", &"soldier"], [&"soldier", &"spearman"], [&"rider", &"archer"], [&"archer", &"soldier"]]:
 		for winner in 2:
 			await _clear()
 			var strong := _row(pair[0], winner, Vector3(0, 0, 8))
@@ -140,7 +140,7 @@ func test_mass_order_is_spread_but_everyone_arrives() -> void:
 
 
 func _unit(type_id: StringName, owner_id: int, at: Vector3) -> Unit:
-	return game.entities.spawn_unit(game.get(type_id), owner_id, at)
+	return game.entities.spawn_unit(game.get_unit_data(type_id), owner_id, at)
 
 
 func _row(type_id: StringName, owner_id: int, center: Vector3) -> PackedInt32Array:

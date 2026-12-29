@@ -41,3 +41,4 @@ has_shield = true
 attack = SubResource("attack")
 cost = SubResource("cost")
 stands_for = &"ironguard"
+has_helmet = true

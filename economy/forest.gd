@@ -29,6 +29,9 @@ const TREE_LINE := 2.4
 const DEAD_TREES := 23
 const MATERIAL := preload("res://art/tree.tres")
 
+## Blocks further than this from the camera aren't drawn, which only matters in first person.
+const VISIBLE_RANGE := 260.0
+
 enum Look { HIDDEN, DIMMED, LIT }
 ## Only for looks: the wood is the same.
 enum Kind { PINE, SPRUCE, BIRCH, OAK, DEAD }
@@ -101,6 +104,7 @@ func setup(game: Match) -> void:
 			visual.material_override = MATERIAL
 			visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			visual.custom_aabb = area.grow(5.0)
+			visual.visibility_range_end = VISIBLE_RANGE
 			add_child(visual)
 		for cell in block.indices:
 			_draw_tree(cell, Look.HIDDEN)
@@ -291,6 +295,8 @@ func _can_grow(cell: Vector2i) -> bool:
 		return false
 	var heights := _game.terrain.height_range(area)
 	if heights.y - heights.x > MAX_UNEVENNESS or heights.x < Terrain.WATER_LEVEL:
+		return false
+	if _game.terrain.is_mountain(cell):
 		return false
 	return not _game.economy.is_near_deposit(area.get_center(), SITE_CLEARANCE)
 

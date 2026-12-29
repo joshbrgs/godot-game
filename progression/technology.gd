@@ -25,6 +25,10 @@ extends Resource
 @export var is_fitting := false
 ## What that looks like. Gates look like [member BuildingData.gate_models] instead.
 @export var model: Mesh
+## Its -z side belongs at the outer edge of a rampart, and it shoots from there.
+@export var faces_out := false
+## What closes the gate, for one in a rampart.
+@export var doors: Mesh
 ## Makes the section a gate that only the owner's units can pass.
 @export var is_gate := false
 ## For ramparts. What it adds to the reach of those standing on that section, and the share of damage by arrows it
@@ -33,6 +37,8 @@ extends Resource
 @export var cover := 0.0
 ## It only shoots with one of the owner's units next to it.
 @export var needs_crew := false
+## A unit that every such building can train from then on.
+@export var trains: UnitData
 ## What it teaches the units named there.
 @export var ability: Ability
 ## Lets the building shoot, if it couldn't.

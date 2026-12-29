@@ -153,7 +153,7 @@ func test_technologies_are_sound() -> void:
 		seen[technology.id] = true
 		_check(kinds.has(technology.building), "%s has a building" % technology.id)
 		_check(technology.tier <= kinds[technology.building].upgrades.size() + 1, "%s has a tier" % technology.id)
-		_check(technology.cover > 0.0 or technology.is_gate or technology.attack != null or technology.ability != null or not technology.effects.is_empty(), "%s does something" % technology.id)
+		_check(technology.cover > 0.0 or technology.is_gate or technology.attack != null or technology.trains != null or technology.ability != null or not technology.effects.is_empty(), "%s does something" % technology.id)
 		for id in technology.requires:
 			var needed := research.get_technology(id)
 			_check(needed != null and needed.building == technology.building and needed.tier <= technology.tier,
@@ -229,3 +229,14 @@ func _finished(type: StringName, at: Vector3) -> Building:
 	var building := game.entities.spawn_building(data, 0, game.placement.cells_at(data, at, 0).position, 0)
 	building.add_work(data.build_time)
 	return building
+
+
+func test_spears_have_to_be_learned() -> void:
+	await _clear()
+	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
+	var other := _finished(&"barracks", Vector3(-8, 0, -4))
+	var spearman := game.get_unit_data(&"spearman")
+	_check(game.soldier.weapon == &"sword" and spearman not in barracks.trainable(), "swords at first")
+	game.research.complete(0, game.research.get_technology(&"spears"))
+	_check(spearman in barracks.trainable() and spearman in other.trainable(), "then spears too, everywhere")
+	_check(other.producer.can_train(spearman), "ready to train")

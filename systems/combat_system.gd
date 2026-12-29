@@ -31,7 +31,9 @@ const FLIGHT := 4.0
 const GIRTH := 0.42
 ## From this share of somebody's height on, it is the head, which hurts more.
 const NECK := 0.76
-const TO_THE_HEAD := 1.5
+const TO_THE_HEAD := 2.5
+## Without a helmet it kills a soldier at once, unless he is as tough as this to begin with, like trolls and lords.
+const THICK_SKULL := 80.0
 ## Cosine of how far beside the middle a blow still lands.
 const SWING := 0.75
 
@@ -329,7 +331,12 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		var captain := _game.entities.get_unit(projectile.attacker_id)
 		if captain:
 			captain_hit.emit(captain, hits.health, to_the_head)
-		hit(projectile.attack, projectile.attacker_id, hits.health, projectile.multiplier * (TO_THE_HEAD if to_the_head else 1.0))
+		var harm := projectile.multiplier * (TO_THE_HEAD if to_the_head else 1.0)
+		if to_the_head and not hits.data.has_helmet and hits.data.max_health / hits.data.soldiers < THICK_SKULL:
+			var least := hits.health.maximum / hits.squad.alive + 0.01
+			var softened := projectile.attack.damage_against(hits.health.armor) * (1.0 - hits.averted(projectile.attack.kind))
+			harm = maxf(harm, least / maxf(softened, 0.01))
+		hit(projectile.attack, projectile.attacker_id, hits.health, harm)
 		_splash(projectile)
 		return true
 	for building in _buildings_near(after, 0.1):

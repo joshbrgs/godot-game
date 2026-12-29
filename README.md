@@ -87,6 +87,10 @@ hills differ. Sizes go from 256 m, for an evening, to 2 km, meant for weeks of p
 fords. With **Land** set to **Isles** under New match, the rivers are wide and have no fords, so nobody
 gets to the others without boats or bridges. `realm_tests` checks that everything can be reached for several sizes and seeds.
 
+**Mountains** stand in every slice, and nobody can cross or build on them. In first person they rise 50 to 130 m, with more ranges beyond the
+edge of the map (`Vista`) and a sky with clouds, sun, moon and stars (`sky.gdshader`). From above only a fifth of that height is shown, or they would hide the
+battlefield: `MapPlan.rises` holds the rest, and the shader parameter `tall` adds it.
+
 The small valley (`maps/skirmish.tscn`, `maps/sandbox.tscn`) is laid out by hand.
 
 What keeps large maps fast: the ground, trees and navmesh are split into blocks; units on long
@@ -111,9 +115,12 @@ build or manage anything from there.
 
 - **Your squad** falls in behind you and fights whoever comes within reach.
 - **Blades** hit whoever is in front of you, up to three times as hard when drawn all the way back. **Arrows and spells** fly where you
-  aim them, arrows drop on the way, and heads hurt more. You carry 24 arrows; keeps, walls and camps refill them.
+  aim them, arrows drop on the way. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
+  once, however weak the shot. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
+- Your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above,
+  the same list shows when one squad is selected. A soldier who becomes a lord keeps their name. There is no minimap in person.
 - **Call out** to the squads around you to follow, hold or charge.
 - When your squad falls, you choose which soldier to be next, or go back above the map.
 
@@ -181,11 +188,11 @@ Choose yours under New match; opponents get different ones as long as there are 
 | Faction | Own units | Good at | Pays for it with | Own upgrade |
 |---|---|---|---|---|
 | The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks trains 10% slower | Arcane Wards: Battlemages learn the Ward |
-| The Vikingr | Shieldmaiden for Spearman, Berserker for Ironguard, Longship for Ferry | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
+| The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Longship for Ferry | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
-| The Goblins | Runts for Spearman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
+| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
@@ -251,7 +258,7 @@ Pick the Palisade with a worker, then hold and drag to draw a wall. Walls can st
 section is a building of its own, with its own health and upgrades; double-click one to select
 everything connected to it, and upgrade it all at once. One section can hold one of these:
 
-- **Gate**: only its owner's units can pass. It has to be in a straight part of the wall.
+- **Gate**: only its owner's units can pass, unless told otherwise (see below). It has to be in a straight part of the wall.
 - **Arrow, Crossbow or Ballista Tower**, for infantry, armour and riders, and siege units. The last
   two need a Stone and a Fortified Wall. Building another one replaces it.
 
@@ -272,8 +279,12 @@ A section of rampart has room for one of these:
 
 - **Gate**: the owner's units pass below the walkway while others stand on it.
 - **Archer Post**: a roof under which archers and casters reach 2 m further still, and take 70% less damage from missiles.
-- **Cauldron**: pours boiling oil on enemies at the foot of the wall, for 5 wood each time.
+- **Cauldron**: hangs over the outer edge, and pours boiling oil on enemies at the foot of the wall, for 5 wood each time.
 - **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew.
+
+**Gates** open by themselves for their owner's units and close behind them. Select one, or several, and use the Gate button (V, or D-pad
+up) to leave it open to everybody, enemies included, or to bar it, which shuts your own people out as well. In person, walk up to it
+and press E, or X on a gamepad. The computer leaves its gates to open by themselves.
 
 On all but the smallest map, the AI builds a rampart with all of these on the side of its first keep that faces the
 enemy, and thin wall around the rest. Some of its archers and casters stand guard up there, and the others join them when
@@ -284,7 +295,7 @@ movement and pointing at things all follow from that. Its gate is a passage that
 the gate or above it depends on their height.
 
 Gates and docked siege towers are passages in `NavigationSystem`: links on a navigation layer that
-only one player's searches use, so pass the player to `find_path()`.
+only one player's searches use, or everybody's for an open gate, so pass the player to `find_path()`. `Building.Gate` says what a gate does.
 
 ## Saving
 
@@ -358,7 +369,8 @@ from the unit or building, not from its data.
 
 ## Combat
 
-Spearmen beat riders, riders beat archers, archers beat spearmen. The numbers are the damage
+Swordsmen are the basic infantry. Riders beat them and archers, and archers beat anybody slow on foot. **Spears** at the barracks (60
+gold, 60 wood) let you train Spearmen as well, who beat riders and lose to swords. The numbers are the damage
 `multipliers` in `data/units/*.tres`; `test_counter_triangle` fails if a change breaks this.
 
 Ironguards are sturdy all-rounders that Stormcallers melt. Siege Rams only attack buildings.
@@ -373,7 +385,7 @@ Upgrades of the barracks also teach abilities, which need a rest afterwards:
 
 | Ability | Units | What it does |
 |---|---|---|
-| Shield Wall | Spearmen, Ironguards | Much less damage from arrows and less from blades, at half speed. Charges break on it |
+| Shield Wall | Swordsmen, Spearmen, Ironguards | Much less damage from arrows and less from blades, at half speed. Charges break on it |
 | Volley | Archers | Faster shots that also hurt enemies next to the target |
 | Charge | Riders | A dash, and a first blow up to four times as hard. Needs a run-up; spears halve it |
 
@@ -491,6 +503,8 @@ Add `-- test_name` to run just some of them.
 - [x] Computer players that build and man ramparts
 - [x] Textured ground; sounds and music; alarms
 - [x] Textured buildings, fires, mixed woods, wheat fields, flowers and reeds, wind, better water
+- [x] Swordsmen first and spears to learn, helmets and headshots, soldiers with names, gates that open and shut
+- [x] High mountains, skies with clouds and stars
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

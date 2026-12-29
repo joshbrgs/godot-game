@@ -223,6 +223,9 @@ func get_unit_data(id: StringName) -> UnitData:
 	for data: UnitData in [worker, caravan, soldier, archer, rider]:
 		if data.id == id:
 			return data
+	for technology in research.technologies:
+		if technology.trains and technology.trains.id == id:
+			return technology.trains
 	for camp in camps:
 		for data: UnitData in camp.guards + [camp.leader]:
 			if data and data.id == id:

@@ -43,3 +43,4 @@ soldier_scale = 0.66
 train_time = 14.0
 population = 2
 stands_for = &"ironguard"
+has_helmet = true

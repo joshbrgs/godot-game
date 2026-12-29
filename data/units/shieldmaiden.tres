@@ -9,11 +9,11 @@
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
-damage = 10.0
+damage = 12.0
 cooldown = 1.0
 reach = 0.8
 projectile_speed = 0.0
-multipliers = Dictionary[int, float]({1: 2.0, 3: 0.75})
+multipliers = Dictionary[int, float]({3: 0.75})
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
@@ -25,7 +25,7 @@ food = 30
 script = ExtResource("1")
 id = &"shieldmaiden"
 display_name = "Shieldmaiden"
-description = "Holds a line better than any spearman: spears against riders, shields against blades."
+description = "Holds a line better than any swordsman, behind a shield that knows what blades do."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 speed = 5.5
@@ -36,10 +36,11 @@ radius = 0.85
 soldiers = 6
 soldier_scale = 0.68
 body_mesh = ExtResource("model")
-weapon = &"spear"
+weapon = &"sword"
 has_shield = true
 attack = SubResource("attack")
 cost = SubResource("cost")
 train_time = 7.0
 stands_for = &"soldier"
 averts = Dictionary[int, float]({0: 0.12})
+has_helmet = true

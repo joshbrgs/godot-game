@@ -3,7 +3,7 @@ extends MatchTest
 
 
 func test_everything_has_a_look() -> void:
-	for id: StringName in [&"worker", &"soldier", &"archer", &"rider", &"ironguard", &"sellsword", &"stormcaller",
+	for id: StringName in [&"worker", &"soldier", &"spearman", &"archer", &"rider", &"ironguard", &"sellsword", &"stormcaller",
 			&"mender", &"ram", &"catapult", &"siege_tower", &"bandit", &"wight", &"wolf", &"troll",
 			&"werewolf", &"vampire", &"militia"]:
 		var unit := game.get_unit_data(id)

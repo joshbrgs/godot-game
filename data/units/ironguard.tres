@@ -41,3 +41,4 @@ weapon = &"axe"
 has_shield = true
 attack = SubResource("attack")
 cost = SubResource("cost")
+has_helmet = true

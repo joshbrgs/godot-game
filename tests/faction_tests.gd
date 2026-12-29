@@ -215,7 +215,7 @@ func _unit(type_id: StringName, player: int, at: Vector3) -> Unit:
 
 func test_own_units_keep_their_roles() -> void:
 	# Player, unit, who it has to beat, and how many more there are of the cheap ones.
-	for fight: Array in [[&"vikingr", &"shieldmaiden", &"rider"], [&"elves", &"glade_warden", &"soldier"], [&"elves", &"stag_rider", &"archer"],
+	for fight: Array in [[&"vikingr", &"shieldmaiden", &"spearman"], [&"elves", &"glade_warden", &"soldier"], [&"elves", &"stag_rider", &"archer"],
 			[&"goblins", &"wolf_rider", &"archer"], [&"goblins", &"runt", &"rider", 2], [&"orcs", &"ravager", &"soldier"]]:
 		await _with(fight[0])
 		await _clear()

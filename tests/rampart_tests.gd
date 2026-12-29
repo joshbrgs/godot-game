@@ -233,3 +233,34 @@ func test_wall_catapult_needs_a_crew() -> void:
 	crew.stance = Unit.Stance.HOLD
 	await _ticks(120)
 	_check(parts[1].is_manned() and (not is_instance_valid(target) or target.health.fraction() < 1.0), "with one, it fires")
+
+
+func test_gates_open_and_shut() -> void:
+	var parts := await _build(6)
+	var gate := parts[4]
+	_fit(gate, &"rampart_gate")
+	await _navmesh_settled()
+	var north := Vector3(gate.global_position.x, 0, -9)
+	var south := Vector3(gate.global_position.x, 0, 9)
+	var leads := func(player_id: int) -> bool:
+		return NavigationSystem._length(game.navigation.find_path(south, north, player_id)) < 19.5
+	_check(leads.call(0) and not leads.call(1), "guarded: only for its owner")
+	game.commands.submit(GateCommand.new(1, PackedInt32Array([gate.entity_id]), Building.Gate.OPEN))
+	await _navmesh_settled()
+	_check(gate.gate == Building.Gate.GUARDED, "others can't give orders to it")
+	game.commands.submit(GateCommand.new(0, PackedInt32Array([gate.entity_id]), Building.Gate.OPEN))
+	await _navmesh_settled()
+	_check(leads.call(0) and leads.call(1), "open: for everybody")
+	var ids := game._spawn_row(game.soldier, 1, south, 1)
+	game.commands.submit(MoveCommand.new(1, ids, north))
+	await _ticks(3)
+	await _until(func() -> bool: return _all_idle(ids), 20.0)
+	_check(game.entities.get_unit(ids[0]).global_position.z < -7.0, "an enemy walks in, %v" % game.entities.get_unit(ids[0]).global_position)
+	game.commands.submit(GateCommand.new(0, PackedInt32Array([gate.entity_id]), Building.Gate.BARRED))
+	await _navmesh_settled()
+	_check(not leads.call(0) and not leads.call(1), "barred: for nobody")
+	_check(gate.save_state().gate == Building.Gate.BARRED, "which is remembered")
+	controller.selection.replace([gate.selectable])
+	controller.cycle_stance()
+	await _navmesh_settled()
+	_check(gate.gate == Building.Gate.GUARDED and leads.call(0) and not leads.call(1), "and back to the start with a key")

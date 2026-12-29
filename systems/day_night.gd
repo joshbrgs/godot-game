@@ -82,6 +82,20 @@ func vision() -> float:
 	return snappedf(lerpf(1.0, NIGHT_VISION, darkness()), 0.02)
 
 
+## Towards the sun, or towards the moon at night. It looks lower in the morning and evening than its light falls,
+## since shadows would get too long.
+func sun_direction() -> Vector3:
+	var from_noon := clampf(absf(hour() - 12.5) / 7.5, 0.0, 1.0) * (1.0 - darkness())
+	var towards := _sun.global_basis.z
+	return Vector3(towards.x, towards.y * (1.0 - 0.8 * from_noon * from_noon), towards.z).normalized()
+
+
+## Two maps for the shadows, one of them for what is close, or a single one for all that can be seen from above.
+func set_shadow_splits(near_and_far: bool) -> void:
+	_sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if near_and_far
+			else DirectionalLight3D.SHADOW_ORTHOGONAL)
+
+
 func describe() -> String:
 	return "Day %d, %02d:%02d" % [day(), int(hour()), int(fmod(hour(), 1.0) * 6.0) * 10]
 

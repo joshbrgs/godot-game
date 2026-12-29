@@ -32,6 +32,10 @@ var experience := 0.0
 var rank := 0
 ## How good they are with each kind of weapon, from 0 to 100. Every hit teaches a little.
 var skills: Dictionary[AttackData.Kind, float] = {}
+## Who they are, the leader first. Made up when somebody first asks; those at the end fall first.
+var names := PackedStringArray()
+## How much of the squad's experience is theirs. The leader has all of it.
+var merits := PackedFloat32Array()
 
 var _data: UnitData
 var _health: Health
@@ -144,6 +148,23 @@ func practise(kind: AttackData.Kind) -> void:
 		improved.emit()
 
 
+## Gives everyone a name, if they have none yet.
+func introduce(faction: Faction) -> void:
+	while names.size() < size:
+		var made_up := Names.random(faction)
+		for attempt in 5:
+			if made_up not in names:
+				break
+			made_up = Names.random(faction)
+		merits.append(1.0 if names.is_empty() else randf_range(0.35, 0.95))
+		names.append(made_up)
+
+
+## The rank of one of them. Call [method introduce] first.
+func rank_of(index: int) -> int:
+	return _rank_for(experience * merits[index])
+
+
 func rank_name() -> String:
 	return RANKS[rank]
 
@@ -178,8 +199,12 @@ func restore(p_alive: int, p_experience: float, p_skills := {}) -> void:
 
 
 func _earned_rank() -> int:
+	return _rank_for(experience)
+
+
+func _rank_for(points: float) -> int:
 	var earned := 0
-	while earned + 1 < RANKS.size() and experience >= THRESHOLDS[earned + 1] * _data.cost.total():
+	while earned + 1 < RANKS.size() and points >= THRESHOLDS[earned + 1] * _data.cost.total():
 		earned += 1
 	return earned
 

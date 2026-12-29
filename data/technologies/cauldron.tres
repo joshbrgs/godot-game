@@ -41,3 +41,4 @@ time = 10.0
 attack = SubResource("attack")
 model = ExtResource("model")
 icon = ExtResource("icon")
+faces_out = true

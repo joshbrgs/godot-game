@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/spearman.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/spearman.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 10.0
+cooldown = 1.0
+reach = 1.1
+projectile_speed = 0.0
+multipliers = Dictionary[int, float]({1: 2.0, 3: 0.75})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 15
+wood = 10
+ore = 10
+food = 30
+
+[resource]
+script = ExtResource("1")
+id = &"spearman"
+stands_for = &"soldier"
+display_name = "Spearman"
+description = "Line infantry with spears, which stop riders. Worse than swords against everybody else."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 5.5
+build_power = 0.0
+max_health = 100.0
+armor = 0
+radius = 0.85
+soldiers = 6
+soldier_scale = 0.68
+body_mesh = ExtResource("model")
+weapon = &"spear"
+has_shield = true
+attack = SubResource("attack")
+cost = SubResource("cost")
+train_time = 7.0
+has_helmet = true

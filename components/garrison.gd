@@ -84,15 +84,16 @@ static func may_enter(unit: UnitData) -> bool:
 
 ## Makes one of the owner's units the lord. It gives up soldiering for good.
 func promote(unit: Unit) -> void:
-	appoint(unit.squad.rank, unit.data)
+	unit.squad.introduce(_game.faction_of(unit.owner_id))
+	appoint(unit.squad.rank, unit.data, unit.squad.names[0])
 	_game.entities.remove(unit.entity_id)
 	EventBus.notice.emit(_building.owner_id, "%s rules the %s" % [lord.name, _building.title()])
 
 
 ## [param from] is the unit the lord came from. Those who never earned a rank have no talent.
-func appoint(rank: int, from: UnitData = null) -> void:
+func appoint(rank: int, from: UnitData = null, called := "") -> void:
 	lord = {
-		name = Names.random(_game.faction_of(_building.owner_id)),
+		name = called if called else Names.random(_game.faction_of(_building.owner_id)),
 		rank = rank,
 		type = from.id if from else &"",
 		talent = randi() % Talent.size() if rank > 0 else -1,

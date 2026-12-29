@@ -32,7 +32,17 @@ func _initialize() -> void:
 			call("_%s" % layers[i])
 			_write(sheet, i)
 		sheet.save_png("res://art/textures/%s.png" % file)
+	_clouds()
 	quit()
+
+
+## For the sky in first person: how thick they are, without a seam.
+func _clouds() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 21
+	noise.frequency = 0.008
+	noise.fractal_octaves = 6
+	noise.get_seamless_image(512, 512, false, false, 0.25).save_png("res://art/textures/clouds.png")
 
 
 func _grass() -> void:

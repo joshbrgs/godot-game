@@ -21,6 +21,7 @@ var _stance_buttons: Array[Button] = []
 var _release: Button
 var _raze: Button
 var _land: Button
+var _gate: Button
 var _sneak: Button
 var _lead: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
@@ -60,6 +61,8 @@ func _ready() -> void:
 	_raze.pressed.connect(func() -> void: controller.demolish())
 	_land = _add_action("Land", "Everyone aboard gets off here. Or send the boat to a place on land")
 	_land.pressed.connect(func() -> void: controller.land())
+	_gate = _add_action("Gate", "Opens by itself for your own units, stands open to everybody, or is barred to all (V)")
+	_gate.pressed.connect(func() -> void: controller.cycle_gates())
 	hide()
 
 
@@ -89,6 +92,10 @@ func _process(_delta: float) -> void:
 		return b.garrison.size() > 0 and b.producer.queue().is_empty())
 	_raze.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool: return b.needs_lord())
 	_land.visible = not placing and not controller.laden_boats().is_empty()
+	var gates := controller.selected_gates()
+	_gate.visible = not placing and not gates.is_empty()
+	if gates:
+		_gate.text = ["Gate: guarded", "Gate: open", "Gate: barred"][gates[0].gate]
 	var stance := controller.current_stance()
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
@@ -177,6 +184,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 				Account.NAMES[building.data.income_kind], "" if game.economy.is_open(building) else ", but closed: no food or firewood"] + _info.text
 	if seen and own:
 		_info.text = _garrison_lines(building) + _info.text
+	if seen and own and building.is_complete() and building.is_gate():
+		_info.text = "The gate %s.\n" % Building.GATE_NAMES[building.gate] + _info.text
 	if seen and own and not building.is_manned():
 		_info.text = "It needs a unit on the wall next to it to fire.\n" + _info.text
 	if seen and building.breached:

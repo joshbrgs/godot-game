@@ -85,6 +85,69 @@ func test_arrows_fly_where_aimed_and_run_out() -> void:
 	_check(unit.arrows > 0, "refilled at a keep")
 
 
+func test_heads_without_a_helmet() -> void:
+	var unit := _unit(&"archer", 0, Vector3(0, 0, 8))
+	unit.squad.restore(1, 0.0)
+	unit.refresh_stats()
+	await _lead(unit)
+	for fight: Array in [[&"archer", 1], [&"soldier", 0]]:
+		# To the chest, to the head, and to the head with a bow that is hardly drawn.
+		var lost: Array[float] = []
+		var fallen: Array[int] = []
+		for shot: Array in [[0.55, 1.0], [0.88, 1.0], [0.88, 0.05]]:
+			var enemy := _unit(fight[0], 1, Vector3.ZERO)
+			enemy.stance = Unit.Stance.HOLD
+			enemy.process_mode = Node.PROCESS_MODE_DISABLED
+			unit.attacker.cooldown_left = 0.0
+			unit.global_position = game.navigation.closest_point(Vector3(0, 0, 8))
+			await _ticks(2)
+			_shoot(unit, enemy, shot[0], shot[1])
+			await _ticks(25)
+			fallen.append(enemy.squad.size - enemy.squad.alive)
+			lost.append(enemy.health.maximum / enemy.squad.alive * enemy.squad.size - enemy.health.current)
+			game.entities.remove(enemy.entity_id)
+			await _ticks(2)
+		print("  %s: %s lost, %s fell" % [fight[0], lost, fallen])
+		_check(lost[1] > lost[0] * 1.5 and lost[0] > 0.0, "%s: the head is much worse than the chest" % fight[0])
+		_check(fallen[2] == fight[1], "%s: a weak shot to the head kills only without a helmet" % fight[0])
+
+
+## Aims that far up on [param enemy], as a share of their size.
+func _shoot(unit: Unit, enemy: Unit, share: float, power := 1.0) -> void:
+	var mark := enemy.global_position + Vector3.UP * enemy.eye_height() / 0.9 * share
+	var eyes := unit.global_position + Vector3.UP * unit.eye_height()
+	var away := Vector2(mark.x - eyes.x, mark.z - eyes.z).length()
+	var time := away / (unit.data.attack.projectile_speed * LedState.SHOT_SPEED * lerpf(0.5, 1.0, power))
+	_blow(unit, 0.0, power, atan2(mark.y - eyes.y + CombatSystem.GRAVITY * time * time / 2.0, away))
+
+
+func test_everyone_has_a_name_and_a_rank() -> void:
+	var unit := _unit(&"soldier", 0, Vector3(0, 0, 6))
+	unit.squad.restore(6, Squad.THRESHOLDS[3] + 1.0)
+	var roster: Roster = game.find_child("Roster", true, false)
+	_check(not roster.visible, "nobody chosen")
+	controller.selection.replace([unit.selectable])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(roster.visible and unit.squad.names.size() == 6, "all six are listed")
+	_check(unit.squad.rank_of(0) == unit.squad.rank and unit.squad.rank_of(1) <= unit.squad.rank, "nobody outranks their leader")
+	var names := unit.squad.names.duplicate()
+	unit.squad.restore(4, unit.squad.experience)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(roster._lines.filter(func(l: Label) -> bool: return l.visible).size() == 4, "the fallen are gone")
+	_check(names[0] in roster._lines[0].text, "and the leader is still there")
+	var state: Dictionary = bytes_to_var(var_to_bytes(unit.save_state()))
+	var other := _unit(&"soldier", 0, Vector3(9, 0, 6))
+	other.load_state(state)
+	_check(other.squad.names == names, "the same names after loading")
+	controller.captain.take_over(unit)
+	await _ticks(3)
+	await get_tree().process_frame
+	_check(roster.visible and not game.find_child("Map", true, false).visible, "in person the list stays, and the map goes")
+	controller.captain.let_go()
+
+
 func test_shields_stop_blows_from_the_front() -> void:
 	var unit := _unit(&"soldier", 0, Vector3(0, 0, 6))
 	var enemy := _unit(&"soldier", 1, Vector3(0, 0, 0))

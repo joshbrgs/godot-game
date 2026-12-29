@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+[ext_resource type="Resource" path="res://data/units/spearman.tres" id="4"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 60
+wood = 60
+
+[resource]
+script = ExtResource("1")
+id = &"spears"
+display_name = "Spears"
+description = "Lets every barracks train Spearmen, who stop riders"
+building = &"barracks"
+tier = 1
+shared = true
+cost = SubResource("cost")
+time = 20.0
+trains = ExtResource("4")

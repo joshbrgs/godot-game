@@ -18,6 +18,10 @@ uniform vec3 sand_color : source_color;
 uniform vec3 deep_color : source_color;
 uniform float snow_from = 3.6;
 uniform float snow_line = 5.6;
+// Mountains: UV.x is how much higher they are in first person, and UV2 the normal then.
+uniform bool mountains = false;
+uniform float snowcap = 19.0;
+global uniform float tall;
 uniform float water_level = -0.45;
 uniform float wading_level = -1.0;
 
@@ -39,6 +43,7 @@ const float FACETS = 0.45;
 
 varying vec3 at;
 varying vec3 up;
+varying float rise;
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -90,8 +95,16 @@ void lay(inout vec4 below, vec4 layer, float amount) {
 }
 
 void vertex() {
+	rise = 0.0;
+	if (mountains) {
+		rise = UV.x;
+		VERTEX.y += rise * tall;
+		// From above they are shaded as if they were half as steep, so that they still look the part.
+		vec3 steep = vec3(UV2.x, sqrt(max(1.0 - dot(UV2, UV2), 0.0)), UV2.y);
+		NORMAL = normalize(mix(NORMAL, steep, rise > 0.0 ? max(tall, 0.5) : tall));
+	}
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	up = NORMAL;
+	up = mountains ? vec3(UV2.x, sqrt(max(1.0 - dot(UV2, UV2), 0.0)), UV2.y) : NORMAL;
 }
 
 void fragment() {
@@ -109,6 +122,11 @@ void fragment() {
 	float sand = 1.0 - smoothstep(water_level + 0.05, water_level + 0.25, at.y + ragged * 0.3);
 	float snow = smoothstep(snow_from, snow_line, at.y + ragged * 2.0);
 	float rock = smoothstep(0.08, 0.15, 1.0 - up.y + ragged * 0.05) * (1.0 - sand);
+	if (rise > 0.0) {
+		float cap = smoothstep(snowcap * 0.75, snowcap * 1.3, rise + (patches - 0.5) * 16.0) * smoothstep(0.2, 0.34, up.y + ragged * 0.25);
+		snow = max(snow * (1.0 - smoothstep(0.0, 4.0, rise)), cap);
+		rock *= 1.0 - cap;
+	}
 	if (sand < 1.0 && snow < 1.0 && rock < 1.0) {
 		color = picture(GRASS, world, across.xz, down.xz);
 		color.rgb *= grass_color * shade;

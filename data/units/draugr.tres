@@ -38,3 +38,4 @@ soldier_scale = 0.7
 population = 0
 lifetime = 45.0
 averts = Dictionary[int, float]({1: 0.3, 2: -0.2})
+has_helmet = true

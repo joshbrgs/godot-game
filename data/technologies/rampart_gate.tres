@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/doors/rampart_gate.res" id="d"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/rampart_gate.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/rampart_gate.res" id="model"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
@@ -24,3 +25,4 @@ cost = SubResource("cost")
 time = 8.0
 model = ExtResource("model")
 icon = ExtResource("icon")
+doors = ExtResource("d")

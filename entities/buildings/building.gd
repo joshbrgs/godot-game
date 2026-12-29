@@ -57,6 +57,18 @@ var _shown_tier := 1
 var _shown_fitting := &""
 var _entities: Entities
 var _research: ResearchSystem
+## What its gate does, if it has one. A guarded one opens by itself for its owner's units.
+enum Gate { GUARDED, OPEN, BARRED }
+const GATE_NAMES: PackedStringArray = ["opens only for your own", "stands open to everybody", "is barred, even to your own"]
+## Its owner's units this close make a guarded gate open, and seconds that takes.
+const GATE_REACH := 4.5
+const GATE_TIME := 0.7
+var gate := Gate.GUARDED
+## How far the doors are up, from 0 to 1. Only for looks.
+var _raised := 0.0
+var _is_wanted_open := false
+var _doors: MeshInstance3D
+
 var _economy: EconomySystem
 var _navigation: NavigationSystem
 var _placement: PlacementSystem
@@ -134,6 +146,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	health.current = health.maximum * SITE_HEALTH
 	producer.setup(game, self)
 	set_physics_process(false) # Until it is complete and can shoot.
+	set_process(false)
 	_update_body()
 
 
@@ -208,6 +221,7 @@ func trainable() -> Array[UnitData]:
 	if not is_ruled():
 		return []
 	var units := data.trains.duplicate()
+	units.append_array(_research.taught_units(owner_id, data.id))
 	for tier in upgrader.reached():
 		units.append_array(tier.trains)
 	if _faction:
@@ -375,8 +389,8 @@ func set_in_view(in_view: bool) -> void:
 ## A copy of how it looks now, without any behaviour.
 func create_ghost() -> Node3D:
 	var ghost := Node3D.new()
-	for part: MeshInstance3D in [_body, _foundation, _fitting]:
-		if not part.visible:
+	for part: MeshInstance3D in [_body, _foundation, _fitting, _doors]:
+		if part == null or not part.visible:
 			continue
 		var copy := MeshInstance3D.new()
 		copy.mesh = part.mesh
@@ -400,6 +414,7 @@ func save_state() -> Dictionary:
 		awaits = awaits,
 		richness = richness,
 		facing = facing,
+		gate = gate,
 		garrison = garrison.save_state(),
 		health = health.current,
 		cooldown = attacker.cooldown_left,
@@ -414,6 +429,7 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	garrison.load_state(state.garrison)
 	facing = state.facing
+	gate = state.get("gate", Gate.GUARDED)
 	if state.work > 0.0:
 		add_work(state.work)
 	founders = state.get("founders", 0)
@@ -555,13 +571,76 @@ func _update_body() -> void:
 		_show(maxf(progress(), 0.05), upgrader.tier, fitting.id if fitting else &"")
 
 
-## Only the owner's units can pass it.
-func _update_gate() -> void:
+func is_gate() -> bool:
 	var fitting := upgrader.fitting()
-	if not fitting or not fitting.is_gate:
+	return fitting != null and fitting.is_gate
+
+
+func set_gate(value: Gate) -> void:
+	gate = value
+	_navigation.close_passage(entity_id)
+	_update_gate()
+
+
+## Whether anybody would be shut in.
+func is_gateway_busy() -> bool:
+	return _combat.units_near(global_position, footprint.size.length()).any(func(unit: Unit) -> bool:
+		return distance_to(unit.global_position) < unit.data.radius and not _combat.is_on_wall(unit.global_position))
+
+
+## Who can pass depends on [member gate].
+func _update_gate() -> void:
+	set_process(is_gate() and is_complete())
+	if not is_gate() or gate == Gate.BARRED:
 		_navigation.close_passage(entity_id)
 	elif is_complete() and not _navigation.has_passage(entity_id):
-		_navigation.open_passage(entity_id, footprint, owner_id, -data.walkway)
+		_navigation.open_passage(entity_id, footprint, owner_id, -data.walkway, Vector2.ZERO, gate == Gate.OPEN)
+
+
+## Only runs for gates, and only moves the doors.
+func _process(delta: float) -> void:
+	if not _in_view or _doors == null:
+		return
+	if (Engine.get_process_frames() + entity_id) % 8 == 0:
+		_is_wanted_open = gate == Gate.OPEN or (gate == Gate.GUARDED and _combat.units_near(global_position, GATE_REACH).any(
+				func(unit: Unit) -> bool: return (unit.owner_id == owner_id and distance_to(unit.global_position) < GATE_REACH
+						and not _combat.is_on_wall(unit.global_position))))
+	_raised = move_toward(_raised, float(_is_wanted_open), delta / GATE_TIME)
+	_hang_doors()
+
+
+## They are drawn up into the arch.
+func _hang_doors() -> void:
+	var up := lerpf(1.0, 0.1, smoothstep(0.0, 1.0, _raised))
+	var top := _doors.mesh.get_aabb().end.y
+	_doors.basis = _gate_turn() * Basis.from_scale(Vector3(1, up, 1))
+	_doors.position = Vector3.UP * (_body.position.y + top * (1.0 - up))
+
+
+## Gates in ramparts lead along z, unless the wall goes on that way.
+func _gate_turn() -> Basis:
+	var joined := _joints() if data.is_rampart() else 0
+	return Basis(Vector3.UP, PI / 2.0) if joined & 12 and not joined & 3 else Basis.IDENTITY
+
+
+## Which way is away from what the wall protects.
+func _outwards() -> Vector3:
+	var home := global_position
+	var best := INF
+	for keep in _placement.centers_of(owner_id, true):
+		if keep.global_position.distance_to(global_position) < best:
+			home = keep.global_position
+			best = home.distance_to(global_position)
+	var ways: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]
+	var joined := _joints()
+	var chosen := Vector3.FORWARD
+	var furthest := -INF
+	for i in 4:
+		var out := ways[i].dot(global_position - home) - (1000.0 if joined & 1 << i else 0.0)
+		if out > furthest:
+			chosen = ways[i]
+			furthest = out
+	return chosen
 
 
 func _show(amount: float, tier: int, fitting: StringName) -> void:
@@ -575,6 +654,8 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	if data.walkway > 0.0:
 		if data.joined_models:
 			_body.mesh = data.joined_models[_joints()]
+			if technology and technology.is_gate and amount >= 1.0:
+				_body.mesh = data.gate_models[int(_gate_turn() != Basis.IDENTITY)]
 		var slanted := _slant()
 		_body.basis = Basis(slanted.x, slanted.y * amount, slanted.z)
 	else:
@@ -583,7 +664,11 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	_fitting.visible = technology != null and technology.model != null
 	if data.is_rampart():
 		top = _body.position.y + data.walkway * amount
-		_fitting.basis = _slant()
+		_fitting.basis = _slant() * (_gate_turn() if technology and technology.is_gate else Basis.IDENTITY)
+		if technology and technology.faces_out:
+			var out := _outwards()
+			_fitting.basis = _slant() * Basis(Vector3.UP, atan2(-out.x, -out.z))
+			attacker.muzzle_ahead = out * data.size.x
 	if _fitting.visible:
 		_fitting.mesh = technology.model
 		_fitting.position.y = top
@@ -591,6 +676,16 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	if data.is_rampart():
 		top = maxf(top, _body.mesh.get_aabb().end.y * amount)
 	_health_bar.position.y = top + 0.6
+	var has_doors := technology != null and technology.is_gate and amount >= 1.0
+	if has_doors and _doors == null:
+		_doors = MeshInstance3D.new()
+		_doors.material_override = _body.material_override
+		add_child(_doors)
+	if _doors:
+		_doors.visible = has_doors
+		if has_doors:
+			_doors.mesh = technology.doors if data.is_rampart() else data.door_models[mini(tier, data.door_models.size()) - 1]
+			_hang_doors()
 	fire.refresh()
 
 

@@ -185,7 +185,7 @@ func _update_pace(cell: Vector2i) -> void:
 
 func _is_walkable(cell: Vector2i) -> bool:
 	var heights := _game.terrain.height_range(Rect2(Vector2(cell) * CELL, Vector2.ONE * CELL))
-	return heights.x > Terrain.WADING_LEVEL and heights.y - heights.x < MAX_UNEVENNESS
+	return heights.x > Terrain.WADING_LEVEL and heights.y - heights.x < MAX_UNEVENNESS and not _game.terrain.is_mountain(cell)
 
 
 func _find_route(from: Vector2, to: Vector2) -> PackedVector3Array:

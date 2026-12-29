@@ -9,6 +9,8 @@ enum Mode { AWAY, LEADING, FALLEN }
 const LOOK_SPEED := 0.0024
 const STICK_SPEED := 2.6
 const STEEPEST := 1.35
+## How far away a gate can be opened and barred.
+const HAND_REACH := 4.0
 const VIEW := 74.0
 const AIMED_VIEW := 52.0
 ## Seconds to draw back a blade and a bow all the way.
@@ -19,11 +21,18 @@ const SWING_TIME := 0.32
 const UNSEEN_LAYER := 1 << 10
 ## Land that isn't known yet is never darker than this from here, and lost in mist instead.
 const DIMMEST := 0.62
-const MIST := 0.011
-const DAY_SKY := Color("5f86b0")
-const DAY_MIST := Color("8fa3b3")
-const NIGHT_SKY := Color("070b16")
+const MIST := 0.0024
+const DAY_SKY := Color("3f6ea6")
+const DAY_MIST := Color("8ea6bd")
+const DUSK_MIST := Color("c08a6a")
+const NIGHT_SKY := Color("060a16")
 const NIGHT_MIST := Color("121b2b")
+const DAY_CLOUDS: Array[Color] = [Color("f3f1ea"), Color("7f8d9e")]
+const DUSK_CLOUDS: Array[Color] = [Color("f0a878"), Color("5f5468")]
+const NIGHT_CLOUDS: Array[Color] = [Color("2b3850"), Color("0d1322")]
+## The share of the sky that is covered, which comes and goes over the hours.
+const LEAST_CLOUDS := 0.4
+const MOST_CLOUDS := 0.62
 
 ## Where each weapon is held, and how it is turned in degrees: at rest, drawn back, at the end of a blow, and
 ## raised to ward one off. The grip is at the origin and the rest points up.
@@ -65,11 +74,10 @@ var _swing := 1.0
 var _was_drawing := false
 var _surroundings: Environment
 var _weapon := &"sword"
-var _sky := ProceduralSkyMaterial.new()
-## Of the sky as it was last painted.
-var _darkness := -1.0
+var _vista: Vista
 
 @onready var camera: Camera3D = $Camera3D
+@onready var _sky: MeshInstance3D = $Sky
 @onready var _ears: AudioListener3D = $Camera3D/Ears
 @onready var _hand: MeshInstance3D = $Camera3D/Hand
 @onready var _shield: MeshInstance3D = $Camera3D/Shield
@@ -85,6 +93,7 @@ func setup(game: Match, controller: PlayerController) -> void:
 
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
+	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
 
 
 func is_active() -> bool:
@@ -115,16 +124,18 @@ func take_over(next: Unit) -> void:
 	_mark(next, UNSEEN_LAYER)
 	_arm(next)
 	_surroundings = _game.surroundings().duplicate()
-	_surroundings.background_mode = Environment.BG_SKY
-	_surroundings.sky = Sky.new()
-	_surroundings.sky.sky_material = _sky
-	_surroundings.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_surroundings.fog_density = MIST
 	_surroundings.fog_light_energy = 1.0
-	_surroundings.fog_sky_affect = 0.0
-	_darkness = -1.0
 	camera.environment = _surroundings
 	RenderingServer.global_shader_parameter_set(&"fog_floor", DIMMEST)
+	RenderingServer.global_shader_parameter_set(&"tall", 1.0)
+	# Sharper shadows close by, where one now looks from.
+	_game.day_night.set_shadow_splits(true)
+	if _vista == null:
+		_vista = Vista.new()
+		_vista.setup(_game.terrain)
+		_game.add_child(_vista)
+	_vista.show()
 	camera.make_current()
 	_ears.make_current()
 	show()
@@ -190,6 +201,27 @@ func _control(event: InputEvent) -> void:
 		call_out(CallCommand.Call.CHARGE)
 	elif event.is_action_pressed(&"captain_ability"):
 		_use_ability()
+	elif event.is_action_pressed(&"captain_use"):
+		_use_gate()
+
+
+## One's own gate within reach, the nearest one, or null.
+func gate_at_hand() -> Building:
+	var nearest: Building = null
+	var closest := HAND_REACH
+	for building in _game.placement.buildings_around(_place, HAND_REACH) if unit() else ([] as Array[Building]):
+		if building.owner_id == Match.LOCAL_PLAYER and building.is_complete() and building.is_gate() and building.distance_to(_place) < closest:
+			nearest = building
+			closest = building.distance_to(_place)
+	return nearest
+
+
+## Opens it to everybody, or bars it to all.
+func _use_gate() -> void:
+	var found := gate_at_hand()
+	if found:
+		_game.commands.submit(GateCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([found.entity_id]),
+				Building.Gate.BARRED if found.gate == Building.Gate.OPEN else Building.Gate.OPEN))
 
 
 ## Whatever the squad knows and is ready, one thing at a time, where one looks.
@@ -320,18 +352,19 @@ func _match_weather() -> void:
 	var outside := _game.surroundings()
 	_surroundings.ambient_light_color = outside.ambient_light_color
 	_surroundings.ambient_light_energy = outside.ambient_light_energy
-	# In steps, since each change paints the sky anew.
-	var dark := snappedf(_game.day_night.darkness(), 0.04)
-	if dark == _darkness:
-		return
-	_darkness = dark
-	var mist := DAY_MIST.lerp(NIGHT_MIST, dark)
+	var dark := _game.day_night.darkness()
+	var low := 1.0 - absf(dark * 2.0 - 1.0)
+	var mist := DAY_MIST.lerp(NIGHT_MIST, dark).lerp(DUSK_MIST, low * 0.6)
 	_surroundings.fog_light_color = mist
-	_sky.sky_top_color = DAY_SKY.lerp(NIGHT_SKY, dark)
-	_sky.sky_horizon_color = mist
-	_sky.sky_curve = 0.18
-	_sky.ground_horizon_color = mist
-	_sky.ground_bottom_color = mist
+	_surroundings.background_color = mist
+	var sun := _game.day_night.sun_direction()
+	var hours := _game.time_played / DayNight.DAY_LENGTH * 24.0
+	var cover := lerpf(LEAST_CLOUDS, MOST_CLOUDS, sin(hours * 0.37) * 0.5 + 0.5)
+	for parameter: Array in [[&"zenith", DAY_SKY.lerp(NIGHT_SKY, dark)], [&"horizon", mist], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
+			[&"lit", DAY_CLOUDS[0].lerp(NIGHT_CLOUDS[0], dark).lerp(DUSK_CLOUDS[0], low * 0.8)],
+			[&"shaded", DAY_CLOUDS[1].lerp(NIGHT_CLOUDS[1], dark).lerp(DUSK_CLOUDS[1], low * 0.7)],
+			[&"sun_color", DayNight.SUN.lerp(DayNight.MOON, dark).lerp(DayNight.LOW_SUN, low * 0.75)]]:
+		(_sky.material_override as ShaderMaterial).set_shader_parameter(parameter[0], parameter[1])
 
 
 func _mark(body: Unit, layer: int) -> void:
@@ -347,6 +380,10 @@ func _leave_body() -> void:
 	unit_id = 0
 	hide()
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
+	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
+	_game.day_night.set_shadow_splits(false)
+	if _vista:
+		_vista.hide()
 	_controller.rig.take_view()
 
 
@@ -402,4 +439,5 @@ func describe_heir() -> String:
 	var next := _current_heir()
 	if next == null:
 		return ""
-	return "%s, %s, %d of %d left" % [next.data.display_name, next.squad.rank_name(), next.squad.alive, next.squad.size]
+	next.squad.introduce(_game.faction_of(next.owner_id))
+	return "%s %s, %s, %d of %d left" % [next.squad.rank_name(), next.squad.names[0], next.data.display_name, next.squad.alive, next.squad.size]
