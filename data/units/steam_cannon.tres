@@ -45,3 +45,4 @@ radius = 0.9
 train_time = 25.0
 population = 3
 stands_for = &"catapult"
+is_crewed = true

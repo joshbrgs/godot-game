@@ -44,3 +44,4 @@ radius = 0.9
 train_time = 24.0
 population = 3
 attack = SubResource("attack")
+is_crewed = true

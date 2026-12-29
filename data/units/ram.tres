@@ -40,3 +40,4 @@ population = 3
 body_mesh = ExtResource("model")
 attack = SubResource("attack")
 cost = SubResource("cost")
+is_crewed = true

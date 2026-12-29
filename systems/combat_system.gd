@@ -175,7 +175,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		multiplier *= 1.0 - struck.averted(attack.kind)
 		var striker := _game.entities.get_unit(attacker_id)
 		if striker:
-			multiplier *= DigSystem.bane(striker, struck)
+			multiplier *= DigSystem.bane(striker, struck, attack.kind)
 		if struck.led():
 			multiplier *= struck.led().let_through(attack.kind, _game.entities.get_unit(attacker_id))
 	landed.emit(attack, target, target.aim_point())
@@ -314,7 +314,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 	for unit in units_near((before + after) / 2.0, path.length() / 2.0 + 3.0):
 		if unit.owner_id == projectile.owner_id:
 			continue
-		var tall := unit.data.body_mesh.get_aabb().end.y * unit.data.soldier_scale
+		var tall := unit.data.body_mesh.get_aabb().end.y * unit.data.soldier_scale + unit.squad.lift().y
 		var girth := maxf(GIRTH, unit.data.radius if unit.squad.size == 1 else 0.0)
 		for i in unit.squad.alive:
 			var feet := unit.global_transform * unit.squad.place_of(i)

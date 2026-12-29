@@ -181,6 +181,8 @@ func _show_chosen(unit: Unit) -> void:
 	facts.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
 	if unit.squad.skill(unit.data.attack.kind) > 0:
 		facts.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
+	if unit.horses != Unit.Horses.NONE:
+		facts.append("horses")
 	_facts.text = "  ·  ".join(facts)
 	_weapon.icon = ICONS.get(unit.data.attack.kind)
 	_weapon.text = unit.relic.name if unit.relic else String(unit.data.weapon).capitalize()

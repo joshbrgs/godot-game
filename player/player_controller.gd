@@ -640,7 +640,7 @@ func lead() -> void:
 func sneakers() -> Array[Unit]:
 	var found: Array[Unit] = []
 	for id in selection.unit_ids():
-		if game.entities.get_unit(id).data.can_sneak():
+		if game.entities.get_unit(id).can_sneak():
 			found.append(game.entities.get_unit(id))
 	return found
 

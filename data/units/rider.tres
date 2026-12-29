@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="ArrayMesh" path="res://art/models/mounts/horse.res" id="steed"]
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -42,3 +43,5 @@ cost = SubResource("cost")
 train_time = 12.0
 population = 2
 has_helmet = true
+steed = ExtResource("steed")
+weapon = &"spear"

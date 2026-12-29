@@ -96,7 +96,7 @@ func stop() -> void:
 
 
 func is_moving() -> bool:
-	return _moving or steering != Vector3.ZERO
+	return _moving or steering.length_squared() > 0.0004
 
 
 ## False while waiting for a path, when it is not yet known where it will lead.

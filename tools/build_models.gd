@@ -95,6 +95,8 @@ func _initialize() -> void:
 			"daisies", "poppies", "bluebells", "wheat", "fish", "tome",
 			"barrow", "ruins", "standing_stones", "dig_pit"]:
 		_save("nature/%s" % id, call("_" + id))
+	for id: String in ["horse", "stag", "wolf"]:
+		_save("mounts/%s" % id, call("_ridden_" + id, Kit.new()))
 	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow"]:
 		_save("hands/%s" % id, call("_held_" + id))
 	quit()
@@ -397,9 +399,20 @@ func _glade_warden() -> Kit:
 
 
 func _stag_rider() -> Kit:
-	var coat := Color("8a6a48")
 	var leaf := Color("5f7d4a")
-	var kit := Kit.new()
+	var kit := _ridden_stag(Kit.new())
+	kit.cylinder(0.2, 0.26, 0.6, Vector3(0, 1.24, 0.08), leaf)
+	kit.box(Vector3(0.22, 0.24, 0.22), Vector3(0, 1.83, 0.06), Color("dcb898"))
+	kit.cone(0.2, 0.42, Vector3(0, 1.93, 0.1), Kit.team(1.0), Vector3(-14, 0, 0))
+	kit.box(Vector3(0.46, 0.75, 0.06), Vector3(0, 1.08, 0.34), Kit.team(0.95), Vector3(-14, 0, 0))
+	kit.moving(Kit.Part.ARM, 1.65, 0.0, -0.35)
+	kit.box(Vector3(0.13, 0.13, 0.4), Vector3(0.3, 1.42, -0.1), leaf)
+	kit.cylinder(0.03, 0.04, 2.1, Vector3(0.32, 1.46, 0.5), WHITE, Vector3(-82, 0, 0), 4)
+	return kit.cone(0.08, 0.45, Vector3(0.32, 1.75, -1.58), STEEL, Vector3(-82, 0, 0), 4)
+
+
+func _ridden_stag(kit: Kit) -> Kit:
+	var coat := Color("8a6a48")
 	_legs(kit, 0.85, 0.3, 1.0, 0.12, coat.darkened(0.3))
 	kit.box(Vector3(0.42, 0.48, 1.3), Vector3(0, 0.78, 0.05), coat)
 	kit.box(Vector3(0.48, 0.46, 0.7), Vector3(0, 0.74, 0.08), Kit.team(0.85))
@@ -412,14 +425,7 @@ func _stag_rider() -> Kit:
 		kit.box(Vector3(0.04, 0.34, 0.04), Vector3(0.24 * side, 2.12, -0.8), WHITE, Vector3(-30, 0, 10 * side))
 		kit.box(Vector3(0.04, 0.3, 0.04), Vector3(0.36 * side, 2.3, -0.75), WHITE, Vector3(25, 0, 15 * side))
 		kit.box(Vector3(0.12, 0.55, 0.18), Vector3(0.28 * side, 0.85, 0.0), LEATHER)
-	kit.cylinder(0.2, 0.26, 0.6, Vector3(0, 1.24, 0.08), leaf)
-	kit.box(Vector3(0.22, 0.24, 0.22), Vector3(0, 1.83, 0.06), Color("dcb898"))
-	kit.cone(0.2, 0.42, Vector3(0, 1.93, 0.1), Kit.team(1.0), Vector3(-14, 0, 0))
-	kit.box(Vector3(0.46, 0.75, 0.06), Vector3(0, 1.08, 0.34), Kit.team(0.95), Vector3(-14, 0, 0))
-	kit.moving(Kit.Part.ARM, 1.65, 0.0, -0.35)
-	kit.box(Vector3(0.13, 0.13, 0.4), Vector3(0.3, 1.42, -0.1), leaf)
-	kit.cylinder(0.03, 0.04, 2.1, Vector3(0.32, 1.46, 0.5), WHITE, Vector3(-82, 0, 0), 4)
-	return kit.cone(0.08, 0.45, Vector3(0.32, 1.75, -1.58), STEEL, Vector3(-82, 0, 0), 4)
+	return kit
 
 
 func _robed(robe: Color, hood: Color, trim: Color, orb: Color) -> Kit:
@@ -649,8 +655,17 @@ func _sapper() -> Kit:
 
 
 func _wolf_rider() -> Kit:
+	var kit := _ridden_wolf(Kit.new())
+	kit.cylinder(0.19, 0.23, 0.46, Vector3(0, 1.0, 0.08), LEATHER)
+	_goblin_head(kit, Vector3(0, 1.48, 0.03))
+	kit.cone(0.2, 0.26, Vector3(0, 1.72, 0.05), Kit.team(1.1), Vector3(-10, 0, 0))
+	kit.moving(Kit.Part.ARM, 1.4, 0.0, 1.4)
+	kit.box(Vector3(0.11, 0.11, 0.36), Vector3(0.27, 1.22, -0.1), GOBLIN)
+	return kit.box(Vector3(0.05, 0.62, 0.14), Vector3(0.28, 1.24, -0.34), STEEL, Vector3(-30, 0, 0))
+
+
+func _ridden_wolf(kit: Kit) -> Kit:
 	var coat := Color("57524d")
-	var kit := Kit.new()
 	_legs(kit, 0.6, 0.34, 1.0, 0.14, coat.darkened(0.25))
 	kit.box(Vector3(0.44, 0.44, 1.3), Vector3(0, 0.54, 0.02), coat)
 	kit.box(Vector3(0.54, 0.5, 0.52), Vector3(0, 0.56, -0.4), coat.lightened(0.1))
@@ -661,13 +676,7 @@ func _wolf_rider() -> Kit:
 		kit.cone(0.09, 0.24, Vector3(0.12 * side, 1.18, -0.72), coat.darkened(0.3), Vector3.ZERO, 4)
 		kit.box(Vector3(0.06, 0.05, 0.02), Vector3(0.1 * side, 1.08, -1.0), EMBER)
 		kit.box(Vector3(0.12, 0.4, 0.16), Vector3(0.26 * side, 0.68, 0.06), GOBLIN.darkened(0.2))
-	kit.box(Vector3(0.52, 0.1, 0.56), Vector3(0, 0.96, 0.08), Kit.team(0.95))
-	kit.cylinder(0.19, 0.23, 0.46, Vector3(0, 1.0, 0.08), LEATHER)
-	_goblin_head(kit, Vector3(0, 1.48, 0.03))
-	kit.cone(0.2, 0.26, Vector3(0, 1.72, 0.05), Kit.team(1.1), Vector3(-10, 0, 0))
-	kit.moving(Kit.Part.ARM, 1.4, 0.0, 1.4)
-	kit.box(Vector3(0.11, 0.11, 0.36), Vector3(0.27, 1.22, -0.1), GOBLIN)
-	return kit.box(Vector3(0.05, 0.62, 0.14), Vector3(0.28, 1.24, -0.34), STEEL, Vector3(-30, 0, 0))
+	return kit.box(Vector3(0.52, 0.1, 0.56), Vector3(0, 0.96, 0.08), Kit.team(0.95))
 
 
 func _horns(kit: Kit, at: Vector3, apart: float, size: float) -> void:
@@ -745,8 +754,19 @@ func _vampire() -> Kit:
 
 
 func _rider() -> Kit:
+	var kit := _ridden_horse(Kit.new())
+	kit.cylinder(0.24, 0.28, 0.6, Vector3(0, 1.18, 0.05), IRON)
+	kit.box(Vector3(0.24, 0.26, 0.24), Vector3(0, 1.78, 0.03), SKIN)
+	kit.cylinder(0.04, 0.19, 0.27, Vector3(0, 1.93, 0.03), STEEL)
+	kit.box(Vector3(0.5, 0.7, 0.07), Vector3(0, 1.05, 0.33), Kit.team(1.0), Vector3(-12, 0, 0))
+	kit.moving(Kit.Part.ARM, 1.6, 0.0, -0.35)
+	kit.box(Vector3(0.15, 0.15, 0.4), Vector3(0.34, 1.35, -0.12), IRON)
+	kit.cylinder(0.035, 0.05, 2.3, Vector3(0.36, 1.4, 0.55), WOOD, Vector3(-82, 0, 0), 4)
+	return kit.cone(0.09, 0.34, Vector3(0.36, 1.72, -1.72), STEEL, Vector3(-82, 0, 0), 4)
+
+
+func _ridden_horse(kit: Kit) -> Kit:
 	var coat := Color("5e4231")
-	var kit := Kit.new()
 	_legs(kit, 0.75, 0.34, 1.05, 0.16, coat.darkened(0.3))
 	kit.box(Vector3(0.5, 0.52, 1.4), Vector3(0, 0.68, 0.05), coat)
 	kit.box(Vector3(0.56, 0.5, 0.75), Vector3(0, 0.62, 0.08), Kit.team(0.8))
@@ -756,14 +776,11 @@ func _rider() -> Kit:
 	kit.box(Vector3(0.12, 0.6, 0.14), Vector3(0, 0.55, 0.82), HOLLOW, Vector3(-14, 0, 0))
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(0.14, 0.55, 0.2), Vector3(0.32 * side, 0.75, 0.0), LEATHER)
-	kit.cylinder(0.24, 0.28, 0.6, Vector3(0, 1.18, 0.05), IRON)
-	kit.box(Vector3(0.24, 0.26, 0.24), Vector3(0, 1.78, 0.03), SKIN)
-	kit.cylinder(0.04, 0.19, 0.27, Vector3(0, 1.93, 0.03), STEEL)
-	kit.box(Vector3(0.5, 0.7, 0.07), Vector3(0, 1.05, 0.33), Kit.team(1.0), Vector3(-12, 0, 0))
-	kit.moving(Kit.Part.ARM, 1.6, 0.0, -0.35)
-	kit.box(Vector3(0.15, 0.15, 0.4), Vector3(0.34, 1.35, -0.12), IRON)
-	kit.cylinder(0.035, 0.05, 2.3, Vector3(0.36, 1.4, 0.55), WOOD, Vector3(-82, 0, 0), 4)
-	return kit.cone(0.09, 0.34, Vector3(0.36, 1.72, -1.72), STEEL, Vector3(-82, 0, 0), 4)
+		# Ears, and a bridle with reins that lead back to the saddle.
+		kit.cone(0.045, 0.14, Vector3(0.08 * side, 1.74, -0.9), coat.darkened(0.2), Vector3.ZERO, 4)
+		kit.box(Vector3(0.02, 0.05, 0.36), Vector3(0.125 * side, 1.6, -1.08), LEATHER, Vector3(-18, 0, 0))
+		kit.box(Vector3(0.02, 0.025, 0.85), Vector3(0.13 * side, 1.36, -0.58), LEATHER, Vector3(24, 0, 0))
+	return kit.box(Vector3(0.36, 0.09, 0.5), Vector3(0, 1.19, 0.08), LEATHER)
 
 
 ## An ox, and the wagon with everything a new settlement needs.

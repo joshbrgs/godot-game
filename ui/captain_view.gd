@@ -19,6 +19,7 @@ var _last_health := 0.0
 @onready var _status: Label = $Status
 @onready var _keys: Label = $Keys
 @onready var _hidden: Label = $Hidden
+@onready var _use: Label = $Use
 @onready var _fallen: PanelContainer = $Fallen
 @onready var _next: Label = $Fallen/Lines/Next
 @onready var _hint: Label = $Fallen/Lines/Hint
@@ -30,7 +31,7 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	controller = p_controller
 	captain = controller.captain
 	game.combat.captain_hit.connect(func(unit: Unit, _target: Health, to_the_head: bool) -> void:
-		if unit == captain.unit():
+		if unit == captain.unit() or unit == captain.engine():
 			_mark_left = MARK_TIME
 			_mark_color = Color("ffcf5a") if to_the_head else Color.WHITE)
 	game.combat.parried.connect(func(unit: Unit) -> void:
@@ -50,23 +51,40 @@ func _process(delta: float) -> void:
 	_status.visible = unit != null
 	_keys.visible = unit != null
 	_hidden.visible = unit != null and unit.sneaking
+	_use.visible = unit != null
 	if unit:
 		if unit.health.current < _last_health - 0.01:
 			_flash_left = FLASH_TIME
 		_last_health = unit.health.current
 		var parts := PackedStringArray(["%s, %s" % [unit.squad.rank_name(), unit.data.display_name], "%d of %d" % [unit.squad.alive, unit.squad.size]])
-		if unit.relic:
-			parts.append(unit.relic.name)
-		if unit.data.weapon == &"bow":
-			parts.append("%d arrows" % unit.arrows)
-		if unit.squad.skill(unit.data.attack.kind) > 0:
-			parts.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
+		var led := captain.led()
+		if led:
+			var kind := led.attack_in_hand().kind if led.attack_in_hand() else unit.data.attack.kind
+			if led.is_serving():
+				var engine := captain.engine()
+				parts = PackedStringArray([engine.data.display_name if engine else led.post().title()])
+				parts.append("Loading" if led.ready_in() > 0.0 else "Ready")
+				if engine:
+					parts.append("%d%%" % roundi(engine.health.fraction() * 100))
+			elif unit.relic and unit.relic.kind == kind:
+				parts.append(unit.relic.name)
+			else:
+				parts.append(String(led.weapon()).capitalize())
+			if captain.weapon() == &"bow":
+				parts.append("%d arrows" % unit.arrows)
+			if unit.squad.skill(kind) > 0:
+				parts.append("%s %d" % [Squad.CRAFTS[kind], unit.squad.skill(kind)])
 		_status.text = "    ".join(parts)
-		_keys.text = ("Left: follow   Down: hold   Up: charge   B: sneak   Y: ability   Back: let go" if controller.using_gamepad
-				else "1 follow   2 hold   3 charge   C sneak   G ability   Enter: let go")
-		var gate := captain.gate_at_hand()
-		if gate:
-			_keys.text = "%s: %s the gate   " % ["X" if controller.using_gamepad else "E", "bar" if gate.gate == Building.Gate.OPEN else "open"] + _keys.text
+		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   B: sneak   Y: ability   Back: let go" if controller.using_gamepad
+				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability   Enter: let go")
+		if led and led.is_serving():
+			_keys.text = "Hold and let go: loose   Move: push it   Back: let go" if controller.using_gamepad else "Hold and let go: loose   W and S: push it   Enter: let go"
+			if captain.engine() == null:
+				_keys.text = _keys.text.replace("   Move: push it", "").replace("   W and S: push it", "")
+		var hand := captain.at_hand()
+		_use.visible = not hand.is_empty()
+		if hand:
+			_use.text = "%s: %s" % ["X" if controller.using_gamepad else "E", hand[0]]
 		if unit.sneaking:
 			var seen := _watchers(unit) > 0
 			_hidden.text = "Seen" if seen else "Hidden"

@@ -203,6 +203,18 @@ func _on_lost(unit: Unit) -> void:
 			EventBus.notice.emit(player_id, "The ancient vampire is dead")
 
 
+## False for ledges high up on a mountain, where it could neither come down nor be found.
+func _can_hunt(at: Vector3) -> bool:
+	var homes := _game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return b.owner_id == prey and b.is_complete() and (b.data.is_base or b.data.villagers > 0))
+	for home: Building in homes.slice(0, 3):
+		var door := home.approach_point(at, 1.0)
+		var path := _game.navigation.find_path(at, door, _game.neutral)
+		if not path.is_empty() and path[-1].distance_to(door) < 3.0:
+			return true
+	return homes.is_empty()
+
+
 ## Out of everyone's sight, and within reach. Rather in the woods.
 func _find_lair(from: Vector3) -> Variant:
 	var fallback: Variant = null
@@ -215,6 +227,6 @@ func _find_lair(from: Vector3) -> Variant:
 			continue
 		fallback = at
 		var seen := range(_game.player_count).any(func(id: int) -> bool: return _game.fog.enabled and _game.fog.can_see(id, at))
-		if not seen and _game.placement.buildings_around(at, 24.0).is_empty():
+		if not seen and _game.placement.buildings_around(at, 24.0).is_empty() and _can_hunt(at):
 			return at
 	return fallback

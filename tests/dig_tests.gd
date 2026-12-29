@@ -197,7 +197,7 @@ func test_weapons_with_a_name() -> void:
 	await _ticks(30)
 	_check(green.relic.get("name") == "Frostbrand" and site.weapons.is_empty(), "a guard takes it up")
 	_check(is_equal_approx(green.attacker.damage_multiplier, before * (1.0 + DigSystem.WEAPON_BONUS)), "it hits harder")
-	_check(DigSystem.bane(green, _unit(&"wight", 1, Vector3(60, 0, 60))) > 1.0, "the dead above all")
+	_check(DigSystem.bane(green, _unit(&"wight", 1, Vector3(60, 0, 60)), AttackData.Kind.BLADE) > 1.0, "the dead above all")
 	_check(green.save_state().relic.name == "Frostbrand", "it is saved")
 	var foe := _strong(&"soldier", 1, green.global_position + Vector3(2, 0, 0))
 	green.health.take_damage(INF, foe.entity_id)

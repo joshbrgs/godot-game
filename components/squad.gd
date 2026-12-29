@@ -24,6 +24,13 @@ const MASTERY := 0.3
 const CRAFTS: PackedStringArray = ["Blades", "Archery", "Magic", "Engines"]
 ## Seconds to change formation.
 const FORMING := 0.4
+const HORSE := preload("res://art/models/mounts/horse.res")
+## How high up those on horses sit, how large those are next to their riders, and how far behind they are led.
+const SADDLE := 0.52
+const HORSE_SIZE := 1.05
+const REINS := 1.5
+## Horses need so much more room, from above and behind a captain.
+const HORSE_ROOM := 1.7
 
 ## Soldiers at full strength, and those still alive.
 var size := 1
@@ -48,6 +55,8 @@ var _forming: Tween
 var _formation := Ability.Formation.RING
 ## Whether the first one isn't drawn, for those who look through his eyes.
 var _headless := false
+var _horses: MultiMeshInstance3D
+var _riding := Unit.Horses.NONE
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -77,20 +86,58 @@ func form(formation: Ability.Formation) -> void:
 	_forming = create_tween()
 	_forming.tween_method(func(t: float) -> void:
 		for i in size:
-			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(i)),
-					from[i].lerp(_place(i, formation), t))), 0.0, 1.0, FORMING)
+			_put(i, from[i].lerp(_spot(i, formation) + lift(), t)), 0.0, 1.0, FORMING)
+
+
+## Everyone gets horses, gets on them, or leads them by the reins.
+func set_horses(value: Unit.Horses) -> void:
+	_riding = value
+	if value != Unit.Horses.NONE and _horses == null:
+		_horses = MultiMeshInstance3D.new()
+		_horses.multimesh = MultiMesh.new()
+		_horses.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		_horses.multimesh.mesh = HORSE
+		_horses.multimesh.instance_count = size
+		_horses.material_override = material_override
+		add_child(_horses)
+		_horses.multimesh.visible_instance_count = alive
+		_horses.set_instance_shader_parameter(&"walking", float(_walking))
+	if _horses:
+		_horses.visible = value != Unit.Horses.NONE
+	if _forming:
+		_forming.kill()
+	for i in size:
+		_put(i, _spot(i, _formation) + lift())
+
+
+## How much higher they are than on foot.
+func lift() -> Vector3:
+	return Vector3.UP * SADDLE * _data.soldier_scale if _riding == Unit.Horses.RIDDEN else Vector3.ZERO
+
+
+## Moves one of them there, with his horse.
+func _put(index: int, at: Vector3) -> void:
+	multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(index)), at))
+	if _horses:
+		var seen := _size_of(index) if _riding == Unit.Horses.RIDDEN else _data.soldier_scale
+		var ground := at * Vector3(1, 0, 1) + (Vector3.BACK * REINS * _data.soldier_scale if _riding == Unit.Horses.LED else Vector3.ZERO)
+		_horses.multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * seen * HORSE_SIZE), ground))
 
 
 ## Where one of them stands, seen from the middle of the unit.
 func place_of(index: int) -> Vector3:
-	return _place(index, _formation)
+	return _spot(index, _formation)
+
+
+func _spot(index: int, formation: Ability.Formation) -> Vector3:
+	var on_horses := _riding == Unit.Horses.RIDDEN or (_data.is_cavalry() and formation == Ability.Formation.TRAIL)
+	return _place(index, formation) * (HORSE_ROOM if on_horses else 1.0)
 
 
 ## Leaves out the first soldier, whose eyes one looks through.
 func hide_first(value: bool) -> void:
 	_headless = value
-	var at := multimesh.get_instance_transform(0).origin
-	multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(0)), at))
+	_put(0, multimesh.get_instance_transform(0).origin)
 
 
 func _size_of(index: int) -> float:
@@ -106,6 +153,8 @@ func animate(walking: bool, fighting: bool) -> void:
 	if walking != _walking:
 		_walking = walking
 		set_instance_shader_parameter(&"walking", float(walking))
+		if _horses:
+			_horses.set_instance_shader_parameter(&"walking", float(walking))
 	if fighting != _fighting:
 		_fighting = fighting
 		set_instance_shader_parameter(&"fighting", float(fighting))
@@ -134,7 +183,11 @@ func damage_multiplier() -> float:
 
 
 func skilled_damage() -> float:
-	return 1.0 + DAMAGE_PER_RANK * rank + (MASTERY * skill(_data.attack.kind) / 100.0 if _data.attack else 0.0)
+	return skilled_with(_data.attack.kind) if _data.attack else 1.0 + DAMAGE_PER_RANK * rank
+
+
+func skilled_with(kind: AttackData.Kind) -> float:
+	return 1.0 + DAMAGE_PER_RANK * rank + MASTERY * skill(kind) / 100.0
 
 
 func skill(kind: AttackData.Kind) -> int:
@@ -214,6 +267,8 @@ func _count_soldiers() -> void:
 	if standing < alive:
 		alive = standing
 		multimesh.visible_instance_count = alive
+		if _horses:
+			_horses.multimesh.visible_instance_count = alive
 		if alive > 0:
 			_health.maximum = _toughness * alive
 			soldiers_lost.emit()

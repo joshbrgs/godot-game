@@ -28,6 +28,39 @@ const REFILL_INTERVAL := 6
 ## Room that trunks and others take up.
 const TRUNK := 0.5
 const ELBOW_ROOM := 0.35
+## Seconds that changing weapons takes.
+const SWAP_TIME := 0.45
+## Horses take this many seconds to get up to speed, and half as many to stop. They turn so many radians per second
+## while standing, and at a gallop.
+const GALLOP_TIME := 1.5
+const TURN := 4.5
+const GALLOP_TURN := 1.7
+## How much harder a blow at a full gallop hits.
+const RIDE_HARM := 1.0
+## From this share of its full speed on, a horse runs people over, the same ones only after a while. It is slower then.
+const TRAMPLING := 0.6
+## This is all that is left when something stops it.
+const BALKING := 0.25
+const TRAMPLE_HARM := 16.0
+const TRAMPLE_PAUSE := 1.5
+const TRAMPLE_COST := 0.3
+## Engines turn slowly, and their stones go up before they come down.
+const ENGINE_TURN := 1.0
+const LOB := 0.42
+## What flies slower than this is lobbed, and gets less of a push from [constant SHOT_SPEED].
+const LOBBED := 20.0
+const LOB_SPEED := 1.2
+## A crew that takes aim itself shoots a little faster.
+const SERVED := 0.8
+## A crew further away than this has left.
+const CREW_LEASH := 14.0
+
+## Whether the other weapon is in hand; see [method UnitData.second_attack].
+var second := false
+## The weapon on a wall or tower being used, or zero. See [ManCommand].
+var post_id := 0
+## For engines: the squad that pushes it.
+var crew_id := 0
 
 var _direction := Vector3.ZERO
 var _yaw := 0.0
@@ -36,12 +69,28 @@ var _guards := false
 var _guarding := 0.0
 ## Until the others strike again.
 var _rest := 0.0
+## Where a horse or an engine is headed, and how fast the horse is, as a share of its full speed.
+var _heading := 0.0
+var _gallop := 0.0
+var _was_at := Vector3.ZERO
+## When whom was run over, in seconds since taking over.
+var _trampled: Dictionary[int, float] = {}
+var _age := 0.0
+
+static var _hooves: AttackData
 
 
 func enter(_context: Variant) -> void:
 	_direction = Vector3.ZERO
 	_yaw = unit.rotation.y
+	_heading = _yaw
+	_gallop = 0.0
+	_was_at = unit.global_position
+	_trampled.clear()
 	_guards = false
+	second = false
+	post_id = 0
+	crew_id = 0
 	unit.mover.stop()
 	unit.mover.steered = true
 	unit.squad.form(Ability.Formation.TRAIL)
@@ -51,6 +100,9 @@ func exit() -> void:
 	unit.mover.steered = false
 	unit.mover.steering = Vector3.ZERO
 	unit.squad.form(unit.active.formation if unit.active else Ability.Formation.RING)
+	var crew := unit.game.entities.get_unit(crew_id)
+	if crew and crew.order and crew.order.state == &"Follow" and crew.order.target_id == unit.entity_id:
+		crew.clear_orders()
 
 
 ## What the captain is up to; [param direction] is on the ground, and no longer than 1.
@@ -67,6 +119,66 @@ func is_guarding() -> bool:
 	return _guards
 
 
+func swap() -> void:
+	if unit.data.is_crewed or post():
+		return
+	second = not second
+	_guards = false
+	unit.attacker.cooldown_left = maxf(unit.attacker.cooldown_left, SWAP_TIME)
+
+
+## The weapon in hand.
+func weapon() -> StringName:
+	return unit.data.second_weapon() if second else unit.data.weapon
+
+
+func attack_in_hand() -> AttackData:
+	return post().attacker.attack if post() else unit.data.second_attack() if second else unit.attacker.attack
+
+
+## What it is that has to be ready again before the next blow.
+func ready_in() -> float:
+	return (post().attacker if post() else unit.attacker).cooldown_left
+
+
+## The building whose weapon is being used, or null.
+func post() -> Building:
+	return unit.game.entities.get_building(post_id) if post_id else null
+
+
+## Whether that is done with a machine rather than by hand.
+func is_serving() -> bool:
+	return unit.data.is_crewed or post() != null
+
+
+## Which way the horse or the engine faces.
+func heading() -> float:
+	return _heading
+
+
+## How fast the horse is, as a share of its full speed.
+func gallop() -> float:
+	return _gallop
+
+
+## Where shots come from.
+func muzzle() -> Vector3:
+	if post():
+		return post().global_position + Vector3.UP * (post().attacker.muzzle_height + 0.3) + post().attacker.muzzle_ahead
+	if unit.data.is_crewed:
+		return unit.global_position + Vector3.UP * 1.7
+	return unit.global_position + Vector3.UP * unit.eye_height()
+
+
+## How fast and which way a shot leaves that is drawn that far, from 0 to 1.
+func velocity_of(yaw: float, pitch: float, power: float) -> Vector3:
+	var shot := attack_in_hand()
+	var lobbed := shot.kind == AttackData.Kind.CRUSHING and shot.projectile_speed < LOBBED and not shot.pours
+	var way := Basis.from_euler(Vector3(minf(pitch + (LOB if lobbed else 0.0), 1.3), _heading if unit.data.is_crewed else yaw, 0)) * Vector3.FORWARD
+	var push := 0.5 if shot.pours else LOB_SPEED if lobbed else SHOT_SPEED
+	return way * shot.projectile_speed * push * lerpf(0.5, 1.0, clampf(power, 0.0, 1.0))
+
+
 ## Whether the others are at it.
 func is_fighting() -> bool:
 	return _rest > 0.0
@@ -74,9 +186,22 @@ func is_fighting() -> bool:
 
 func physics_update(delta: float) -> void:
 	_guarding += delta
-	unit.rotation.y = _yaw
-	var pace := GUARDED if _guards else 1.0 if _runs else WALK
-	unit.mover.steering = _around_obstacles(_direction) * pace
+	_age += delta
+	if unit.data.is_crewed:
+		_push(delta)
+		return
+	if post_id:
+		if not _may_stay():
+			post_id = 0
+		_direction = Vector3.ZERO
+	if unit.is_riding():
+		_ride(delta)
+	else:
+		_heading = _yaw
+		_gallop = 0.0
+		unit.rotation.y = _yaw
+		var pace := GUARDED if _guards else 1.0 if _runs else WALK
+		unit.mover.steering = _around_obstacles(_direction) * pace
 	_rest = maxf(_rest - delta, 0.0)
 	if not unit.sneaking and _rest <= 0.0 and unit.squad.alive > 1:
 		_let_others_strike()
@@ -87,15 +212,19 @@ func physics_update(delta: float) -> void:
 ## A blow or a shot in that direction. [param power] is how far it was drawn, from 0 to 1.
 func strike(yaw: float, pitch: float, power: float) -> void:
 	var attacker := unit.attacker
-	var attack := attacker.attack
+	var attack := attack_in_hand()
+	var strength := clampf(power, 0.0, 1.0)
+	if is_serving():
+		_serve(yaw, pitch, strength)
+		return
 	if attacker.cooldown_left > 0.0 or _guards:
 		return
 	_yaw = yaw
-	unit.rotation.y = yaw
+	if not unit.is_riding():
+		unit.rotation.y = yaw
 	var direction := Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
-	var eyes := unit.global_position + Vector3.UP * unit.eye_height()
-	var strength := clampf(power, 0.0, 1.0)
-	var harm := attacker.damage_multiplier * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
+	var eyes := muzzle()
+	var harm := _skill_with(attack) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
 	if attack.projectile_speed > 0.0:
 		if attack.kind == AttackData.Kind.ARROW:
 			if unit.arrows <= 0:
@@ -103,13 +232,121 @@ func strike(yaw: float, pitch: float, power: float) -> void:
 				return
 			unit.arrows -= 1
 		attacker.cooldown_left = attack.cooldown / attacker.rate * 0.5
-		var speed := attack.projectile_speed * SHOT_SPEED * lerpf(0.5, 1.0, strength)
-		unit.game.combat.shoot(attack, unit, eyes + direction * 0.4, direction * speed, harm * unit.take_surprise(null))
+		unit.game.combat.shoot(attack, unit, eyes + direction * 0.4, velocity_of(yaw, pitch, strength), harm * unit.take_surprise(null))
 		return
 	attacker.cooldown_left = attack.cooldown / attacker.rate * 0.6
-	var target := unit.game.combat.find_ahead(unit, eyes, direction, attacker.reach + unit.data.radius + 0.7)
+	var reach := attack.reach if second else attacker.reach
+	var target := unit.game.combat.find_ahead(unit, eyes, direction, reach + unit.data.radius + (1.1 if unit.is_riding() else 0.7))
 	if target:
+		harm *= 1.0 + RIDE_HARM * _gallop
 		unit.game.combat.hit(attack, unit.entity_id, target, harm * unit.take_impact(target) * unit.take_surprise(target))
+
+
+## With that weapon: a named one only helps with its own kind.
+func _skill_with(attack: AttackData) -> float:
+	var multiplier := unit.attacker.damage_multiplier
+	if second:
+		multiplier *= unit.squad.skilled_with(attack.kind) / unit.squad.skilled_damage()
+	if unit.relic:
+		multiplier /= 1.0 if unit.relic.kind == attack.kind else 1.0 + DigSystem.WEAPON_BONUS
+	return multiplier
+
+
+## Looses an engine, or what stands on the wall.
+func _serve(yaw: float, pitch: float, strength: float) -> void:
+	var building := post()
+	var attacker := building.attacker if building else unit.attacker
+	var attack := attacker.attack
+	if attack == null or attacker.cooldown_left > 0.0:
+		return
+	_yaw = yaw
+	var account := unit.game.economy.account(unit.owner_id)
+	if building and account.wood < attack.wood:
+		EventBus.notice.emit(unit.owner_id, "No wood left to use this")
+		return
+	account.wood -= attack.wood if building else 0.0
+	attacker.cooldown_left = attack.cooldown / attacker.rate * SERVED
+	var harm := attacker.damage_multiplier * lerpf(WEAKEST, STRONGEST, strength)
+	if attack.projectile_speed > 0.0:
+		unit.game.combat.shoot(attack, unit, muzzle(), velocity_of(yaw, pitch, strength), harm)
+		return
+	# A ram swings at whatever stands in front of it.
+	var ahead := unit.global_position - unit.global_basis.z * (unit.data.radius + attacker.reach)
+	var target := unit.game.combat.find_building(unit.owner_id, ahead, attacker.reach + 0.6, {}, true)
+	if target == null:
+		target = unit.game.combat.find_ahead(unit, muzzle(), -unit.global_basis.z, attacker.reach + unit.data.radius + 0.7)
+	if target:
+		unit.game.combat.hit(attack, unit.entity_id, target, harm)
+
+
+func _may_stay() -> bool:
+	var building := post()
+	return (building != null and building.owner_id == unit.owner_id and not building.breached and building.attacker.attack != null
+			and building.distance_to(unit.global_position) <= ManCommand.REACH + 1.0)
+
+
+## A crew turns the engine where its captain looks, and pushes it back and forth.
+func _push(delta: float) -> void:
+	var crew := unit.game.entities.get_unit(crew_id)
+	if crew == null or crew.global_position.distance_to(unit.global_position) > CREW_LEASH or crew.order == null or crew.order.state != &"Follow":
+		unit.clear_orders()
+		return
+	_heading = rotate_toward(_heading, _yaw, ENGINE_TURN * delta)
+	unit.rotation.y = _heading
+	var ahead := -unit.global_basis.z
+	unit.mover.steering = ahead * ahead.dot(_direction)
+
+
+## Horses don't go sideways, and need a run-up.
+func _ride(delta: float) -> void:
+	var wish := _direction.length() * (1.0 if _runs else WALK)
+	if wish > 0.05:
+		var towards := atan2(-_direction.x, -_direction.z)
+		var off := absf(angle_difference(_heading, towards))
+		_heading = rotate_toward(_heading, towards, lerpf(TURN, GALLOP_TURN, _gallop) * delta)
+		# Reined in for tight turns.
+		wish *= clampf(1.3 - off, 0.0, 1.0)
+	_gallop = move_toward(_gallop, wish, delta / GALLOP_TIME * (1.0 if wish > _gallop else 2.0))
+	# A wall, or the edge of the water.
+	var came := ((unit.global_position - _was_at) * Vector3(1, 0, 1)).length()
+	_was_at = unit.global_position
+	if _gallop > BALKING and came < unit.mover.speed * _gallop * delta * 0.3:
+		_gallop = BALKING
+	unit.rotation.y = _heading
+	var ahead := -unit.global_basis.z
+	if _gallop >= TRAMPLING:
+		_trample(ahead)
+	unit.mover.steering = (ahead if _gallop >= TRAMPLING else _around_obstacles(ahead)) * _gallop
+	if _gallop >= TRAMPLING and _hits_a_trunk(ahead):
+		_gallop = BALKING
+
+
+## Runs over whoever is in the way. Spears stop a horse, and so does anything big.
+func _trample(ahead: Vector3) -> void:
+	var front := unit.global_position + ahead * unit.data.radius
+	for other in unit.game.combat.units_near(front, 2.5):
+		if other.owner_id == unit.owner_id or absf(other.global_position.y - unit.global_position.y) > Attacker.ARMS_LENGTH:
+			continue
+		if ((other.global_position - front) * Vector3(1, 0, 1)).length() > other.data.radius + 0.6:
+			continue
+		var braced: bool = (other.active and other.active.braces) or (other.data.attack and other.data.attack.multipliers.get(AttackData.Armor.CAVALRY, 1.0) > 1.0
+				and other.data.attack.projectile_speed <= 0.0)
+		if braced or other.squad.size == 1:
+			_gallop = 0.0
+			return
+		if _age - _trampled.get(other.entity_id, -INF) < TRAMPLE_PAUSE:
+			continue
+		_trampled[other.entity_id] = _age
+		if _hooves == null:
+			_hooves = AttackData.new()
+			_hooves.damage = TRAMPLE_HARM
+			_hooves.hit_sound = &"club"
+		unit.game.combat.hit(_hooves, unit.entity_id, other.health, _gallop * unit.squad.alive / unit.squad.size)
+		_gallop *= 1.0 - TRAMPLE_COST
+
+
+func _hits_a_trunk(ahead: Vector3) -> bool:
+	return _around_obstacles(ahead).distance_to(ahead) > 0.3
 
 
 ## Share of such harm that gets through, coming from [param from]. Throws off whoever strikes too early.
@@ -117,13 +354,13 @@ func let_through(kind: AttackData.Kind, from: Unit) -> float:
 	if not _guards or from == null:
 		return 1.0
 	var towards := ((from.global_position - unit.global_position) * Vector3(1, 0, 1)).normalized()
-	if towards.dot(-unit.global_basis.z) < FRONT:
+	if towards.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < FRONT:
 		return 1.0
 	if _guarding < PARRY_TIME and kind == AttackData.Kind.BLADE:
 		from.attacker.cooldown_left += THROWN_OFF
 		unit.game.combat.parried.emit(unit)
 		return 0.0
-	return 1.0 - GUARD[kind] - (SHIELD if unit.data.has_shield else 0.0)
+	return 1.0 - GUARD[kind] - (SHIELD if unit.data.has_shield and weapon() != &"bow" else 0.0)
 
 
 func _let_others_strike() -> void:

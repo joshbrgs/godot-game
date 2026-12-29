@@ -23,7 +23,7 @@ func physics_update(delta: float) -> void:
 	if leader == null or leader.owner_id != unit.owner_id:
 		unit.finish_order()
 		return
-	if leader.sneaking != unit.sneaking and unit.data.can_sneak():
+	if leader.sneaking != unit.sneaking and unit.can_sneak():
 		unit.set_sneaking(leader.sneaking)
 	var distance := ((leader.global_position - unit.global_position) * Vector3(1, 0, 1)).length()
 	if distance > LOST or unit.sneaking:

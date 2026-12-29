@@ -14,5 +14,5 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_sneaks: bool) -> vo
 
 func execute(game: Match) -> void:
 	for unit in own_units(game, unit_ids):
-		if unit.data.can_sneak():
+		if unit.can_sneak():
 			unit.set_sneaking(sneaks)

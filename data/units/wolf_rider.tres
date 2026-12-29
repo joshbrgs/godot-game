@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+[ext_resource type="ArrayMesh" path="res://art/models/mounts/wolf.res" id="steed"]
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("e3")
@@ -41,3 +42,5 @@ soldier_scale = 0.78
 train_time = 9.0
 population = 2
 stands_for = &"rider"
+steed = ExtResource("steed")
+weapon = &"sword"

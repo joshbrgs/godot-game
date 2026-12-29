@@ -50,6 +50,8 @@ In first person:
 | Strike, or draw a bow | Hold left and let go; the longer, the harder | RT |
 | Raise shield or weapon, or ease the bow | Right-click | LT |
 | Sneak / ability | C / G | B / Y |
+| The other weapon | Q | D-pad right |
+| Gate, horse, siege engine or wall weapon | E | X |
 | Follow me / hold / charge | 1 / 2 / 3 | D-pad left / down / up |
 
 Hold and drag to draw a wall, road or bridge; double-click a section to select everything connected to it.
@@ -112,7 +114,7 @@ more player without a keep (`Match.neutral`).
 
 ## In person
 
-Select a squad on foot and press Enter to go on in first person as its captain. The match runs on at the same speed; you just can't
+Select a squad of soldiers and press Enter to go on in first person as its captain. The match runs on at the same speed; you just can't
 build or manage anything from there.
 
 - **Your squad** falls in behind you and fights whoever comes within reach.
@@ -121,12 +123,24 @@ build or manage anything from there.
   once, however weak the shot. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
-- Your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above,
-  from above they are just a squad, but yours keeps a **gold crown and ring**, and a gold diamond on the minimap. A soldier who becomes a lord keeps their name. There is no minimap in person.
+- Your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above
+  they are just a squad, but yours keeps a **gold crown and ring**, and a gold diamond on the minimap. A soldier who becomes a lord keeps their name. There is no minimap in person.
+- **The other weapon** (Q, or D-pad right): those who shoot also carry a sword, and everyone else a bow. Only you use it; the rest of the squad
+  keeps to what it knows. A weapon with a name only helps with its own kind.
+- **Horses**: lead riders, or buy horses for a squad on foot near one of your keeps (E; 15 gold and 10 food for each soldier). Horses need a
+  run-up and turn wide at a gallop. Blows from a gallop hit up to twice as hard, and people in the way are run over, but spears and
+  anything big stop a horse dead. A squad on horseback counts as cavalry, so spears hurt it more, and it can't sneak. E gets off
+  and on again; on foot they lead their horses along.
+- **Siege engines** (E next to one): your squad pushes a ram, catapult or steam cannon while you aim it. A ring shows where the stone comes
+  down, which can be twice as far as the engine shoots by itself. It works the same with a **watchtower** and with **what stands on a wall**, once
+  you are up there: ballistas, catapults, cauldrons. They stop shooting by themselves while you aim them. If the engine
+  breaks, you go on with your squad.
 - **Call out** to the squads around you to follow, hold or charge.
 - When your squad falls, you choose which soldier to be next, or go back above the map.
 
-`Captain` is only eyes, hands and controls. It sends a `SteerCommand` every tick and a `BlowCommand` for each blow, and `LedState` carries them out.
+`Captain` is only eyes, hands and controls. It sends a `SteerCommand` every tick and a `BlowCommand` for each blow, and `LedState` carries them out. `SwapCommand`, `RideCommand` and `ManCommand` are for the other weapon, horses and engines. An engine is
+led in place of the squad, which follows as its crew; a weapon on a wall is a `post_id` of the squad that uses it.
+Everybody's second weapon is in `data/sidearms`, unless `UnitData.sidearm` says otherwise.
 
 **The woods** look different from there: tall pines with bark and cut-out branches, birches and oaks, grass and ferns up to the knees, fallen needles,
 mist, and light that falls through gaps in the leaves. "Woods in person" in the settings chooses between Rich, Light for weaker computers
@@ -531,7 +545,7 @@ Add `-- test_name` to run just some of them.
 - [x] Spells from ancient tomes, and skills that grow with practice
 - [x] A start on the road, and caravans that found keeps and villages
 - [x] Tired soldiers, camps, and sleeping until morning
-- [x] First person as the captain of any squad on foot
+- [x] First person as the captain of any squad, on foot or on horseback, and at siege engines
 - [x] Sneaking and ambushes
 - [x] Large woods with a few open fields
 - [x] Armour against blades, arrows and magic; shield wall, volley and charge

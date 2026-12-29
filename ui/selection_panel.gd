@@ -119,7 +119,8 @@ func _process(_delta: float) -> void:
 	var sneakers := controller.sneakers()
 	_sneak.visible = not sneakers.is_empty()
 	_sneak.set_pressed_no_signal(not sneakers.is_empty() and sneakers.all(func(u: Unit) -> bool: return u.sneaking))
-	_lead.visible = sneakers.any(func(u: Unit) -> bool: return u.data.can_be_led())
+	_lead.visible = Array(controller.selection.unit_ids()).any(func(id: int) -> bool:
+		return game.entities.get_unit(id).data.can_be_led())
 	_show_abilities()
 
 

@@ -44,6 +44,8 @@ var awaits := 0
 
 ## For stairs: which way they go up.
 var facing := Vector2i.ZERO
+## The last captain to use its weapon himself; see [ManCommand].
+var gunner_id := 0
 ## For stairs, where the rampart is that they run along.
 var _wall_side := Vector2i.ZERO
 
@@ -156,6 +158,9 @@ func _physics_process(delta: float) -> void:
 	if not is_complete(): # The people of the caravans build it.
 		add_work(delta)
 		return
+	var gunner := _entities.get_unit(gunner_id)
+	if gunner and gunner.led() and gunner.led().post_id == entity_id:
+		return # Aims it himself.
 	var target := _entities.get_health(_target_id)
 	if target and attacker.in_range(target):
 		if attacker.cooldown_left <= 0.0 and not _load():

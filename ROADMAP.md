@@ -16,8 +16,8 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **First person, the rest**: see below. Horses, siege engines and a second weapon.
-2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics).
+1. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
+2. **Armour and shields**: see below.
 3. **Burials and effigies**: see below.
 4. **Feasts and truces**: see below. Lords need a mind of their own first.
 5. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
@@ -188,10 +188,12 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 
 ## First person, what is left
 
-Any squad on foot can be led in person, with aimed blows, blocks, bows and simple calls; see the [README](README.md#in-person).
+Any squad can be led in person, on foot or on horseback, with aimed blows, blocks, a second weapon, siege engines, wall weapons and simple calls; see the [README](README.md#in-person).
 
-- **Two weapons** at a time, such as a bow and a sword.
-- **Mount** horses, and **man siege engines** and what stands on walls: aim a ballista, load a catapult.
+- **Choosing the second weapon** in the army screen, and finding named ones for it.
+- **More about horses**: loose ones after a fight, wounds of their own, barding, lances that are couched, and enemies in the way who jump aside.
+- **Ships in person**: at the helm, and at the ballista of a warship.
+- Computer opponents that buy horses.
 - **Blows from the left, right and above**, which have to be blocked the same way.
 - Ranks that show in person: a captain can rise further, or start lower and earn it.
 - Named weapons and armour that a captain keeps, from digs, markets and fallen lords.

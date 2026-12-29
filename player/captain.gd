@@ -55,6 +55,12 @@ const POSES: Dictionary[StringName, Array] = {
 	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
 		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
 }
+## Where one looks from behind an engine: how far back and up.
+const ENGINE_VIEW := Vector3(0, 2.7, 3.2)
+## Seconds to get an engine ready.
+const DRAW_ENGINE := 1.3
+## The mark where a stone would come down.
+const MARK_STEP := 0.05
 const SHIELD_REST := Vector3(-0.42, -0.42, -0.62)
 const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
@@ -81,6 +87,10 @@ var _swing := 1.0
 var _was_drawing := false
 var _surroundings: Environment
 var _weapon := &"sword"
+## The siege engine being used in place of one's own squad, or zero.
+var _engine_id := 0
+var _steed: MeshInstance3D
+var _mark_on_ground: MeshInstance3D
 var _vista: Vista
 var _undergrowth: Undergrowth
 ## Where the woods were last drawn for.
@@ -120,6 +130,26 @@ func unit() -> Unit:
 	return _game.entities.get_unit(unit_id) if mode == Mode.LEADING else null
 
 
+## The siege engine one is at, or null.
+func engine() -> Unit:
+	return _game.entities.get_unit(_engine_id) if unit() else null
+
+
+## Whoever one steers: the engine, or else one's own squad.
+func steered() -> Unit:
+	return engine() if _engine_id else unit()
+
+
+## Null for a moment after taking over.
+func led() -> LedState:
+	return steered().led() if steered() else null
+
+
+## The weapon in hand, or empty at an engine.
+func weapon() -> StringName:
+	return &"" if led() and led().is_serving() else _weapon
+
+
 ## Becomes the captain of [param next].
 func take_over(next: Unit) -> void:
 	if mode == Mode.LEADING:
@@ -138,7 +168,13 @@ func take_over(next: Unit) -> void:
 	_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
 	next.squad.hide_first(true)
 	_mark(next, UNSEEN_LAYER)
-	_arm(next)
+	_arm(next, next.data.weapon)
+	if _steed == null:
+		_steed = MeshInstance3D.new()
+		_steed.top_level = true
+		add_child(_steed)
+		_make_mark()
+	_steed.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
 	_surroundings = _game.surroundings().duplicate()
 	_surroundings.fog_mode = Environment.FOG_MODE_DEPTH
 	_surroundings.fog_depth_begin = 4.0
@@ -173,6 +209,8 @@ func let_go() -> void:
 		return
 	var left := unit()
 	if left:
+		if _engine_id:
+			_game.commands.submit(ManCommand.new(Match.LOCAL_PLAYER, unit_id, 0))
 		_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, false))
 	_leave_body()
 	mode = Mode.AWAY
@@ -229,7 +267,11 @@ func _control(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"captain_ability"):
 		_use_ability()
 	elif event.is_action_pressed(&"captain_use"):
-		_use_gate()
+		var hand := at_hand()
+		if hand:
+			(hand[1] as Callable).call()
+	elif event.is_action_pressed(&"captain_swap"):
+		swap()
 
 
 ## One's own gate within reach, the nearest one, or null.
@@ -241,6 +283,59 @@ func gate_at_hand() -> Building:
 			nearest = building
 			closest = building.distance_to(_place)
 	return nearest
+
+
+## What one could do right here: what it is called, and how. Empty if there is nothing.
+func at_hand() -> Array:
+	var own_unit := unit()
+	if own_unit == null or led() == null:
+		return []
+	if led().is_serving():
+		return ["leave it", func() -> void: _man(0)]
+	var nearest: Unit = null
+	for other in _game.combat.units_near(_place, ManCommand.REACH + 1.5):
+		if ManCommand.can_push(own_unit, other) and (nearest == null
+				or other.global_position.distance_to(_place) < nearest.global_position.distance_to(_place)):
+			nearest = other
+	if nearest:
+		return ["use the %s" % nearest.data.display_name, _man.bind(nearest.entity_id)]
+	for building in _game.placement.buildings_around(_place, ManCommand.REACH):
+		if ManCommand.can_serve(_game, own_unit, building):
+			var fitting := building.upgrader.fitting()
+			return ["use the %s" % (fitting.display_name if fitting else building.data.display_name), _man.bind(building.entity_id)]
+	var gate := gate_at_hand()
+	if gate:
+		return ["%s the gate" % ("bar" if gate.gate == Building.Gate.OPEN else "open"), _use_gate]
+	if not own_unit.data.can_have_horses():
+		return []
+	match own_unit.horses:
+		Unit.Horses.RIDDEN: return ["dismount", _ride.bind(false)]
+		Unit.Horses.LED: return ["mount up", _ride.bind(true)]
+	if _game.cargo.is_at_armoury(own_unit):
+		return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
+	return []
+
+
+func swap() -> void:
+	if led() and not led().is_serving():
+		_game.commands.submit(SwapCommand.new(Match.LOCAL_PLAYER, unit_id))
+		Audio.play(&"order", -8.0)
+
+
+func _ride(rides: bool) -> void:
+	_game.commands.submit(RideCommand.new(Match.LOCAL_PLAYER, unit_id, rides))
+
+
+## Takes over an engine or a weapon on a wall, or leaves it for zero.
+func _man(id: int) -> void:
+	_game.commands.submit(ManCommand.new(Match.LOCAL_PLAYER, unit_id, id))
+	_engine_id = id if _game.entities.get_unit(id) else 0
+	if _engine_id:
+		yaw = engine().rotation.y
+		pitch = 0.0
+	_settling = 5
+	drawn = 0.0
+	unit().squad.hide_first(_engine_id == 0)
 
 
 ## Opens it to everybody, or bars it to all.
@@ -272,31 +367,45 @@ func _look(turn: Vector2) -> void:
 func _physics_process(_delta: float) -> void:
 	if mode != Mode.LEADING:
 		return
-	var body := unit()
 	_settling -= 1
-	if body == null:
+	if unit() == null:
 		_fall()
 		return
-	if body.led() == null and _settling <= 0:
+	if led() == null and _settling <= 0:
+		if _engine_id: # It broke, or the crew was called away.
+			_engine_id = 0
+			unit().squad.hide_first(true)
+			_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
+			_settling = 5
+			return
 		let_go() # Something else became of it.
 		return
 	var wish := Vector2.ZERO if _controller.menu_open else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
-	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, unit_id, Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw,
+	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw,
 			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow()))
+
+
+func _steered_id() -> int:
+	return _engine_id if _engine_id else unit_id
 
 
 func _process(delta: float) -> void:
 	if mode != Mode.LEADING:
 		return
-	var body := unit()
+	var body := steered()
 	if body == null:
 		return
+	if led() and not led().is_serving() and led().weapon() != _weapon:
+		_arm(unit(), led().weapon())
+		_swing = 0.0
+		drawn = 0.0
 	if not _controller.menu_open:
 		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
 				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
 	_draw_weapon(body, delta)
 	_follow(delta)
 	_pose(body, delta)
+	_show_mark()
 	_match_weather()
 	_show_woods()
 
@@ -310,17 +419,20 @@ func _is_pressed(action: StringName) -> bool:
 
 
 func _is_bow() -> bool:
-	return _weapon == &"bow"
+	return weapon() == &"bow"
 
 
 ## Holding draws it back, and letting go strikes.
 func _draw_weapon(body: Unit, delta: float) -> void:
 	var drawing := _is_pressed(&"captain_strike")
 	var empty := _is_bow() and body.arrows <= 0
-	if drawing and body.attacker.cooldown_left <= 0.0 and not empty:
-		drawn = minf(drawn + delta / (DRAW_BOW if body.data.attack.projectile_speed > 0.0 else DRAW_BLADE), 1.0)
+	if body.led() == null:
+		return
+	var time := DRAW_ENGINE if body.led().is_serving() else DRAW_BOW if body.led().attack_in_hand().projectile_speed > 0.0 else DRAW_BLADE
+	if drawing and body.led().ready_in() <= 0.0 and not empty:
+		drawn = minf(drawn + delta / time, 1.0)
 	elif not drawing and _was_drawing and (drawn > 0.0 or empty):
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, unit_id, yaw, pitch, drawn))
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, drawn))
 		_swing = 0.0
 		drawn = 0.0
 	if _is_pressed(&"captain_guard"):
@@ -329,22 +441,81 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 
 
 func _follow(delta: float) -> void:
-	var body := unit()
+	var body := steered()
 	var at := body.get_global_transform_interpolated().origin
 	var moved := ((at - _place) * Vector3(1, 0, 1)).length()
 	_stride += moved
 	_place = at
 	_height = lerpf(_height, body.eye_height(), 1.0 - exp(-12.0 * delta))
-	var bob := sin(_stride * 4.2) * 0.022
+	var gallop := led().gallop() if led() else 0.0
+	var bob := sin(_stride * (4.2 if gallop <= 0.0 else 1.6)) * (0.022 + gallop * 0.05)
 	global_position = at + Vector3.UP * (_height + bob)
+	if _engine_id:
+		global_position = at + ENGINE_VIEW.rotated(Vector3.UP, yaw)
+	elif led() and led().post():
+		global_position = led().muzzle() + Vector3.UP * 0.7
+	_follow_steed(at)
 	camera.rotation = Vector3(pitch, yaw, 0)
 	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.0, 1.0, drawn)) if _is_bow() else VIEW
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
 
 
+## The one below oneself, which isn't drawn with the others.
+func _follow_steed(at: Vector3) -> void:
+	_steed.visible = unit() != null and _engine_id == 0 and unit().is_riding()
+	if not _steed.visible:
+		return
+	var own_unit := unit()
+	_steed.mesh = own_unit.data.steed if own_unit.data.steed else Squad.HORSE
+	var turn := own_unit.get_global_transform_interpolated().basis.get_euler().y
+	var place := own_unit.squad.place_of(0).rotated(Vector3.UP, turn)
+	_steed.global_transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * own_unit.data.soldier_scale), at + place)
+	# One sits on it, wherever in the squad it goes.
+	global_position += place
+	_steed.set_instance_shader_parameter(&"walking", 1.0 if own_unit.mover.is_moving() else 0.0)
+
+
+## A ring where the shot of an engine would land.
+func _make_mark() -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.86
+	ring.outer_radius = 1.0
+	ring.rings = 32
+	ring.ring_segments = 4
+	var gold := StandardMaterial3D.new()
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.albedo_color = CaptainMark.COLOR
+	gold.no_depth_test = true
+	gold.disable_fog = true
+	ring.material = gold
+	_mark_on_ground = MeshInstance3D.new()
+	_mark_on_ground.mesh = ring
+	_mark_on_ground.top_level = true
+	_mark_on_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mark_on_ground)
+
+
+func _show_mark() -> void:
+	var shot := led().attack_in_hand() if led() else null
+	_mark_on_ground.visible = shot != null and led().is_serving() and shot.projectile_speed > 0.0
+	if not _mark_on_ground.visible:
+		return
+	var from := led().muzzle()
+	var velocity := led().velocity_of(yaw, pitch, drawn if drawn > 0.0 else 1.0)
+	var at := from
+	var time := 0.0
+	while time < CombatSystem.FLIGHT and at.y > _game.terrain.height_at(at.x, at.z):
+		time += MARK_STEP
+		at = from + velocity * time + Vector3.DOWN * CombatSystem.GRAVITY * time * time / 2.0
+	_mark_on_ground.global_position = Vector3(at.x, maxf(_game.terrain.height_at(at.x, at.z), at.y) + 0.15, at.z)
+	_mark_on_ground.scale = Vector3.ONE * maxf(shot.splash, 0.6)
+
+
 func _pose(body: Unit, delta: float) -> void:
 	_swing = minf(_swing + delta / SWING_TIME, 1.0)
+	_hand.visible = weapon() != &""
+	_shield.visible = _hand.visible and body.data.has_shield and not _is_bow()
 	var poses: Array = POSES[_weapon]
 	var guarding := body.led() != null and body.led().is_guarding()
 	var from: Array = poses[3] if guarding else poses[0]
@@ -365,10 +536,9 @@ func _pose(body: Unit, delta: float) -> void:
 
 
 ## Puts the right things into one's hands.
-func _arm(body: Unit) -> void:
-	_weapon = body.data.weapon
+func _arm(body: Unit, kind: StringName) -> void:
+	_weapon = kind
 	_hand.mesh = load("res://art/models/hands/%s.res" % _weapon)
-	_shield.visible = body.data.has_shield
 	for part: MeshInstance3D in [_hand, _shield, _arrow]:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
 	_hand.position = POSES[_weapon][0][0]
@@ -414,6 +584,7 @@ func _mark(body: Unit, layer: int) -> void:
 
 
 func _leave_body() -> void:
+	_engine_id = 0
 	var body := _game.entities.get_unit(unit_id)
 	if body:
 		body.squad.hide_first(false)

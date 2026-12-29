@@ -1,6 +1,9 @@
 class_name UnitData
 extends Resource
 
+const SWORD: AttackData = preload("res://data/sidearms/sword.tres")
+const BOW: AttackData = preload("res://data/sidearms/bow.tres")
+
 @export var id: StringName
 @export var display_name: String
 ## Id of the standard unit it counts as for upgrades and abilities. Empty for standard ones.
@@ -29,6 +32,14 @@ extends Resource
 ## What a captain of theirs holds in first person. See art/models/hands.
 @export var weapon := &"sword"
 @export var has_shield := false
+## What a captain fights with after changing weapons, and how it looks. Left empty, those who shoot carry a sword, and
+## everyone else a bow.
+@export var sidearm: AttackData
+@export var sidearm_weapon := &""
+## What they ride, without the rider, for those who always do.
+@export var steed: Mesh
+## A siege engine that a squad can push and aim by hand; see [ManCommand].
+@export var is_crewed := false
 ## Without one, an aimed shot to the head kills; see [CombatSystem].
 @export var has_helmet := false
 ## Leave empty for units that cannot fight.
@@ -77,9 +88,30 @@ func can_sneak() -> bool:
 	return not is_machine() and not is_lord and armor != AttackData.Armor.CAVALRY
 
 
-## In person: any soldier on foot.
+## In person: any soldier, on foot or not.
 func can_be_led() -> bool:
-	return can_sneak() and attack != null
+	return not is_machine() and not is_lord and attack != null
+
+
+func is_cavalry() -> bool:
+	return armor == AttackData.Armor.CAVALRY
+
+
+## Squads of soldiers can buy horses. Trolls can't.
+func can_have_horses() -> bool:
+	return can_be_led() and not is_cavalry() and soldiers > 1
+
+
+func second_attack() -> AttackData:
+	if sidearm:
+		return sidearm
+	return SWORD if attack.projectile_speed > 0.0 else BOW
+
+
+func second_weapon() -> StringName:
+	if sidearm_weapon:
+		return sidearm_weapon
+	return &"sword" if attack.projectile_speed > 0.0 else &"bow"
 
 
 func can_build() -> bool:

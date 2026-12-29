@@ -235,6 +235,44 @@ func test_wall_catapult_needs_a_crew() -> void:
 	_check(parts[1].is_manned() and (not is_instance_valid(target) or target.health.fraction() < 1.0), "with one, it fires")
 
 
+func test_captains_use_what_stands_there() -> void:
+	var parts := await _build()
+	_fit(parts[1], &"cauldron")
+	var crew := game.entities.spawn_unit(game.soldier, 0, parts[1].global_position + Vector3.UP * 2.4)
+	await _ticks(5)
+	game.commands.submit(LeadCommand.new(0, crew.entity_id, true))
+	await _ticks(2)
+	var man := func(part: Building) -> void:
+		game.commands.submit(ManCommand.new(0, crew.entity_id, part.entity_id))
+	man.call(parts[1])
+	await _ticks(2)
+	_check(crew.led().post() == parts[1], "at the cauldron")
+	var victim := game.entities.spawn_unit(game.soldier, 1, parts[1].global_position + Vector3(0, 0, -3.2))
+	victim.stance = Unit.Stance.HOLD
+	victim.process_mode = Node.PROCESS_MODE_DISABLED
+	await _ticks(20)
+	_check(victim.health.fraction() == 1.0, "it waits")
+	game.commands.submit(BlowCommand.new(0, crew.entity_id, 0.0, -1.2, 1.0))
+	await _ticks(40)
+	_check(not is_instance_valid(victim) or victim.health.fraction() < 1.0, "poured on who stands below")
+	# Not before: whoever stands at the cauldron is its crew as well.
+	_fit(parts[2], &"wall_catapult")
+	man.call(parts[2])
+	await _ticks(2)
+	_check(crew.led().post() == parts[2], "over to the catapult")
+	var from := crew.led().muzzle()
+	var speed := crew.led().velocity_of(0.0, 0.0, 0.3)
+	var time := (speed.y + sqrt(speed.y * speed.y + 2.0 * CombatSystem.GRAVITY * from.y)) / CombatSystem.GRAVITY
+	var target := game.entities.spawn_unit(game.soldier, 1, game.navigation.closest_point(from + speed * time))
+	target.stance = Unit.Stance.HOLD
+	target.process_mode = Node.PROCESS_MODE_DISABLED
+	await _ticks(20)
+	game.commands.submit(BlowCommand.new(0, crew.entity_id, 0.0, 0.0, 0.3))
+	await _ticks(90)
+	_check(not is_instance_valid(target) or target.health.fraction() < 1.0, "and a stone right where it was aimed")
+	_check(crew.global_position.distance_to(parts[2].global_position) < 6.0 and _is_up(crew), "nobody left the wall")
+
+
 func test_gates_open_and_shut() -> void:
 	var parts := await _build(6)
 	var gate := parts[4]

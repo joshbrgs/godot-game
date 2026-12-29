@@ -27,11 +27,11 @@ func test_the_captain_walks_where_told() -> void:
 	_check(unit.is_idle(), "on its own again")
 
 
-func test_only_our_own_soldiers_on_foot() -> void:
-	var rider := _unit(&"rider", 0, Vector3.ZERO)
+func test_only_our_own_soldiers() -> void:
+	var worker := _unit(&"worker", 0, Vector3.ZERO)
 	var ram := _unit(&"ram", 0, Vector3(5, 0, 0))
 	var enemy := _unit(&"soldier", 1, Vector3(40, 0, 0))
-	for unit: Unit in [rider, ram, enemy]:
+	for unit: Unit in [worker, ram, enemy]:
 		await _lead(unit)
 		_check(unit.led() == null, "not %s" % unit.data.display_name)
 
@@ -275,6 +275,179 @@ func test_who_falls_chooses_the_next() -> void:
 	await _ticks(3)
 	_check(second.is_idle() and not controller.captain.is_active(), "back above the map")
 	_check(controller.selection.items() == ([second.selectable] as Array[Selectable]), "with them selected")
+
+
+func test_the_other_weapon() -> void:
+	var unit := _unit(&"soldier", 0, Vector3(0, 0, 8))
+	unit.squad.restore(1, 0.0)
+	var enemy := _unit(&"troll", 1, Vector3(0, 0, -1))
+	enemy.stance = Unit.Stance.HOLD
+	await _lead(unit)
+	_blow(unit, 0.0)
+	await _ticks(20)
+	_check(enemy.health.fraction() == 1.0, "too far away for a sword")
+	game.commands.submit(SwapCommand.new(0, unit.entity_id))
+	await _ticks(40)
+	_check(unit.led().weapon() == &"bow", "a bow in hand")
+	_blow(unit, 0.0, 1.0, 0.03)
+	await _ticks(25)
+	_check(enemy.health.fraction() < 1.0 and unit.arrows == Unit.QUIVER - 1, "an arrow hits")
+	unit.relic = {name = "Kingsbane", kind = AttackData.Kind.BLADE}
+	unit.refresh_stats()
+	var with_bow := unit.led()._skill_with(unit.led().attack_in_hand())
+	game.commands.submit(SwapCommand.new(0, unit.entity_id))
+	await _ticks(2)
+	_check(unit.led().weapon() == &"sword", "and the sword again")
+	_check(unit.led()._skill_with(unit.led().attack_in_hand()) > with_bow * 1.1, "only the sword has a name")
+	var archer := _unit(&"archer", 0, Vector3(9, 0, 8))
+	_check(archer.data.second_weapon() == &"sword" and archer.data.second_attack().projectile_speed == 0.0, "archers draw a blade")
+
+
+func test_horses_gather_speed_and_run_people_over() -> void:
+	var rider := _unit(&"rider", 0, Vector3(0, 0, 14))
+	var enemy := _unit(&"archer", 1, Vector3(0, 0, 2))
+	enemy.stance = Unit.Stance.HOLD
+	enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	await _lead(rider)
+	_check(rider.led() != null, "riders can be led")
+	_steer(rider, Vector3.FORWARD, 0.0, true)
+	await _ticks(6)
+	var slow := rider.led().gallop()
+	await _ticks(30)
+	_check(slow < 0.3 and rider.led().gallop() > 0.7, "they need a run-up, %.2f then %.2f" % [slow, rider.led().gallop()])
+	await _until(func() -> bool: return rider.global_position.z < 0.0, 3.0)
+	_check(enemy.health.fraction() < 1.0, "right through them")
+	var spears := _unit(&"spearman", 1, rider.global_position + Vector3(0, 0, -9))
+	spears.stance = Unit.Stance.HOLD
+	spears.process_mode = Node.PROCESS_MODE_DISABLED
+	await _until(func() -> bool: return rider.led().gallop() < 0.1, 3.0)
+	_check(spears.health.fraction() == 1.0 and rider.led().gallop() < 0.2, "but not through spears")
+
+
+func test_buying_horses() -> void:
+	for keep in game.placement.keeps_of(0):
+		game.entities.remove(keep.entity_id)
+	var unit := _unit(&"soldier", 0, Vector3(0, 0, 8))
+	var id := unit.entity_id
+	var account := game.economy.account(0)
+	for kind: Account.Kind in [Account.Kind.GOLD, Account.Kind.FOOD]:
+		account.add(kind, 1000.0 - account.stock(kind))
+	var speed := unit.mover.speed
+	var ride := func(rides: bool) -> void: game.commands.submit(RideCommand.new(0, id, rides))
+	ride.call(true)
+	await _ticks(2)
+	_check(unit.horses == Unit.Horses.NONE and account.gold >= 1000.0, "nobody sells any out here, %d and %.1f" % [unit.horses, account.gold])
+	game._place_finished(&"keep", 0, unit.global_position + Vector3(9, 0, 4))
+	await _ticks(2)
+	account.gold = 1000.0
+	ride.call(true)
+	await _ticks(2)
+	_check(unit.horses == Unit.Horses.RIDDEN and account.gold < 1000.0 - Unit.HORSE_GOLD * 5, "at a keep they do")
+	_check(unit.mover.speed > speed * 1.5 and unit.health.armor == AttackData.Armor.CAVALRY and not unit.can_sneak(), "faster, and easy prey for spears")
+	var state := unit.save_state()
+	game.entities.remove(unit.entity_id)
+	await _ticks(2)
+	unit = game.entities.restore_unit(bytes_to_var(var_to_bytes(state)))
+	_check(unit.horses == Unit.Horses.RIDDEN and is_equal_approx(unit.save_state().health, state.health), "still there after loading")
+	ride.call(false)
+	await _ticks(2)
+	_check(is_equal_approx(unit.mover.speed, speed) and unit.can_sneak(), "on foot again")
+	var gold := account.gold
+	ride.call(true)
+	await _ticks(2)
+	_check(unit.horses == Unit.Horses.RIDDEN and account.gold >= gold, "and back up for nothing")
+
+
+func test_aiming_a_catapult() -> void:
+	var crew := _unit(&"soldier", 0, Vector3(0, 0, 14))
+	var engine := _unit(&"catapult", 0, Vector3(2, 0, 11))
+	var enemy := _unit(&"troll", 1, Vector3(2, 0, -16))
+	enemy.stance = Unit.Stance.HOLD
+	enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	controller.captain.take_over(crew)
+	await _ticks(5)
+	_check("Catapult" in controller.captain.at_hand()[0], "it is at hand")
+	controller.captain.at_hand()[1].call()
+	await _ticks(5)
+	_check(engine.led() != null and controller.captain.engine() == engine and crew.order.state == &"Follow", "they are its crew")
+	# Tries where a stone would land, like the ring does.
+	var best := 0.0
+	var miss := INF
+	var from := engine.led().muzzle()
+	for i in 60:
+		var pitch := -0.4 + i * 0.015
+		var velocity := engine.led().velocity_of(0.0, pitch, 1.0)
+		var time := (velocity.y + sqrt(velocity.y * velocity.y + 2.0 * CombatSystem.GRAVITY * (from.y - enemy.global_position.y - 0.5))) / CombatSystem.GRAVITY
+		var off := absf(from.z + velocity.z * time - enemy.global_position.z)
+		if off < miss:
+			miss = off
+			best = pitch
+	controller.captain.yaw = 0.0
+	_blow(engine, 0.0, 1.0, best)
+	await _until(func() -> bool: return enemy.health.fraction() < 1.0, 4.0)
+	_check(enemy.health.fraction() < 1.0, "a stone on their heads, from further than it shoots by itself")
+	_check(engine.attacker.cooldown_left > 0.0, "it has to be loaded again")
+	var z := engine.global_position.z
+	Input.action_press(&"cam_down")
+	await _ticks(30)
+	Input.action_release(&"cam_down")
+	_check(engine.global_position.z > z + 1.0, "pushed back")
+	controller.captain.at_hand()[1].call()
+	await _ticks(6)
+	_check(crew.led() != null and engine.led() == null and controller.captain.steered() == crew, "on their own feet again")
+	controller.captain._man(engine.entity_id)
+	await _ticks(3)
+	_check(engine.led() != null, "back at it")
+	engine.health.take_damage(9999.0, 0)
+	await _ticks(15)
+	_check(controller.captain.mode == Captain.Mode.LEADING and crew.led() != null, "it breaks, and its crew goes on")
+	controller.captain.let_go()
+
+
+func test_rams_break_what_is_ahead() -> void:
+	var crew := _unit(&"soldier", 0, Vector3(0, 0, 14))
+	var engine := _unit(&"ram", 0, Vector3(2, 0, 12))
+	var tower := game._place_finished(&"watchtower", 1, Vector3(2, 0, 4))
+	await _ticks(3)
+	await _lead(crew)
+	engine.global_position = game.navigation.closest_point(Vector3(tower.global_position.x, 0, tower.footprint.end.y + 1.5))
+	crew.global_position = engine.global_position + Vector3(0, 0, 3)
+	game.commands.submit(ManCommand.new(0, crew.entity_id, engine.entity_id))
+	await _ticks(3)
+	_check(engine.led() != null, "manned")
+	_steer(engine, Vector3.ZERO, 0.0)
+	await _ticks(2)
+	engine.rotation.y = 0.0
+	engine.led()._heading = 0.0
+	_blow(engine, 0.0)
+	await _ticks(2)
+	_check(tower.health.fraction() < 1.0, "a dent")
+
+
+func test_aiming_from_a_tower() -> void:
+	var crew := _unit(&"soldier", 0, Vector3(0, 0, 14))
+	var tower := game._place_finished(&"watchtower", 0, Vector3(4, 0, 14))
+	await _ticks(3)
+	await _lead(crew)
+	crew.global_position = game.navigation.closest_point(tower.global_position + Vector3(-tower.footprint.size.x / 2 - 1.0, 0, 0))
+	game.commands.submit(ManCommand.new(0, crew.entity_id, tower.entity_id))
+	await _ticks(3)
+	_check(crew.led().post() == tower, "up there")
+	var enemy := _unit(&"troll", 1, tower.global_position + Vector3(0, 0, -9))
+	enemy.stance = Unit.Stance.HOLD
+	enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	await _ticks(40)
+	_check(enemy.health.fraction() == 1.0, "it waits for its captain")
+	var from := crew.led().muzzle()
+	var mark := enemy.global_position + Vector3.UP * 1.3
+	var way := mark - from
+	_blow(crew, atan2(-way.x, -way.z), 1.0, atan2(way.y + 0.4, Vector2(way.x, way.z).length()))
+	await _ticks(25)
+	_check(enemy.health.fraction() < 1.0, "a hit")
+	game.commands.submit(ManCommand.new(0, crew.entity_id, 0))
+	var before := enemy.health.current
+	await _ticks(60)
+	_check(enemy.health.current < before, "and shoots by itself without him")
 
 
 func _unit(id: StringName, owner_id: int, at: Vector3) -> Unit:

@@ -14,6 +14,14 @@ const ARMOR_STATS: Dictionary[AttackData.Kind, TechEffect.Stat] = {
 	AttackData.Kind.ARROW: TechEffect.Stat.ARROW_ARMOR,
 	AttackData.Kind.MAGIC: TechEffect.Stat.MAGIC_ARMOR,
 }
+## Whether a squad on foot has horses, and what it does with them.
+enum Horses { NONE, LED, RIDDEN }
+## How much faster horses are, and what each costs.
+const HORSE_PACE := 1.55
+const HORSE_GOLD := 15
+const HORSE_FOOD := 10
+## Height of a rider's eyes for a soldier of size 1.
+const SADDLE_VIEW := 1.95
 ## Arrows that a captain carries.
 const QUIVER := 24
 ## Those who sneak are seen from this close, in the open and among trees. Darkness helps.
@@ -41,6 +49,8 @@ var cargo_kind := Account.Kind.WOOD
 var stance := Stance.DEFENSIVE
 ## Crouched: slower, and only seen from close by. Ends with the first blow, struck or taken.
 var sneaking := false
+## Set with [method set_horses].
+var horses := Horses.NONE
 ## Only counts while led; see [LedState].
 var arrows := QUIVER
 ## Match time at which it last took damage.
@@ -169,8 +179,36 @@ func follow_captain() -> void:
 	_states.transition(&"Led")
 
 
+func is_riding() -> bool:
+	return data.is_cavalry() or horses == Horses.RIDDEN
+
+
+func can_sneak() -> bool:
+	return data.can_sneak() and not is_riding()
+
+
+func set_horses(value: Horses) -> void:
+	if value == horses:
+		return
+	horses = value
+	if is_riding():
+		set_sneaking(false)
+	squad.set_horses(value)
+	refresh_stats()
+
+
+## For everyone who is left.
+func horse_price() -> Cost:
+	var price := Cost.new()
+	price.gold = HORSE_GOLD * squad.alive
+	price.food = HORSE_FOOD * squad.alive
+	return price
+
+
 ## Above its feet.
 func eye_height() -> float:
+	if is_riding():
+		return SADDLE_VIEW * data.soldier_scale
 	return minf(data.body_mesh.get_aabb().end.y, 1.7) * data.soldier_scale * (0.62 if sneaking else 0.9)
 
 
@@ -313,7 +351,7 @@ func take_impact(target: Health) -> float:
 	var other := target.entity as Unit
 	if other and other.data.attack:
 		# Spears, and whatever else is good against riders, take the force out of it.
-		impact /= maxf(other.data.attack.multipliers.get(data.armor, 1.0), 1.0)
+		impact /= maxf(other.data.attack.multipliers.get(health.armor, 1.0), 1.0)
 	if not active.hides:
 		impact = lerpf(1.0, impact, minf(_run / RUN_UP, 1.0))
 	_end_ability()
@@ -333,6 +371,7 @@ func refresh_stats() -> void:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * (1.0 + DigSystem.WEAPON_BONUS if relic else 1.0)
 	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
+	health.armor = AttackData.Armor.CAVALRY if horses == Horses.RIDDEN else data.armor
 	abilities.clear()
 	if taught:
 		abilities.append(taught)
@@ -342,7 +381,7 @@ func refresh_stats() -> void:
 	for kind in ARMOR_STATS:
 		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind])
 				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
-	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0)
+	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -433,6 +472,7 @@ func save_state() -> Dictionary:
 		stance = stance,
 		sneaking = sneaking,
 		arrows = arrows,
+		horses = horses,
 		ability = active.id if active else &"",
 		ability_left = ability_left,
 		waits = _waits,
@@ -471,6 +511,7 @@ func load_state(state: Dictionary) -> void:
 	($RankBadge as RankBadge).refresh()
 	attacker.cooldown_left = state.cooldown
 	stance = state.stance
+	set_horses(state.get("horses", Horses.NONE))
 	set_sneaking(state.get("sneaking", false))
 	arrows = state.get("arrows", QUIVER)
 	passengers.assign(state.get("passengers", []))
