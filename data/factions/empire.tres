@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://progression/faction.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/units/legionary.tres" id="u0"]
+[ext_resource type="Resource" path="res://data/units/battlemage.tres" id="u1"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 8
+amount = 0.15
+applies_to = Array[StringName]([&"market"])
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+stat = 2
+amount = 0.1
+applies_to = Array[StringName]([&"ironguard"])
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+stat = 9
+amount = -0.1
+applies_to = Array[StringName]([&"barracks"])
+
+[resource]
+script = ExtResource("1")
+id = &"empire"
+display_name = "The Empire"
+description = "Heavy infantry and a full treasury. Legionaries replace Ironguards, Battlemages replace Stormcallers. Markets earn 15% more and heavy infantry has 10% more health, but the barracks trains 10% slower."
+units = Dictionary[StringName, ExtResource("3")]({&"ironguard": ExtResource("u0"), &"stormcaller": ExtResource("u1")})
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
+wood = Color(1, 1, 1, 1)
+stone = Color(1.12, 1.05, 0.92, 1)
+thatch = Color(1.05, 1, 0.92, 1)
+first_names = PackedStringArray("Aurelia", "Cassian", "Marcella", "Titus", "Octavia", "Lucan", "Severa", "Valerius", "Drusa", "Corvin", "Livia", "Adrastus", "Junia", "Maro", "Camilla", "Quintus")
+bynames = PackedStringArray("Ironhand", "the Just", "of the Ninth", "Goldenshield", "Varro", "the Elder", "Castellan", "the Steadfast", "Aquilo", "Lionheart", "of the Marches", "the Lawgiver")
+words = Dictionary[String, String]({"Ironguards": "Legionaries", "Ironguard": "Legionary", "Stormcallers": "Battlemages", "Stormcaller": "Battlemage"})

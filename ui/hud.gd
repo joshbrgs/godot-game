@@ -92,7 +92,7 @@ func _rebuild_bar() -> void:
 		old.queue_free()
 	_tiles.clear()
 	for option in _wanted_options():
-		var tile := OptionTile.create(option)
+		var tile := OptionTile.create(option, game.icon_for(option.icon, Match.LOCAL_PLAYER))
 		if option is BuildingData:
 			tile.pressed.connect(controller.begin_placement.bind(option))
 		else:
@@ -127,7 +127,7 @@ func _update_card() -> void:
 	if wanted:
 		%CardTitle.text = OptionTile.title_of(wanted.option)
 		%CardCost.text = wanted.option.cost.describe() if wanted.option.cost else "free"
-		%CardText.text = Describe.option(wanted.option)
+		%CardText.text = Describe.option(wanted.option, game.faction_of(Match.LOCAL_PLAYER))
 
 
 func _on_match_ended(winner: int) -> void:

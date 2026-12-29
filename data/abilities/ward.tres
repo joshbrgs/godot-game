@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/ward.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"ward"
+display_name = "Ward"
+description = "For 12 seconds they take 50% less from arrows and magic, and 30% less from blades."
+icon = ExtResource("icon")
+sound = &"spell"
+units = Array[StringName]([&"battlemage"])
+duration = 12.0
+cooldown = 45.0
+formation = 0
+armor = Dictionary[int, float]({0: 0.3, 1: 0.5, 2: 0.5})

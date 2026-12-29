@@ -88,7 +88,7 @@ func _show_building(building: Building) -> void:
 	_clear(_tiers)
 	_buttons.clear()
 	_tier_buttons.clear()
-	var tree := game.research.tree(building.data.id)
+	var tree := game.research.tree(building.data.id, Match.LOCAL_PLAYER)
 	for tier in range(1, building.data.upgrades.size() + 2):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 10)
@@ -139,7 +139,7 @@ func _own_buildings() -> Array[Building]:
 
 
 func _has_tree(building: Building) -> bool:
-	return not building.data.upgrades.is_empty() or not game.research.tree(building.data.id).is_empty()
+	return not building.data.upgrades.is_empty() or not game.research.tree(building.data.id, Match.LOCAL_PLAYER).is_empty()
 
 
 func _find(id: StringName) -> Building:
@@ -180,7 +180,9 @@ func _refresh(button: Button, building: Building, technology: Technology) -> voi
 			color = LOCKED_COLOR
 		ResearchSystem.Status.BUSY:
 			color = BUSY_COLOR
-	button.text = "%s\n%s\n%s" % [technology.display_name, technology.description, note]
+	var faction := game.faction_of(Match.LOCAL_PLAYER)
+	var description := faction.wording(technology.description) if faction else technology.description
+	button.text = "%s\n%s\n%s" % [technology.display_name, description, note]
 	button.tooltip_text = "Counts for all you own" if technology.shared else "Counts for this building only"
 	button.modulate = color
 

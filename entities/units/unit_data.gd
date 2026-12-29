@@ -3,6 +3,8 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+## Id of the standard unit it counts as for upgrades and abilities. Empty for standard ones.
+@export var stands_for: StringName
 @export_multiline var description := ""
 @export var icon: Texture2D
 @export var scene: PackedScene
@@ -39,6 +41,10 @@ extends Resource
 ## Resources gathered per second, and carried at once. Zero means it cannot gather.
 @export var gather_rate := 0.0
 @export var carry_capacity := 10.0
+
+
+func line() -> StringName:
+	return stands_for if stands_for else id
 
 
 func can_gather() -> bool:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/rage.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"rage"
+display_name = "Rage"
+description = "For 10 seconds they run faster and strike half as often again, but take 15% more from blades and arrows."
+icon = ExtResource("icon")
+sound = &"growl"
+units = Array[StringName]([&"berserker"])
+duration = 10.0
+cooldown = 40.0
+formation = 2
+armor = Dictionary[int, float]({0: -0.15, 1: -0.15})
+speed = 1.3
+rate = 1.5

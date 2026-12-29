@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://progression/faction.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/units/glade_warden.tres" id="u0"]
+[ext_resource type="Resource" path="res://data/units/stag_rider.tres" id="u1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="ma0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_keep_1.res" id="mb0"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="ia0"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/elves_keep_1.png" id="ib0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_2.res" id="ma1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_keep_2.res" id="mb1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_2.png" id="ia1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/elves_keep_2.png" id="ib1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_3.res" id="ma2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_keep_3.res" id="mb2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_3.png" id="ia2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/elves_keep_3.png" id="ib2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="ma3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_house_1.res" id="mb3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="ia3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/elves_house_1.png" id="ib3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_2.res" id="ma4"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_house_2.res" id="mb4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="ia4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/elves_house_2.png" id="ib4"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 0
+amount = 0.08
+applies_to = Array[StringName]([&"archer"])
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+stat = 13
+amount = 0.15
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+stat = 2
+amount = -0.1
+applies_to = Array[StringName]([&"keep", &"barracks", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
+
+[resource]
+script = ExtResource("1")
+id = &"elves"
+display_name = "The Elves"
+description = "The finest archers, at home where it is quiet. Glade Wardens replace Archers, Stag Riders replace Riders. Archers do 8% more damage and magic hurts the army 15% less, but buildings have 10% less health."
+units = Dictionary[StringName, ExtResource("3")]({&"archer": ExtResource("u0"), &"rider": ExtResource("u1")})
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
+models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4")})
+icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4")})
+wood = Color(1.2, 1.22, 1.15, 1)
+stone = Color(1.1, 1.18, 1.08, 1)
+thatch = Color(0.85, 1.05, 0.75, 1)
+first_names = PackedStringArray("Aelindra", "Faelor", "Sylwen", "Thalion", "Ilmara", "Caeleth", "Nimriel", "Eryndor", "Liorel", "Vaelis", "Orophen", "Isilwen", "Maerith", "Taurion")
+bynames = PackedStringArray("Moonwhisper", "of the Silver Glade", "Swiftarrow", "Leafmantle", "the Ageless", "Dawnsinger", "Starbrow", "of the Still Water", "Thornveil", "Nightbloom", "the Unseen")
+words = Dictionary[String, String]({"Archers": "Glade Wardens", "Archer": "Glade Warden", "Riders": "Stag Riders", "Rider": "Stag Rider"})

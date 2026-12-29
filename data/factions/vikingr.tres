@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Script" path="res://progression/faction.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/units/shieldmaiden.tres" id="u0"]
+[ext_resource type="Resource" path="res://data/units/berserker.tres" id="u1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="ma0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_keep_1.res" id="mb0"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="ia0"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_keep_1.png" id="ib0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_2.res" id="ma1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_keep_2.res" id="mb1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_2.png" id="ia1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_keep_2.png" id="ib1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_3.res" id="ma2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_keep_3.res" id="mb2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_3.png" id="ia2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_keep_3.png" id="ib2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="ma3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_house_1.res" id="mb3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="ia3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_house_1.png" id="ib3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_2.res" id="ma4"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_house_2.res" id="mb4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="ia4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_house_2.png" id="ib4"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 3
+amount = 0.08
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+stat = 0
+amount = -0.1
+applies_to = Array[StringName]([&"archer"])
+
+[resource]
+script = ExtResource("1")
+id = &"vikingr"
+display_name = "The Vikingr"
+description = "Raiders from the cold coasts. Shieldmaidens replace Spearmen, Berserkers replace Ironguards. The army is 8% faster and carries off 30% of the price of every building it destroys, but archers do 10% less damage."
+units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1")})
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])
+plunder = 0.3
+models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4")})
+icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4")})
+wood = Color(0.8, 0.74, 0.7, 1)
+stone = Color(0.86, 0.9, 0.98, 1)
+thatch = Color(0.6, 0.74, 0.62, 1)
+first_names = PackedStringArray("Hrodgar", "Sigrun", "Ulfar", "Astrid", "Torvald", "Ylva", "Eydis", "Kjell", "Ragna", "Thyra", "Halvard", "Ingrith", "Solveig", "Dagmar", "Eirik", "Runa")
+bynames = PackedStringArray("Stonehand", "the Grey", "Wolfsbane", "Frostmantle", "Oathkeeper", "Ravenmark", "the Unbowed", "Longstride", "Seaborn", "the Loud", "Half-Troll", "Shipbreaker")
+words = Dictionary[String, String]({"Spearmen": "Shieldmaidens", "Spearman": "Shieldmaiden", "Ironguards": "Berserkers", "Ironguard": "Berserker"})

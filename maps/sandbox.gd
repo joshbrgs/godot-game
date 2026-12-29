@@ -20,6 +20,10 @@ func _ready() -> void:
 	fog.update_all()
 
 
+func _choose_factions() -> Array[StringName]:
+	return MatchSettings.current.draw_factions(player_count) if skirmish else super()
+
+
 func _start_sandbox() -> void:
 	_place_finished(&"keep", 0, Vector3(0, 0, 22))
 	_spawn_row(worker, 0, Vector3(0, 0, 6), 3)

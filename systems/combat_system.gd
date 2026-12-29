@@ -126,6 +126,7 @@ func _cells_in(area: Rect2) -> Array[Vector2i]:
 func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float) -> void:
 	var squad := (target.entity as Unit).squad if target.entity is Unit else null
 	var before := squad.alive if squad else 0
+	var stood := not target.is_dead()
 	if squad and attack.projectile_speed > 0.0 and is_on_wall(target.entity.global_position):
 		multiplier *= 1.0 - cover_at(target.entity.global_position)
 	if squad:
@@ -133,6 +134,8 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	landed.emit(attack, target, target.aim_point())
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
+	if stood and target.is_dead() and target.entity is Building:
+		_plunder(target.entity as Building, attacker)
 	if attacker == null:
 		return
 	if squad and attack.drain > 0.0:
@@ -141,6 +144,15 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		attacker.squad.learn(squad.value_of(before - squad.alive))
 	elif target.is_dead():
 		attacker.squad.learn((target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+
+
+## Some factions carry off what is left of a building that their units bring down.
+func _plunder(building: Building, attacker: Unit) -> void:
+	var faction := _game.faction_of(attacker.owner_id) if attacker else null
+	if faction == null or faction.plunder <= 0.0 or not building.is_complete() or building.data.cost == null:
+		return
+	_game.economy.account(attacker.owner_id).refund(building.data.cost, faction.plunder)
+	EventBus.notice.emit(attacker.owner_id, "%s plundered" % building.data.display_name)
 
 
 ## Whether that is up on a rampart.

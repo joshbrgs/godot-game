@@ -5,7 +5,7 @@ and the ideas behind it.
 
 ## Next
 
-1. **Factions**, two first to get the system right, then the rest. See below.
+1. **The other factions**: dwarves, orcs, goblins and the Riven. The Empire, the Vikingr and the Elves are playable. See below.
 2. **Heroes**: experience, a skill tree, equipment.
 3. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
 4. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
@@ -42,6 +42,10 @@ detail for first person.
 
 Names are our own, so nothing here borrows from The Elder Scrolls. Each has one kind of unit it is
 best at, at least two units nobody else has, and its own hero.
+
+The Empire, the Vikingr and the Elves are in the game, except for their heroes. Still missing for them:
+barracks, walls and other buildings of their own shape rather than just their own colours, fighting styles
+for the computer that suit each, and boats for the Vikingr once there are any.
 
 | Faction | Best at | Own units | Hero |
 |---|---|---|---|
@@ -86,6 +90,13 @@ best at, at least two units nobody else has, and its own hero.
 - **First version:** the fight takes place in the courtyard, on the map, and needs no interiors. A hall of its own
   can replace that once there is first person.
 - Changes when a match is won, and the AI has to learn to bring enough for the second fight.
+
+- **Names.** Whoever is promoted to lord gets a random name from their faction's own, kept with the match. Done.
+- **Rank counts.** The higher the rank of the promoted unit, the better the lord: each rank adds to the health of
+  the keep, how fast it trains, and its income and land, and every lord has one talent on top. Done. Once lords fight for their keep, rank has to
+  count there too: more health and damage, and from Lieutenant up an ability of the unit they came from.
+- Later: a lord who has ruled for long, or won sieges, gains rank in office; and a fallen lord is remembered in the
+  name of whoever follows.
 
 ## First person
 

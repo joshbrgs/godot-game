@@ -13,6 +13,7 @@ const HIGHLIGHT := Color("ffd97a")
 
 ## [BuildingData], [UnitData], [BuildingTier] or [Technology].
 var option: Resource
+var picture: Texture2D
 ## Picked with the keyboard or gamepad.
 var highlighted := false:
 	set(value):
@@ -21,9 +22,10 @@ var highlighted := false:
 			queue_redraw()
 
 
-static func create(p_option: Resource) -> OptionTile:
+static func create(p_option: Resource, p_picture: Texture2D) -> OptionTile:
 	var tile := OptionTile.new()
 	tile.option = p_option
+	tile.picture = p_picture
 	tile.custom_minimum_size = SIZE
 	tile.theme_type_variation = &"Tile"
 	# Gamepad buttons drive the world, never GUI focus.
@@ -38,8 +40,8 @@ static func title_of(choice: Resource) -> String:
 func _draw() -> void:
 	var faded := Color(1, 1, 1, 0.35) if disabled else Color.WHITE
 	var left := (size.x - PICTURE) / 2.0
-	if option.icon:
-		draw_texture_rect(option.icon, Rect2(left, 3, PICTURE, PICTURE), false, faded)
+	if picture:
+		draw_texture_rect(picture, Rect2(left, 3, PICTURE, PICTURE), false, faded)
 	if option is BuildingTier:
 		draw_texture_rect(UPGRADE_MARK, Rect2(size.x - 24, 4, 20, 20), false, faded)
 	_draw_price(faded)

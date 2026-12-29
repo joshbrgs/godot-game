@@ -12,5 +12,7 @@ const BYNAMES: PackedStringArray = [
 ]
 
 
-static func random() -> String:
-	return "%s %s" % [FIRST[randi() % FIRST.size()], BYNAMES[randi() % BYNAMES.size()]]
+static func random(faction: Faction = null) -> String:
+	var first := faction.first_names if faction and faction.first_names else FIRST
+	var bynames := faction.bynames if faction and faction.bynames else BYNAMES
+	return "%s %s" % [first[randi() % first.size()], bynames[randi() % bynames.size()]]

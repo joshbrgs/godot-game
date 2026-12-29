@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/stag_rider.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/stag_rider.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 13.0
+cooldown = 1.0
+reach = 0.9
+projectile_speed = 0.0
+multipliers = Dictionary[int, float]({0: 0.75, 2: 1.6, 3: 0.4})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 60
+wood = 25
+food = 50
+
+[resource]
+script = ExtResource("1")
+id = &"stag_rider"
+display_name = "Stag Rider"
+description = "Nothing on land is faster. They ride down archers, and are gone before the spears arrive."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 10.5
+build_power = 0.0
+vision = 21.0
+max_health = 132.0
+armor = 1
+radius = 0.9
+soldiers = 3
+soldier_scale = 0.72
+body_mesh = ExtResource("model")
+attack = SubResource("attack")
+cost = SubResource("cost")
+train_time = 12.0
+population = 2
+stands_for = &"rider"

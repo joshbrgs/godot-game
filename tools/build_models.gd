@@ -42,15 +42,20 @@ const SURFACES: Dictionary[Color, Kit.Surface] = {
 
 func _initialize() -> void:
 	for id: String in ["worker", "soldier", "archer", "rider", "ironguard", "sellsword", "stormcaller", "mender",
+			"legionary", "battlemage", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
 			"ram", "catapult", "siege_tower", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
 		_save("buildings/keep_%d" % tier, _keep(tier))
+		_save("buildings/vikingr_keep_%d" % tier, _vikingr_keep(tier))
+		_save("buildings/elves_keep_%d" % tier, _elves_keep(tier))
 		_save("buildings/barracks_%d" % tier, _barracks(tier))
 		_save("buildings/wall_%d" % tier, _wall(tier))
 		_save("buildings/gate_%d" % tier, _gate(tier))
 	for tier in [1, 2]:
 		_save("buildings/house_%d" % tier, _house(tier))
+		_save("buildings/vikingr_house_%d" % tier, _vikingr_house(tier))
+		_save("buildings/elves_house_%d" % tier, _elves_house(tier))
 		_save("buildings/village_%d" % tier, _village(tier))
 		_save("buildings/market_%d" % tier, _market(tier))
 		_save("buildings/mine_%d" % tier, _mine(tier))
@@ -176,6 +181,116 @@ func _sellsword() -> Kit:
 
 
 ## Someone in a robe, with a staff in the right hand.
+## With a crested helmet and a shield as tall as a child.
+func _legionary() -> Kit:
+	var kit := _person(STEEL, LEATHER, IRON, 1.18)
+	for i in 3:
+		kit.cylinder(0.33 + i * 0.015, 0.34 + i * 0.015, 0.07, Vector3(0, 1.0 - i * 0.16, 0), IRON)
+	kit.cylinder(0.3, 0.4, 0.28, Vector3(0, 0.38, 0), Kit.team(0.9))
+	kit.cylinder(0.1, 0.2, 0.2, Vector3(0, 1.42, 0), STEEL)
+	kit.box(Vector3(0.05, 0.22, 0.46), Vector3(0, 1.56, 0.02), Kit.team(1.2))
+	kit.box(Vector3(0.6, 1.0, 0.07), Vector3(-0.36, 0.34, -0.4), Kit.team(1.05), Vector3(0, 12, 0))
+	kit.box(Vector3(0.64, 0.07, 0.09), Vector3(-0.36, 1.3, -0.4), GOLD, Vector3(0, 12, 0))
+	kit.ball(0.11, Vector3(-0.37, 0.74, -0.46), GOLD)
+	_arm(kit, IRON, 1.18, 1.1)
+	kit.box(Vector3(0.09, 0.05, 0.75), Vector3(0.39, 0.98, -0.78), STEEL)
+	return kit.box(Vector3(0.2, 0.08, 0.06), Vector3(0.39, 0.97, -0.44), GOLD)
+
+
+## A wizard who expects to be hit.
+func _battlemage() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.24, 0.42, 1.1, Vector3.ZERO, Kit.team(0.65), Vector3.ZERO, 7)
+	kit.cylinder(0.3, 0.29, 0.42, Vector3(0, 0.76, 0), STEEL)
+	for side: float in [-1.0, 1.0]:
+		kit.ball(0.16, Vector3(0.33 * side, 1.0, 0), GOLD, 0.8)
+	kit.box(Vector3(0.22, 0.24, 0.2), Vector3(0, 1.22, -0.03), SKIN)
+	kit.cylinder(0.17, 0.2, 0.12, Vector3(0, 1.4, 0), GOLD)
+	kit.box(Vector3(0.5, 0.95, 0.06), Vector3(0, 0.2, 0.3), Kit.team(1.0), Vector3(-10, 0, 0))
+	kit.box(Vector3(0.16, 0.5, 0.18), Vector3(-0.34, 0.6, -0.12), IRON, Vector3(26, 0, -10))
+	kit.ball(0.12, Vector3(-0.4, 0.66, -0.42), EMBER)
+	_arm(kit, IRON, 1.1, 0.9)
+	kit.box(Vector3(0.08, 0.95, 0.04), Vector3(0.36, 1.0, -0.45), FROST, Vector3(-15, 0, 0))
+	return kit.box(Vector3(0.28, 0.06, 0.07), Vector3(0.36, 1.0, -0.45), GOLD)
+
+
+## Bare arms, a bear's head and two axes.
+func _berserker() -> Kit:
+	var kit := _person(FUR, LEATHER, SKIN, 1.15)
+	kit.box(Vector3(0.62, 0.8, 0.12), Vector3(0, 0.5, 0.28), FUR.darkened(0.25), Vector3(-8, 0, 0))
+	kit.ball(0.22, Vector3(0, 1.36, 0.03), FUR.darkened(0.2), 0.85)
+	kit.box(Vector3(0.18, 0.1, 0.16), Vector3(0, 1.5, -0.18), FUR.darkened(0.1))
+	for side: float in [-1.0, 1.0]:
+		kit.ball(0.06, Vector3(0.15 * side, 1.64, 0.04), FUR)
+	kit.cylinder(0.06, 0.16, 0.26, Vector3(0, 1.1, -0.14), Color("b8763a"), Vector3(180, 0, 0), 5)
+	kit.box(Vector3(0.64, 0.12, 0.6), Vector3(0, 0.78, 0), Kit.team(1.1))
+	kit.box(Vector3(0.1, 0.4, 0.06), Vector3(0.05, 0.42, -0.32), Kit.team(1.0))
+	for hand: float in [-1.0, 1.0]:
+		if hand > 0.0:
+			_arm(kit, SKIN, 1.15, 2.0)
+		kit.cylinder(0.03, 0.03, 0.8, Vector3(0.38 * hand, 0.62, -0.42), DARK_WOOD, Vector3(-14, 0, 0), 4)
+		kit.box(Vector3(0.05, 0.3, 0.3), Vector3(0.38 * hand, 1.18, -0.7), STEEL, Vector3(-14, 0, 0))
+	return kit
+
+
+## A braid, a round shield and a spear.
+func _shieldmaiden() -> Kit:
+	var hair := Color("c99a4e")
+	var kit := _person(IRON, LEATHER, Kit.team(0.75), 0.98)
+	kit.cylinder(0.27, 0.42, 0.4, Vector3(0, 0.32, 0), Kit.team(0.9))
+	kit.box(Vector3(0.6, 0.12, 0.5), Vector3(0, 1.12, 0.03), FUR)
+	kit.box(Vector3(0.28, 0.24, 0.2), Vector3(0, 1.3, 0.07), hair)
+	kit.box(Vector3(0.1, 0.55, 0.1), Vector3(0.1, 0.82, 0.25), hair, Vector3(-6, 0, 5))
+	kit.cylinder(0.04, 0.18, 0.2, Vector3(0, 1.48, 0), STEEL)
+	kit.cylinder(0.43, 0.43, 0.07, Vector3(-0.38, 0.92, -0.32), Kit.team(1.2), Vector3(90, 0, 0), 9)
+	kit.box(Vector3(0.84, 0.13, 0.04), Vector3(-0.38, 0.86, -0.4), WHITE, Vector3(0, 0, 35))
+	kit.cylinder(0.12, 0.12, 0.1, Vector3(-0.38, 0.92, -0.38), STEEL, Vector3(90, 0, 0), 6)
+	_arm(kit, Kit.team(0.75), 0.98, -0.5)
+	kit.cylinder(0.03, 0.03, 1.9, Vector3(0.33, 0.25, -0.45), WOOD, Vector3.ZERO, 4)
+	return kit.cone(0.1, 0.42, Vector3(0.33, 2.15, -0.45), STEEL, Vector3.ZERO, 4)
+
+
+## Tall and slight, in leaves, with a bow as long as itself.
+func _glade_warden() -> Kit:
+	var leaf := Color("5f7d4a")
+	var kit := _person(leaf, LEATHER, leaf.lightened(0.15), 0.86, Color("dcb898"))
+	kit.cone(0.42, 0.42, Vector3(0, 0.32, 0), leaf.darkened(0.15))
+	kit.cone(0.23, 0.5, Vector3(0, 1.32, 0.05), Kit.team(0.9), Vector3(-14, 0, 0))
+	kit.box(Vector3(0.42, 0.85, 0.06), Vector3(0, 0.38, 0.24), Kit.team(0.8), Vector3(-10, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.05, 0.22, Vector3(0.13 * side, 1.38, 0.02), Color("dcb898"), Vector3(0, 0, -65 * side), 3)
+	kit.cylinder(0.08, 0.06, 0.55, Vector3(0.12, 0.9, 0.3), WOOD, Vector3(0, 0, -18), 5)
+	kit.box(Vector3(0.05, 0.85, 0.06), Vector3(-0.38, 1.02, -0.5), WHITE, Vector3(20, 0, 0))
+	kit.box(Vector3(0.05, 0.85, 0.06), Vector3(-0.38, 0.24, -0.22), WHITE, Vector3(-20, 0, 0))
+	return _arm(kit, leaf.lightened(0.15), 0.86, 0.5)
+
+
+func _stag_rider() -> Kit:
+	var coat := Color("8a6a48")
+	var leaf := Color("5f7d4a")
+	var kit := Kit.new()
+	_legs(kit, 0.85, 0.3, 1.0, 0.12, coat.darkened(0.3))
+	kit.box(Vector3(0.42, 0.48, 1.3), Vector3(0, 0.78, 0.05), coat)
+	kit.box(Vector3(0.48, 0.46, 0.7), Vector3(0, 0.74, 0.08), Kit.team(0.85))
+	kit.box(Vector3(0.22, 0.75, 0.28), Vector3(0, 1.08, -0.68), coat.lightened(0.1), Vector3(-22, 0, 0))
+	kit.box(Vector3(0.2, 0.22, 0.44), Vector3(0, 1.66, -0.95), coat, Vector3(-14, 0, 0))
+	kit.box(Vector3(0.16, 0.2, 0.16), Vector3(0, 1.02, 0.72), WHITE)
+	for side: float in [-1.0, 1.0]:
+		# Antlers: a beam that leans out, with two points.
+		kit.box(Vector3(0.05, 0.7, 0.05), Vector3(0.08 * side, 1.86, -0.82), WHITE, Vector3(12, 0, -32 * side))
+		kit.box(Vector3(0.04, 0.34, 0.04), Vector3(0.24 * side, 2.12, -0.8), WHITE, Vector3(-30, 0, 10 * side))
+		kit.box(Vector3(0.04, 0.3, 0.04), Vector3(0.36 * side, 2.3, -0.75), WHITE, Vector3(25, 0, 15 * side))
+		kit.box(Vector3(0.12, 0.55, 0.18), Vector3(0.28 * side, 0.85, 0.0), LEATHER)
+	kit.cylinder(0.2, 0.26, 0.6, Vector3(0, 1.24, 0.08), leaf)
+	kit.box(Vector3(0.22, 0.24, 0.22), Vector3(0, 1.83, 0.06), Color("dcb898"))
+	kit.cone(0.2, 0.42, Vector3(0, 1.93, 0.1), Kit.team(1.0), Vector3(-14, 0, 0))
+	kit.box(Vector3(0.46, 0.75, 0.06), Vector3(0, 1.08, 0.34), Kit.team(0.95), Vector3(-14, 0, 0))
+	kit.moving(Kit.Part.ARM, 1.65, 0.0, -0.35)
+	kit.box(Vector3(0.13, 0.13, 0.4), Vector3(0.3, 1.42, -0.1), leaf)
+	kit.cylinder(0.03, 0.04, 2.1, Vector3(0.32, 1.46, 0.5), WHITE, Vector3(-82, 0, 0), 4)
+	return kit.cone(0.08, 0.45, Vector3(0.32, 1.75, -1.58), STEEL, Vector3(-82, 0, 0), 4)
+
+
 func _robed(robe: Color, hood: Color, trim: Color, orb: Color) -> Kit:
 	var kit := Kit.new()
 	kit.cylinder(0.2, 0.42, 1.15, Vector3.ZERO, robe, Vector3.ZERO, 7)
@@ -447,6 +562,81 @@ func _keep(tier: int) -> Kit:
 	return kit
 
 
+## Dragons on the gables of a long hall, inside a ring of stakes.
+func _vikingr_keep(tier: int) -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(7.6, 0.5, 7.6), Vector3.ZERO, DARK_STONE)
+	kit.box(Vector3(7.0, 0.5 + 0.35 * tier, 7.0), Vector3.ZERO, STONE)
+	var floor_at := 0.5 + 0.35 * tier
+	var size := Vector3(3.6 + 0.3 * tier, 1.7 + 0.35 * tier, 6.4)
+	_hall(kit, size, Vector3.UP * floor_at, DARK_WOOD.lightened(0.08), THATCH, 2.6 + 0.3 * tier)
+	var ridge := floor_at + size.y + 2.6 + 0.3 * tier
+	for end: float in [-1.0, 1.0]:
+		# A neck that rises from the gable, and a head that looks out.
+		kit.box(Vector3(0.28, 1.5, 0.34), Vector3(0, ridge - 0.45, end * 3.35), DARK_WOOD, Vector3(end * 24, 0, 0))
+		kit.box(Vector3(0.34, 0.36, 0.85), Vector3(0, ridge + 0.75, end * 4.0 - end * 0.05), DARK_WOOD, Vector3(end * 12, 0, 0))
+		kit.box(Vector3(0.38, 0.1, 0.3), Vector3(0, ridge + 1.05, end * 3.75), Kit.team(1.1))
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.09, 0.09, 0.09), Vector3(0.18 * side, ridge + 0.95, end * 4.1), EMBER)
+	for side: float in [-1.0, 1.0]:
+		for i in 5:
+			var z := -2.6 + i * 1.3
+			kit.cylinder(0.4, 0.4, 0.1, Vector3((size.x / 2.0 + 0.12) * side, floor_at + 0.95, z), Kit.team(1.15 if i % 2 else 0.8), Vector3(0, 0, 90), 9)
+			kit.cylinder(0.12, 0.12, 0.16, Vector3((size.x / 2.0 + 0.14) * side, floor_at + 0.95, z), STEEL, Vector3(0, 0, 90), 6)
+	if tier >= 2:
+		# Lower aisles on both sides.
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(1.2, 1.3, 5.0), Vector3((size.x / 2.0 + 0.55) * side, floor_at, 0), DARK_WOOD)
+			kit.box(Vector3(1.6, 0.2, 5.4), Vector3((size.x / 2.0 + 0.65) * side, floor_at + 1.35, 0), THATCH, Vector3(0, 0, -22 * side))
+	if tier == 3:
+		for x: float in [-1.0, 1.0]:
+			for z: float in [-1.0, 1.0]:
+				kit.box(Vector3(0.9, floor_at + 3.4, 0.9), Vector3(3.1 * x, 0, 3.1 * z), DARK_WOOD)
+				kit.box(Vector3(1.3, 0.2, 1.3), Vector3(3.1 * x, floor_at + 3.4, 3.1 * z), WOOD)
+				kit.cylinder(0.0, 1.05, 1.3, Vector3(3.1 * x, floor_at + 3.6, 3.1 * z), Kit.team(0.85), Vector3(0, 45, 0), 4)
+	_door(kit, Vector3(0, floor_at - 0.1, 3.25), 1.4, 1.8)
+	kit.box(Vector3(2.0, floor_at * 0.5, 0.9), Vector3(0, 0, 3.6), DARK_STONE)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.6, 1.4, 0.08), Vector3(1.35 * side, floor_at + 0.3, 3.3), Kit.team(1.15))
+		_banner(kit, Vector3(3.3 * side - 0.3, 0, 3.3 if tier < 3 else 3.7), 3.2 + 0.4 * tier, 0.9)
+	return kit
+
+
+## White spires around a tree.
+func _elves_keep(tier: int) -> Kit:
+	var kit := Kit.new()
+	var stone := PALE_STONE.lightened(0.1)
+	var leaves := Color("6f9a56")
+	kit.cylinder(3.7, 3.85, 0.5, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 12)
+	kit.cylinder(3.1, 3.4, 1.6 + 0.3 * tier, Vector3.ZERO, stone, Vector3.ZERO, 12)
+	var terrace := 1.6 + 0.3 * tier
+	kit.cylinder(3.25, 3.15, 0.25, Vector3.UP * terrace, stone.lightened(0.1), Vector3.ZERO, 12)
+	kit.cylinder(3.18, 3.22, 0.18, Vector3.UP * (terrace - 0.4), Kit.team(0.95), Vector3.ZERO, 12)
+	var spires := 2 + tier
+	for i in spires:
+		var angle := TAU * (i + 0.5) / spires + PI / 2.0
+		var at := Vector3(cos(angle), 0, sin(angle)) * 2.65
+		var height := terrace + 2.6 + 0.5 * tier + (0.8 if i % 2 else 0.0)
+		kit.cylinder(0.42, 0.62, height, at, stone, Vector3.ZERO, 8)
+		kit.cylinder(0.62, 0.42, 0.3, at + Vector3.UP * height, stone.lightened(0.12), Vector3.ZERO, 8)
+		kit.cone(0.58, 2.2 + 0.2 * tier, at + Vector3.UP * (height + 0.3), Kit.team(0.85), Vector3.ZERO, 8)
+		kit.box(Vector3(0.2, 0.5, 0.2), at * 1.18 + Vector3.UP * (height - 1.0), EMBER, Vector3(0, -rad_to_deg(angle), 0))
+	# The tree grows with the keep.
+	var trunk := terrace + 1.9 + 0.7 * tier
+	kit.cylinder(0.3, 0.6, trunk, Vector3.ZERO, WHITE.darkened(0.1), Vector3.ZERO, 7)
+	for i in 5:
+		var angle := TAU * i / 5.0
+		var out := Vector3(cos(angle), 0, sin(angle)) * (0.75 + 0.2 * tier)
+		kit.ball(0.85 + 0.16 * tier, Vector3(out.x, trunk - 0.7 + 0.25 * (i % 2), out.z), leaves.darkened(0.08 * (i % 3)), 0.75)
+	kit.ball(1.05 + 0.2 * tier, Vector3(0, trunk, 0), leaves.lightened(0.12), 0.85)
+	_door(kit, Vector3(0, 0.3, 3.2), 1.1, 1.3)
+	kit.cylinder(0.0, 0.75, 0.6, Vector3(0, 1.75, 3.2), stone.lightened(0.12), Vector3(0, 45, 0), 4)
+	kit.box(Vector3(1.8, 0.35, 0.8), Vector3(0, 0, 3.55), DARK_STONE)
+	for side: float in [-1.0, 1.0]:
+		_banner(kit, Vector3(1.9 * side - 0.25, 0, 3.4), 3.0, 0.8)
+	return kit
+
+
 func _barracks(tier: int) -> Kit:
 	var kit := Kit.new()
 	kit.box(Vector3(5.6, 0.3, 3.6), Vector3.ZERO, DARK_STONE)
@@ -592,6 +782,38 @@ func _house(tier: int) -> Kit:
 	_window(kit, Vector3(-size.x / 2.0, 0.65, 0.0), 90.0)
 	kit.box(Vector3(0.75, 0.1, 0.5), Vector3(-size.x * 0.2, 1.22, size.z / 2.0 + 0.2), Kit.team(1.0), Vector3(18, 0, 0))
 	return kit
+
+
+## A low hall under a roof of turf.
+func _vikingr_house(tier: int) -> Kit:
+	var kit := Kit.new()
+	var size := Vector3(2.0, 0.9 + 0.3 * tier, 2.6 + 0.3 * tier)
+	kit.box(Vector3(size.z + 0.3, 0.25, size.x + 0.3), Vector3.ZERO, STONE)
+	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO))
+	_hall(kit, size, Vector3.UP * 0.1, DARK_WOOD.lightened(0.1), THATCH, 1.3 + 0.2 * tier)
+	kit.within(Transform3D.IDENTITY)
+	_door(kit, Vector3(-0.45, 0.1, size.x / 2.0 + 0.02), 0.55, 0.85)
+	kit.cylinder(0.26, 0.26, 0.08, Vector3(0.35, 0.75, size.x / 2.0 + 0.06), Kit.team(1.15), Vector3(90, 0, 0), 8)
+	kit.cylinder(0.08, 0.08, 0.12, Vector3(0.35, 0.75, size.x / 2.0 + 0.08), STEEL, Vector3(90, 0, 0), 6)
+	_window(kit, Vector3(0.95, 0.5, size.x / 2.0))
+	kit.box(Vector3(0.4, 0.35, 0.4), Vector3(0.4, size.y + 1.1 + 0.2 * tier, 0), DARK_STONE)
+	return kit
+
+
+## Round, with a tall roof and a small tree beside it.
+func _elves_house(tier: int) -> Kit:
+	var kit := Kit.new()
+	var radius := 1.0 + 0.14 * tier
+	var height := 1.2 + 0.45 * tier
+	kit.cylinder(radius + 0.15, radius + 0.25, 0.25, Vector3(-0.15, 0, 0), PALE_STONE, Vector3.ZERO, 9)
+	kit.cylinder(radius * 0.92, radius, height, Vector3(-0.15, 0.1, 0), WHITE, Vector3.ZERO, 9)
+	kit.cone(radius + 0.4, 1.7 + 0.35 * tier, Vector3(-0.15, height + 0.05, 0), Color("5b7f73"), Vector3.ZERO, 9)
+	kit.cylinder(radius * 0.96, radius * 0.96, 0.14, Vector3(-0.15, height - 0.25, 0), Kit.team(1.0), Vector3.ZERO, 9)
+	_door(kit, Vector3(-0.15, 0.1, radius - 0.02), 0.5, 0.95)
+	_window(kit, Vector3(-0.15 - radius * 0.93, 0.75, 0), 90.0)
+	_window(kit, Vector3(-0.15 + radius * 0.93, 0.75, 0), 90.0)
+	kit.cylinder(0.07, 0.11, 1.1, Vector3(1.4, 0, -0.6), WHITE.darkened(0.1), Vector3.ZERO, 5)
+	return kit.ball(0.45, Vector3(1.4, 0.95, -0.6), Color("6f9a56"), 1.1)
 
 
 func _village(tier: int) -> Kit:

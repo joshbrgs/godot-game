@@ -118,6 +118,21 @@ water is lost.
 A day lasts 12 minutes. At night, packs of wolves, trolls, wights, werewolves and vampires come out of the dark and
 head for the nearest homes. They get stronger with each night and leave at dawn (`NightRaids`).
 
+## Factions
+
+Choose yours under New match; opponents get different ones as long as there are any left.
+
+| Faction | Own units | Good at | Pays for it with | Own upgrade |
+|---|---|---|---|---|
+| The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks trains 10% slower | Arcane Wards: Battlemages learn the Ward |
+| The Vikingr | Shieldmaiden for Spearman, Berserker for Ironguard | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
+| The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
+
+A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
+instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
+standard unit it counts as, so upgrades and abilities for that one work for it too. Use
+`Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
+
 ## Villages, lords and garrisons
 
 - **Houses** fill with villagers (`SettlementSystem`), as long as there is enough to eat. Villagers bring in gold and make room for
@@ -125,7 +140,8 @@ head for the nearest homes. They get stronger with each night and leave at dawn 
 - A **Village** is a small centre away from the keep, with its own reach for buildings around it. It trains
   Militia, and Sellswords once it has a Town Hall.
 - Every keep after the first needs a **lord**: a squad that has earned a rank and is sent to live there. Without
-  one the keep doesn't train, earn or widen your land.
+  one the keep doesn't train, earn or widen your land. Lords get a random name that suits their faction. Each rank they
+  earned adds 8% to the health, training speed and income of the keep and widens its land a little, and each has one talent that counts for a rank more.
 - Keeps, villages and towers take in a **garrison**, which shoots or fights from inside and comes out when
   told to, or when the building falls (`Garrison`).
 
@@ -354,6 +370,7 @@ Add `-- test_name` to run just some of them.
 - [x] Generated maps with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
+- [x] Three factions: the Empire, the Vikingr and the Elves
 - [x] Armour against blades, arrows and magic; shield wall, volley and charge
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units

@@ -16,6 +16,8 @@ const GATHER_RADIUS := 45.0
 ## Trees further than this from a keep or lumber yard call for a new lumber yard.
 const LONG_WALK := 14.0
 const FIGHTERS_PER_HEALER := 12
+## Hired swords and the like can fill gaps, but an army should be more than that.
+const HIRED_SHARE := 0.25
 ## Repair what has less than this share of its health, one building at a time.
 const WORTH_REPAIRING := 0.75
 ## No more mines while there is this much.
@@ -165,7 +167,15 @@ func _add_units(options: Array[Option]) -> void:
 					score = 1.0
 				elif AiPlayer.strength(_ai.units()) < maxf(_ai.intel.strength(), _wanted_strength()):
 					score = 0.7
+				if building.data.id not in [&"barracks", &"shrine"] and _share(unit) > HIRED_SHARE:
+					score -= 0.25
 				options.append(Option.new(score, unit.cost, _train.bind(building, unit)))
+
+
+## How much of the army is of that kind, from 0 to 1.
+func _share(kind: UnitData) -> float:
+	var army := _ai.units().filter(func(u: Unit) -> bool: return u.data.attack != null)
+	return army.filter(func(u: Unit) -> bool: return u.data == kind).size() / maxf(army.size(), 4.0)
 
 
 func _add_upgrades(options: Array[Option]) -> void:
@@ -205,7 +215,7 @@ func _add_research(options: Array[Option]) -> void:
 	for building in _ai.buildings():
 		if not building.is_complete() or building.upgrader.is_working():
 			continue
-		for technology in research.tree(building.data.id):
+		for technology in research.tree(building.data.id, _ai.player_id):
 			if technology.is_fitting or offered.has(technology) or research.status(building, technology) != ResearchSystem.Status.AVAILABLE:
 				continue
 			offered[technology] = true # In one place at a time.

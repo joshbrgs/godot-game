@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/berserker.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/berserker.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 20.3
+cooldown = 1.0
+reach = 0.8
+multipliers = Dictionary[int, float]({3: 1.0})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 55
+ore = 25
+food = 50
+
+[resource]
+script = ExtResource("1")
+id = &"berserker"
+display_name = "Berserker"
+description = "Fast and furious, and good at tearing down buildings. Wears no armour to speak of."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 6.2
+max_health = 163.0
+armor = 0
+averts = Dictionary[int, float]({})
+radius = 0.85
+soldiers = 4
+soldier_scale = 0.68
+train_time = 13.0
+population = 2
+body_mesh = ExtResource("model")
+attack = SubResource("attack")
+cost = SubResource("cost")
+stands_for = &"sellsword"

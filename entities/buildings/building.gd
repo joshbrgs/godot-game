@@ -56,6 +56,8 @@ var _navigation: NavigationSystem
 var _placement: PlacementSystem
 var _terrain: Terrain
 var _combat: CombatSystem
+## Null if the owner has none.
+var _faction: Faction
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
@@ -87,6 +89,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_placement = game.placement
 	_terrain = game.terrain
 	_combat = game.combat
+	_faction = game.faction_of(owner_id)
 
 	# Sections of wall join up.
 	var margin := 0.0 if data.is_line() or data.is_stairs else MARGIN
@@ -162,7 +165,7 @@ func refresh_stats() -> void:
 	var tier_bonus := 1.0
 	for tier in upgrader.reached():
 		tier_bonus += tier.health_bonus
-	tier_bonus *= _lord_bonus()
+	tier_bonus *= _lord_bonus(Garrison.Talent.DEFENCE)
 	health.set_maximum(data.max_health * tier_bonus * _multiplier(TechEffect.Stat.HEALTH))
 	var reached := upgrader.reached()
 	health.armor = AttackData.Armor.STONE if reached and reached[-1].stone or data.walkway > 0.0 else AttackData.Armor.BUILDING
@@ -192,6 +195,8 @@ func trainable() -> Array[UnitData]:
 	var units := data.trains.duplicate()
 	for tier in upgrader.reached():
 		units.append_array(tier.trains)
+	if _faction:
+		units.assign(units.map(_faction.own))
 	return units
 
 
@@ -226,11 +231,11 @@ func build_radius() -> float:
 	var total := data.build_radius
 	for tier in upgrader.reached():
 		total += tier.build_radius
-	return total * (1.0 + upgrader.bonus(TechEffect.Stat.BUILD_RADIUS))
+	return total * (1.0 + upgrader.bonus(TechEffect.Stat.BUILD_RADIUS) + Garrison.LORD_LAND * garrison.points(Garrison.Talent.STEWARDSHIP))
 
 
 func train_speed() -> float:
-	return _lord_bonus() * _multiplier(TechEffect.Stat.TRAIN_SPEED)
+	return _lord_bonus(Garrison.Talent.TRAINING) * _multiplier(TechEffect.Stat.TRAIN_SPEED)
 
 
 ## A finished keep is of no use until someone rules it.
@@ -238,8 +243,8 @@ func needs_lord() -> bool:
 	return data.is_base and is_complete() and garrison.lord.is_empty()
 
 
-func _lord_bonus() -> float:
-	return 1.0 + Garrison.LORD_BONUS * garrison.lord.get("rank", 0)
+func _lord_bonus(talent: Garrison.Talent) -> float:
+	return 1.0 + Garrison.LORD_BONUS * garrison.points(talent)
 
 
 ## [param progress_made] goes from 0 to 1; 0 hides it.
@@ -252,7 +257,7 @@ func income_multiplier() -> float:
 	var total := 1.0
 	for tier in upgrader.reached():
 		total += tier.income_bonus
-	return total * _multiplier(TechEffect.Stat.INCOME)
+	return total * _multiplier(TechEffect.Stat.INCOME) * _lord_bonus(Garrison.Talent.STEWARDSHIP)
 
 
 func is_started() -> bool:
@@ -505,6 +510,8 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	_shown_fitting = fitting
 	var technology := _research.get_technology(fitting) if fitting else null
 	_body.mesh = data.model(tier, technology != null and technology.is_gate and not data.is_rampart())
+	if _faction:
+		_body.mesh = _faction.model(_body.mesh)
 	if data.walkway > 0.0:
 		if data.joined_models:
 			_body.mesh = data.joined_models[_joints()]

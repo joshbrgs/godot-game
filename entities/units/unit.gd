@@ -140,12 +140,12 @@ func refresh_stats() -> void:
 	if data.attack:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier()
-	ability = game.research.ability_of(owner_id, data.id)
+	ability = game.research.ability_of(owner_id, data)
 	var using := ability if is_using_ability() else null
 	attacker.rate = using.rate if using else 1.0
 	attacker.splash = using.splash if using else 0.0
 	for kind in ARMOR_STATS:
-		_averts[kind] = minf(data.averts.get(kind, 0.0) + game.research.bonus(owner_id, ARMOR_STATS[kind], data.id)
+		_averts[kind] = minf(data.averts.get(kind, 0.0) + game.research.bonus(owner_id, ARMOR_STATS[kind], data.line())
 				+ (using.armor.get(kind, 0.0) if using else 0.0), MOST_AVERTED)
 	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * (using.speed if using else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
@@ -264,4 +264,4 @@ func _start(new_order: UnitOrder) -> void:
 
 
 func _multiplier(stat: TechEffect.Stat) -> float:
-	return game.research.multiplier(owner_id, stat, data.id)
+	return game.research.multiplier(owner_id, stat, data.line())

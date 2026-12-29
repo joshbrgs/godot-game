@@ -24,6 +24,9 @@ func setup(game: Match, player_count: int) -> void:
 	_game = game
 	for i in player_count:
 		_players.append(PlayerResearch.new())
+		var faction := game.faction_of(i)
+		if faction:
+			_add_effects(_players[i], faction.effects)
 
 
 func get_technology(id: StringName) -> Technology:
@@ -33,9 +36,16 @@ func get_technology(id: StringName) -> Technology:
 	return null
 
 
-## The tree of one kind of building.
-func tree(building_id: StringName) -> Array[Technology]:
-	return technologies.filter(func(t: Technology) -> bool: return t.building == building_id)
+## The tree of one kind of building, as a player sees it. Without a player, everything any faction has.
+func tree(building_id: StringName, player_id := -1) -> Array[Technology]:
+	return technologies.filter(func(t: Technology) -> bool:
+		return t.building == building_id and (player_id < 0 or is_open_to(player_id, t)))
+
+
+## Whether that player's faction has it at all.
+func is_open_to(player_id: int, technology: Technology) -> bool:
+	var faction := _game.faction_of(player_id)
+	return technology.faction.is_empty() or (faction != null and faction.id == technology.faction)
 
 
 func is_done(building: Building, technology: Technology) -> bool:
@@ -54,6 +64,8 @@ func status(building: Building, technology: Technology) -> Status:
 
 ## Names what has to come first, or is empty.
 func missing(building: Building, technology: Technology) -> String:
+	if not is_open_to(building.owner_id, technology):
+		return "another faction"
 	if building.upgrader.tier < technology.tier:
 		return building.data.upgrades[technology.tier - 2].display_name
 	for id in technology.requires:
@@ -73,8 +85,9 @@ func bonus(player_id: int, stat: TechEffect.Stat, id: StringName) -> float:
 
 
 ## What a kind of unit has learned, or null.
-func ability_of(player_id: int, unit_id: StringName) -> Ability:
-	return _players[player_id].abilities.get(unit_id)
+func ability_of(player_id: int, unit: UnitData) -> Ability:
+	var known := _players[player_id].abilities
+	return known.get(unit.id, known.get(unit.line()))
 
 
 ## Everything there is to learn.
@@ -114,7 +127,11 @@ func _gain(player: PlayerResearch, technology: Technology) -> void:
 	if technology.ability:
 		for id in technology.ability.units:
 			player.abilities[id] = technology.ability
-	for effect in technology.effects:
+	_add_effects(player, technology.effects)
+
+
+func _add_effects(player: PlayerResearch, effects: Array[TechEffect]) -> void:
+	for effect in effects:
 		var by_id: Dictionary = player.bonuses.get_or_add(effect.stat, {})
 		for id in effect.applies_to:
 			by_id[id] = by_id.get(id, 0.0) + effect.amount

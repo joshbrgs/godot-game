@@ -64,7 +64,7 @@ func test_ai_mans_its_rampart() -> void:
 
 
 func _up(ai: AiPlayer) -> int:
-	return ai.units().filter(func(u: Unit) -> bool: return u.data == game.archer and game.combat.is_on_wall(u.global_position)).size()
+	return ai.units().filter(func(u: Unit) -> bool: return u.data.line() == &"archer" and game.combat.is_on_wall(u.global_position)).size()
 
 
 func _ai() -> AiPlayer:

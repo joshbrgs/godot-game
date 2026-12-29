@@ -30,7 +30,12 @@ func _ready() -> void:
 	fog.update_all()
 
 
+func _choose_factions() -> Array[StringName]:
+	return MatchSettings.current.draw_factions(player_count)
+
+
 func describe() -> String:
 	var settings := MatchSettings.current
-	return "%s, %d opponent%s" % [str(MatchSettings.SIZES.find_key(settings.size)).get_slice(" (", 0),
-			settings.opponents, "" if settings.opponents == 1 else "s"]
+	return "%s, %d opponent%s%s" % [str(MatchSettings.SIZES.find_key(settings.size)).get_slice(" (", 0),
+			settings.opponents, "" if settings.opponents == 1 else "s",
+			", " + faction_of(LOCAL_PLAYER).display_name if faction_of(LOCAL_PLAYER) else ""]

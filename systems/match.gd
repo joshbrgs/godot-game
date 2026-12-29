@@ -33,6 +33,11 @@ var time_played := 0.0
 ## Names this match's save files.
 var save_name := str(int(Time.get_unix_time_from_system()))
 
+## All there are, played or not.
+var factions: Array[Faction] = []
+
+## By player; null for those who only have what is standard.
+var _faction_of: Array[Faction] = []
 var _player_materials: Array[ShaderMaterial] = []
 var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 
@@ -59,10 +64,22 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 
 
 func _ready() -> void:
+	for id in MatchSettings.FACTIONS:
+		factions.append(MatchSettings.load_faction(id))
+	# Saves made before there were factions have none.
+	var chosen: Array = MatchSave.pending.get("factions", []) if MatchSave.pending else _choose_factions()
+	for player_id in player_count + 1:
+		var id: StringName = chosen[player_id] if player_id < chosen.size() else &""
+		_faction_of.append(MatchSettings.load_faction(id) if id else null)
 	for color in PLAYER_COLORS.slice(0, player_count) + [NEUTRAL_COLOR]:
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://shaders/model.gdshader")
 		material.set_shader_parameter(&"team_color", color)
+		var faction := faction_of(_player_materials.size())
+		if faction:
+			material.set_shader_parameter(&"wood_tint", faction.wood)
+			material.set_shader_parameter(&"stone_tint", faction.stone)
+			material.set_shader_parameter(&"thatch_tint", faction.thatch)
 		_player_materials.append(material)
 	for kind in Account.COLORS:
 		_cargo_materials[kind] = StandardMaterial3D.new()
@@ -98,6 +115,27 @@ func _physics_process(delta: float) -> void:
 	time_played += delta
 
 
+## Ids by player. None by default, for tests and for trying things out.
+func _choose_factions() -> Array[StringName]:
+	return []
+
+
+## Null for neutrals and whoever else has nothing of their own.
+func faction_of(player_id: int) -> Faction:
+	return _faction_of[player_id]
+
+
+## What [param player_id] trains where others would train [param unit].
+func own_unit(unit: UnitData, player_id: int) -> UnitData:
+	var faction := faction_of(player_id)
+	return faction.own(unit) if faction else unit
+
+
+func icon_for(standard: Texture2D, player_id: int) -> Texture2D:
+	var faction := faction_of(player_id)
+	return faction.icon(standard) if faction else standard
+
+
 ## For the list of saves.
 func describe() -> String:
 	return "Valley"
@@ -112,6 +150,7 @@ func save_state() -> Dictionary:
 	return {
 		time_played = time_played,
 		save_name = save_name,
+		factions = _faction_of.map(func(f: Faction) -> StringName: return f.id if f else &""),
 		research = research.save_state(),
 		economy = economy.save_state(),
 		forest = forest.save_state(),
@@ -177,6 +216,10 @@ func get_unit_data(id: StringName) -> UnitData:
 		for data in trained:
 			if data.id == id:
 				return data
+	for faction in factions:
+		for data: UnitData in faction.units.values():
+			if data.id == id:
+				return data
 	return null
 
 
@@ -226,7 +269,8 @@ func _place_camp(camp: CampData, at: Vector3, level: int) -> void:
 		entities.spawn_unit(force[i], neutral, at + beside)
 
 
-func _spawn_row(data: UnitData, owner_id: int, center: Vector3, count: int) -> PackedInt32Array:
+func _spawn_row(standard: UnitData, owner_id: int, center: Vector3, count: int) -> PackedInt32Array:
+	var data := own_unit(standard, owner_id)
 	var ids := PackedInt32Array()
 	for i in count:
 		var at := center + Vector3((i - (count - 1) / 2.0) * 2.0, 0, 0)

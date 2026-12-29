@@ -135,7 +135,7 @@ func _show_unit(unit: Unit) -> void:
 func _show_building(building: Building) -> Array[UnitData]:
 	var seen := building.is_in_view()
 	var tier := building.upgrader.tier if seen else 1
-	_portrait.texture = building.data.icon if tier == 1 else building.data.upgrades[tier - 2].icon
+	_portrait.texture = game.icon_for(building.data.icon if tier == 1 else building.data.upgrades[tier - 2].icon, building.owner_id)
 	_title.text = building.title() if seen else building.data.display_name
 	_info.text = building.data.description
 	if seen and building.data.villagers > 0 and building.is_complete():
@@ -174,7 +174,7 @@ func _garrison_lines(building: Building) -> String:
 		return "It stands empty. Send a unit here to become its lord.\n"
 	var lines := ""
 	if building.garrison.lord:
-		lines += "Ruled by %s, %s\n" % [building.garrison.lord.name, Squad.RANKS[building.garrison.lord.rank]]
+		lines += "Ruled by %s, %s\n%s" % [building.garrison.lord.name, Squad.RANKS[building.garrison.lord.rank], Describe.lord(building.garrison)]
 	if building.garrison.size() > 0:
 		lines += "Garrison %d of %d: %s\n" % [building.garrison.size(), building.garrison.capacity(), building.garrison.describe()]
 	elif building.garrison.capacity() > 0 and building.is_complete():
@@ -183,7 +183,7 @@ func _garrison_lines(building: Building) -> String:
 
 
 func _show_placement(data: BuildingData) -> void:
-	_portrait.texture = data.icon
+	_portrait.texture = game.icon_for(data.icon, Match.LOCAL_PLAYER)
 	_title.text = data.display_name
 	_info.text = data.description
 	if data.is_line():
@@ -220,7 +220,7 @@ func _show_group(items: Array[Selectable]) -> void:
 		var state := game.entities.get_health(item.entity_id)
 		if state:
 			health[item.type_id] = health.get(item.type_id, Vector2.ZERO) + Vector2(state.current, state.maximum)
-		pictures[item.type_id] = item.entity.data.icon
+		pictures[item.type_id] = game.icon_for(item.entity.data.icon, item.owner_id)
 	if counts.keys() != _kinds.keys():
 		for tile: PictureTile in _kinds.values():
 			tile.queue_free()

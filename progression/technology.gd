@@ -10,6 +10,8 @@ extends Resource
 @export var icon: Texture2D
 ## Id of the kind of building whose tree this is in.
 @export var building: StringName
+## Id of the only faction that has it. Empty for everyone.
+@export var faction: StringName
 ## Tier that building must have reached.
 @export var tier := 1
 ## Whether the whole faction benefits, rather than just the building.

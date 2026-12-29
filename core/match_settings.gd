@@ -13,6 +13,8 @@ const SIZES: Dictionary[String, int] = {
 ## Per player, by map size.
 const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 1024: 200, 1536: 240, 2048: 240}
 const MAX_OPPONENTS := 5
+## Files in data/factions, in the order of the menu.
+const FACTIONS: Array[StringName] = [&"empire", &"vikingr", &"elves"]
 
 ## Used by the next match that starts.
 static var current := MatchSettings.new()
@@ -22,10 +24,12 @@ var opponents := 1
 var difficulty := AiPlayer.Difficulty.NORMAL
 var map_seed := 1
 var nights := NightRaids.Danger.NORMAL
+## The player's own.
+var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction}
 
 
 func load_state(state: Dictionary) -> void:
@@ -34,3 +38,19 @@ func load_state(state: Dictionary) -> void:
 	difficulty = state.difficulty
 	map_seed = state.map_seed
 	nights = state.nights
+	faction = state.get("faction", FACTIONS[0])
+
+
+## Who everyone is. Opponents are of other factions as long as there are any left; which ones depends on the map.
+func draw_factions(count: int) -> Array[StringName]:
+	var others := FACTIONS.filter(func(id: StringName) -> bool: return id != faction)
+	var first := map_seed % others.size()
+	others = others.slice(first) + others.slice(0, first) + [faction]
+	var drawn: Array[StringName] = [faction]
+	for i in count - 1:
+		drawn.append(others[i % others.size()])
+	return drawn
+
+
+static func load_faction(id: StringName) -> Faction:
+	return load("res://data/factions/%s.tres" % id)

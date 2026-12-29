@@ -103,7 +103,7 @@ func _wall_fittings() -> Array[Resource]:
 	var found: Array[Resource] = []
 	for building in selected_buildings():
 		if building.data.is_wall:
-			for technology in game.research.tree(building.data.id):
+			for technology in game.research.tree(building.data.id, Match.LOCAL_PLAYER):
 				if (technology not in found and technology.is_fitting
 						and game.research.status(building, technology) == ResearchSystem.Status.AVAILABLE):
 					found.append(technology)

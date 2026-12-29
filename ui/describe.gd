@@ -26,13 +26,24 @@ static func armor(averted: Callable) -> String:
 	return "Takes " + ", ".join(parts) if parts else ""
 
 
-static func option(choice: Resource) -> String:
+## What a lord does for the keep, in one line.
+static func lord(garrison: Garrison) -> String:
+	var parts := PackedStringArray()
+	for part: Array in [[Garrison.Talent.DEFENCE, "health"], [Garrison.Talent.TRAINING, "training"], [Garrison.Talent.STEWARDSHIP, "income"]]:
+		var points := garrison.points(part[0])
+		if points > 0:
+			parts.append("%s +%d%%" % [part[1], roundi(points * Garrison.LORD_BONUS * 100)])
+	var text := ", ".join(parts)
+	return text.left(1).to_upper() + text.substr(1) + "\n" if parts else ""
+
+
+static func option(choice: Resource, faction: Faction = null) -> String:
 	if choice is UnitData:
 		return "%s\n%s" % [choice.description, unit(choice)]
 	if choice is BuildingData:
 		return choice.description
 	if choice is BuildingTier:
-		return tier(choice)
+		return tier(choice, faction)
 	return choice.description
 
 
@@ -57,10 +68,11 @@ static func unit(data: UnitData) -> String:
 	return ", ".join(parts)
 
 
-static func tier(step: BuildingTier) -> String:
+static func tier(step: BuildingTier, faction: Faction = null) -> String:
 	var parts := PackedStringArray()
 	if step.trains:
-		parts.append("trains %s" % ", ".join(step.trains.map(func(u: UnitData) -> String: return u.display_name)))
+		parts.append("trains %s" % ", ".join(step.trains.map(func(u: UnitData) -> String:
+			return (faction.own(u) if faction else u).display_name)))
 	if step.health_bonus > 0.0:
 		parts.append("health +%d%%" % roundi(step.health_bonus * 100))
 	if step.income_bonus > 0.0:

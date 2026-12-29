@@ -15,8 +15,12 @@ const REST := 0.02
 ## What is left of their health when they have to flee.
 const FLIGHT := 0.6
 const SEARCH_INTERVAL := 10
-## Bonus to a keep's health and training speed for each rank of its lord.
+## What a lord can be good at. Each rank gives a point in all of them, and one more goes to the lord's own talent.
+enum Talent { DEFENCE, TRAINING, STEWARDSHIP }
+## What each point adds to the health of the keep, how fast it trains, and what it earns.
 const LORD_BONUS := 0.08
+## What each point of stewardship adds to how far its land reaches.
+const LORD_LAND := 0.03
 ## Figures shown on top of a wall.
 const GUARDS_SHOWN := 2
 
@@ -80,16 +84,28 @@ static func may_enter(unit: UnitData) -> bool:
 
 ## Makes one of the owner's units the lord. It gives up soldiering for good.
 func promote(unit: Unit) -> void:
-	appoint(unit.squad.rank)
+	appoint(unit.squad.rank, unit.data)
 	_game.entities.remove(unit.entity_id)
 	EventBus.notice.emit(_building.owner_id, "%s rules the %s" % [lord.name, _building.title()])
 
 
-func appoint(rank: int) -> void:
-	lord = {name = Names.random(), rank = rank}
+## [param from] is the unit the lord came from. Those who never earned a rank have no talent.
+func appoint(rank: int, from: UnitData = null) -> void:
+	lord = {
+		name = Names.random(_game.faction_of(_building.owner_id)),
+		rank = rank,
+		type = from.id if from else &"",
+		talent = randi() % Talent.size() if rank > 0 else -1,
+	}
 	_building.refresh_stats()
 	_building.producer.refresh()
+	_game.economy.refresh_income()
 	changed.emit()
+
+
+## How good the lord is at something. Zero without one.
+func points(talent: Talent) -> int:
+	return lord.get("rank", 0) + int(lord.get("talent", -1) == talent)
 
 
 ## Takes a unit in.

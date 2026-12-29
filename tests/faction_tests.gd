@@ -1,0 +1,180 @@
+extends MatchTest
+## What each faction has that others don't.
+
+
+func start_match() -> void:
+	map = SKIRMISH
+	MatchSettings.current = MatchSettings.new()
+	await super()
+
+
+func end_match() -> void:
+	MatchSettings.current = MatchSettings.new()
+	await super()
+
+
+func test_factions_are_sound() -> void:
+	for faction in game.factions:
+		_check(faction.description != "" and faction.units.size() >= 2, "%s has units of its own" % faction.id)
+		_check(faction.first_names.size() >= 10 and faction.bynames.size() >= 10, "%s has names" % faction.id)
+		_check(game.research.technologies.any(func(t: Technology) -> bool: return t.faction == faction.id), "%s has an upgrade of its own" % faction.id)
+		for id in faction.units:
+			var unit := faction.units[id]
+			_check(game.get_unit_data(id) != null and game.get_unit_data(unit.id) == unit, "%s is known" % unit.id)
+			_check(unit.icon != null and unit.body_mesh != null and unit.description != "", "%s has a look" % unit.id)
+			_check(game.get_unit_data(unit.line()).stands_for.is_empty(), "%s counts as something standard" % unit.id)
+			_check(unit.sight >= unit.attack.reach and unit.vision > unit.sight, "%s sees what it shoots at" % unit.id)
+		for standard in faction.models:
+			var own := faction.models[standard].get_aabb().size
+			var size := standard.get_aabb().size
+			_check(own.x <= size.x + 0.7 and own.z <= size.z + 0.7, "%s: %s fits" % [faction.id, faction.models[standard].resource_path])
+
+
+func test_opponents_differ() -> void:
+	var settings := MatchSettings.new()
+	for id in MatchSettings.FACTIONS:
+		settings.faction = id
+		for i in 4:
+			settings.map_seed = i
+			var drawn := settings.draw_factions(6)
+			_check(drawn[0] == id and drawn.size() == 6, "the player gets what was chosen")
+			_check(drawn[1] != id and drawn[2] != id and drawn[1] != drawn[2], "and different opponents")
+
+
+func test_each_trains_its_own() -> void:
+	await _with(&"vikingr")
+	var barracks := _barracks()
+	var trained := barracks.trainable().map(func(u: UnitData) -> StringName: return u.id)
+	_check(&"shieldmaiden" in trained and &"berserker" in trained and &"rider" in trained, "its own and the rest")
+	_check(&"soldier" not in trained and &"ironguard" not in trained, "but not what they replace")
+	_check(_ids(&"shieldmaiden").size() == 3, "from the very beginning")
+	game.economy.account(0).refund(barracks.data.cost, 10.0)
+	game.economy.account(0).food = 1000.0
+	game.economy.account(0).ore = 1000.0
+	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"soldier"))
+	await _ticks(3)
+	_check(barracks.producer.queue().is_empty(), "nobody gets others'")
+	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"shieldmaiden"))
+	await _ticks(3)
+	_check(barracks.producer.queue().size() == 1, "can be ordered")
+
+
+func test_upgrades_count_for_own_units() -> void:
+	await _with(&"empire")
+	var legionary := _unit(&"legionary", 0, Vector3.ZERO)
+	_check(is_equal_approx(legionary.health.maximum, legionary.data.max_health * 1.1), "the Empire's strength")
+	game.research.complete(0, game.research.get_technology(&"hardened_mail"))
+	_check(is_equal_approx(legionary.health.maximum, legionary.data.max_health * 1.25), "mail for Ironguards helps Legionaries")
+	game.research.complete(0, game.research.get_technology(&"shield_drill"))
+	_check(legionary.ability and legionary.ability.id == &"shield_wall", "and so does their drill")
+	await _with(&"vikingr")
+	game.research.complete(0, game.research.get_technology(&"shield_drill"))
+	var berserker := _unit(&"berserker", 0, Vector3.ZERO)
+	_check(berserker.ability == null, "Berserkers don't hide")
+	game.research.complete(0, game.research.get_technology(&"bear_shirts"))
+	_check(berserker.ability and berserker.ability.id == &"rage", "they rage")
+	var speed := berserker.mover.speed
+	berserker.use_ability()
+	_check(berserker.mover.speed > speed and berserker.attacker.rate > 1.0 and berserker.averted(AttackData.Kind.BLADE) < 0.0, "at a price")
+
+
+func test_upgrades_of_others_are_closed() -> void:
+	await _with(&"elves")
+	var barracks := _barracks()
+	var own := game.research.tree(&"barracks", 0).map(func(t: Technology) -> StringName: return t.id)
+	_check(&"silverwood_bows" in own and &"bear_shirts" not in own, "each its own")
+	var other := game.research.get_technology(&"bear_shirts")
+	game.economy.account(0).refund(other.cost, 5.0)
+	game.commands.submit(ResearchCommand.new(0, barracks.entity_id, &"bear_shirts"))
+	await _ticks(3)
+	_check(not barracks.upgrader.is_working(), "and orders don't get around that")
+
+
+func test_vikingr_plunder() -> void:
+	await _with(&"vikingr")
+	var data := game.get_building_data(&"house")
+	var berserker := _unit(&"berserker", 0, Vector3(0, 0, 5))
+	var house := game.entities.spawn_building(data, 1, Vector2i.ZERO, 0)
+	house.add_work(data.build_time)
+	var wood := game.economy.account(0).wood
+	game.combat.hit(berserker.data.attack, berserker.entity_id, house.health, 10000.0)
+	_check(is_equal_approx(game.economy.account(0).wood, wood + data.cost.wood * 0.3), "part of the price")
+	game.combat.hit(berserker.data.attack, berserker.entity_id, house.health, 10000.0)
+	_check(is_equal_approx(game.economy.account(0).wood, wood + data.cost.wood * 0.3), "only once")
+
+
+func test_factions_survive_saving() -> void:
+	await _with(&"elves")
+	var before := range(3).map(func(i: int) -> StringName: return game.faction_of(i).id if game.faction_of(i) else &"")
+	var warden := _unit(&"glade_warden", 0, Vector3.ZERO).entity_id
+	await _ticks(2)
+	var state: Dictionary = bytes_to_var(var_to_bytes(game.save_state()))
+	await super.end_match()
+	MatchSettings.current.faction = &"empire" # Whatever the menu says now.
+	MatchSave.pending = state
+	await super.start_match()
+	_check(range(3).map(func(i: int) -> StringName: return game.faction_of(i).id if game.faction_of(i) else &"") == before, "the same as before")
+	_check(game.entities.get_unit(warden).data.id == &"glade_warden", "and so are its units")
+	state = game.save_state()
+	state.erase("factions")
+	await super.end_match()
+	MatchSave.pending = state
+	await super.start_match()
+	_check(game.faction_of(0) == null and _barracks().trainable().has(game.soldier), "older saves have none")
+
+
+func test_lords_grow_with_rank() -> void:
+	await _with(&"empire")
+	var keep := game.placement.keeps_of(0)[0]
+	var names := {}
+	var last := 0
+	for rank in Squad.RANKS.size():
+		for i in 10:
+			keep.garrison.appoint(rank)
+			names[keep.garrison.lord.name] = true
+			var total := 0
+			for talent: Garrison.Talent in Garrison.Talent.values():
+				total += keep.garrison.points(talent)
+				_check(keep.garrison.points(talent) >= rank, "good at everything")
+			_check(total == rank * 3 + int(rank > 0), "and at one thing more")
+		_check(rank == 0 or keep.garrison.points(Garrison.Talent.TRAINING) >= last, "never worse than a lower rank")
+		last = rank
+	_check(names.size() > 25, "with names of their own (%d)" % names.size())
+	_check(game.faction_of(0).first_names.has((keep.garrison.lord.name as String).get_slice(" ", 0)), "that suit the faction")
+	_check(keep.train_speed() >= 1.32 and keep.income_multiplier() >= 1.32, "a captain is worth it")
+	_check("training +" in Describe.lord(keep.garrison), "and the panel says why")
+
+
+func _with(faction: StringName) -> void:
+	await super.end_match()
+	MatchSettings.current.faction = faction
+	await super.start_match()
+
+
+func _barracks() -> Building:
+	var data := game.get_building_data(&"barracks")
+	var building := game.entities.spawn_building(data, 0, Vector2i(6, 0), 0)
+	building.add_work(data.build_time)
+	building.upgrader.finish_tier()
+	return building
+
+
+func _unit(type_id: StringName, player: int, at: Vector3) -> Unit:
+	return game.entities.spawn_unit(game.get_unit_data(type_id), player, at)
+
+
+func test_own_units_keep_their_roles() -> void:
+	# Player, unit, and who it has to beat.
+	for fight: Array in [[&"vikingr", &"shieldmaiden", &"rider"], [&"elves", &"glade_warden", &"soldier"], [&"elves", &"stag_rider", &"archer"]]:
+		await _with(fight[0])
+		await _clear()
+		var ids: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+		for i in 16:
+			var at := Vector3((i / 2 - 3.5) * 2.0, 0, 8 if i % 2 == 0 else -8)
+			ids[i % 2].append(_unit(fight[1 + i % 2], i % 2, at).entity_id)
+		game.commands.submit(MoveCommand.new(0, ids[0], Vector3(0, 0, -8), false, true))
+		game.commands.submit(MoveCommand.new(1, ids[1], Vector3(0, 0, 8), false, true))
+		var left := func(side: int) -> int: return Array(ids[side]).filter(func(id: int) -> bool: return game.entities.get_unit(id) != null).size()
+		await _until(func() -> bool: return left.call(0) == 0 or left.call(1) == 0, 60.0)
+		print("  %s vs %s: %d vs %d left of 8" % [fight[1], fight[2], left.call(0), left.call(1)])
+		_check(left.call(1) == 0 and left.call(0) >= 2, "%s beats %s" % [fight[1], fight[2]])

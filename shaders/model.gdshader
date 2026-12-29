@@ -12,6 +12,10 @@ const float TILE[5] = {2.2, 3.4, 2.6, 2.8, 4.0};
 const int WOOD = 1;
 
 uniform vec3 team_color : source_color = vec3(0.6);
+// What a faction builds with, by what it is made of.
+uniform vec3 wood_tint = vec3(1.0);
+uniform vec3 stone_tint = vec3(1.0);
+uniform vec3 thatch_tint = vec3(1.0);
 uniform vec3 tint : source_color = vec3(1.0);
 // How much it is walking and fighting, from 0 to 1.
 instance uniform float walking = 0.0;
@@ -71,6 +75,9 @@ void vertex() {
 void fragment() {
 	float light = fog_light(world);
 	vec3 color = COLOR.rgb;
+	if (COLOR.a > 0.5 && layer > -0.5 && layer < 2.5) {
+		color *= layer < 0.5 ? wood_tint : layer < 1.5 ? stone_tint : thatch_tint;
+	}
 	vec2 across = dFdx(spot);
 	vec2 down = dFdy(spot);
 	if (surfaces_shown && layer > -0.5) {
