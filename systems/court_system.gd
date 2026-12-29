@@ -162,8 +162,8 @@ func hold_feast(keep: Building) -> void:
 		guest.garrison.lord.away = feast.until
 		_refresh(guest)
 	feasts[keep.entity_id] = feast
-	EventBus.notice.emit(keep.owner_id, "A feast in the hall of %s, with %d guest%s" % [
-			keep.garrison.lord.name, feast.guests.size() - 1, "" if feast.guests.size() == 2 else "s"])
+	EventBus.notice.emit(keep.owner_id, "A feast in the hall of %s%s" % [
+			keep.garrison.lord.name, "" if feast.guests.size() == 1 else ", with %d guest%s" % [feast.guests.size() - 1, "" if feast.guests.size() == 2 else "s"]])
 	changed.emit()
 
 
@@ -172,6 +172,21 @@ func is_feasting(player_id: int) -> bool:
 	return feasts.keys().any(func(id: int) -> bool:
 		var keep := _game.entities.get_building(id)
 		return keep != null and keep.owner_id == player_id)
+
+
+## Whoever sits in the hall of [param keep] for a feast. Empty without one.
+func guests_at(keep: Building) -> Array:
+	if not feasts.has(keep.entity_id):
+		return []
+	return feasts[keep.entity_id].guests.keys().map(_game.entities.get_building).filter(func(b: Building) -> bool: return b != null)
+
+
+## The next guest nobody has drunk to yet, or null.
+func next_toast(keep: Building) -> Building:
+	for guest: Building in guests_at(keep):
+		if not feasts[keep.entity_id].guests[guest.entity_id] and guest.owner_id == keep.owner_id and guest.is_ruled():
+			return guest
+	return null
 
 
 ## A lord leaves the feast he is at, because he is needed at home.

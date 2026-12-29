@@ -95,6 +95,8 @@ func _initialize() -> void:
 			"daisies", "poppies", "bluebells", "wheat", "fish", "tome",
 			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "gravestone"]:
 		_save("nature/%s" % id, call("_" + id))
+	for id: String in ["great_hall", "feast", "inn"]:
+		_save("interiors/%s" % id, call("_room_" + id))
 	for id: String in ["horse", "stag", "wolf"]:
 		_save("mounts/%s" % id, call("_ridden_" + id, Kit.new()))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
@@ -106,10 +108,210 @@ func _initialize() -> void:
 
 func _save(path: String, kit: Kit) -> void:
 	var file := "res://art/models/%s.res" % path
-	if path.begins_with("buildings/") or path.get_file() in ["caravan", "barrow", "ruins", "standing_stones", "dig_pit"]:
+	if path.begins_with("buildings/") or path.begins_with("interiors/") or path.get_file() in ["caravan", "barrow", "ruins", "standing_stones", "dig_pit"]:
 		kit.cover(SURFACES)
 	assert(ResourceSaver.save(kit.build(), file, ResourceSaver.FLAG_COMPRESS) == OK)
 	print("%s: %d triangles" % [path, kit.triangles()])
+
+
+# Rooms. The middle of the floor is at the origin, and the door at the end towards z. Where one can't walk is in
+# systems/interior.gd, and has to fit. ------------------------------------------------------------------------------
+
+## People are smaller than their models; so are the rooms.
+const ROOM_SCALE := 0.72
+
+
+func _room(size: Vector3, floor_color: Color, wall_color: Color) -> Kit:
+	var kit := Kit.new()
+	kit.within(Transform3D(Basis.from_scale(Vector3.ONE * ROOM_SCALE), Vector3.ZERO))
+	kit.box(Vector3(size.x + 1, 0.4, size.z + 1), Vector3(0, -0.4, 0), floor_color)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.5, size.y, size.z + 1), Vector3(side * (size.x / 2.0 + 0.25), 0, 0), wall_color)
+		kit.box(Vector3(0.14, 1.1, size.z), Vector3(side * (size.x / 2.0 - 0.05), 0, 0), DARK_WOOD)
+	return kit
+
+
+## A great door, shut, with iron across it.
+func _room_door(kit: Kit, z: float, width: float, height: float) -> void:
+	kit.box(Vector3(width + 0.7, height + 0.35, 0.3), Vector3(0, 0, z), DARK_WOOD)
+	kit.box(Vector3(width, height, 0.4), Vector3(0, 0, z), LIGHT_WOOD)
+	kit.box(Vector3(0.05, height, 0.44), Vector3(0, 0, z), HOLLOW)
+	for y: float in [0.5, height - 0.6]:
+		kit.box(Vector3(width, 0.16, 0.46), Vector3(0, y, z), DARK_IRON)
+	for side: float in [-1.0, 1.0]:
+		kit.cylinder(0.12, 0.12, 0.06, Vector3(0.22 * side, height * 0.45, z - 0.24), GOLD, Vector3(90, 0, 0), 8)
+
+
+func _torch(kit: Kit, at: Vector3, inwards: float) -> void:
+	kit.box(Vector3(0.3, 0.12, 0.12), at + Vector3(inwards * 0.12, -0.2, 0), DARK_IRON)
+	kit.cylinder(0.07, 0.045, 0.6, at + Vector3(inwards * 0.26, -0.45, 0), DARK_WOOD, Vector3(0, 0, -inwards * 14), 6)
+	kit.cone(0.12, 0.38, at + Vector3(inwards * 0.34, 0.1, 0), EMBER, Vector3.ZERO, 5)
+
+
+func _table(kit: Kit, at: Vector3, length: float) -> void:
+	kit.box(Vector3(1.3, 0.12, length), at + Vector3.UP * 0.78, LIGHT_WOOD)
+	for end: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.9, 0.78, 0.16), at + Vector3(0, 0, end * (length / 2.0 - 0.5)), DARK_WOOD)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.4, 0.09, length - 0.3), at + Vector3(side * 1.05, 0.42, 0), WOOD)
+		for end: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.34, 0.42, 0.12), at + Vector3(side * 1.05, 0, end * (length / 2.0 - 0.6)), DARK_WOOD)
+
+
+func _candles(kit: Kit, at: Vector3) -> void:
+	for i in 3:
+		var x := (i - 1) * 0.14
+		kit.cylinder(0.035, 0.04, 0.2 + 0.06 * (i % 2), at + Vector3(x, 0, 0), WHITE, Vector3.ZERO, 5)
+		kit.cone(0.03, 0.1, at + Vector3(x, 0.21 + 0.06 * (i % 2), 0), EMBER, Vector3.ZERO, 4)
+
+
+func _room_great_hall() -> Kit:
+	var size := Vector3(18, 5.4, 28)
+	var kit := _room(size, DARK_STONE, STONE)
+	for end: float in [-1.0, 1.0]:
+		kit.box(Vector3(size.x + 1, 9.4, 0.5), Vector3(0, 0, end * (size.z / 2.0 + 0.25)), STONE)
+	# The open roof, on posts and beams.
+	var lean := rad_to_deg(atan2(3.8, 9.3))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(10.4, 0.25, size.z + 1), Vector3(side * 4.65, 7.2, 0), WOOD, Vector3(0, 0, -side * lean))
+	kit.box(Vector3(0.4, 0.4, size.z), Vector3(0, 8.7, 0), DARK_WOOD)
+	for z: float in [-9.0, -3.0, 3.0, 9.0]:
+		kit.box(Vector3(size.x, 0.4, 0.4), Vector3(0, 5.2, z), DARK_WOOD)
+		kit.box(Vector3(0.3, 3.4, 0.3), Vector3(0, 5.5, z), DARK_WOOD)
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.95, 0.5, 0.95), Vector3(5.8 * side, 0, z), PALE_STONE)
+			kit.cylinder(0.3, 0.36, 4.7, Vector3(5.8 * side, 0.5, z), DARK_WOOD, Vector3.ZERO, 8)
+			kit.box(Vector3(0.9, 0.3, 0.9), Vector3(5.8 * side, 4.95, z), GOLD.darkened(0.25))
+			kit.box(Vector3(0.22, 2.1, 0.22), Vector3(4.9 * side, 3.7, z), DARK_WOOD, Vector3(0, 0, -42 * side))
+			_torch(kit, Vector3(5.42 * side, 2.7, z), -side)
+	# Banners on the walls, and round shields between them.
+	for z: float in [-6.0, 0.0, 6.0]:
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.12, 0.12, 1.8), Vector3(8.85 * side, 4.8, z), GOLD)
+			kit.box(Vector3(0.07, 3.0, 1.5), Vector3(8.88 * side, 1.8, z), Kit.team(1.0))
+			kit.box(Vector3(0.09, 3.0, 0.3), Vector3(8.87 * side, 1.8, z), Kit.team(0.6))
+			kit.cylinder(0.55, 0.55, 0.12, Vector3(8.85 * side, 2.8, z + 3.0), Kit.team(1.2), Vector3(0, 0, 90), 12)
+			kit.cylinder(0.16, 0.16, 0.22, Vector3(8.85 * side, 2.8, z + 3.0), STEEL, Vector3(0, 0, 90), 8)
+	# The way to the high seat.
+	kit.box(Vector3(2.6, 0.02, 11.0), Vector3(0, 0, 8.0), Kit.team(0.75))
+	kit.box(Vector3(2.6, 0.02, 4.5), Vector3(0, 0, -7.6), Kit.team(0.75))
+	kit.box(Vector3(12.0, 0.1, 5.0), Vector3(0, 0, -11.5), PALE_STONE)
+	kit.box(Vector3(1.9, 0.7, 1.4), Vector3(0, 0.1, -12.6), DARK_WOOD)
+	kit.box(Vector3(1.5, 0.14, 1.2), Vector3(0, 0.8, -12.5), Kit.team(0.9))
+	kit.box(Vector3(1.9, 3.0, 0.3), Vector3(0, 0.1, -13.3), DARK_WOOD)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.28, 0.75, 1.3), Vector3(0.95 * side, 0.7, -12.5), WOOD)
+		kit.box(Vector3(0.28, 3.7, 0.36), Vector3(0.95 * side, 0.1, -13.25), WOOD)
+		kit.cone(0.2, 0.5, Vector3(0.95 * side, 3.8, -13.25), GOLD, Vector3.ZERO, 4)
+		kit.box(Vector3(1.9, 4.6, 0.08), Vector3(3.1 * side, 1.6, -13.9), Kit.team(1.0))
+		kit.box(Vector3(2.2, 0.14, 0.16), Vector3(3.1 * side, 6.2, -13.85), GOLD)
+		kit.cylinder(0.34, 0.2, 1.0, Vector3(4.6 * side, 0.1, -10.2), DARK_IRON, Vector3.ZERO, 8)
+		kit.cone(0.26, 0.6, Vector3(4.6 * side, 1.1, -10.2), EMBER, Vector3.ZERO, 6)
+	# A long fire in the middle.
+	kit.box(Vector3(2.4, 0.4, 5.2), Vector3(0, 0, -1.8), STONE)
+	kit.box(Vector3(1.8, 0.44, 4.6), Vector3(0, 0, -1.8), HOLLOW)
+	for i in 6:
+		kit.cylinder(0.11, 0.13, 1.5, Vector3(-0.35 + 0.35 * (i % 3), 0.45, -3.7 + i * 0.75), DARK_WOOD, Vector3(82, 35 * i, 0), 6)
+		kit.cone(0.3, 0.75 + 0.25 * (i % 2), Vector3(0.3 * (1 - i % 3), 0.45, -3.6 + i * 0.72), EMBER, Vector3(0, 20 * i, 0), 5)
+		kit.cone(0.18, 0.55, Vector3(-0.35 * (1 - i % 3), 0.45, -3.4 + i * 0.7), Color("ff8a2a"), Vector3(0, 45 * i, 0), 5)
+	for side: float in [-1.0, 1.0]:
+		_table(kit, Vector3(3.5 * side, 0, 7.0), 7.4)
+		_candles(kit, Vector3(3.5 * side, 0.9, 7.0))
+		# Barrels and chests along the walls.
+		kit.cylinder(0.42, 0.4, 1.05, Vector3(8.2 * side, 0, 12.8), WOOD, Vector3.ZERO, 10)
+		kit.cylinder(0.42, 0.4, 1.05, Vector3(8.2 * side, 0, 11.8), LIGHT_WOOD, Vector3.ZERO, 10)
+		kit.box(Vector3(0.8, 0.7, 1.4), Vector3(8.4 * side, 0, -11.0), WOOD)
+		kit.box(Vector3(0.84, 0.12, 1.44), Vector3(8.4 * side, 0.45, -11.0), GOLD.darkened(0.2))
+	_room_door(kit, 14.0, 3.4, 3.9)
+	return kit
+
+
+## What is on the tables of the great hall during a feast.
+func _room_feast() -> Kit:
+	var kit := Kit.new()
+	kit.within(Transform3D(Basis.from_scale(Vector3.ONE * ROOM_SCALE), Vector3.ZERO))
+	for side: float in [-1.0, 1.0]:
+		var x := 3.5 * side
+		kit.box(Vector3(0.6, 0.02, 7.2), Vector3(x, 0.9, 7.0), Kit.team(1.1))
+		for i in 7:
+			var z := 3.9 + i * 1.02
+			for across: float in [-0.42, 0.42]:
+				kit.cylinder(0.19, 0.14, 0.05, Vector3(x + across, 0.9, z), LIGHT_WOOD, Vector3.ZERO, 8)
+				kit.cylinder(0.07, 0.06, 0.2, Vector3(x + across * 0.75, 0.9, z + 0.3), GOLD if i % 2 else IRON, Vector3.ZERO, 6)
+			match i % 4:
+				0: # A roast.
+					kit.ball(0.27, Vector3(x, 0.95, z), Color("9a5a2c"), 0.7)
+					kit.cylinder(0.04, 0.04, 0.35, Vector3(x + 0.2, 1.05, z), WHITE, Vector3(0, 0, -60), 5)
+				1: # Bread.
+					for j in 3:
+						kit.ball(0.12, Vector3(x - 0.15 + 0.15 * j, 0.92, z), Color("c98f4a"), 0.7)
+				2: # Fruit.
+					kit.cylinder(0.24, 0.12, 0.14, Vector3(x, 0.9, z), DARK_WOOD, Vector3.ZERO, 8)
+					for j in 4:
+						kit.ball(0.09, Vector3(x, 1.02, z) + Vector3.RIGHT.rotated(Vector3.UP, j * 1.6) * 0.11, Color("b8352e") if j % 2 else Color("7fa83c"))
+				3: # Wine.
+					kit.cylinder(0.05, 0.13, 0.4, Vector3(x, 0.9, z), DARK_IRON, Vector3.ZERO, 8)
+	return kit
+
+
+func _room_inn() -> Kit:
+	var size := Vector3(16, 3.7, 14)
+	var kit := _room(size, WOOD, WHITE.darkened(0.12))
+	for end: float in [-1.0, 1.0]:
+		kit.box(Vector3(size.x + 1, size.y, 0.5), Vector3(0, 0, end * (size.z / 2.0 + 0.25)), WHITE.darkened(0.12))
+		kit.box(Vector3(size.x, 1.1, 0.14), Vector3(0, 0, end * (size.z / 2.0 - 0.05)), DARK_WOOD)
+	kit.box(Vector3(size.x + 1, 0.3, size.z + 1), Vector3(0, size.y, 0), LIGHT_WOOD)
+	for z: float in [-5.0, -1.7, 1.7, 5.0]:
+		kit.box(Vector3(size.x, 0.3, 0.3), Vector3(0, size.y - 0.3, z), DARK_WOOD)
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.3, size.y, 0.3), Vector3(side * 7.9, 0, z), DARK_WOOD)
+	for at: Vector3 in [Vector3(-2.6, 0, -1.7), Vector3(2.8, 0, -1.7)]:
+		kit.box(Vector3(0.36, size.y, 0.36), at, DARK_WOOD)
+		_torch(kit, at + Vector3(0, 2.1, 0.1), 1.0)
+	# The counter, and what is behind it.
+	kit.box(Vector3(6.4, 1.05, 0.8), Vector3(-3.4, 0, -4.2), DARK_WOOD)
+	kit.box(Vector3(6.7, 0.12, 1.0), Vector3(-3.4, 1.05, -4.2), LIGHT_WOOD)
+	for shelf in 2:
+		kit.box(Vector3(6.2, 0.08, 0.5), Vector3(-3.4, 1.5 + shelf * 0.8, -6.7), LIGHT_WOOD)
+		for i in 9:
+			var at := Vector3(-6.1 + i * 0.68, 1.58 + shelf * 0.8, -6.7)
+			if (i + shelf) % 3 == 0:
+				kit.ball(0.16, at + Vector3.UP * 0.14, Color("a8553a"), 1.1)
+			else:
+				kit.cylinder(0.05, 0.11, 0.38, at, Color("4c6b45") if i % 2 else Color("7a4a38"), Vector3.ZERO, 6)
+	for i in 3:
+		kit.cylinder(0.5, 0.5, 1.0, Vector3(-5.8 + 1.15 * i, 0.5, -6.6), WOOD, Vector3(90, 0, 0), 10)
+	for i in 3:
+		kit.cylinder(0.09, 0.08, 0.2, Vector3(-5.4 + 1.5 * i, 1.17, -4.1), IRON, Vector3.ZERO, 7)
+	_candles(kit, Vector3(-1.1, 1.17, -4.25))
+	# A hearth in the corner.
+	kit.box(Vector3(1.2, size.y, 3.0), Vector3(7.4, 0, -3.4), STONE)
+	kit.box(Vector3(1.3, 1.3, 1.9), Vector3(7.36, 0.15, -3.4), HOLLOW)
+	kit.box(Vector3(1.7, 0.22, 3.3), Vector3(7.2, 1.6, -3.4), DARK_WOOD)
+	for i in 3:
+		kit.cylinder(0.1, 0.11, 1.0, Vector3(6.72, 0.3, -3.9 + i * 0.3), DARK_WOOD, Vector3(86, 20 * i, 0), 6)
+		kit.cone(0.22, 0.6 + 0.15 * (i % 2), Vector3(6.75, 0.3, -3.8 + i * 0.38), EMBER, Vector3.ZERO, 5)
+	kit.box(Vector3(2.2, 0.03, 3.0), Vector3(5.0, 0, -3.4), Kit.team(0.7))
+	_table(kit, Vector3(-4.6, 0, 1.6), 3.4)
+	_table(kit, Vector3(4.4, 0, 2.4), 3.4)
+	_candles(kit, Vector3(-4.6, 0.9, 1.6))
+	_candles(kit, Vector3(4.4, 0.9, 2.4))
+	for at: Vector3 in [Vector3(-4.9, 0.9, 0.7), Vector3(-4.2, 0.9, 2.5), Vector3(4.8, 0.9, 1.4), Vector3(4.0, 0.9, 3.4)]:
+		kit.cylinder(0.09, 0.08, 0.2, at, IRON, Vector3.ZERO, 7)
+	# A small round one in the darkest corner.
+	kit.cylinder(0.75, 0.75, 0.1, Vector3(-6.3, 0.75, 5.3), LIGHT_WOOD, Vector3.ZERO, 10)
+	kit.cylinder(0.1, 0.16, 0.75, Vector3(-6.3, 0, 5.3), DARK_WOOD, Vector3.ZERO, 6)
+	kit.cylinder(0.09, 0.08, 0.2, Vector3(-6.1, 0.85, 5.2), IRON, Vector3.ZERO, 7)
+	# A stair up to the beds.
+	for i in 6:
+		kit.box(Vector3(1.6, 0.3 + i * 0.42, 0.62), Vector3(7.1, 0, 6.6 - i * 0.6), LIGHT_WOOD if i % 2 else WOOD)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(1.1, 1.0, 0.12), Vector3(3.2 * side, 1.5, 6.95), Color("20262e"))
+		kit.box(Vector3(0.08, 1.0, 0.18), Vector3(3.2 * side, 1.5, 6.92), DARK_WOOD)
+		kit.box(Vector3(1.3, 0.1, 0.24), Vector3(3.2 * side, 1.95, 6.9), DARK_WOOD)
+	kit.box(Vector3(0.1, 1.5, 1.9), Vector3(-7.9, 1.5, 1.6), Kit.team(1.0))
+	_room_door(kit, 7.0, 1.7, 2.6)
+	return kit
 
 
 # In first person. The grip is at the origin and the rest points up; sizes are in front of one's eyes. -------------

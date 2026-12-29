@@ -1,0 +1,231 @@
+class_name Interior
+extends Node3D
+## A room inside a building: the great hall of a keep, or the taproom of a tavern. It lies far outside of the map, where
+## nothing else is, so that people walk, fight and see in it the way they do anywhere. The middle of the floor is at
+## the origin and the door at the end towards z. See [InteriorSystem], and tools/build_models.gd for the models.
+
+const HALL := &"great_hall"
+const INN := &"inn"
+const LOOK_INTERVAL := 0.4
+## How far down somebody at a table sits.
+const SEATED := 0.3
+## How close one has to be to do something there.
+const REACH := 2.1
+
+const WARM := Color("ffa65a")
+const CANDLE := Color("ffc98a")
+
+## Everything is in metres. Floors are measured from the middle; where one can't walk is [x, z, width, depth].
+const SIZES: Dictionary[StringName, Vector2] = {HALL: Vector2(12.96, 20.16), INN: Vector2(11.52, 10.08)}
+const BLOCKED: Dictionary[StringName, Array] = {
+	HALL: [
+		[4.18, -6.48, 0.7, 0.7], [4.18, -2.16, 0.7, 0.7], [4.18, 2.16, 0.7, 0.7], [4.18, 6.48, 0.7, 0.7],
+		[-4.18, -6.48, 0.7, 0.7], [-4.18, -2.16, 0.7, 0.7], [-4.18, 2.16, 0.7, 0.7], [-4.18, 6.48, 0.7, 0.7],
+		[0, -1.3, 1.75, 3.8], [2.52, 5.04, 1.85, 5.4], [-2.52, 5.04, 1.85, 5.4], [0, -9.2, 1.7, 1.5],
+		[3.3, -7.35, 0.5, 0.5], [-3.3, -7.35, 0.5, 0.5], [5.95, 8.9, 0.8, 1.6], [-5.95, 8.9, 0.8, 1.6],
+		[6.05, -7.9, 0.7, 1.1], [-6.05, -7.9, 0.7, 1.1],
+	],
+	INN: [
+		[-2.6, -3.9, 5.8, 2.5], [-1.87, -1.22, 0.3, 0.3], [2.0, -1.22, 0.3, 0.3], [5.3, -2.45, 1.1, 2.4],
+		[-3.3, 1.15, 1.9, 2.5], [3.17, 1.73, 1.9, 2.5], [-4.54, 3.8, 1.1, 1.1], [5.1, 3.6, 1.2, 2.8],
+	],
+}
+const LIGHTS: Dictionary[StringName, Array] = {
+	HALL: [
+		[Vector3(0, 1.7, -1.3), WARM, 3.2, 12.0], [Vector3(3.3, 2.4, 4.3), CANDLE, 1.7, 8.0], [Vector3(-3.3, 2.4, 4.3), CANDLE, 1.7, 8.0],
+		[Vector3(3.2, 1.9, -7.0), WARM, 1.8, 7.5], [Vector3(-3.2, 1.9, -7.0), WARM, 1.8, 7.5], [Vector3(0, 3.6, 8.2), CANDLE, 1.1, 7.0],
+	],
+	INN: [
+		[Vector3(4.3, 1.0, -2.4), WARM, 2.8, 8.5], [Vector3(-3.3, 1.35, 1.15), CANDLE, 1.3, 5.5], [Vector3(3.17, 1.35, 1.73), CANDLE, 1.3, 5.5],
+		[Vector3(-0.8, 1.6, -2.7), CANDLE, 1.6, 6.5], [Vector3(0.4, 1.9, 3.4), CANDLE, 0.8, 5.5],
+	],
+}
+
+var kind: StringName
+var building_id := 0
+var slot := 0
+## Seconds without anybody in there who is led in person.
+var alone := 0.0
+## Seconds that somebody has been in there.
+var visited := 0.0
+## Units on their way in, with who leads them first.
+var arriving: Array[PackedInt32Array] = []
+
+var _game: Match
+var _look_in := 0.0
+var _seen := ""
+var _figures: Node3D
+var _lights: Array[OmniLight3D] = []
+var _feast: MeshInstance3D
+
+
+func setup(game: Match, building: Building, in_slot: int) -> void:
+	_game = game
+	kind = game.interiors.kind_of(building)
+	building_id = building.entity_id
+	slot = in_slot
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var walls := MeshInstance3D.new()
+	walls.mesh = load("res://art/models/interiors/%s.res" % kind)
+	add_child(walls)
+	for each: Array in LIGHTS[kind]:
+		var light := OmniLight3D.new()
+		light.position = each[0]
+		light.light_color = each[1]
+		light.light_energy = each[2]
+		light.omni_range = each[3]
+		light.omni_attenuation = 0.9
+		light.light_specular = 0.2
+		add_child(light)
+		_lights.append(light)
+	if kind == HALL:
+		_feast = MeshInstance3D.new()
+		_feast.mesh = load("res://art/models/interiors/feast.res")
+		add_child(_feast)
+	_dress(building)
+
+
+func building() -> Building:
+	return _game.entities.get_building(building_id)
+
+
+func size() -> Vector2:
+	return SIZES[kind]
+
+
+## Where the one who comes in [param index]th stands, and that they look into the room.
+func entrance(index: int) -> Vector3:
+	var back := size().y / 2.0 - 1.4
+	return to_global([Vector3(0, 0, back), Vector3(-2.6, 0, back + 0.2), Vector3(2.6, 0, back + 0.2)][index % 3])
+
+
+## Before the high seat, and beside it.
+func place_of_honour(index: int) -> Vector3:
+	return to_global([Vector3(0, 0, -7.1), Vector3(-2.2, 0, -5.8), Vector3(2.2, 0, -5.8)][index % 3])
+
+
+func contains(point: Vector3) -> bool:
+	var at := to_local(point)
+	return absf(at.x) <= size().x / 2.0 + 1.0 and absf(at.z) <= size().y / 2.0 + 1.0
+
+
+func units() -> Array[Unit]:
+	return _game.entities.all_units().filter(func(u: Unit) -> bool:
+		return _game.terrain.is_indoors(u.global_position.x) and contains(u.global_position))
+
+
+## What [param unit] can do where it stands: [what it is called, what it is], or empty.
+func at_hand(unit: Unit) -> Array:
+	var at := to_local(unit.global_position)
+	var best := []
+	var closest := REACH
+	for spot: Array in _spots(unit.owner_id):
+		var gap := Vector2(at.x - spot[0].x, at.z - spot[0].z).length()
+		if gap < closest:
+			closest = gap
+			best = [spot[1], spot[2]]
+	return best
+
+
+## Each with where it is, what it is called, and what [VisitCommand] calls it.
+func _spots(player_id: int) -> Array[Array]:
+	var home := building()
+	var spots: Array[Array] = [[Vector3(0, 0, size().y / 2.0 - 0.6), "go outside", InteriorSystem.LEAVE]]
+	if home == null:
+		return spots
+	if kind == INN:
+		var trouble := _game.interiors.round_trouble(home, player_id)
+		if trouble == "":
+			spots.append([Vector3(-0.9, 0, -2.2), "a round for everyone (%d gold)" % InteriorSystem.ROUND, InteriorSystem.DRINKS])
+			spots.append([Vector3(-3.6, 0, -2.2), "a round for everyone (%d gold)" % InteriorSystem.ROUND, InteriorSystem.DRINKS])
+		if _game.interiors.has_stranger(home):
+			spots.append([Vector3(-3.6, 0, 3.4), "ask the stranger for news (%d gold)" % InteriorSystem.NEWS, InteriorSystem.RUMOUR])
+		if _game.day_night.is_night():
+			spots.append([Vector3(4.2, 0, 4.0), "sleep until morning", InteriorSystem.SLEEP])
+		return spots
+	if home.owner_id != player_id or home.breached or not home.is_ruled():
+		return spots
+	if not home.garrison.lord.has("away"):
+		spots.append([Vector3(0, 0, -5.9), "talk to %s" % home.garrison.lord.name, InteriorSystem.TALK])
+	var guest := _game.court.next_toast(home)
+	for x: float in [-1.0, 1.0]:
+		if guest:
+			spots.append([Vector3(x, 0, 5.0), "drink to %s" % guest.garrison.lord.name, InteriorSystem.TOAST])
+		elif _game.court.feast_trouble(home) == "":
+			spots.append([Vector3(x, 0, 5.0), "call a feast (%s)" % _game.court.feast_price(home).describe(), InteriorSystem.FEAST])
+	return spots
+
+
+func _process(delta: float) -> void:
+	for i in _lights.size():
+		var time := _game.time_played * (7.0 + i)
+		_lights[i].light_energy = LIGHTS[kind][i][2] * (1.0 + 0.07 * sin(time) + 0.05 * sin(time * 2.3 + i))
+	_look_in -= delta
+	if _look_in <= 0.0 and building():
+		_look_in = LOOK_INTERVAL
+		_dress(building())
+
+
+## Who is there, and what is on the tables. They are only for looks.
+func _dress(home: Building) -> void:
+	var guests: Array = _game.court.guests_at(home) if kind == HALL else []
+	var is_in: bool = not home.garrison.lord.is_empty() and not home.garrison.lord.has("away") and not home.breached
+	var seen := "%s %s %s %s" % [home.owner_id, is_in, home.garrison.lord.get("name", ""), guests.map(func(g: Building) -> int: return g.entity_id)]
+	seen += str(_game.interiors.has_stranger(home), _game.day_night.is_night())
+	if seen == _seen:
+		return
+	_seen = seen
+	if _figures:
+		_figures.queue_free()
+	_figures = Node3D.new()
+	add_child(_figures)
+	var material := _game.get_player_material(home.owner_id)
+	for child in get_children():
+		if child is MeshInstance3D:
+			child.material_override = material
+	if kind == INN:
+		_fill_inn(home)
+		return
+	_feast.visible = not guests.is_empty()
+	if is_in:
+		_stand(_game.lords.figure_of(home), home.owner_id, Vector3(0, 0, -7.1), PI)
+	if home.breached:
+		return
+	for side: float in [-1.0, 1.0]:
+		_stand(_game.own_unit(_game.soldier, home.owner_id), home.owner_id, Vector3(5.7 * side, 0, 3.6), PI / 2.0 * side)
+	# The other lords and their people, on both sides of the tables.
+	var seats: Array[Vector3] = []
+	for along in 6:
+		for x: float in [-1.76, 1.76, -3.28, 3.28]:
+			seats.append(Vector3(x, 0, 2.9 + along * 0.8))
+	var random := RandomNumberGenerator.new()
+	random.seed = building_id
+	for i in seats.size() if guests else 0:
+		var lord: Building = guests[i] if i < guests.size() else null
+		if lord == home or (lord == null and random.randf() < 0.3):
+			continue
+		var who: UnitData = _game.lords.figure_of(lord) if lord else _game.get_unit_data(&"militia") if random.randf() < 0.4 else null
+		_stand(who, home.owner_id, seats[i], PI / 2.0 if seats[i].x > 2.52 or (seats[i].x < 0.0 and seats[i].x > -2.52) else -PI / 2.0, true)
+
+
+func _fill_inn(home: Building) -> void:
+	_stand(null, home.owner_id, Vector3(-2.6, 0, -4.0), PI)
+	if _game.interiors.has_stranger(home):
+		_stand(_game.get_unit_data(&"mender"), _game.neutral, Vector3(-4.9, 0, 4.4), -PI / 4.0, true)
+	var random := RandomNumberGenerator.new()
+	random.seed = building_id
+	for seat: Array in [[Vector3(-4.05, 0, 0.6), -1.0], [Vector3(-4.05, 0, 1.6), -1.0], [Vector3(-2.55, 0, 0.8), 1.0], [Vector3(-2.55, 0, 1.9), 1.0],
+			[Vector3(2.42, 0, 1.2), -1.0], [Vector3(2.42, 0, 2.3), -1.0], [Vector3(3.92, 0, 1.0), 1.0], [Vector3(3.92, 0, 2.1), 1.0]]:
+		if random.randf() < (0.85 if _game.day_night.is_night() else 0.5):
+			_stand(_game.get_unit_data(&"sellsword") if random.randf() < 0.2 else null, home.owner_id if random.randf() < 0.5 else _game.neutral, seat[0], PI / 2.0 * seat[1], true)
+
+
+## Without [param who], somebody from the village.
+func _stand(who: UnitData, owner_id: int, at: Vector3, yaw: float, seated := false) -> void:
+	var figure := MeshInstance3D.new()
+	figure.mesh = who.body_mesh if who else preload("res://art/models/units/villager.res")
+	figure.material_override = _game.get_player_material(owner_id)
+	figure.position = at + Vector3.DOWN * (SEATED if seated else 0.0)
+	figure.rotation.y = yaw
+	figure.scale = Vector3.ONE * (who.soldier_scale if who else VillageLife.SCALE)
+	_figures.add_child(figure)

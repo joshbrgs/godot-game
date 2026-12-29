@@ -646,6 +646,30 @@ func lead() -> void:
 	captain.take_over(able[0])
 
 
+## The selected building, if one could go in there.
+func enterable() -> Building:
+	var items := selection.items()
+	var building := items[0].entity as Building if items.size() == 1 else null
+	return building if building and game.interiors.trouble(Match.LOCAL_PLAYER, building) == "" else null
+
+
+## In first person, with the squad that is closest to the selected building.
+func go_inside() -> void:
+	var building := enterable()
+	var able := game.entities.units_of(Match.LOCAL_PLAYER).filter(func(u: Unit) -> bool:
+		return building != null and u.data.can_be_led() and building.distance_to(u.global_position) <= InteriorSystem.REACH)
+	if able.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Bring a squad there first")
+		return
+	able.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return building.distance_to(a.global_position) < building.distance_to(b.global_position))
+	ghost.stop()
+	aiming = Aim.NONE
+	_select_held = false
+	captain.take_over(able[0])
+	captain.go_inside(building)
+
+
 ## Selected units that can go crouched.
 func sneakers() -> Array[Unit]:
 	var found: Array[Unit] = []

@@ -91,6 +91,7 @@ func remove(id: int) -> void:
 		if building.health.is_dead():
 			building_lost.emit(building)
 		building.garrison.release(building.health.is_dead())
+		_game.interiors.on_building_removed(building)
 		_buildings.erase(id)
 		building_changes += 1
 		_game.placement.release(building.cells)
@@ -113,6 +114,7 @@ func remove(id: int) -> void:
 func change_owner(building: Building, owner_id: int) -> void:
 	var state := building.save_state()
 	var before := building.owner_id
+	var room := _game.interiors.detach(building.entity_id)
 	remove(building.entity_id)
 	state.id = _next_id
 	state.owner = owner_id
@@ -120,6 +122,7 @@ func change_owner(building: Building, owner_id: int) -> void:
 	state.upgrader.elapsed = -1.0 # Whatever it was working on is lost.
 	load_building(state)
 	_game.fog.remember(before, _buildings[state.id])
+	_game.interiors.attach(room, _buildings[state.id])
 
 
 ## Null when the unit no longer exists.

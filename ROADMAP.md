@@ -16,9 +16,28 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-2. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
-3. **Moats**: see below.
+1. **Mines and temples in the mountains**: see [below](#mines-and-temples-in-the-mountains).
+2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
+3. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
+4. **Moats**: see below.
+
+## Mines and temples in the mountains
+
+Doors in the rock, at random places at the foot of the mountains. One only goes in **in person**, with whoever follows.
+
+- Abandoned **mines** (timber, rails, narrow and dark) and forgotten **temples** (pillars, statues, wide halls). Several rooms each, joined at
+  random from pieces, with the hardest one last. They use the same rooms beyond the map as halls and taverns; see `InteriorSystem`.
+- **Very hard enemies**: spiders in the mines, with webs that slow and eggs that hatch; werewolves; and vampires in the temples, with an old
+  one at the end. Spiders are a new creature. Ranks, armour and skill points should matter here: this is what a strong captain is for.
+- **Rare loot** at the end and in side rooms: named weapons, plate and shields, tomes, gold. Nothing that a market sells.
+- Darkness: only torches that you light, or carry in place of a shield.
+- They fill up again after many days, with something worse. A stranger in a tavern may know where one is.
+- What bites you in there is a good way for a curse to begin.
+
+## Halls and taverns, what is left
+
+- Halls that differ between factions and grow with the keep. Guests who say something while one drinks to them.
+- Sellswords to hire at the table, dice, and brawls.
 
 ## Equipment, what is left
 

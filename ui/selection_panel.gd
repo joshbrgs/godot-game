@@ -23,6 +23,7 @@ var _release: Button
 var _raze: Button
 var _land: Button
 var _gate: Button
+var _inside: Button
 var _sneak: Button
 var _ride: Button
 var _lead: Button
@@ -68,6 +69,8 @@ func _ready() -> void:
 	_land.pressed.connect(func() -> void: controller.land())
 	_gate = _add_action("Gate", "Opens by itself for your own units, stands open to everybody, or is barred to all (V)")
 	_gate.pressed.connect(func() -> void: controller.cycle_gates())
+	_inside = _add_action("Go inside", "Your nearest squad goes in, and you with it")
+	_inside.pressed.connect(func() -> void: controller.go_inside())
 	tooltip_text = "Click to explain it (N)"
 	hide()
 
@@ -112,6 +115,7 @@ func _process(_delta: float) -> void:
 		return b.garrison.size() > 0 and b.producer.queue().is_empty())
 	_raze.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool: return b.needs_lord())
 	_land.visible = not placing and not controller.laden_boats().is_empty()
+	_inside.visible = not placing and controller.enterable() != null
 	var gates := controller.selected_gates()
 	_gate.visible = not placing and not gates.is_empty()
 	if gates:

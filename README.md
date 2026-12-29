@@ -323,6 +323,22 @@ tomes, and words with your lords. Open your page with L, the crown at the top, o
 - When you fall, the next soldier you become keeps your levels, but loses what you had gathered towards the next one.
 - All of it only counts for the squad that you lead in person. `CharacterSystem` has every number.
 
+## Halls and taverns
+
+Walk up to the door of a keep or a tavern in first person and press E (X on a gamepad), or select it from above and press **Go inside**.
+Those who follow you come along, up to two squads.
+
+- **The great hall** of your keep: talk to the lord before the high seat, call a feast at the tables, and drink to each guest while it lasts.
+- **Last stands happen there.** The doors of an enemy keep are barred until it is breached. If you are there in person, its lord then
+  waits in the hall with two guards at most, and the keep is yours once he is beaten. Stay outside for a minute and he comes out to you.
+- **Defend your own hall** the same way: your lord fights beside you, and attackers come in through the door, three squads at a time.
+- **Taverns**: a round for everyone (25 gold) heartens every squad nearby and takes away weariness. A stranger in the corner sells news of
+  a tome, a dig site or a keep you haven't found (40 gold, once a day). At night there are beds.
+
+Rooms are real places beyond the edge of the map, each with a navmesh of its own, so everything that works outside works inside.
+`InteriorSystem` opens and closes them, `Interior` says what is in one, and `tools/build_models.gd` makes them. Whatever asks where a unit
+is on the map should use `game.interiors.outside(point)`.
+
 ## The court: lords, feasts and truces
 
 Open the **Court** with K, the cup at the top, or RB from the army on a gamepad.
@@ -637,6 +653,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] Great halls and taverns to walk into, and last stands inside them
 - [x] Levels, stats and a tree of skills for the captain
 - [x] Moods of lords, feasts, truces, and kingdoms that split off
 - [x] Dig sites, weapons with a name, and an ancient vampire

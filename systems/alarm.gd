@@ -26,6 +26,7 @@ func setup(game: Match, rig: CameraRig) -> void:
 func _on_landed(_attack: AttackData, target: Health, at: Vector3) -> void:
 	if target.owner_id != Match.LOCAL_PLAYER or _is_in_view(at):
 		return
+	at = _game.interiors.outside(at)
 	var since := _game.time_played - time
 	# Goes on for as long as the fight does, but elsewhere is news.
 	if since < QUIET and place.distance_to(at) < IN_VIEW * 2.0:

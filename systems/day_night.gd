@@ -22,6 +22,9 @@ const MOON := Color(0.5, 0.66, 1.0)
 const DAY_SKY := Color(0.56, 0.66, 0.86)
 const NIGHT_SKY := Color(0.3, 0.4, 0.72)
 
+## Whether the player looks at a room from the inside: no sun there, and every flame shines.
+var indoors := false
+
 var _game: Match
 var _sun: DirectionalLight3D
 var _environment: Environment
@@ -124,6 +127,7 @@ func _exit_tree() -> void:
 
 func _update_light() -> void:
 	var dark := darkness()
+	_sun.visible = not indoors
 	# Warm and low when it is half dark, the moon after that.
 	var low := 1.0 - absf(dark * 2.0 - 1.0)
 	_sun.light_color = SUN.lerp(MOON, dark).lerp(LOW_SUN, low * 0.75)
@@ -135,4 +139,4 @@ func _update_light() -> void:
 	_environment.ambient_light_energy = lerpf(0.42, 0.5, dark)
 	_environment.fog_light_color = _fog_color.lerp(NIGHT_SKY.darkened(0.55), dark)
 	_environment.background_color = _background.lerp(Color(0.02, 0.03, 0.06), dark)
-	RenderingServer.global_shader_parameter_set(&"night", dark)
+	RenderingServer.global_shader_parameter_set(&"night", 1.0 if indoors else dark)

@@ -137,6 +137,11 @@ func music() -> StringName:
 
 func _update_surroundings() -> void:
 	var dark := _game.day_night.darkness()
+	if _game.terrain.is_indoors(_rig.position.x):
+		for outdoors: StringName in [&"day_air", &"night_air", &"water"]:
+			Audio.set_surroundings(outdoors, 0.0)
+		Audio.set_surroundings(&"fire", 0.45)
+		return
 	Audio.set_surroundings(&"day_air", 1.0 - dark)
 	Audio.set_surroundings(&"night_air", dark)
 	# Fainter from high above.

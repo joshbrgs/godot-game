@@ -39,7 +39,7 @@ const CONTROLS: Array[Array] = [
 	["In person: raise shield or weapon", "Right-click", "LT"],
 	["In person: run / sneak / ability", "Shift / C / G", "Press left stick / B / Y"],
 	["In person: other weapon", "Q", "D-pad right"],
-	["In person: gate, horse, engine", "E", "X"],
+	["In person: door, talk, gate, horse, engine", "E", "X"],
 	["In person: follow / hold / charge", "1 / 2 / 3", "D-pad left / down / up"],
 ]
 

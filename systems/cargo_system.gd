@@ -129,7 +129,8 @@ func unload(wagon: Unit) -> void:
 
 ## Whether weapons can be handed to that unit, or taken from it, where it is.
 func is_at_armoury(unit: Unit) -> bool:
-	return _keeps(unit.owner_id).any(func(k: Building) -> bool: return k.distance_to(unit.global_position) <= ARMOURY_REACH)
+	var at := _game.interiors.outside(unit.global_position)
+	return _keeps(unit.owner_id).any(func(k: Building) -> bool: return k.distance_to(at) <= ARMOURY_REACH)
 
 
 ## Gives a unit something from the armoury, and puts back what it had in its place. Without a name, only the latter,

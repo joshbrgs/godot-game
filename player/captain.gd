@@ -4,6 +4,10 @@ extends Node3D
 ## commands like everywhere else; this is only eyes, hands and controls. When the captain falls, the player picks
 ## who to be next.
 
+## Something has to be shown while one goes through a door: what is behind it, which kind of room that is (empty for
+## outside), what makes one go, and what tells whether one is there. See [LoadingScreen].
+signal passing_through(title: String, kind: StringName, go: Callable, is_there: Callable)
+
 enum Mode { AWAY, LEADING, FALLEN }
 
 const LOOK_SPEED := 0.0024
@@ -11,6 +15,10 @@ const STICK_SPEED := 2.6
 const STEEPEST := 1.35
 ## How far away a gate can be opened and barred.
 const HAND_REACH := 4.0
+## The light in a room where no fire reaches, and how far one sees there.
+const ROOM_LIGHT := Color("8a7560")
+const ROOM_BRIGHTNESS := 0.5
+const ROOM_VIEW := 60.0
 const VIEW := 74.0
 const AIMED_VIEW := 52.0
 ## Seconds to draw back a blade and a bow all the way.
@@ -87,6 +95,10 @@ var _stride := 0.0
 var _swing := 1.0
 var _was_drawing := false
 var _surroundings: Environment
+## The room one is in, or null outdoors.
+var _room: Interior
+var _passing := false
+var _far := 0.0
 var _weapon := &"sword"
 var _worn_shield := &""
 ## The siege engine being used in place of one's own squad, or zero.
@@ -110,6 +122,7 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_game = game
 	_controller = controller
 	camera.cull_mask &= ~UNSEEN_LAYER
+	_far = camera.far
 	EventBus.match_ended.connect(func(_winner: int) -> void: let_go())
 
 
@@ -213,6 +226,9 @@ func let_go() -> void:
 	if left:
 		if _engine_id:
 			_game.commands.submit(ManCommand.new(Match.LOCAL_PLAYER, unit_id, 0))
+		if _room:
+			_place = _game.interiors.outside(_place)
+			_game.commands.submit(EnterCommand.new(Match.LOCAL_PLAYER, unit_id, 0))
 		_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, false))
 	_leave_body()
 	mode = Mode.AWAY
@@ -233,7 +249,7 @@ func call_out(what: CallCommand.Call) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if mode == Mode.AWAY or _controller.menu_open or _game.rest.sleeping:
+	if mode == Mode.AWAY or _controller.menu_open or _game.rest.sleeping or _passing:
 		return
 	_controller.note_device(event)
 	if mode == Mode.FALLEN:
@@ -294,6 +310,9 @@ func at_hand() -> Array:
 	var own_unit := unit()
 	if own_unit == null or led() == null:
 		return []
+	if _room:
+		var spot := _room.at_hand(own_unit)
+		return [] if spot.is_empty() else [spot[0], _leave_room if spot[1] == InteriorSystem.LEAVE else _visit.bind(spot[1])]
 	if led().is_serving():
 		return ["leave it", func() -> void: _man(0)]
 	var nearest: Unit = null
@@ -310,6 +329,9 @@ func at_hand() -> Array:
 	var gate := gate_at_hand()
 	if gate:
 		return ["%s the gate" % ("bar" if gate.gate == Building.Gate.OPEN else "open"), _use_gate]
+	for building in _game.placement.buildings_around(_place, HAND_REACH):
+		if _game.interiors.trouble(Match.LOCAL_PLAYER, building) == "" and _game.interiors.door_of(building).distance_to(_place) < HAND_REACH:
+			return ["go inside the %s" % building.title(), go_inside.bind(building)]
 	if not own_unit.data.can_have_horses():
 		return []
 	match own_unit.horses:
@@ -318,6 +340,62 @@ func at_hand() -> Array:
 	if RideCommand.is_at_stable(_game, own_unit):
 		return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
 	return []
+
+
+## Through the door, with whoever follows.
+func go_inside(building: Building) -> void:
+	_pass(building.title(), _game.interiors.kind_of(building),
+			func() -> void: _game.commands.submit(EnterCommand.new(Match.LOCAL_PLAYER, unit_id, building.entity_id)),
+			func() -> bool: return _room != null or mode != Mode.LEADING)
+
+
+func _leave_room() -> void:
+	_pass("Outside", &"", func() -> void: _game.commands.submit(EnterCommand.new(Match.LOCAL_PLAYER, unit_id, 0)),
+			func() -> bool: return _room == null or mode != Mode.LEADING)
+
+
+func _visit(what: StringName) -> void:
+	_game.commands.submit(VisitCommand.new(Match.LOCAL_PLAYER, unit_id, what))
+
+
+func _pass(title: String, kind: StringName, go: Callable, is_there: Callable) -> void:
+	if passing_through.get_connections().is_empty():
+		go.call()
+		return
+	_passing = true
+	passing_through.emit(title, kind, go, is_there)
+
+
+## Call once what is behind the door is there to see.
+func passed_through() -> void:
+	_passing = false
+
+
+## Notices when one is somewhere else, and changes light and weather to suit it.
+func _look_around() -> void:
+	var here := _game.interiors.room_at(_place)
+	if here == _room:
+		return
+	_room = here
+	yaw = steered().rotation.y
+	pitch = 0.0
+	drawn = 0.0
+	_show_outdoors(_room == null)
+	if _room:
+		_surroundings.background_mode = Environment.BG_COLOR
+		_surroundings.background_color = Color.BLACK
+		_surroundings.ambient_light_color = ROOM_LIGHT
+		_surroundings.ambient_light_energy = ROOM_BRIGHTNESS
+	_woods_at = Vector3.INF
+
+
+func _show_outdoors(shown: bool) -> void:
+	_game.day_night.indoors = not shown
+	_surroundings.fog_enabled = shown and _game.surroundings().fog_enabled
+	_sky.visible = shown
+	_vista.visible = shown
+	_undergrowth.visible = shown
+	camera.far = _far if shown else ROOM_VIEW
 
 
 func swap() -> void:
@@ -384,7 +462,7 @@ func _physics_process(_delta: float) -> void:
 			return
 		let_go() # Something else became of it.
 		return
-	var wish := Vector2.ZERO if _controller.menu_open else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
+	var wish := Vector2.ZERO if _controller.menu_open or _passing else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
 	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw,
 			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow()))
 
@@ -410,8 +488,9 @@ func _process(delta: float) -> void:
 	_follow(delta)
 	_pose(body, delta)
 	_show_mark()
-	_match_weather()
-	_show_woods()
+	if _room == null:
+		_match_weather()
+		_show_woods()
 
 
 func _stick_pushed() -> bool:
@@ -419,7 +498,7 @@ func _stick_pushed() -> bool:
 
 
 func _is_pressed(action: StringName) -> bool:
-	return Input.is_action_pressed(action) and not _controller.menu_open
+	return Input.is_action_pressed(action) and not _controller.menu_open and not _passing
 
 
 func _is_bow() -> bool:
@@ -452,6 +531,7 @@ func _follow(delta: float) -> void:
 	var moved := ((at - _place) * Vector3(1, 0, 1)).length()
 	_stride += moved
 	_place = at
+	_look_around()
 	_height = lerpf(_height, body.eye_height(), 1.0 - exp(-12.0 * delta))
 	var gallop := led().gallop() if led() else 0.0
 	var bob := sin(_stride * (4.2 if gallop <= 0.0 else 1.6)) * (0.022 + gallop * 0.05)
@@ -594,6 +674,9 @@ func _mark(body: Unit, layer: int) -> void:
 
 func _leave_body() -> void:
 	_engine_id = 0
+	_room = null
+	_passing = false
+	_show_outdoors(true)
 	var body := _game.entities.get_unit(unit_id)
 	if body:
 		body.squad.hide_first(false)
@@ -625,7 +708,7 @@ func _fall() -> void:
 		let_go()
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "You fell, and there is no soldier left to be")
 		return
-	_controller.rig.look_at_point(heirs[0].global_position)
+	_controller.rig.look_at_point(_game.interiors.outside(heirs[0].global_position))
 
 
 func _find_heirs() -> bool:
@@ -653,7 +736,7 @@ func _choose_heir(event: InputEvent) -> void:
 		if step == 0:
 			take_over(heirs[heir])
 		else:
-			_controller.rig.look_at_point(heirs[heir].global_position)
+			_controller.rig.look_at_point(_game.interiors.outside(heirs[heir].global_position))
 
 
 func _current_heir() -> Unit:

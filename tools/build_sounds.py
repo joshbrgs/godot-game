@@ -125,6 +125,14 @@ def catapult():
     return mix(1.2, (0, 0.2 * band(creak, 200, 1800)), (0.28, arm), (0.3, 0.6 * whoosh))
 
 
+def door():
+    """A heavy one on old hinges, and the latch."""
+    creak = np.sign(tone(glide(some(95, 115), some(150, 180), 0.5, 0.3), 0.5)) * swell(0.5, 0.15, 0.25) * wander(0.5, 60)
+    thud = tone(glide(85, 45, 0.5, 0.06), 0.5) * decay(0.5, 0.1) + band(noise(0.5), 80, 900) * decay(0.5, 0.05)
+    latch = band(noise(0.1), 1500, 5000) * decay(0.1, 0.01)
+    return mix(1.2, (0, 0.3 * latch), (0.05, 0.22 * band(creak, 250, 2200)), (0.55, thud), (0.62, 0.35 * latch))
+
+
 def crash():
     out = [(0, tone(glide(90, 38, 1.2, 0.08), 1.2) * decay(1.2, 0.16)), (0, band(noise(1.2), 60, 1800) * decay(1.2, 0.09))]
     out += [(some(0.05, 0.7), some(0.1, 0.4) * stone()) for _ in range(9)]
@@ -591,7 +599,7 @@ def fire():
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
-    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55),
+    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55),
     pick: (3, 0.45), growl: (3, 0.7), howl: (2, 0.6), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),

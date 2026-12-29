@@ -11,6 +11,10 @@ const INTERVAL := 15
 ## How far from the walls enemies count as still being there, and seconds without any until the breach is closed.
 const RADIUS := 18.0
 const QUIET := 12.0
+## A lord holds out in his hall if somebody in person is there to see it, with so many of the garrison. If nobody
+## comes in for so many seconds, he comes out; and sooner once they have been and gone.
+const GUARDS := 2
+const HOLDS_OUT := 60.0
 ## Share of its health that the keep has left when the breach is closed, and when it falls into other hands.
 const HELD := 0.12
 const TAKEN := 0.2
@@ -37,6 +41,9 @@ class Stand:
 	var quiet := 0.0
 	## Who gets the keep once the lord is dead.
 	var victor := -1
+	## In the hall. Until then.
+	var inside := false
+	var until := 0.0
 
 
 var _game: Match
@@ -62,6 +69,17 @@ func keep_of(lord: Unit) -> Building:
 		if _stands[id].unit_id == lord.entity_id:
 			return _game.entities.get_building(id)
 	return null
+
+
+## Whether that is a lord who waits in his hall for those who want his keep.
+func is_holding_out(unit: Unit) -> bool:
+	var keep := keep_of(unit) if unit.data.is_lord else null
+	return keep != null and _stands[keep.entity_id].inside
+
+
+## What the lord of a keep looks like.
+func figure_of(keep: Building) -> UnitData:
+	return kind(StringName("%s%d_%s" % [PREFIX, keep.upgrader.tier, _calling(keep)]))
 
 
 ## A lord as a unit. The id tells which unit it used to be and the tier of the keep.
@@ -110,7 +128,7 @@ func breach(keep: Building, attacker_id: int) -> void:
 	_game.court.call_home(keep)
 	keep.set_breached(true)
 	keep.garrison.release()
-	var data := kind(StringName("%s%d_%s" % [PREFIX, keep.upgrader.tier, _calling(keep)]))
+	var data := figure_of(keep)
 	var door := _game.navigation.closest_point(keep.approach_point(towards, data.radius + 0.8))
 	var unit := _game.entities.spawn_unit(data, keep.owner_id, door)
 	unit.squad.restore(1, maxf(lord.get("experience", 0.0), Squad.THRESHOLDS[lord.rank] * WORTH))
@@ -122,16 +140,47 @@ func breach(keep: Building, attacker_id: int) -> void:
 	var stand := Stand.new()
 	stand.unit_id = unit.entity_id
 	_stands[keep.entity_id] = stand
+	if _is_watched(keep):
+		_retreat(keep, unit, stand)
 	breached.emit(keep)
-	EventBus.notice.emit(keep.owner_id, "The %s is breached! %s makes a last stand" % [keep.title(), lord.name])
+	EventBus.notice.emit(keep.owner_id, "The %s is breached! %s makes a last stand%s" % [keep.title(), lord.name, " in the hall" if stand.inside else ""])
 	if attacker and attacker.owner_id != keep.owner_id:
-		EventBus.notice.emit(attacker.owner_id, "The %s is breached. Beat %s to take it" % [keep.title(), lord.name])
+		EventBus.notice.emit(attacker.owner_id, ("The %s is breached. Go in, and beat %s in the hall" if stand.inside else "The %s is breached. Beat %s to take it") % [keep.title(), lord.name])
+
+
+## Whether anybody who fights here is led in person.
+func _is_watched(keep: Building) -> bool:
+	return _game.entities.awake_units().any(func(u: Unit) -> bool:
+		return u.led() != null and keep.distance_to(_game.interiors.outside(u.global_position)) <= RADIUS \
+				and (u.owner_id == keep.owner_id or _game.diplomacy.are_enemies(u.owner_id, keep.owner_id)))
+
+
+func _retreat(keep: Building, lord: Unit, stand: Stand) -> void:
+	var guards: Array[Unit] = []
+	for unit in _game.entities.units_of(keep.owner_id):
+		if (unit != lord and keep.distance_to(unit.global_position) < 2.0 and guards.size() < GUARDS and unit.led() == null
+				and unit.data.attack and Garrison.may_enter(unit.data)):
+			guards.append(unit)
+	stand.inside = true
+	stand.until = _game.time_played + HOLDS_OUT
+	_game.interiors.hold_hall(keep, lord, guards)
+
+
+## Nobody came, or they left again.
+func _come_out(keep: Building, stand: Stand) -> void:
+	stand.inside = false
+	_game.interiors.clear(keep)
+	var told := {keep.owner_id: true}
+	for enemy in enemies_at(keep):
+		told[enemy.owner_id] = true
+	for player_id: int in told:
+		EventBus.notice.emit(player_id, "%s comes out to fight" % keep.garrison.lord.name)
 
 
 func save_state() -> Dictionary:
 	var states := {}
 	for id in _stands:
-		states[id] = [_stands[id].unit_id, _stands[id].quiet, _stands[id].victor]
+		states[id] = [_stands[id].unit_id, _stands[id].quiet, _stands[id].victor, _stands[id].inside, _stands[id].until]
 	return states
 
 
@@ -142,6 +191,9 @@ func load_state(states: Dictionary) -> void:
 		stand.unit_id = states[id][0]
 		stand.quiet = states[id][1]
 		stand.victor = states[id][2]
+		if states[id].size() > 3:
+			stand.inside = states[id][3]
+			stand.until = states[id][4]
 		_stands[id] = stand
 		var unit := _game.entities.get_unit(stand.unit_id)
 		if unit:
@@ -166,10 +218,21 @@ func _physics_process(delta: float) -> void:
 			if stand.quiet >= QUIET:
 				_stands.erase(id)
 				_hold(keep, lord)
+			elif stand.inside and _is_tired_of_waiting(keep, stand):
+				_come_out(keep, stand)
 			elif enemies and lord.attacker.is_striking():
 				for ability in lord.abilities:
 					if lord.can_use(ability) and not lord.is_using_ability():
 						lord.use_ability(ability)
+
+
+func _is_tired_of_waiting(keep: Building, stand: Stand) -> bool:
+	var room := _game.interiors.room_of(keep.entity_id)
+	if room == null:
+		return true
+	if room.alone == 0.0:
+		stand.until = _game.time_played + InteriorSystem.LEFT_ALONE # Somebody is there.
+	return _game.time_played >= stand.until
 
 
 ## The attackers are gone.
@@ -202,7 +265,7 @@ func _fall(keep: Building, victor: int) -> void:
 	keep.health.restore(keep.health.maximum * TAKEN)
 	EventBus.notice.emit(loser, "%s has fallen. The %s is lost" % [lord, title])
 	EventBus.notice.emit(victor, "%s has fallen. The %s is yours, to rule or to raze" % [lord, title])
-	if _game.combat.units_near(keep.global_position, RADIUS * 2.0).any(func(u: Unit) -> bool: return u.owner_id == victor and u.led() != null):
+	if _around(keep).any(func(u: Unit) -> bool: return u.owner_id == victor and u.led() != null):
 		_game.characters.earn(victor, CharacterSystem.KEEP_TAKEN)
 	_game.entities.change_owner(keep, victor)
 
@@ -224,10 +287,20 @@ func _on_unit_lost(unit: Unit) -> void:
 	_stands[keep.entity_id].victor = victor
 
 
-## Those who fight this close to its walls.
+## Everybody near a keep, and in its hall.
+func _around(keep: Building) -> Array[Unit]:
+	var found := _game.combat.units_near(keep.global_position, RADIUS + keep.footprint.size.length() / 2.0)
+	var room := _game.interiors.room_of(keep.entity_id)
+	if room:
+		found.append_array(room.units())
+	return found
+
+
+## Those who fight this close to its walls, or inside.
 func enemies_at(keep: Building) -> Array[Unit]:
-	return _game.combat.units_near(keep.global_position, RADIUS + keep.footprint.size.length() / 2.0).filter(func(u: Unit) -> bool:
-		return _game.diplomacy.are_enemies(u.owner_id, keep.owner_id) and u.data.attack != null and keep.distance_to(u.global_position) <= RADIUS)
+	return _around(keep).filter(func(u: Unit) -> bool:
+		return _game.diplomacy.are_enemies(u.owner_id, keep.owner_id) and u.data.attack != null \
+				and (_game.terrain.is_indoors(u.global_position.x) or keep.distance_to(u.global_position) <= RADIUS))
 
 
 ## Share of their health that they have got back since the last time.

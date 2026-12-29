@@ -65,6 +65,7 @@ func tires(unit: Unit) -> bool:
 
 ## Near a keep, or in a village that has a tavern.
 func has_roof(player_id: int, at: Vector3) -> bool:
+	at = _game.interiors.outside(at)
 	var point := Vector2(at.x, at.z)
 	for center in _game.placement.centers_of(player_id, true):
 		if center.footprint.get_center().distance_to(point) <= center.build_radius() and (center.data.is_base or _has_tavern(center)):
@@ -86,6 +87,8 @@ func trouble() -> String:
 		return "Nobody sleeps in broad daylight"
 	if _is_disturbed():
 		return "There are enemies about"
+	if _game.interiors.is_lodging(Match.LOCAL_PLAYER):
+		return ""
 	var own := _game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == Match.LOCAL_PLAYER)
 	if not own.any(func(b: Building) -> bool:
 			return b.is_complete() and (b.data.is_camp or b.data.is_dig or (b.data.is_base and b.is_ruled()) or (b.data.build_radius > 0.0 and _has_tavern(b)))):

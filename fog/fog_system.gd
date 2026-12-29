@@ -51,6 +51,8 @@ func inherit(from: int, to: int) -> void:
 
 
 func can_see(player_id: int, point: Vector3) -> bool:
+	if _game.terrain.is_indoors(point.x):
+		return _game.interiors.can_see(player_id, point)
 	var vision := _visions[player_id]
 	return not enabled or vision.is_visible(vision.cell_of(point))
 
@@ -180,6 +182,8 @@ func _viewers(vision: PlayerVision, player_id: int) -> Dictionary[Vector2i, floa
 	var viewers: Dictionary[Vector2i, float] = {}
 	var reach := _game.day_night.vision()
 	for unit in _game.entities.units_of(player_id):
+		if _game.terrain.is_indoors(unit.global_position.x):
+			continue
 		var cell := vision.cell_of(unit.global_position)
 		viewers[cell] = maxf(viewers.get(cell, 0.0), unit.data.vision * reach * (CAPTAIN_VISION if unit.led() else 1.0))
 	for building in _game.entities.all_buildings():

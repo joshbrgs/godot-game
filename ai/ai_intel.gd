@@ -28,7 +28,7 @@ func update() -> void:
 	for unit in visible_units():
 		var sighting := UnitSighting.new()
 		sighting.data = unit.data
-		sighting.position = unit.global_position
+		sighting.position = _ai.game.interiors.outside(unit.global_position)
 		sighting.strength = AiPlayer.strength([unit])
 		sighting.time = _ai.time
 		sighting.is_neutral = unit.owner_id == _ai.game.neutral

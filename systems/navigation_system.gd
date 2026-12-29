@@ -259,6 +259,39 @@ func _is_below(passage: Passage, point: Vector3) -> bool:
 			and point.y < _terrain.height_at(point.x, point.z) + passage.lift / 2.0)
 
 
+## A level floor outside of the map, in a chunk of its own, with [param holes] where furniture is.
+func add_room(chunk: Vector2i, floor_area: Rect2, holes: Array[Rect2]) -> void:
+	var source := NavigationMeshSourceGeometryData3D.new()
+	var corners: Array[Vector3] = []
+	for corner: Vector2 in [floor_area.position, Vector2(floor_area.end.x, floor_area.position.y), floor_area.end, Vector2(floor_area.position.x, floor_area.end.y)]:
+		corners.append(_on_ground(corner))
+	source.add_faces(PackedVector3Array([corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]]), Transform3D.IDENTITY)
+	for hole in holes:
+		source.add_projected_obstruction(PackedVector3Array([
+			Vector3(hole.position.x, 0, hole.position.y), Vector3(hole.end.x, 0, hole.position.y),
+			Vector3(hole.end.x, 0, hole.end.y), Vector3(hole.position.x, 0, hole.end.y),
+		]), -50.0, 100.0, false)
+	var mesh := create_mesh(_chunk_area(chunk).grow(BORDER))
+	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
+	var region := NavigationRegion3D.new()
+	NavigationServer3D.region_set_use_async_iterations(region.get_rid(), false)
+	region.navigation_mesh = mesh
+	region.set_navigation_map(map)
+	add_child(region)
+	_regions[chunk] = region
+
+
+func remove_room(chunk: Vector2i) -> void:
+	_regions[chunk].queue_free()
+	_regions.erase(chunk)
+
+
+## Whether one can walk around in there yet.
+func is_room_ready(chunk: Vector2i) -> bool:
+	var middle := _on_ground(_chunk_area(chunk).get_center())
+	return NavigationServer3D.region_get_closest_point(_regions[chunk].get_rid(), middle).distance_to(middle) < CHUNK_SIZE / 2.0
+
+
 func is_busy() -> bool:
 	return not (_dirty.is_empty() and _baking.is_empty())
 

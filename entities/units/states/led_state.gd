@@ -400,10 +400,11 @@ func _let_others_strike() -> void:
 
 
 func _near_a_store() -> bool:
+	var at := unit.game.interiors.outside(unit.global_position)
 	for building in unit.game.entities.all_buildings():
 		if (building.owner_id == unit.owner_id and building.is_complete()
 				and (building.data.is_base or building.data.is_wall or building.data.is_camp or building.data.walkway > 0.0)
-				and building.distance_to(unit.global_position) < STORE_REACH):
+				and building.distance_to(at) < STORE_REACH):
 			return true
 	return false
 

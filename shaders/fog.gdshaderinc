@@ -15,7 +15,8 @@ const float EXPLORED_BRIGHTNESS = 0.38;
 
 // From 0, unexplored, to 1, in view.
 float fog_light(vec2 world) {
-	if (!fog_enabled) {
+	// Rooms are far to the east of the map.
+	if (!fog_enabled || world.x > fog_map_size * 0.5 + 600.0) {
 		return 1.0;
 	}
 	vec2 at = world / fog_map_size + 0.5;

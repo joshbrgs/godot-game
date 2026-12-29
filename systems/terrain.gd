@@ -10,6 +10,8 @@ const BLOCK := 32
 const WATER_LEVEL := -0.45
 ## Ground lower than this is under deep water, which can't be walked through.
 const WADING_LEVEL := -1.0
+## Metres past the edge where rooms begin, with a level floor. See [InteriorSystem].
+const ROOMS := 600.0
 ## How high the planks of a bridge are.
 const DECK_LEVEL := -0.1
 
@@ -88,12 +90,23 @@ func bounds() -> Rect2:
 
 ## Where one can walk or land: the ground, or what is built over it.
 func height_at(x: float, z: float) -> float:
+	if is_indoors(x):
+		return 0.0
 	if _decks:
 		var cell := Vector2i(floori(x / SPACING), floori(z / SPACING))
 		if _decks.has(cell):
 			var at := _decks[cell]
 			return _blend(at[0], at[1], at[2], at[3], x / SPACING - cell.x, z / SPACING - cell.y)
 	return ground_height_at(x, z)
+
+
+## How far east the rooms inside buildings are.
+func rooms_from() -> float:
+	return size / 2.0 + ROOMS
+
+
+func is_indoors(x: float) -> bool:
+	return x > size / 2.0 + ROOMS
 
 
 func set_deck(cell: Vector2i, corners: PackedFloat32Array) -> void:

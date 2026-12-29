@@ -11,7 +11,7 @@ func test_every_sound_exists() -> void:
 		if attack:
 			_check(Audio.has(attack.launch_sound) and Audio.has(attack.hit_sound),
 					"%s and %s exist" % [attack.launch_sound, attack.hit_sound])
-	for sound: StringName in Soundscape.WORK_SOUNDS.values() + [&"hammer", &"fall", &"collapse", &"crash", &"coins", &"howl",
+	for sound: StringName in Soundscape.WORK_SOUNDS.values() + [&"hammer", &"fall", &"collapse", &"crash", &"door", &"coins", &"howl",
 			&"bell", &"horn", &"victory", &"defeat", &"select", &"order", &"place", &"finished", &"growl", &"notice", &"click"]:
 		_check(Audio.has(sound), "%s exists" % sound)
 	for piece: String in ["menu", "day", "night", "battle", "day_air", "night_air", "water"]:

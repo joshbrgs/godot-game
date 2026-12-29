@@ -62,6 +62,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
 @onready var characters: CharacterSystem = $CharacterSystem
 @onready var court: CourtSystem = $CourtSystem
+@onready var interiors: InteriorSystem = $InteriorSystem
 @onready var burials: BurialSystem = $BurialSystem
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
@@ -116,6 +117,7 @@ func _ready() -> void:
 	court.setup(self)
 	characters.setup(self)
 	burials.setup(self)
+	interiors.setup(self)
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
 	fog.setup(self, player_count + 1)
@@ -241,6 +243,7 @@ func save_state() -> Dictionary:
 		fog = fog.save_state(),
 		entities = entities.save_state(),
 		lords = lords.save_state(),
+		interiors = interiors.save_state(),
 		ais = ais,
 		camera = ($CameraRig as CameraRig).save_state(),
 	}
@@ -272,6 +275,7 @@ func _load_pending() -> bool:
 	roads.load_state(state.roads)
 	entities.load_state(state.entities)
 	lords.load_state(state.get("lords", {}))
+	interiors.load_state(state.get("interiors", {}))
 	night_raids.load_state(state.night_raids)
 	fog.update_all()
 	entities.resume_orders(state.entities) # Needs everything else to be in place.

@@ -87,7 +87,7 @@ func _draw_dots() -> void:
 		if tome.model.visible:
 			_dot(tome.position, 3.0, Color("ffd97a"))
 	for unit in game.entities.awake_units():
-		if unit.visible:
+		if unit.visible and not game.terrain.is_indoors(unit.global_position.x):
 			_dot(unit.global_position, 2.0, game.get_player_color(unit.owner_id).lightened(0.3))
 	_draw_own_squad()
 	_draw_alarm()

@@ -56,6 +56,7 @@ func setup(game: Match) -> void:
 ## Leaves a body there.
 func lay_down(state: Dictionary, at: Vector3) -> Fallen:
 	var fallen := Fallen.from_state(state)
+	at = _game.interiors.outside(at)
 	fallen.position = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
 	fallen.since = _game.time_played
 	_show(fallen)

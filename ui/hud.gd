@@ -45,6 +45,9 @@ func _ready() -> void:
 	game.ready.connect(%Minimap.setup.bind(game, controller))
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
+	var loading := LoadingScreen.new()
+	add_child(loading)
+	loading.setup(controller)
 	_rebuild_bar()
 
 
