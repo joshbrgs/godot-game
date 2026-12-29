@@ -3,10 +3,9 @@ extends MatchTest
 
 
 
-func start_match() -> void:
+func _init() -> void:
 	settled = false
 	map = SKIRMISH
-	await super()
 
 
 func test_the_start_is_on_the_road() -> void:

@@ -9,6 +9,7 @@ func _ready() -> void:
 	player_count = plan.starts.size()
 	($EconomySystem as EconomySystem).deposits = plan.ore
 	($Forest as Forest).groves = plan.groves
+	($Forest as Forest).woods = plan.woods
 	super()
 	night_raids.danger = settings.nights
 	economy.population_limit = MatchSettings.POPULATION_LIMITS[settings.size]

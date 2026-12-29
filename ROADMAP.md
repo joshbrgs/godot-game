@@ -3,12 +3,39 @@
 What is done is ticked off in the [README](README.md#roadmap). This is what comes next, in order,
 and the ideas behind it.
 
+## The direction
+
+One people on the road, not a hero: you start with a worker, a few soldiers and three caravans, and make a realm of it. There are no
+heroes and no demons. Whoever leads is somebody who lived long enough: a soldier who earned a rank, or the lord of a keep.
+
+- **From above you are the lord.** The lord of a keep is somebody in the world, not somebody you walk around as.
+- **In first person you are a captain among your soldiers**, whatever rank you go on to earn. When you fall, you choose the next
+  soldier to be.
+- **You get good at what you do.** Archery comes from arrows that hit, and blades and magic are the same. Spells are found, not bought.
+- **The land is wild.** Deep woods to hide in, a few open fields, and nights that are better spent around a fire.
+
 ## Next
 
-1. **First person**, as the hero or any soldier on foot.
-2. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-3. **Curses**: vampires and werewolves.
-4. **Moats**: see below.
+1. **First person**: see below. A walk around as one soldier comes first, then fighting.
+2. **Sneaking**: see below. Goes together with first person, but counts for the army too.
+3. **Textures for people**: see below. Can come in between, since nothing else depends on it.
+4. **Curses**: vampires and werewolves.
+5. **Moats**: see below.
+
+## Sneaking in the woods
+
+- **Crouch**: slower, and seen only from close by. Among trees, from closer still; on a road or in a field, hardly any better.
+- Works for squads seen from above and for a captain in first person, with the same rules for the computer.
+- A first blow out of hiding hits much harder. Fires, torches and running give one away; the dark helps.
+- Sentries and dogs that notice sooner, for camps and keeps.
+- An army that sleeps in the woods without a fire is harder to find, but rests badly.
+
+## Caravans, camps and tomes, what is left
+
+- **Trade caravans** between your villages and markets, which pay by distance and need protecting.
+- Caravans as loot: whoever beats the escort may drive them home.
+- Watches at a camp, so that a sneak attack costs less. Rain and snow that make nights worse.
+- Schools for a tome: study it for a stronger spell. Tomes to steal from a keep that falls.
 
 ## Wall defences, what is left
 
@@ -31,39 +58,26 @@ detail for first person.
 - **Lesser villages** that recruit the kind of troops at home in that land, whatever your faction, and
   sellswords of other factions now and then.
 - **Trade** at a market: swap what you have too much of, at a poor rate.
-- **Caravans** between your villages and markets, which pay by distance and need protecting.
 
 ## Factions
 
 Names are our own, so nothing here borrows from The Elder Scrolls. Each has one kind of unit it is
-best at, at least two units nobody else has, and its own hero.
+best at, and at least two units nobody else has.
 
-All seven are in the game, with their heroes; see the [README](README.md#factions). Still missing:
+All six are in the game; see the [README](README.md#factions). Still missing:
 
-- **Workers, archers and other shared units** that look like their own people. For now even the Riven have human farmhands.
+- **Workers, archers and other shared units** that look like their own people. For now even the orcs have human farmhands.
 - Barracks, walls and other buildings of their own shape rather than just their own colours.
 - Fighting styles for the computer that suit each: goblins that raid, dwarves that sit behind walls.
 
-| Faction | Best at | Own units | Hero |
-|---|---|---|---|
-| Elves | Archers | Glade Warden, Stag Rider | Master archer |
-| Dwarves | Siege, walls | Hammerguard, Steam Cannon | Runesmith |
-| Empire | Heavy infantry | Legionary, Battlemage | Mounted knight |
-| Vikingr | Raids, boats | Berserker, Shieldmaiden | Warlock |
-| Goblins | Cheap swarms | Runts, Sapper, Wolf Rider | Stealth assassin |
-| Orcs | Melee | Ravager, War Troll | Warrior |
-| The Riven (demons) | Magic | Summoned Fiend, Soul Reaver | Wizard |
-
-## Heroes
-
-Every faction has one: random names, levels, skill trees, spells, equipment from keeps, markets
-and taverns, and treasure in camps. See the [README](README.md#heroes). Still to come:
-
-- Towers and dogs that notice a hidden assassin.
-- **Mounts** as a fourth piece of equipment, along with riding in first person.
-- **Taverns** with rumours and companions to hire. For now they only sell something rare.
-- The computer should pull a badly hurt hero out of a fight.
-- Rooms to walk around in come with first person, if at all.
+| Faction | Best at | Own units |
+|---|---|---|
+| Elves | Archers | Glade Warden, Stag Rider |
+| Dwarves | Siege, walls | Hammerguard, Steam Cannon |
+| Empire | Heavy infantry | Legionary, Battlemage |
+| Vikingr | Raids, boats | Berserker, Shieldmaiden |
+| Goblins | Cheap swarms | Runts, Sapper, Wolf Rider |
+| Orcs | Melee | Ravager, War Troll |
 
 ## Lords of the keep, what is left
 
@@ -86,12 +100,14 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 
 ## First person
 
-- Take over the hero **or any soldier on foot**, at any time, and let go again. Mount & Blade style: aimed
-  blows and blocks, bows drawn and led by hand. 
+- Step into the boots of a **captain**, any soldier on foot, at any time, and let go again. Mount & Blade style: aimed
+  blows and blocks, bows drawn and led by hand. **Crouch** to sneak through the woods.
+- Ranks go on from there. A captain can rise further, or start lower and earn it.
+- **Skills grow with use**, as they do for squads: archery with every arrow that hits, blades and magic likewise.
 - While in someone's boots there is no building and no managing from afar; squads keep their orders, and those
   nearby follow simple calls such as follow, hold and charge.
-- Taking over a soldier leads their whole squad. If they fall, the view passes to the next in the
-  squad, and back above the map after the last one.
+- Taking over a soldier leads their whole squad. When the captain falls, **you choose who to be next**: another in the squad,
+  or any other soldier. After the last one you are back above the map.
 - **Two weapons** at a time, such as a bow and a sword. **Arrows run out** and are refilled at walls and in keeps.
 - **Mount** horses, and **man siege engines** and what stands on walls: aim a ballista, load a catapult.
 - It is a mode of its own: another camera and controls, combat by hits instead of by numbers,

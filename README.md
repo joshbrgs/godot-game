@@ -1,7 +1,7 @@
 # Skarnhold
 
 A fantasy real-time strategy game in the spirit of Halo Wars, but with bases you can
-build anywhere. Godot 4.8, typed GDScript. Everything is gray-box for now.
+build anywhere. Godot 4.8, typed GDScript.
 
 **[How to run it](RUNNING.md)** on Windows, macOS, Linux and Xbox, and what a Switch would take.
 
@@ -20,11 +20,11 @@ trying things out; F2 sends an enemy wave.
 | Move, attack, gather, help build | Right-click | X |
 | Attack-move (fight on the way) | F, or its button and then a click | RT |
 | Add to selection / queue orders | Shift | LT |
-| Build menu (with a worker) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
+| Build menu (with a worker or caravan, or soldiers for a camp) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
 | Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
 | Rally point (with a building) | Right-click | X |
 | Cancel | Esc | B |
-| Look at a keep | H, or click the minimap | Press left stick |
+| Look at a keep, or your caravans | H, or click the minimap | Press left stick |
 | Menu (pauses) | Esc with nothing selected, F10 | Start |
 | Upgrades | T or the button | Press right stick |
 | Repair (with a worker) | Right-click a damaged building | X |
@@ -32,9 +32,8 @@ trying things out; F2 sends an enemy wave.
 | Board a boat, land, fish | Right-click the boat, a place on land, a shoal | X |
 | Next idle worker | `.` or the button | |
 | Stance / patrol to the pointer | V / P, or the buttons | D-pad up / LT + D-pad up |
-| Abilities; again for the hero's next | G, or their buttons | LT + D-pad down |
-| Select the hero | J, or the picture in the corner | LT + left stick press |
-| The hero's skills and equipment | T with the hero selected | Press right stick with the hero selected |
+| Abilities; again for the next spell | G, or their buttons | LT + D-pad down |
+| Sleep until morning | Z, or the button at night | LT + Back |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
@@ -50,7 +49,7 @@ The same list is in the game, under Controls in the main menu and the pause menu
     fog/         fog of war: vision grids, remembered buildings, ground shader
     economy/     accounts, costs, income, ore deposits, gathering
     entities/    units and buildings, with their data classes
-    progression/ building tiers, upgrade trees, research, factions, heroes
+    progression/ building tiers, upgrade trees, research, factions, tomes
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
     player/      camera, input, selection, placement ghost
     data/        unit, building and upgrade stats (.tres)
@@ -71,7 +70,7 @@ The same list is in the game, under Controls in the main menu and the pause menu
 ## Maps
 
 `MapPlan` generates a map from a size, a number of players and a seed. Every player gets the same
-slice of land around the centre: home resources, expansions, forests and small lakes. Only the
+slice of land around the centre: home resources, expansions, woods, a few open fields and small lakes. Only the
 hills differ. Sizes go from 256 m, for an evening, to 2 km, meant for weeks of play across saves. Rivers run between the slices from a lake in the middle, and armies cross them at
 fords. With **Land** set to **Isles** under New match, the rivers are wide and have no fords, so nobody
 gets to the others without boats or bridges. `realm_tests` checks that everything can be reached for several sizes and seeds.
@@ -84,7 +83,7 @@ re-routes units whose way it affects. Camps nobody is near are asleep (`Slumber`
 
 ## Land and camps
 
-Keeps, villages and lumber yards can be built anywhere, and boathouses on any shore. Everything else has to be within reach of a finished
+Keeps, villages, camps and lumber yards can be built anywhere, and boathouses on any shore. Everything else has to be within reach of a finished
 keep or village (`build_radius`), and each upgrade of those widens that. Posts mark the border while placing.
 
 Neutral camps (`data/camps/`) guard an Old Mine (ore), a Forgotten Shrine (Menders) or a Wayside
@@ -154,41 +153,47 @@ Choose yours under New match; opponents get different ones as long as there are 
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
 | The Goblins | Runts for Spearman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
-| The Riven | Fiend for Ironguard, Soul Reaver for Stormcaller | Casters +12% damage, 10% less from magic | Wood 15% slower, 5% more from arrows | Binding Circles: Fiends learn Hellfire |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
 standard unit it counts as, so upgrades and abilities for that one work for it too. Use
 `Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
 
-## Heroes
+## Starting out: caravans
 
-Every faction has one hero at a time, with a random name. The first call takes a **Citadel**, or a **wayside tavern** taken from
-bandits. A hero who falls keeps everything they learned and wear, and can be called back at any keep. That costs 25% more for each level.
+A match begins on the road, with a worker, a unit of soldiers and three **caravans**: an ox, a wagon, and all that settlers need.
 
-| Faction | Hero | Nearby | Branches |
-|---|---|---|---|
-| The Empire | Knight-Commander, on horseback | Heavy infantry and riders +10% damage | Lance, Bulwark, Command |
-| The Vikingr | Rune Warlock | Infantry on foot +10% damage | Storm, Spirits, Blood |
-| The Elves | Master Archer | Archers shoot 8% further | Marksman, Tempest, Wilds |
-| The Dwarves | Runesmith | Heavy infantry and siege engines +10% damage | Anvil, Runes, Stone |
-| The Orcs | Warchief | Infantry on foot +10% damage | Fury, Warlord, Skulls |
-| The Goblins | Night Knife, an assassin | Everyone 8% faster | Shadows, Knives, Mischief |
-| The Riven | Riftcaller, a wizard | Fiends and Soul Reavers +10% damage | Flame, Rift, Soul |
+- **Three caravans found a keep**, anywhere, and it costs nothing else. Select one and pick the Keep: the three nearest drive there and become
+  part of it, and their people build it. Give the order up before they are all there, and those that arrived can go elsewhere.
+- **One caravan founds a village** out of reach of your keeps. Within reach, a worker builds it for gold and wood.
+- Keeps and villages train more. Caravans are slow and can't fight, so send someone along.
+- The first keep comes with its lord. For later ones, send a unit that earned a rank.
+- You lose when your last keep falls, unless you have three caravans left. Before your first keep, any caravan or village keeps you in.
 
-- **Experience** comes from what the hero defeats, and half as much from what others nearby do. There are six levels.
-  Each makes the hero tougher and brings a point for one of nine **skills**: spells, or lasting gains for the hero or for everyone nearby.
-  So a hero can finish two branches, but not three.
+`BuildingData.caravans` says how many it takes, `BuildCommand` sends them and `AiSettler` does it for the computer. Tests start
+with a keep instead: see `MatchSettings.settled`.
+
+## Nights in the open
+
+Soldiers tire at night, unless they are near a keep, in a village that has a tavern, or at a camp (`RestSystem`). Tired ones move and hit 8%
+worse, exhausted ones 20%. They sleep it off in half a night, or slowly by day.
+
+- **Camps**: from 17:00 on, soldiers can light a fire anywhere for 20 wood. Those around it sleep and heal, and eat from your stores: without food,
+  nobody sleeps. It burns down in the morning.
+- **Sleep** (Z, or the button that shows up at night) passes the time eight times as fast until morning, once you have a keep, a tavern or a camp. An enemy who comes
+  close, or the first blow, wakes everyone up. Any key does, too.
+- The packs that hunt at night go for camps as well. The computer's armies camp when they are tired.
+
+## Tomes and practice
+
+- **Spells** come from ancient tomes that the dead guard, in out-of-the-way places (gold dots on the map once you have found them). Bring a unit
+  there and beat the guards: from then on, all your casters know that spell. Everyone else can still find it elsewhere.
+  Fireball, Thunderbolt, Healing Spring, Blink, Vanish, Spirit Wolves, Stone Guardian and Wrath of the North are out there.
 - **Aimed spells** show where they will land: click there, or press A. Press G again for the next spell instead.
-- Some **leap**, over walls too. The Night Knife can **vanish**: enemies neither see nor target them until they strike or get hurt,
-  and that first blow hits four times as hard.
-- **Equipment** is a weapon, armour and a trinket. Bring the hero to a keep for sound gear, better with each tier, to a market for
-  trinkets that change every day, or to a tavern for something rare. Old things are traded in for 40%. Camps taken with the hero there, and
-  beaten heroes, leave something too.
-- Heroes don't garrison or become lords.
+- **Practice**: every hit makes a unit better with what it hits with: blades, archery or magic, from 0 to 100, for up to 30% more damage.
+  The panel shows it.
 
-A `HeroClass` in `data/heroes` holds the branches and skills, a unit's `hero` points to it, and a faction's `hero` to the unit.
-Spells are `Ability` resources with a strike, healing or summons. Goods are in `data/items`, listed in the `HeroSystem` of `maps/match.tscn`.
+Spells are `Ability` resources with a strike, healing or summons, listed in the `TomeSystem` of `maps/match.tscn`.
 
 ## Villages, lords and garrisons
 
@@ -281,8 +286,8 @@ the affected ones are re-baked, on a background thread. See `systems/navigation_
   and people move away. The top bar shows the balance.
 - Each player can have 8 workers (`EconomySystem.WORKER_LIMIT`).
 
-Trees are data in `Forest`, not nodes. They take up build cells but don't block movement; groves
-are listed on the map's Forest node.
+Trees are data in `Forest`, not nodes. They take up build cells but don't block movement. `MapPlan.woods` says how
+thick they grow, with clearings around everything that needs room; the small valley lists its groves on the Forest node.
 
 Costs are paid when ordering. Cancelled training and sites nobody has started on are refunded
 in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60 in
@@ -432,8 +437,11 @@ Add `-- test_name` to run just some of them.
 - [x] Generated maps with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
-- [x] Seven factions: the Empire, the Vikingr, the Elves, the Dwarves, the Orcs, the Goblins and the Riven
-- [x] Heroes for them, with skill trees, spells and equipment
+- [x] Six factions: the Empire, the Vikingr, the Elves, the Dwarves, the Orcs and the Goblins
+- [x] Spells from ancient tomes, and skills that grow with practice
+- [x] A start on the road, and caravans that found keeps and villages
+- [x] Tired soldiers, camps, and sleeping until morning
+- [x] Large woods with a few open fields
 - [x] Armour against blades, arrows and magic; shield wall, volley and charge
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units

@@ -6,6 +6,9 @@ extends Node3D
 
 const WOOD_PER_TREE := 120.0
 const DENSITY := 0.55
+## Of the large woods, on maps up to this size. Those on larger ones are thinner, to start quicker.
+const WOODS_DENSITY := 0.48
+const FULL_SIZE := 768.0
 ## Trees keep this far from ore, to leave room for a mine.
 const SITE_CLEARANCE := 6.0
 const MAX_UNEVENNESS := 1.6
@@ -41,8 +44,13 @@ class Block:
 ## x and z are the middle of a grove, y is its radius.
 @export var groves := PackedVector3Array()
 
+## How thick they grow at each point of the terrain; see [MapPlan]. May be empty.
+var woods := PackedFloat32Array()
+
 var _game: Match
 var _wood: Dictionary[Vector2i, float] = {}
+## Every cell that had a tree at first.
+var _planted: Array[Vector2i] = []
 ## Which unit is chopping a tree. One each, so that they don't stand in each other.
 var _claims: Dictionary[Vector2i, int] = {}
 ## Trees as drawn. Felled ones stay until the local player sees that they are gone.
@@ -60,6 +68,9 @@ func setup(game: Match) -> void:
 	random.seed = 1
 	for grove in groves:
 		_plant(grove, random)
+	if woods:
+		_plant_woods(random)
+	_planted.assign(_wood.keys())
 	_mixture.seed = 9
 	_mixture.frequency = 0.035
 	var counts: Dictionary[Vector2i, Dictionary] = {}
@@ -189,11 +200,19 @@ func save_state() -> Dictionary:
 	for cell in _looks:
 		if not _wood.has(cell) and _looks[cell] != Look.HIDDEN:
 			remembered.append(cell)
-	return {wood = _wood, remembered = remembered}
+	var cut: Dictionary[Vector2i, float] = {}
+	for cell in _planted:
+		var left: float = _wood.get(cell, 0.0)
+		if left < WOOD_PER_TREE:
+			cut[cell] = left
+	return {cut = cut, remembered = remembered}
 
 
 func load_state(state: Dictionary) -> void:
-	_wood.assign(state.wood)
+	for cell: Vector2i in state.cut:
+		_wood[cell] = state.cut[cell]
+		if state.cut[cell] <= 0.0:
+			_wood.erase(cell)
 	# Felled trees stay drawn while the local player hasn't noticed.
 	var kept: Dictionary[Vector2i, bool] = {}
 	for cell: Vector2i in state.remembered:
@@ -252,6 +271,18 @@ func _plant(grove: Vector3, random: RandomNumberGenerator) -> void:
 			var chosen := random.randf() < DENSITY
 			if chosen and middle.distance_to(Vector2(cell) + Vector2.ONE * 0.5) <= radius and _can_grow(cell):
 				_wood[cell] = WOOD_PER_TREE
+
+
+func _plant_woods(random: RandomNumberGenerator) -> void:
+	var half := int(_game.terrain.size / PlacementSystem.CELL) / 2
+	var row := int(_game.terrain.size / Terrain.SPACING) + 1
+	var density := WOODS_DENSITY * minf(FULL_SIZE / _game.terrain.size, 1.0)
+	for y in range(-half, half):
+		for x in range(-half, half):
+			var point := Vector2i(((Vector2(x, y) + Vector2.ONE * 0.5) * PlacementSystem.CELL + Vector2.ONE * _game.terrain.size / 2.0) / Terrain.SPACING)
+			var chosen := random.randf() < density * woods[point.y * row + point.x]
+			if chosen and _can_grow(Vector2i(x, y)):
+				_wood[Vector2i(x, y)] = WOOD_PER_TREE
 
 
 func _can_grow(cell: Vector2i) -> bool:

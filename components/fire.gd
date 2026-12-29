@@ -9,6 +9,9 @@ const MATERIAL := preload("res://art/fire.tres")
 const FLAMES := 0.45
 const SMOKE := 0.45
 const MOST_FLAMES := 14
+## Light of a campfire.
+const GLOW := Color("ff9a45")
+const GLOW_RANGE := 13.0
 
 ## Spots on top of each model, found once and kept with it.
 const SPOTS := &"fire_spots"
@@ -34,6 +37,9 @@ func is_burning() -> bool:
 
 
 func refresh() -> void:
+	if _building.data.is_camp:
+		_light_campfire()
+		return
 	visible = is_burning()
 	if not visible:
 		return
@@ -46,6 +52,22 @@ func refresh() -> void:
 	_shown = Vector2i(flames, smoke)
 	_mesh = _body.mesh
 	_draw(flames, smoke, lerpf(1.0, 1.7, strength))
+
+
+func _light_campfire() -> void:
+	visible = _building.is_complete() and _building.is_in_view()
+	if not visible or _mesh:
+		return
+	_mesh = _body.mesh
+	_draw(3, 1, 0.8)
+	for i in 4:
+		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3.UP * 0.35 + Vector3(0.16, 0, 0).rotated(Vector3.UP, i * 2.1)))
+	var light := OmniLight3D.new()
+	light.light_color = GLOW
+	light.light_energy = 3.0
+	light.omni_range = GLOW_RANGE
+	light.position.y = 1.6
+	add_child(light)
 
 
 func _draw(flames: int, smoke: int, size: float) -> void:

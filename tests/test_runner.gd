@@ -46,6 +46,7 @@ func _ready() -> void:
 			var test_name: String = method.name
 			if not test_name.begins_with("test_") or (only and test_name not in only):
 				continue
+			MatchSettings.settled = suite.settled
 			await suite.start_match()
 			var before := suite.failures
 			await suite.call(test_name)

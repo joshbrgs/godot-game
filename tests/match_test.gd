@@ -17,7 +17,6 @@ var settled := true
 
 
 func start_match() -> void:
-	MatchSettings.settled = settled
 	game = map.instantiate()
 	add_child(game)
 	controller = game.get_node("PlayerController")

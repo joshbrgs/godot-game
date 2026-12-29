@@ -321,7 +321,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"go_home"):
 		_look_at_next_keep()
 	elif event.is_action_pressed(&"select_army"):
-		selection.replace(_own_units_where(func(_at: Vector2) -> bool: return true, false))
+		# Caravans had better not go to war with it.
+		var army := _own_units_where(func(_at: Vector2) -> bool: return true, false)
+		selection.replace(army.filter(func(item: Selectable) -> bool: return not (item.entity as Unit).data.is_caravan))
 	elif event.is_action_pressed(&"select_screen"):
 		selection.replace(_own_units_where(func(_at: Vector2) -> bool: return true))
 
@@ -339,6 +341,11 @@ func _look_at_next_keep() -> void:
 	if keeps:
 		_keep_index = (_keep_index + 1) % keeps.size()
 		rig.look_at_point(keeps[_keep_index].global_position)
+	else: # Still on the road.
+		var units := game.entities.units_of(Match.LOCAL_PLAYER)
+		units.sort_custom(func(a: Unit, b: Unit) -> bool: return a.data.is_caravan and not b.data.is_caravan)
+		if units:
+			rig.look_at_point(units[0].global_position)
 
 
 func _handle_aim(event: InputEvent) -> bool:
@@ -412,7 +419,7 @@ func _update_ghost() -> bool:
 func _cycle_building(step: int) -> void:
 	var choices := placeable()
 	if choices:
-		begin_placement(choices[posmod(choices.find(ghost.data if ghost.is_active() else _last_built) + step, choices.size())])
+		begin_placement(choices[posmod(maxi(choices.find(ghost.data if ghost.is_active() else _last_built), 0) + step, choices.size())])
 	else:
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select a builder first")
 

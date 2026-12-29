@@ -28,7 +28,7 @@ func test_boathouse_needs_a_shore() -> void:
 	_check(game.placement.check(data, inland, 0, 0) == PlacementSystem.Result.NO_WATER, "not inland")
 	var shore: Variant = _shore_cell()
 	_check(shore != null, "but there are places")
-	var worker := _spawn(&"worker", game.placement.cells_to_world(Rect2i(shore, data.size)).get_center())
+	var worker := _spawn(&"worker", Vector2(game.plan.starts[0].x, game.plan.starts[0].z + 8.0))
 	game.economy.account(0).add(Account.Kind.WOOD, 1000.0)
 	game.economy.account(0).add(Account.Kind.GOLD, 1000.0)
 	game.commands.submit(BuildCommand.new(0, PackedInt32Array([worker.entity_id]), &"boathouse", shore))

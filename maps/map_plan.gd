@@ -23,6 +23,9 @@ const AREA_PER_TOME := 16000.0
 const CAMP_SPACING := 45.0
 const AREA_PER_GROVE := 2000.0
 const AREA_PER_LAKE := 26000.0
+const AREA_PER_FIELD := 12000.0
+## Woods cover the ground wherever the noise for them is above this.
+const WOODS_ABOVE := -0.2
 
 ## Of the water between isles.
 const CHANNEL_HALF_WIDTH := 13.0
@@ -42,6 +45,10 @@ var tomes := PackedVector3Array()
 var tome_kinds := PackedInt32Array()
 ## x and z are the middle, y is the radius.
 var groves := PackedVector3Array()
+## How thick the woods are at each ground point, from 0 to 1. Everything that needs room stands in a clearing.
+var woods := PackedFloat32Array()
+## Open ground. x and z are the middle, y is the radius.
+var fields := PackedVector3Array()
 var fords := PackedVector3Array()
 ## Ground heights, row by row; see [Terrain].
 var heights := PackedFloat32Array()
@@ -67,16 +74,18 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	_players = players
 	_random.seed = map_seed
 	_row = size / Terrain.SPACING + 1
-	for grid: PackedFloat32Array in [_shore, _hilliness, _ford_strength, roads, heights]:
+	for grid: PackedFloat32Array in [_shore, _hilliness, _ford_strength, roads, heights, woods]:
 		grid.resize(_row * _row) # Packed arrays inside a literal are references.
 	_shore.fill(1000.0)
 	_hilliness.fill(1.0)
+	woods.fill(1.0)
 	# In the middle of the first slice; the others follow from it.
 	var first := PI / 4 + _random.randf_range(-0.2, 0.2)
 	for i in players:
 		var at := Vector2.from_angle(first + _slice() * i) * size * 0.36
 		starts.append(Vector3(_even(at.x), 0, _even(at.y)))
 		_flatten(at, START_CLEARING, START_CLEARING + 14.0)
+		_clear(at, START_CLEARING, START_CLEARING + 16.0)
 	_add_centre_lake(first)
 	_add_rivers(first + _slice() / 2)
 	_add_lakes()
@@ -84,7 +93,9 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	_add_deposits()
 	_add_camps()
 	_add_tomes()
+	_add_fields()
 	_add_groves()
+	_grow_woods(map_seed)
 	_shape_ground(map_seed)
 
 
@@ -198,6 +209,7 @@ func _add_camps() -> void:
 		func(at: Vector2, _angle: float) -> void:
 			_cut_pass(at)
 			_flatten(at, 10.0, 18.0)
+			_clear(at, 11.0, 16.0)
 			var level := clampi(int(_distance_to(PackedVector3Array(starts), at) / 58.0), 1, 3)
 			camps.append(Vector3(_even(at.x), level, _even(at.y)))
 			camp_kinds.append(n % CAMP_KINDS))
@@ -213,9 +225,48 @@ func _add_tomes() -> void:
 		func(at: Vector2, _angle: float) -> void:
 			_cut_pass(at)
 			_flatten(at, 5.0, 12.0)
+			_clear(at, 4.0, 7.0)
 			var level := clampi(int(_distance_to(PackedVector3Array(starts), at) / 58.0) + 1, 1, 3)
 			tomes.append(Vector3(at.x, level, at.y))
 			tome_kinds.append(n))
+
+
+## Meadows between the woods, with room for a village or a battle.
+func _add_fields() -> void:
+	for n in maxi(roundi(size * size / AREA_PER_FIELD / _players), 1):
+		var radius := _random.randf_range(15.0, 24.0)
+		_place_in_slices(1, func(at: Vector2) -> bool:
+			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.6 and not _is_near_start(at, 50.0)
+					and _distance_to(fields, at) > radius * 2.0 + 20.0),
+		func(at: Vector2, _angle: float) -> void:
+			fields.append(Vector3(at.x, radius, at.y))
+			_flatten(at, radius * 0.7, radius + 12.0)
+			_clear(at, radius * 0.85, radius))
+
+
+## The same in every slice, so that nobody has more cover. The rivers hide where those meet.
+func _grow_woods(map_seed: int) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = map_seed + 1
+	noise.frequency = 0.016
+	var turns: Array[float] = []
+	for start in starts:
+		turns.append(Vector2(start.x, start.z).angle())
+	for iz in _row:
+		for ix in _row:
+			var i := iz * _row + ix
+			if woods[i] <= 0.0 or _shore[i] < 3.0 or roads[i] > 0.0:
+				woods[i] = 0.0
+				continue
+			var at := Vector2(ix, iz) * Terrain.SPACING - Vector2.ONE * size / 2.0
+			var slice := posmod(roundi((at.angle() - turns[0]) / _slice()), _players)
+			at = at.rotated(-_slice() * slice)
+			woods[i] *= smoothstep(WOODS_ABOVE, WOODS_ABOVE + 0.12, noise.get_noise_2d(at.x, at.y))
+
+
+func _clear(at: Vector2, inner: float, outer: float) -> void:
+	_stamp(at, outer, func(i: int, point: Vector2) -> void:
+		woods[i] = minf(woods[i], smoothstep(inner, outer, point.distance_to(at))))
 
 
 func _add_groves() -> void:
@@ -246,6 +297,7 @@ func _add_deposit(richness: float, at: Vector2) -> void:
 	_cut_pass(at)
 	ore.append(Vector3(_even(at.x), richness, _even(at.y)))
 	_flatten(at, 6.0, 14.0)
+	_clear(at, 9.0, 15.0)
 
 
 ## Opens a way through the hills to the nearest place that already has one, so that no

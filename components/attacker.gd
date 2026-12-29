@@ -79,11 +79,13 @@ func full_reach() -> float:
 
 ## Nobody wades out to a boat with a sword.
 func reaches_boats() -> bool:
-	return attack.projectile_speed > 0.0 or not _entity is Unit or (_entity as Unit).data.is_boat
+	return attack != null and attack.projectile_speed > 0.0 or not _entity is Unit or (_entity as Unit).data.is_boat
 
 
 ## False for blades when the other one is on a boat, or up on a rampart, or the other way round.
 func can_touch(target: Health) -> bool:
+	if attack == null:
+		return false
 	var unit := target.entity as Unit
 	if unit and unit.data.is_boat and not reaches_boats():
 		return false
