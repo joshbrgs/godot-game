@@ -43,7 +43,7 @@ var _select_time := 0.0
 var _drag_start := Vector2.ZERO
 var _last_tap_time := -INF
 var _last_tap_type: StringName
-var _build_index := 0
+var _last_built: BuildingData
 var _train_index := 0
 ## Whether part of a wall was ordered since placement began; the rest is queued behind it.
 var _wall_started := false
@@ -194,18 +194,39 @@ func _fit(technology: Technology) -> void:
 			game.commands.submit(ResearchCommand.new(Match.LOCAL_PLAYER, building.entity_id, technology.id))
 
 
+## The selected units that could put up that.
+func builders_for(data: BuildingData) -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	for id in selection.unit_ids():
+		if game.entities.get_unit(id).data.can_place(data):
+			ids.append(id)
+	return ids
+
+
+## What the selected units can put up: anything for workers, settlements for caravans, and a camp for soldiers in the
+## evening.
+func placeable() -> Array[BuildingData]:
+	return game.buildings.filter(func(data: BuildingData) -> bool:
+		return not builders_for(data).is_empty() and (not data.is_camp or game.rest.is_evening()))
+
+
 func begin_placement(data: BuildingData) -> void:
-	if selection.unit_ids(true).is_empty():
+	if builders_for(data).is_empty():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select a builder first")
 		return
 	_select_held = false
-	_build_index = game.buildings.find(data)
+	_last_built = data
 	_wall_started = false
 	ghost.stop()
 	ghost.start(data)
 
 
 func _input(event: InputEvent) -> void:
+	if game.rest.sleeping:
+		if event.is_pressed() and not event.is_echo():
+			game.rest.wake(false)
+			get_viewport().set_input_as_handled()
+		return
 	# Runs before the GUI so that device switching is noticed even over buttons.
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion
 			and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
@@ -221,7 +242,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"attack_move") and not menu_open and not ghost.is_active():
 		_issue_move(true)
 	if ghost.is_active():
-		if selection.unit_ids(true).is_empty():
+		if builders_for(ghost.data).is_empty():
 			ghost.stop()
 		else:
 			var ground: Variant = _ground_under_pointer()
@@ -260,7 +281,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			selection.replace([])
 	elif event.is_action_pressed(&"build_menu"):
-		if building_options() and selection.unit_ids(true).is_empty():
+		if building_options() and placeable().is_empty():
 			choose(highlighted_option())
 		else:
 			_cycle_building(1 if ghost.is_active() else 0)
@@ -290,13 +311,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		use_abilities()
 	elif event.is_action_pressed(&"stop"):
 		stop()
+	elif event.is_action_pressed(&"sleep") or (event.is_action_pressed(&"demolish") and event is InputEventJoypadButton
+			and Input.is_action_pressed(&"queue")):
+		game.rest.sleep()
 	elif event.is_action_pressed(&"demolish"):
 		demolish()
 	elif event.is_action_pressed(&"idle_worker"):
 		select_idle_worker()
-	elif event.is_action_pressed(&"hero") or (event.is_action_pressed(&"go_home") and event is InputEventJoypadButton
-			and Input.is_action_pressed(&"queue")):
-		select_hero()
 	elif event.is_action_pressed(&"go_home"):
 		_look_at_next_keep()
 	elif event.is_action_pressed(&"select_army"):
@@ -362,7 +383,7 @@ func _confirm_placement() -> void:
 		EventBus.notice.emit(Match.LOCAL_PLAYER, PlacementSystem.describe(ghost.result))
 		return
 	var queued := Input.is_action_pressed(&"queue")
-	game.commands.submit(BuildCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(true),
+	game.commands.submit(BuildCommand.new(Match.LOCAL_PLAYER, builders_for(ghost.data),
 			ghost.data.id, ghost.cells.position, ghost.turns, queued))
 	if not queued:
 		ghost.stop()
@@ -389,7 +410,11 @@ func _update_ghost() -> bool:
 
 
 func _cycle_building(step: int) -> void:
-	begin_placement(game.buildings[posmod(_build_index + step, game.buildings.size())])
+	var choices := placeable()
+	if choices:
+		begin_placement(choices[posmod(choices.find(ghost.data if ghost.is_active() else _last_built) + step, choices.size())])
+	else:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select a builder first")
 
 
 func _handle_control_group(event: InputEvent) -> bool:
@@ -575,25 +600,25 @@ func units_with(ability: Ability) -> Array[Unit]:
 	return found
 
 
-## One of them, or else whatever is ready: everything that squads know, and one thing after the other for a hero.
+## One of them, or else whatever is ready: everything that squads were drilled in, or one spell after the other.
 func use_abilities(only: Ability = null) -> void:
 	var known := abilities()
 	if known.is_empty():
-		EventBus.notice.emit(Match.LOCAL_PLAYER, "They haven't learned anything special. See the upgrades of the Barracks")
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "They haven't learned anything special. See the upgrades of the Barracks, and look for ancient tomes")
 		return
 	var ready := known.filter(func(a: Ability) -> bool:
 		return (only == null or a == only) and units_with(a).any(func(u: Unit) -> bool: return u.can_use(a)))
 	if ready.is_empty():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Not ready yet")
 		return
-	var of_hero := ready.filter(func(a: Ability) -> bool: return units_with(a)[0].data.hero != null)
+	var spells := ready.filter(func(a: Ability) -> bool: return a.is_spell())
 	for ability: Ability in ready:
-		if ability not in of_hero:
+		if ability not in spells:
 			_use(ability)
-	if of_hero:
+	if spells:
 		# Asking again while aiming goes on to the next.
-		var index := of_hero.find(aimed_ability) + 1 if aiming == Aim.ABILITY else 0
-		_use(of_hero[index % of_hero.size()])
+		var index := spells.find(aimed_ability) + 1 if aiming == Aim.ABILITY else 0
+		_use(spells[index % spells.size()])
 
 
 func _use(ability: Ability) -> void:
@@ -610,25 +635,6 @@ func aim_point() -> Variant:
 	var ground: Variant = _ground_under_pointer() if aiming == Aim.ABILITY else null
 	var units := units_with(aimed_ability) if ground != null else ([] as Array[Unit])
 	return units[0].aim(aimed_ability, ground) if units else null
-
-
-func is_hero_selected() -> bool:
-	return Array(selection.unit_ids()).any(func(id: int) -> bool: return game.entities.get_unit(id).data.hero != null)
-
-
-## Looks there too. Without one on the map, goes to a keep that could call them back.
-func select_hero() -> void:
-	var unit := game.heroes.unit_of(Match.LOCAL_PLAYER)
-	if unit:
-		selection.replace([unit.selectable])
-		rig.look_at_point(unit.global_position)
-		return
-	for building in game.entities.all_buildings():
-		if building.owner_id == Match.LOCAL_PLAYER and game.heroes.on_offer(building):
-			selection.replace([building.selectable])
-			rig.look_at_point(building.global_position)
-			return
-	EventBus.notice.emit(Match.LOCAL_PLAYER, "A hero comes to a Citadel, or to a tavern taken from bandits")
 
 
 ## What the pointer is on, or else the nearest unit within a forgiving radius: an enemy

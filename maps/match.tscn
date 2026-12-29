@@ -1,27 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="Resource" path="res://data/items/garrison_sword.tres" id="hi0"]
-[ext_resource type="Resource" path="res://data/items/officer_s_longsword.tres" id="hi1"]
-[ext_resource type="Resource" path="res://data/items/dawnbringer.tres" id="hi2"]
-[ext_resource type="Resource" path="res://data/items/ashwood_staff.tres" id="hi3"]
-[ext_resource type="Resource" path="res://data/items/rune_carved_staff.tres" id="hi4"]
-[ext_resource type="Resource" path="res://data/items/staff_of_the_last_winter.tres" id="hi5"]
-[ext_resource type="Resource" path="res://data/items/yew_longbow.tres" id="hi6"]
-[ext_resource type="Resource" path="res://data/items/silverstring_bow.tres" id="hi7"]
-[ext_resource type="Resource" path="res://data/items/whisper_of_the_glade.tres" id="hi8"]
-[ext_resource type="Resource" path="res://data/items/quilted_mail.tres" id="hi9"]
-[ext_resource type="Resource" path="res://data/items/ringed_hauberk.tres" id="hi10"]
-[ext_resource type="Resource" path="res://data/items/kingsguard_plate.tres" id="hi11"]
-[ext_resource type="Resource" path="res://data/items/swift_boots.tres" id="hi12"]
-[ext_resource type="Resource" path="res://data/items/amber_ring.tres" id="hi13"]
-[ext_resource type="Resource" path="res://data/items/warding_charm.tres" id="hi14"]
-[ext_resource type="Resource" path="res://data/items/hourglass.tres" id="hi15"]
-[ext_resource type="Resource" path="res://data/items/troll_heart.tres" id="hi16"]
-[ext_resource type="Resource" path="res://data/items/storm_eye.tres" id="hi17"]
-[ext_resource type="Resource" path="res://data/items/raven_cloak.tres" id="hi18"]
-[ext_resource type="Resource" path="res://data/items/wolf_fang.tres" id="hi19"]
-[ext_resource type="Script" path="res://systems/hero_system.gd" id="h0"]
-[ext_resource type="Script" path="res://progression/hero_item.gd" id="h1"]
 [ext_resource type="Script" path="res://systems/spell_effects.gd" id="h2"]
 [ext_resource type="Resource" path="res://data/technologies/arcane_wards.tres" id="f0"]
 [ext_resource type="Resource" path="res://data/technologies/bear_shirts.tres" id="f1"]
@@ -29,19 +7,6 @@
 [ext_resource type="Resource" path="res://data/technologies/black_powder.tres" id="f3"]
 [ext_resource type="Resource" path="res://data/technologies/blood_oath.tres" id="f4"]
 [ext_resource type="Resource" path="res://data/technologies/bigger_kegs.tres" id="f5"]
-[ext_resource type="Resource" path="res://data/technologies/binding_circles.tres" id="f6"]
-[ext_resource type="Resource" path="res://data/items/journeyman_s_hammer.tres" id="hi20"]
-[ext_resource type="Resource" path="res://data/items/oathforged_hammer.tres" id="hi21"]
-[ext_resource type="Resource" path="res://data/items/heart_of_the_mountain.tres" id="hi22"]
-[ext_resource type="Resource" path="res://data/items/notched_cleaver.tres" id="hi23"]
-[ext_resource type="Resource" path="res://data/items/bonebreaker_axe.tres" id="hi24"]
-[ext_resource type="Resource" path="res://data/items/the_last_argument.tres" id="hi25"]
-[ext_resource type="Resource" path="res://data/items/pair_of_shivs.tres" id="hi26"]
-[ext_resource type="Resource" path="res://data/items/blackglass_daggers.tres" id="hi27"]
-[ext_resource type="Resource" path="res://data/items/whispering_fang.tres" id="hi28"]
-[ext_resource type="Resource" path="res://data/items/charred_rod.tres" id="hi29"]
-[ext_resource type="Resource" path="res://data/items/rift_iron_staff.tres" id="hi30"]
-[ext_resource type="Resource" path="res://data/items/eye_of_the_riven.tres" id="hi31"]
 [ext_resource type="Resource" path="res://data/technologies/padded_coats.tres" id="a0"]
 [ext_resource type="Resource" path="res://data/technologies/shield_drill.tres" id="a1"]
 [ext_resource type="Resource" path="res://data/technologies/riveted_rings.tres" id="a2"]
@@ -147,12 +112,27 @@
 [ext_resource type="Script" path="res://progression/research_system.gd" id="60"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="61"]
 [ext_resource type="Resource" path="res://data/units/worker.tres" id="13"]
+[ext_resource type="Resource" path="res://data/units/caravan.tres" id="u_caravan"]
+[ext_resource type="Resource" path="res://data/buildings/camp.tres" id="b_camp"]
+[ext_resource type="Script" path="res://systems/rest_system.gd" id="rest"]
 [ext_resource type="Resource" path="res://data/units/soldier.tres" id="14"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="15"]
 
 [ext_resource type="Resource" path="res://data/units/archer.tres" id="16"]
 [ext_resource type="Resource" path="res://data/units/rider.tres" id="17"]
 [ext_resource type="Script" path="res://systems/combat_system.gd" id="18"]
+[ext_resource type="Resource" path="res://data/abilities/blink.tres" id="sp0"]
+[ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="sp1"]
+[ext_resource type="Resource" path="res://data/abilities/thunderbolt.tres" id="sp2"]
+[ext_resource type="Resource" path="res://data/abilities/healing_spring.tres" id="sp3"]
+[ext_resource type="Resource" path="res://data/abilities/spirit_wolves.tres" id="sp4"]
+[ext_resource type="Resource" path="res://data/abilities/stone_guardian.tres" id="sp5"]
+[ext_resource type="Resource" path="res://data/abilities/northern_wrath.tres" id="sp6"]
+[ext_resource type="Resource" path="res://data/abilities/vanish.tres" id="sp7"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="spa"]
+[ext_resource type="Script" path="res://progression/tome_system.gd" id="spt"]
+[ext_resource type="ArrayMesh" path="res://art/models/nature/tome.res" id="spm"]
+[ext_resource type="Resource" path="res://data/units/wight.tres" id="spg"]
 
 [sub_resource type="ShaderMaterial" id="fish"]
 shader = ExtResource("fish_shader")
@@ -191,10 +171,11 @@ adjustment_saturation = 0.88
 [node name="Match" type="Node3D"]
 script = ExtResource("1")
 worker = ExtResource("13")
+caravan = ExtResource("u_caravan")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs"), ExtResource("b_camp")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -266,11 +247,13 @@ script = ExtResource("25")
 
 [node name="ResearchSystem" type="Node" parent="."]
 script = ExtResource("60")
-technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33"), ExtResource("t34"), ExtResource("t35"), ExtResource("t36"), ExtResource("t37"), ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("f0"), ExtResource("f1"), ExtResource("f2"), ExtResource("f3"), ExtResource("f4"), ExtResource("f5"), ExtResource("f6")])
+technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33"), ExtResource("t34"), ExtResource("t35"), ExtResource("t36"), ExtResource("t37"), ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("f0"), ExtResource("f1"), ExtResource("f2"), ExtResource("f3"), ExtResource("f4"), ExtResource("f5")])
 
-[node name="HeroSystem" type="Node" parent="."]
-script = ExtResource("h0")
-items = Array[ExtResource("h1")]([ExtResource("hi0"), ExtResource("hi1"), ExtResource("hi2"), ExtResource("hi3"), ExtResource("hi4"), ExtResource("hi5"), ExtResource("hi6"), ExtResource("hi7"), ExtResource("hi8"), ExtResource("hi9"), ExtResource("hi10"), ExtResource("hi11"), ExtResource("hi12"), ExtResource("hi13"), ExtResource("hi14"), ExtResource("hi15"), ExtResource("hi16"), ExtResource("hi17"), ExtResource("hi18"), ExtResource("hi19"), ExtResource("hi20"), ExtResource("hi21"), ExtResource("hi22"), ExtResource("hi23"), ExtResource("hi24"), ExtResource("hi25"), ExtResource("hi26"), ExtResource("hi27"), ExtResource("hi28"), ExtResource("hi29"), ExtResource("hi30"), ExtResource("hi31")])
+[node name="TomeSystem" type="Node3D" parent="."]
+script = ExtResource("spt")
+spells = Array[ExtResource("spa")]([ExtResource("sp0"), ExtResource("sp1"), ExtResource("sp2"), ExtResource("sp3"), ExtResource("sp4"), ExtResource("sp5"), ExtResource("sp6"), ExtResource("sp7")])
+mesh = ExtResource("spm")
+guard = ExtResource("spg")
 
 [node name="SpellEffects" type="Node3D" parent="."]
 script = ExtResource("h2")
@@ -286,6 +269,9 @@ script = ExtResource("90")
 
 [node name="LordSystem" type="Node" parent="."]
 script = ExtResource("lords")
+
+[node name="RestSystem" type="Node" parent="."]
+script = ExtResource("rest")
 
 [node name="RecoverySystem" type="Node" parent="."]
 script = ExtResource("recovery")

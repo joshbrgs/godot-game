@@ -8,11 +8,12 @@
 script = ExtResource("e1")
 id = &"vanish"
 display_name = "Vanish"
-description = "Unseen for 14 seconds, until the first blow, which hits four times as hard. Getting hurt gives the hero away."
+description = "Unseen for 14 seconds, until the first blow, which hits four times as hard. Getting hurt gives them away."
 icon = ExtResource("e0")
 sound = &"spell"
-cooldown = 34.0
+cooldown = 60.0
 duration = 14.0
 speed = 1.2
 impact = 4.0
 hides = true
+units = Array[StringName]([&"stormcaller"])

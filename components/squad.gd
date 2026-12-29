@@ -7,6 +7,7 @@ extends MultiMeshInstance3D
 
 signal soldiers_lost
 signal promoted
+signal improved
 
 const RANKS: PackedStringArray = ["Private", "Corporal", "Sergeant", "Lieutenant", "Captain"]
 ## Experience for each rank, as a multiple of the squad's own price. Destroying enemies
@@ -16,6 +17,11 @@ const HEALTH_PER_RANK := 0.12
 const DAMAGE_PER_RANK := 0.08
 ## Buildings teach less than soldiers do.
 const BUILDING_EXPERIENCE := 0.3
+## What one hit teaches: this share of what is left to learn, and how much harder a master hits.
+const LESSON := 0.0025
+const MASTERY := 0.3
+## By [enum AttackData.Kind].
+const CRAFTS: PackedStringArray = ["Blades", "Archery", "Magic", "Engines"]
 ## Seconds to change formation.
 const FORMING := 0.4
 
@@ -24,6 +30,8 @@ var size := 1
 var alive := 1
 var experience := 0.0
 var rank := 0
+## How good they are with each kind of weapon, from 0 to 100. Every hit teaches a little.
+var skills: Dictionary[AttackData.Kind, float] = {}
 
 var _data: UnitData
 var _health: Health
@@ -94,7 +102,22 @@ func health_multiplier() -> float:
 
 ## Fewer soldiers hit less hard.
 func damage_multiplier() -> float:
-	return (1.0 + DAMAGE_PER_RANK * rank) * alive / size
+	return skilled_damage() * alive / size
+
+
+func skilled_damage() -> float:
+	return 1.0 + DAMAGE_PER_RANK * rank + (MASTERY * skill(_data.attack.kind) / 100.0 if _data.attack else 0.0)
+
+
+func skill(kind: AttackData.Kind) -> int:
+	return int(skills.get(kind, 0.0))
+
+
+func practise(kind: AttackData.Kind) -> void:
+	var before := skill(kind)
+	skills[kind] = skills.get(kind, 0.0) + (100.0 - skills.get(kind, 0.0)) * LESSON
+	if skill(kind) > before:
+		improved.emit()
 
 
 func rank_name() -> String:
@@ -103,7 +126,7 @@ func rank_name() -> String:
 
 ## Share of its original fighting power that is left. More than 1 for experienced squads.
 func strength() -> float:
-	return _health.current / (_toughness * size) * health_multiplier() * (1.0 + DAMAGE_PER_RANK * rank)
+	return _health.current / (_toughness * size) * health_multiplier() * skilled_damage()
 
 
 ## What killing [param count] of these soldiers is worth.
@@ -122,7 +145,8 @@ func learn(amount: float) -> void:
 
 
 ## For loading a saved match, before [method set_toughness]. Nobody is told of promotions.
-func restore(p_alive: int, p_experience: float) -> void:
+func restore(p_alive: int, p_experience: float, p_skills := {}) -> void:
+	skills.assign(p_skills)
 	alive = p_alive
 	multimesh.visible_instance_count = alive
 	experience = p_experience

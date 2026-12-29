@@ -15,6 +15,7 @@ const PLAYER_COLORS: Array[Color] = [
 ## What neutrals can hold, in the order of [member MapPlan.camp_kinds].
 @export var camps: Array[CampData]
 @export var worker: UnitData
+@export var caravan: UnitData
 @export var soldier: UnitData
 @export var archer: UnitData
 @export var rider: UnitData
@@ -52,7 +53,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var economy: EconomySystem = $EconomySystem
 @onready var forest: Forest = $Forest
 @onready var research: ResearchSystem = $ResearchSystem
-@onready var heroes: HeroSystem = $HeroSystem
+@onready var tomes: TomeSystem = $TomeSystem
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
@@ -61,6 +62,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var night_raids: NightRaids = $NightRaids
 @onready var settlements: SettlementSystem = $SettlementSystem
 @onready var recovery: RecoverySystem = $RecoverySystem
+@onready var rest: RestSystem = $RestSystem
 @onready var commands: CommandQueue = $CommandQueue
 @onready var alarm: Alarm = $Alarm
 @onready var autosave: Autosave = $Autosave
@@ -99,7 +101,7 @@ func _ready() -> void:
 	combat.setup(self)
 	economy.setup(self, player_count + 1)
 	research.setup(self, player_count + 1)
-	heroes.setup(self, player_count + 1)
+	tomes.setup(self, player_count + 1)
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
 	fog.setup(self, player_count + 1)
@@ -107,6 +109,7 @@ func _ready() -> void:
 	capture.setup(self)
 	lords.setup(self)
 	recovery.setup(self)
+	rest.setup(self)
 	settlements.setup(self)
 	($Slumber as Slumber).setup(self)
 	($VillageLife as VillageLife).setup(self)
@@ -159,7 +162,7 @@ func save_state() -> Dictionary:
 		save_name = save_name,
 		factions = _faction_of.map(func(f: Faction) -> StringName: return f.id if f else &""),
 		research = research.save_state(),
-		heroes = heroes.save_state(),
+		tomes = tomes.save_state(),
 		economy = economy.save_state(),
 		forest = forest.save_state(),
 		roads = roads.save_state(),
@@ -184,7 +187,7 @@ func _load_pending() -> bool:
 	day_night.sync()
 	autosave.restart_clock()
 	research.load_state(state.research)
-	heroes.load_state(state.get("heroes", []))
+	tomes.load_state(state.tomes)
 	economy.load_state(state.economy)
 	forest.load_state(state.forest)
 	fog.load_state(state.fog)
@@ -212,13 +215,16 @@ func ai_players() -> Array[AiPlayer]:
 func get_unit_data(id: StringName) -> UnitData:
 	if id.begins_with(LordSystem.PREFIX):
 		return lords.kind(id)
-	for data: UnitData in [worker, soldier, archer, rider]:
+	for data: UnitData in [worker, caravan, soldier, archer, rider]:
 		if data.id == id:
 			return data
 	for camp in camps:
 		for data: UnitData in camp.guards + [camp.leader]:
 			if data and data.id == id:
 				return data
+	for spell in tomes.spells:
+		if spell.summons and spell.summons.id == id:
+			return spell.summons
 	for data in night_raids.creatures:
 		if data.id == id:
 			return data
@@ -233,12 +239,6 @@ func get_unit_data(id: StringName) -> UnitData:
 		for data: UnitData in faction.units.values():
 			if data.id == id:
 				return data
-		if faction.hero:
-			for skill in faction.hero.hero.skills():
-				if skill.ability and skill.ability.summons and skill.ability.summons.id == id:
-					return skill.ability.summons
-			if faction.hero.id == id:
-				return faction.hero
 	return null
 
 
@@ -270,6 +270,18 @@ func get_cargo_material(kind: Account.Kind) -> StandardMaterial3D:
 	return _cargo_materials[kind]
 
 
+## A worker, a unit of soldiers, and all that a keep takes, on wagons.
+func _start_journey(owner_id: int, at: Vector3, front: Vector3) -> void:
+	if MatchSettings.settled:
+		_start_base(owner_id, at, front)
+		return
+	fog.explore(owner_id, at, HOME_RADIUS)
+	for i in get_building_data(&"keep").caravans:
+		entities.spawn_unit(caravan, owner_id, at + Vector3((i - 1) * 4.5, 0, 0))
+	_spawn_row(worker, owner_id, at + front * 5.0, 1)
+	_spawn_row(soldier, owner_id, at + front * 9.0, 1)
+
+
 ## A player's keep, first workers and guards.
 func _start_base(owner_id: int, keep: Vector3, front: Vector3) -> void:
 	fog.explore(owner_id, keep, HOME_RADIUS)
@@ -297,10 +309,11 @@ func _spawn_row(standard: UnitData, owner_id: int, center: Vector3, count: int) 
 	return ids
 
 
-func _place_finished(id: StringName, owner_id: int, at: Vector3) -> void:
+func _place_finished(id: StringName, owner_id: int, at: Vector3) -> Building:
 	var data := get_building_data(id)
 	var cells := placement.cells_at(data, at, 0)
 	var building := entities.spawn_building(data, owner_id, cells.position, 0)
 	if data.is_base:
 		building.garrison.appoint(0)
 	building.add_work(data.build_time)
+	return building

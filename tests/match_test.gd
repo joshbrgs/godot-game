@@ -12,7 +12,12 @@ var failures := 0
 var map: PackedScene = SANDBOX
 
 
+## Whether everyone has a keep from the start.
+var settled := true
+
+
 func start_match() -> void:
+	MatchSettings.settled = settled
 	game = map.instantiate()
 	add_child(game)
 	controller = game.get_node("PlayerController")

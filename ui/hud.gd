@@ -27,12 +27,10 @@ func _ready() -> void:
 	EventBus.match_ended.connect(_on_match_ended)
 	%UpgradesButton.pressed.connect(%UpgradePanel.toggle)
 	%MenuButton.pressed.connect(%PauseMenu.open)
+	%SleepButton.pressed.connect(func() -> void: game.rest.sleep())
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
-	game.ready.connect(%HeroPanel.setup.bind(game, controller))
-	game.ready.connect(%HeroBadge.setup.bind(game, controller))
-	%Selection.hero_panel_requested.connect(%HeroPanel.toggle)
 	game.ready.connect(%Minimap.setup.bind(game, controller))
 	_rebuild_bar()
 
@@ -67,6 +65,9 @@ func _update_top() -> void:
 	%Population.text = "%d / %d" % [
 		game.economy.population(Match.LOCAL_PLAYER), game.economy.population_cap(Match.LOCAL_PLAYER)]
 	%Clock.text = game.day_night.describe()
+	%SleepButton.visible = game.day_night.is_night()
+	%Night.visible = game.rest.sleeping
+	%Asleep.text = "Everyone sleeps.  %s\nPress anything to get up" % game.day_night.describe()
 	var idle := controller.idle_workers().size()
 	%IdleButton.visible = idle > 0
 	%IdleButton.text = "%d idle" % idle
@@ -84,9 +85,8 @@ func _on_selection_changed(_selected: Array[Selectable]) -> void:
 ## Workers offer buildings; otherwise, selected buildings offer units and upgrades.
 func _wanted_options() -> Array[Resource]:
 	var wanted: Array[Resource] = []
-	if not controller.selection.unit_ids(true).is_empty():
-		wanted.assign(game.buildings)
-	else:
+	wanted.assign(controller.placeable())
+	if wanted.is_empty():
 		wanted.assign(controller.building_options())
 	return wanted
 
@@ -98,9 +98,10 @@ func _rebuild_bar() -> void:
 	_tiles.clear()
 	for option in _wanted_options():
 		var tile := OptionTile.create(option, game.icon_for(option.icon, Match.LOCAL_PLAYER))
-		if option is UnitData:
-			tile.cost = game.heroes.price_of(option, Match.LOCAL_PLAYER)
 		if option is BuildingData:
+			tile.caravans = option.caravans
+			if option.is_base:
+				tile.cost = null # All that it takes is on them.
 			tile.pressed.connect(controller.begin_placement.bind(option))
 		else:
 			tile.pressed.connect(controller.choose.bind(option))
@@ -116,9 +117,12 @@ func _update_bar() -> void:
 	if shown != _wanted_options(): # E.g. a selected barracks was just finished.
 		_rebuild_bar()
 	var account := game.economy.account(Match.LOCAL_PLAYER)
+	var caravans := game.placement.free_caravans(Match.LOCAL_PLAYER).size()
 	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_option()
 	for tile in _tiles:
-		tile.disabled = not account.can_afford(tile.cost)
+		tile.disabled = not account.can_afford(tile.cost) if tile.cost else caravans < tile.caravans
+		if tile.cost and tile.caravans > 0 and caravans >= tile.caravans:
+			tile.disabled = false
 		tile.highlighted = tile.option == highlighted and (controller.using_gamepad or controller.ghost.is_active() or controller.uses_keys)
 
 
@@ -133,10 +137,8 @@ func _update_card() -> void:
 	_card.visible = wanted != null
 	if wanted:
 		%CardTitle.text = OptionTile.title_of(wanted.option)
-		%CardCost.text = wanted.cost.describe() if wanted.cost else "free"
+		%CardCost.text = wanted.price()
 		%CardText.text = Describe.option(wanted.option, game.faction_of(Match.LOCAL_PLAYER))
-		if wanted.option is UnitData and wanted.option.hero:
-			%CardTitle.text = "%s, %s" % [game.heroes.of(Match.LOCAL_PLAYER).name, wanted.option.display_name]
 
 
 func _on_match_ended(winner: int) -> void:

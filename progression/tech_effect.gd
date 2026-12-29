@@ -4,9 +4,8 @@ extends Resource
 enum Stat {
 	DAMAGE, REACH, HEALTH, SPEED, GATHER_WOOD, GATHER_ORE, CARRY, BUILD_SPEED, INCOME,
 	TRAIN_SPEED, BUILD_RADIUS, BLADE_ARMOR, ARROW_ARMOR, MAGIC_ARMOR,
-	# Only for heroes and those around them: strikes per second, how soon abilities are ready again, how strong
-	# spells are, and the share of full health that comes back each second.
-	RATE, HASTE, SPELL_POWER, REGENERATION,
+	# Strikes per second, how soon abilities are ready again, and how strong spells are.
+	RATE, HASTE, SPELL_POWER,
 }
 
 @export var stat: Stat

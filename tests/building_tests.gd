@@ -56,7 +56,7 @@ func _can_reach(map: RID, goal: Vector3) -> bool:
 
 func test_builder_constructs_and_paths_reroute() -> void:
 	var worker := _ids(&"worker").slice(0, 1)
-	var data := game.get_building_data(&"keep")
+	var data := game.get_building_data(&"barracks")
 	var cell := Vector2i(-2, -3)
 	game.commands.submit(BuildCommand.new(0, worker, data.id, cell))
 	await _ticks(2)

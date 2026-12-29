@@ -8,12 +8,13 @@
 script = ExtResource("e1")
 id = &"blink"
 display_name = "Blink"
-description = "The hero is suddenly up to 16 metres away, over walls too."
+description = "The casters are suddenly up to 16 metres away, over walls too."
 icon = ExtResource("e0")
 sound = &"spell"
-cooldown = 24.0
+cooldown = 45.0
 duration = 0.0
 color = Color(0.706, 0.549, 1.000, 1)
 reach = 16.0
 radius = 1.5
 leaps = true
+units = Array[StringName]([&"stormcaller"])

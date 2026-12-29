@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
-[ext_resource type="Resource" path="res://data/units/master_archer.tres" id="hero"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
@@ -50,7 +49,6 @@ script = ExtResource("1")
 id = &"elves"
 display_name = "The Elves"
 description = "The finest archers, at home where it is quiet. Glade Wardens replace Archers, Stag Riders replace Riders. Archers do 8% more damage and magic hurts the army 15% less, but buildings have 10% less health."
-hero = ExtResource("hero")
 units = Dictionary[StringName, ExtResource("3")]({&"archer": ExtResource("u0"), &"rider": ExtResource("u1")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
 models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4")})

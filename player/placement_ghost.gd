@@ -102,11 +102,15 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 
 ## What it would earn here, right where the player is looking.
 func _update_yield(game: Match, area: Rect2, player_id: int) -> void:
-	_yield.visible = data.earns() and result == PlacementSystem.Result.OK
-	if _yield.visible:
+	var caravans := game.placement.caravans_needed(data, cells, player_id)
+	_yield.visible = (data.earns() or data.caravans > 0) and result == PlacementSystem.Result.OK
+	_yield.position.y = data.height + 2.0
+	if data.caravans > 0:
+		_yield.text = "Takes %d caravan%s" % [caravans, "" if caravans == 1 else "s"] if caravans else "Workers can build it here"
+		_yield.modulate = Color("ffe2a0")
+	elif _yield.visible:
 		_yield.text = "+%.1f %s" % [game.economy.income_at(data, area, player_id), Account.NAMES[data.income_kind]]
 		_yield.modulate = Account.COLORS[data.income_kind].lightened(0.35)
-		_yield.position.y = data.height + 2.0
 
 
 ## Marks the edge of the land that the player's keeps cover.

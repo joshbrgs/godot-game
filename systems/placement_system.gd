@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART, NO_WATER }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART, NO_WATER, DAYLIGHT }
 
 ## How far from a boathouse's edge the water may begin, in metres.
 const SHORE := 6.0
@@ -32,6 +32,7 @@ static func describe(result: Result) -> String:
 		Result.LAND: return "Bridges go over water: drag from one bank to the other"
 		Result.NO_RAMPART: return "Stairs lead up to a rampart: place them alongside one"
 		Result.NO_WATER: return "This has to stand at the water's edge, by a lake or a river"
+		Result.DAYLIGHT: return "Too early to make camp: wait for the evening"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -98,6 +99,8 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 				result = Result.OK # The shallows.
 			if result != Result.OK:
 				return result
+	if data.is_camp and not _game.rest.is_evening():
+		return Result.DAYLIGHT
 	if data.is_road and _game.roads.road_in(cell) == RoadSystem.Kind.PAVED:
 		return Result.ROAD
 	var area := cells_to_world(cells)
@@ -115,6 +118,19 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	if not data.stands_alone and not is_in_reach(area.get_center(), player_id, data.is_rural):
 		return Result.TOO_FAR
 	return Result.OK
+
+
+## How many caravans it takes there. Workers can build a village by themselves where a keep covers the ground.
+func caravans_needed(data: BuildingData, cells: Rect2i, player_id: int) -> int:
+	if data.caravans > 0 and not data.is_base and is_in_reach(cells_to_world(cells).get_center(), player_id):
+		return 0
+	return data.caravans
+
+
+## Those that aren't on their way to a site.
+func free_caravans(player_id: int) -> Array[Unit]:
+	return _game.entities.units_of(player_id).filter(func(u: Unit) -> bool:
+		return u.data.is_caravan and not (u.order and u.order.state == &"Build"))
 
 
 ## Those stand in the way of boats.

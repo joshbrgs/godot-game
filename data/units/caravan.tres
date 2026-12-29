@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/caravan.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/caravan.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 120
+wood = 100
+
+[resource]
+script = ExtResource("1")
+id = &"caravan"
+display_name = "Caravan"
+description = "An ox and a wagon with all that settlers need. Three found a keep, and one founds a village out of reach of any keep. It cannot fight."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 3.6
+is_caravan = true
+population = 2
+max_health = 260.0
+armor = 0
+radius = 1.3
+body_mesh = ExtResource("model")
+cost = SubResource("cost")
+train_time = 22.0

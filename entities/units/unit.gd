@@ -32,13 +32,13 @@ var stance := Stance.DEFENSIVE
 var last_hurt := -INF
 var last_attacker := 0
 
-## What it has been taught. Only heroes know more than one.
+## What it has been taught. Casters can know many spells.
 var abilities: Array[Ability] = []
 ## The one in use, or null, and how many more seconds it lasts.
 var active: Ability
 var ability_left := 0.0
-## What it gains from a hero nearby. Set by [HeroSystem].
-var aura: Array = []
+## How badly it needs sleep, from 0 to 1. See [RestSystem].
+var weariness := 0.0
 ## Who is aboard, as they were saved when they got in. See [method take_aboard].
 var passengers: Array[Dictionary] = []
 
@@ -80,6 +80,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	squad.setup(data, health, game.get_player_material(owner_id))
 	squad.soldiers_lost.connect(refresh_stats)
 	squad.promoted.connect(_on_promoted)
+	squad.improved.connect(refresh_stats)
 	health.damaged.connect(func(attacker_id: int) -> void:
 		last_hurt = game.time_played
 		last_attacker = attacker_id
@@ -88,8 +89,6 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
 	($RankBadge as RankBadge).setup(squad, top + 1.2)
-	if data.hero:
-		show_name(game.heroes.of(owner_id).name)
 	refresh_stats()
 	_states.transition(&"Idle")
 
@@ -236,11 +235,7 @@ func _set_afloat() -> void:
 
 
 func spell_power() -> float:
-	return _multiplier(TechEffect.Stat.SPELL_POWER) * (1.0 + (Hero.DAMAGE_PER_LEVEL * (game.heroes.of(owner_id).level - 1) if data.hero else 0.0))
-
-
-func regeneration() -> float:
-	return _bonus(TechEffect.Stat.REGENERATION)
+	return _multiplier(TechEffect.Stat.SPELL_POWER) * squad.skilled_damage()
 
 
 func _end_ability() -> void:
@@ -272,24 +267,30 @@ func averted(kind: AttackData.Kind) -> float:
 
 ## Call when the owner's research or the squad changes.
 func refresh_stats() -> void:
+	var vigour := RestSystem.VIGOUR[RestSystem.fatigue_of(weariness)]
 	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier())
 	if data.attack:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
-		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier()
-	if data.hero:
-		abilities = game.heroes.of(owner_id).abilities()
-	else:
-		var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
-		abilities.clear()
-		if taught:
-			abilities.append(taught)
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour
+	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
+	abilities.clear()
+	if taught:
+		abilities.append(taught)
+	abilities.append_array(game.tomes.spells_of(owner_id, data))
 	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0)
 	attacker.splash = active.splash if active else 0.0
 	for kind in ARMOR_STATS:
 		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind])
 				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
-	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * (active.speed if active else 1.0)
+	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
+
+
+func set_weariness(value: float) -> void:
+	var before := RestSystem.fatigue_of(weariness)
+	weariness = value
+	if RestSystem.fatigue_of(weariness) != before:
+		refresh_stats()
 
 
 func issue_order(new_order: UnitOrder, queued := false) -> void:
@@ -354,6 +355,7 @@ func save_state() -> Dictionary:
 		yaw = rotation.y,
 		alive = squad.alive,
 		experience = squad.experience,
+		skills = squad.skills,
 		health = health.current,
 		maximum = health.maximum,
 		cooldown = attacker.cooldown_left,
@@ -361,6 +363,7 @@ func save_state() -> Dictionary:
 		ability = active.id if active else &"",
 		ability_left = ability_left,
 		waits = _waits,
+		weariness = weariness,
 		age = _age,
 		run = _run,
 		passengers = passengers,
@@ -374,10 +377,11 @@ func save_state() -> Dictionary:
 func load_state(state: Dictionary) -> void:
 	rotation.y = state.yaw
 	reset_physics_interpolation()
-	squad.restore(state.alive, state.experience)
+	squad.restore(state.alive, state.experience, state.get("skills", {}))
 	_run = state.get("run", 0.0)
 	_age = state.get("age", 0.0)
 	_waits.assign(state.get("waits", {}))
+	weariness = state.get("weariness", 0.0)
 	refresh_stats()
 	active = known_ability(state.get("ability", &""))
 	if active:
@@ -415,15 +419,8 @@ func _multiplier(stat: TechEffect.Stat) -> float:
 	return 1.0 + _bonus(stat)
 
 
-## From research, from being a hero, and from having one nearby.
 func _bonus(stat: TechEffect.Stat) -> float:
-	var total := game.research.bonus(owner_id, stat, data.line())
-	if data.hero:
-		total += game.heroes.of(owner_id).bonus(stat)
-	for effect: TechEffect in aura:
-		if effect.stat == stat and (effect.applies_to.is_empty() or data.line() in effect.applies_to):
-			total += effect.amount
-	return total
+	return game.research.bonus(owner_id, stat, data.line())
 
 
 ## Above its head, for as long as it lives.

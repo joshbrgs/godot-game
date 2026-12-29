@@ -1,6 +1,6 @@
 class_name Ability
 extends Resource
-## Something units can be told to do every now and then, once a [Technology] or a [HeroSkill] has taught them. It
+## Something units can be told to do every now and then, once a [Technology] or an ancient tome has taught them. It
 ## changes how they fight for a while, or is a spell that works at once, or both. New ones need only a file.
 
 enum Formation { RING, LINE, WEDGE }
@@ -10,7 +10,7 @@ enum Formation { RING, LINE, WEDGE }
 @export_multiline var description := ""
 @export var icon: Texture2D
 @export var sound: StringName
-## Ids of the units that learn it from a [Technology]. Each kind has room for one.
+## Ids of the units that learn it. Each kind has room for one from a [Technology], and for any number from tomes.
 @export var units: Array[StringName] = []
 ## Seconds it lasts, or zero for a spell that is over at once, and from its start until it can be used again.
 @export var duration := 10.0

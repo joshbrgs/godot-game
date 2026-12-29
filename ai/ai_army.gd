@@ -30,6 +30,11 @@ const FIGHT_RADIUS := 17.0
 const CHARGE_FROM := 6.0
 const CHARGE_TO := 15.0
 
+## The force makes camp when it is this weary at night, and goes on when it is this fresh.
+const WEARY := 0.35
+const FRESH := 0.05
+const CAMP_SITE := 13.0
+
 var under_attack := false
 
 var _ai: AiPlayer
@@ -46,6 +51,10 @@ var _search_goal := Vector3.INF
 var _sent: Dictionary[int, Vector3] = {}
 ## Where the force is being taken by boat; INF when it isn't.
 var _crossing_to := Vector3.INF
+## The tome it is after; INF when it isn't.
+var _tome := Vector3.INF
+## Whether the force is resting at a camp.
+var _camping := false
 
 
 func _init(ai: AiPlayer) -> void:
@@ -65,9 +74,9 @@ func think() -> void:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
 		return u.data.attack != null and not (u.order and u.order.state == &"Garrison"))
-	_ai.scout.think(soldiers.filter(func(u: Unit) -> bool: return u.data.hero == null))
+	_ai.scout.think(soldiers)
 	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0))
-	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u) and not _ai.hero.is_busy(u))
+	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
 	var force := soldiers.filter(func(u: Unit) -> bool: return _force.has(u.entity_id))
 	var reserve := soldiers.filter(func(u: Unit) -> bool: return not _force.has(u.entity_id))
 	_forget_dead(soldiers)
@@ -95,8 +104,9 @@ func think() -> void:
 			force = reserve
 		elif _force.is_empty():
 			var camp := _pick_camp(reserve)
-			if camp:
-				_raid(reserve, camp)
+			_tome = _ai.spells.tome_for(reserve) if camp == null else Vector3.INF
+			if camp or _tome != Vector3.INF:
+				_raid(reserve, camp.entity_id if camp else 0)
 				force = reserve
 	if _crossing_to != Vector3.INF:
 		_cross(force)
@@ -119,7 +129,7 @@ func use_abilities(units: Array[Unit]) -> void:
 			continue
 		for ability: Ability in ready:
 			if ability.is_spell():
-				var spot: Variant = _ai.hero.spot_for(unit, ability, enemies)
+				var spot: Variant = _ai.spells.spot_for(unit, ability, enemies)
 				if spot != null:
 					_ai.submit(AbilityCommand.new(_ai.player_id, PackedInt32Array([unit.entity_id]), ability.id, spot))
 					break # One at a time.
@@ -229,7 +239,7 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 
 
 func save_state() -> Dictionary:
-	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent, raid_until = _raid_until, guards = _guards, crossing_to = _crossing_to}
+	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent, raid_until = _raid_until, guards = _guards, crossing_to = _crossing_to, tome = _tome}
 
 
 func load_state(state: Dictionary) -> void:
@@ -242,6 +252,7 @@ func load_state(state: Dictionary) -> void:
 	_sent.assign(state.sent)
 	_guards.assign(state.get("guards", {}))
 	_crossing_to = state.get("crossing_to", Vector3.INF)
+	_tome = state.get("tome", Vector3.INF)
 
 
 func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
@@ -263,10 +274,10 @@ func _launch(units: Array[Unit]) -> void:
 		_force[unit.entity_id] = true
 
 
-## Sends them to take a neutral building.
-func _raid(units: Array[Unit], camp: BuildingSighting) -> void:
+## Sends them to take a neutral building, or a tome.
+func _raid(units: Array[Unit], camp_id: int) -> void:
 	_raid_until = _ai.time + RAID_TIMEOUT
-	_target_id = camp.entity_id
+	_target_id = camp_id
 	for unit in units:
 		_force[unit.entity_id] = true
 
@@ -275,6 +286,7 @@ func _disband() -> void:
 	_force.clear()
 	_raid_until = 0.0
 	_crossing_to = Vector3.INF
+	_tome = Vector3.INF
 
 
 ## The nearest camp that we would surely beat, on our side of the map. Null if there is none.
@@ -308,6 +320,14 @@ func _advance(force: Array[Unit]) -> void:
 		_send(force, _rally_point(), false)
 		return
 
+	if theirs <= 0.0 and _rest(force, center):
+		return
+	if _tome != Vector3.INF:
+		if _ai.game.tomes.is_at(_tome) and _ai.time < _raid_until:
+			_send(force, _tome if AiPlayer.flat_distance(center, _tome) < 5.0 else _next_leg(center, _tome))
+		else:
+			_disband()
+		return
 	var target := _ai.game.fog.recall_building(_ai.player_id, _target_id)
 	if _raid_until > 0.0 and (target == null or _ai.time > _raid_until):
 		_disband() # It is ours, or somebody else's.
@@ -324,6 +344,34 @@ func _advance(force: Array[Unit]) -> void:
 		_cross(force)
 		return
 	_send(force, _next_leg(center, goal))
+
+
+## Spends the night around a fire, if they are tired enough. Returns whether they do.
+func _rest(force: Array[Unit], center: Vector3) -> bool:
+	var weariness := force.reduce(func(total: float, u: Unit) -> float: return total + u.weariness, 0.0) as float / force.size()
+	if not _ai.game.day_night.is_night() or weariness < (FRESH if _camping else WEARY) or _ai.account().food < 20.0:
+		_camping = false
+		return false
+	var fires := _ai.buildings().filter(func(b: Building) -> bool: return b.data.is_camp and b.distance_to(center) < CAMP_SITE * 2.0)
+	if fires:
+		_camping = true
+		_raid_until += _ai.think_interval if _raid_until > 0.0 else 0.0
+		if fires[0].is_complete():
+			_send(force, fires[0].approach_point(center, 2.0))
+		return true
+	var data := _ai.game.get_building_data(&"camp")
+	if not _ai.account().can_afford(data.cost):
+		return false
+	var cell: Variant = _ai.economy.find_camp(data, center)
+	if cell == null:
+		return false
+	var ids := PackedInt32Array()
+	for unit in force:
+		if unit.data.can_place(data):
+			ids.append(unit.entity_id)
+	_ai.submit(BuildCommand.new(_ai.player_id, ids.slice(0, 3), data.id, cell))
+	_sent.clear()
+	return true
 
 
 ## Everyone goes over before anyone goes on.

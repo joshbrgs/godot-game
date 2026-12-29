@@ -100,6 +100,17 @@ func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable, radi
 	return _best_with_route(data, candidates, scores)
 
 
+## The nearest place to a spot where it could go right now.
+func find_open_cell(data: BuildingData, center: Vector3, radius: float) -> Variant:
+	for ring in int(radius / 3.0) + 1:
+		for i in maxi(ring * 6, 1):
+			var at := center + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / maxi(ring * 6, 1)) * ring * 3.0
+			var cell := _cell_at(data, at)
+			if _is_free(data, cell):
+				return cell
+	return null
+
+
 func _best_with_route(data: BuildingData, candidates: Array[Vector2i], scores: Dictionary[Vector2i, float]) -> Variant:
 	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return scores[a] > scores[b])
 	var game := _ai.game

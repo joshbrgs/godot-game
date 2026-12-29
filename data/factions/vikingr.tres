@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
-[ext_resource type="Resource" path="res://data/units/warlock.tres" id="hero"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
@@ -45,7 +44,6 @@ script = ExtResource("1")
 id = &"vikingr"
 display_name = "The Vikingr"
 description = "Raiders from the cold coasts. Shieldmaidens replace Spearmen, Berserkers replace Ironguards, and Longships replace Ferries. The army is 8% faster and carries off 30% of the price of every building it destroys, but archers do 10% less damage."
-hero = ExtResource("hero")
 units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])
 plunder = 0.3

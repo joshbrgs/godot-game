@@ -8,11 +8,12 @@
 script = ExtResource("e0")
 id = &"healing_spring"
 display_name = "Healing Spring"
-description = "The hero and everyone within 9 metres get 30% of their health back."
+description = "The casters and everyone within 9 metres get 30% of their health back."
 icon = ExtResource("e1")
 sound = &"place"
 duration = 0.0
-cooldown = 75.0
+cooldown = 90.0
 heal = 0.3
 radius = 9.0
 color = Color(0.561, 0.878, 0.541, 1)
+units = Array[StringName]([&"stormcaller", &"mender"])

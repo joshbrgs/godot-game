@@ -100,15 +100,6 @@ func test_upgrades_of_the_newer_factions() -> void:
 	game.research.complete(0, game.research.get_technology(&"bigger_kegs"))
 	_check(is_equal_approx(sapper.attacker.damage_multiplier, 1.25), "bigger kegs, bigger holes")
 	_check(_barracks().train_speed() > 1.15, "Goblins are quick to join")
-	await _with(&"riven")
-	await _clear()
-	game.research.complete(0, game.research.get_technology(&"binding_circles"))
-	var fiend := _unit(&"fiend", 0, Vector3.ZERO)
-	var victim := _unit(&"worker", 1, Vector3(0, 0, 2.5))
-	await _ticks(4)
-	var before := victim.health.fraction()
-	fiend.use_ability(fiend.known_ability(&"hellfire"))
-	_check(victim.health.fraction() < before, "Fiends burn what is near")
 	await _with(&"dwarves")
 	var cannon := _unit(&"steam_cannon", 0, Vector3.ZERO)
 	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.12), "Dwarves know their engines")
@@ -225,8 +216,7 @@ func _unit(type_id: StringName, player: int, at: Vector3) -> Unit:
 func test_own_units_keep_their_roles() -> void:
 	# Player, unit, who it has to beat, and how many more there are of the cheap ones.
 	for fight: Array in [[&"vikingr", &"shieldmaiden", &"rider"], [&"elves", &"glade_warden", &"soldier"], [&"elves", &"stag_rider", &"archer"],
-			[&"goblins", &"wolf_rider", &"archer"], [&"goblins", &"runt", &"rider", 2], [&"orcs", &"ravager", &"soldier"],
-			[&"riven", &"soul_reaver", &"ironguard"]]:
+			[&"goblins", &"wolf_rider", &"archer"], [&"goblins", &"runt", &"rider", 2], [&"orcs", &"ravager", &"soldier"]]:
 		await _with(fight[0])
 		await _clear()
 		var ids: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]

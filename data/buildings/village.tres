@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/units/militia.tres" id="31"]
 [ext_resource type="Resource" path="res://data/units/sellsword.tres" id="32"]
 [ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+[ext_resource type="Resource" path="res://data/units/caravan.tres" id="caravan"]
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
@@ -37,7 +38,7 @@ trains = Array[ExtResource("30")]([ExtResource("32")])
 script = ExtResource("1")
 id = &"village"
 display_name = "Village Hall"
-description = "Founds a village anywhere. Houses, markets, shrines and watchtowers can stand around it. Raises militia, and hires sellswords as a town."
+description = "Founds a village anywhere. Out of reach of a keep, that takes a caravan. Houses, markets, shrines and watchtowers can stand around it. Raises militia, and hires sellswords as a town."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 3)
@@ -51,7 +52,8 @@ is_drop_off = true
 build_radius = 22.0
 villagers = 4
 garrison = 4
+caravans = 1
 cost = SubResource("cost")
-trains = Array[ExtResource("30")]([ExtResource("31")])
+trains = Array[ExtResource("30")]([ExtResource("31"), ExtResource("caravan")])
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
 models = Array[Mesh]([ExtResource("village_0"), ExtResource("village_1")])

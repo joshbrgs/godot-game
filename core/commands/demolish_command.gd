@@ -18,9 +18,22 @@ func execute(game: Match) -> void:
 	if building == null or building.owner_id != player_id or building.data.capturable or building.breached:
 		return
 	var account := game.economy.account(player_id)
-	account.refund(building.data.cost, REFUND * building.health.fraction() if building.is_started() else 1.0)
+	if building.is_started():
+		account.refund(building.data.cost, REFUND * building.health.fraction())
+	elif building.founders > 0:
+		_send_back(game, building)
+	else:
+		account.refund(building.data.cost)
 	if building.upgrader.is_working():
 		account.refund(building.upgrader.project.cost)
 	for unit in building.producer.queue():
-		account.refund(game.heroes.price_of(unit, player_id))
+		account.refund(unit.cost)
 	game.entities.remove(building_id)
+
+
+## The caravans that are already there.
+func _send_back(game: Match, site: Building) -> void:
+	var wagon := game.get_unit_data(&"caravan")
+	for i in site.founders - site.awaits:
+		var beside := site.approach_point(site.global_position + Vector3.BACK.rotated(Vector3.UP, i * 1.2) * 20.0, wagon.radius + 0.5)
+		game.entities.spawn_unit(wagon, player_id, game.navigation.closest_point(beside))

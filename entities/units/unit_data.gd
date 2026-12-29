@@ -22,8 +22,6 @@ extends Resource
 @export var armor := AttackData.Armor.INFANTRY
 ## Share of the damage of each kind that it averts. Less than zero hurts more.
 @export var averts: Dictionary[AttackData.Kind, float] = {}
-## Only for heroes: what they can learn.
-@export var hero: HeroClass
 ## The lord of a breached keep. Takes no orders. Made by [LordSystem].
 @export var is_lord := false
 ## Seconds until it is gone again, for what was summoned. Zero for everyone else.
@@ -48,6 +46,8 @@ extends Resource
 @export var heal_power := 0.0
 @export var heal_reach := 0.0
 ## Seconds of construction contributed per second. Zero means it cannot build.
+## Carries all that a new settlement needs. See [member BuildingData.caravans].
+@export var is_caravan := false
 @export var build_power := 0.0
 
 ## Resources gathered per second, and carried at once. Zero means it cannot gather.
@@ -65,8 +65,13 @@ func can_gather() -> bool:
 
 ## Siege engines and boats have no wounds to tend.
 func is_machine() -> bool:
-	return is_boat or scales_walls or (attack != null and attack.siege)
+	return is_boat or is_caravan or scales_walls or (attack != null and attack.siege)
 
 
 func can_build() -> bool:
 	return build_power > 0.0
+
+
+## Whether it can put up that. Soldiers make their own camps, and caravans found settlements.
+func can_place(building: BuildingData) -> bool:
+	return can_build() or (building.is_camp and attack != null and not is_machine()) or (is_caravan and building.caravans > 0)

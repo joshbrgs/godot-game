@@ -19,6 +19,7 @@ const SITE_SPACING := 22.0
 const AREA_PER_SITE := 3600.0
 const AREA_PER_CAMP := 14000.0
 const CAMP_KINDS := 3
+const AREA_PER_TOME := 16000.0
 const CAMP_SPACING := 45.0
 const AREA_PER_GROVE := 2000.0
 const AREA_PER_LAKE := 26000.0
@@ -36,6 +37,9 @@ var ore := PackedVector3Array()
 var camps := PackedVector3Array()
 ## What each of them holds; see [member Match.camps].
 var camp_kinds := PackedInt32Array()
+## Ancient tomes, y being the level of their guards, and which spell each holds, as an index.
+var tomes := PackedVector3Array()
+var tome_kinds := PackedInt32Array()
 ## x and z are the middle, y is the radius.
 var groves := PackedVector3Array()
 var fords := PackedVector3Array()
@@ -79,6 +83,7 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	_add_home_resources(first)
 	_add_deposits()
 	_add_camps()
+	_add_tomes()
 	_add_groves()
 	_shape_ground(map_seed)
 
@@ -198,13 +203,29 @@ func _add_camps() -> void:
 			camp_kinds.append(n % CAMP_KINDS))
 
 
+## In out-of-the-way places. Everyone finds the same spells, in the same order.
+func _add_tomes() -> void:
+	for n in maxi(roundi(size * size / AREA_PER_TOME / _players), 1):
+		_place_in_slices(_players, func(at: Vector2) -> bool:
+			return (_is_inside(at, 12.0) and _shore_at(at) > 9.0 and not _is_near_start(at, 48.0)
+					and _road_at(at) == 0.0 and _distance_to(ore, at) > 14.0
+					and _distance_to(camps, at) > 26.0 and _distance_to(tomes, at) > 40.0),
+		func(at: Vector2, _angle: float) -> void:
+			_cut_pass(at)
+			_flatten(at, 5.0, 12.0)
+			var level := clampi(int(_distance_to(PackedVector3Array(starts), at) / 58.0) + 1, 1, 3)
+			tomes.append(Vector3(at.x, level, at.y))
+			tome_kinds.append(n))
+
+
 func _add_groves() -> void:
 	for n in roundi(size * size / AREA_PER_GROVE / _players):
 		var radius := _random.randf_range(5.0, 9.0)
 		_place_in_slices(_players, func(at: Vector2) -> bool:
 			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.5 and not _is_near_start(at, 30.0)
 					and _road_at(at) == 0.0 and _distance_to(groves, at) > radius + 8.0
-					and _distance_to(ore, at) > radius + 3.0 and _distance_to(camps, at) > radius + 11.0),
+					and _distance_to(ore, at) > radius + 3.0 and _distance_to(camps, at) > radius + 11.0
+					and _distance_to(tomes, at) > radius + 3.0),
 		func(at: Vector2, _angle: float) -> void: _add_grove(at, radius))
 
 

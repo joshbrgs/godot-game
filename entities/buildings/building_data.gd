@@ -20,8 +20,6 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var cost: Cost
 ## Units that can be trained here.
 @export var trains: Array[UnitData] = []
-## Tier from which heroes can be called here for the first time. Zero for never.
-@export var heroes_from := 0
 ## A player who has none of these left loses.
 @export var is_base := false
 ## Other buildings may be placed this close to it once it is finished, in metres. Only
@@ -29,6 +27,12 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var build_radius := 0.0
 ## Can be placed far from any keep.
 @export var stands_alone := false
+## How many caravans it takes to found it. Only out of reach of a keep, unless it is one itself.
+@export var caravans := 0
+## A fire to sleep around, which soldiers can light. Gone in the morning.
+@export var is_camp := false
+## Has beds for those who spend the night in this village.
+@export var is_inn := false
 ## A section of wall: drawn in lines, and only attacked when in the way.
 @export var is_wall := false
 ## A stretch of road: drawn in lines too, and handed to [RoadSystem] once it is finished.

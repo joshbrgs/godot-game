@@ -23,7 +23,6 @@
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/dwarves_house_2.res" id="e20"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="e21"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/dwarves_house_2.png" id="e22"]
-[ext_resource type="Resource" path="res://data/units/runesmith.tres" id="e23"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="e24"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="e25"]
 
@@ -56,7 +55,6 @@ script = ExtResource("e25")
 id = &"dwarves"
 display_name = "The Dwarves"
 description = "Builders and engineers from under the mountains. Hammerguards replace Ironguards, Steam Cannons replace Catapults. Walls have 20% more health, siege engines do 12% more damage and miners dig 15% faster, but the army is 6% slower."
-hero = ExtResource("e23")
 units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"catapult": ExtResource("e1")})
 effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20")})

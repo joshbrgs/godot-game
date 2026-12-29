@@ -9,12 +9,13 @@
 script = ExtResource("e2")
 id = &"stone_guardian"
 display_name = "Stone Guardian"
-description = "A guardian of living rock fights at the hero's side for 45 seconds."
+description = "A guardian of living rock fights for you for 45 seconds."
 icon = ExtResource("e0")
 sound = &"crash"
-cooldown = 70.0
+cooldown = 130.0
 duration = 0.0
 color = Color(1.000, 0.851, 0.478, 1)
 summons = ExtResource("e1")
 radius = 3.0
 summon_count = 1
+units = Array[StringName]([&"stormcaller"])

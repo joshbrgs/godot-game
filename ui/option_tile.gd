@@ -14,8 +14,10 @@ const HIGHLIGHT := Color("ffd97a")
 ## [BuildingData], [UnitData], [BuildingTier] or [Technology].
 var option: Resource
 var picture: Texture2D
-## Differs from the option's own for heroes. Null when free.
+## Null when free.
 var cost: Cost
+## How many of them it can take to found it.
+var caravans := 0
 ## Picked with the keyboard or gamepad.
 var highlighted := false:
 	set(value):
@@ -52,15 +54,22 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2.0), HIGHLIGHT, false, 2.0)
 
 
-func _draw_price(faded: Color) -> void:
+func price() -> String:
+	var wagons := "%d caravan%s" % [caravans, "" if caravans == 1 else "s"]
 	if cost == null:
+		return wagons if caravans else "free"
+	return "%s, or %s away from keeps" % [cost.describe(), wagons] if caravans else cost.describe()
+
+
+func _draw_price(faded: Color) -> void:
+	if cost == null and caravans == 0:
 		return
 	var font := get_theme_font(&"font")
 	var font_size := get_theme_font_size(&"font_size")
 	var amounts: Array[Array] = []
-	for part: Array in [[cost.gold, GOLD_COLOR], [cost.wood, WOOD_COLOR], [cost.ore, ORE_COLOR], [cost.food, FOOD_COLOR]]:
+	for part: Array in [[cost.gold, GOLD_COLOR], [cost.wood, WOOD_COLOR], [cost.ore, ORE_COLOR], [cost.food, FOOD_COLOR]] if cost else [[caravans, Color.WHITE]]:
 		if part[0] > 0:
-			amounts.append([str(part[0]), part[1]])
+			amounts.append([str(part[0]) if cost else price(), part[1]])
 	const GAP := 6.0
 	var width := -GAP
 	for amount in amounts:

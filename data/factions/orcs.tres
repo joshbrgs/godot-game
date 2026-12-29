@@ -23,7 +23,6 @@
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_house_2.res" id="e20"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="e21"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/orcs_house_2.png" id="e22"]
-[ext_resource type="Resource" path="res://data/units/warchief.tres" id="e23"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="e24"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="e25"]
 
@@ -50,7 +49,6 @@ script = ExtResource("e25")
 id = &"orcs"
 display_name = "The Orcs"
 description = "Clans who settle everything by hand. Ravagers replace Ironguards, War Trolls replace Siege Rams. Whoever fights up close does 8% more damage, but magic hurts the army 10% more and markets earn 12% less."
-hero = ExtResource("e23")
 units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"ram": ExtResource("e1")})
 effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20")})

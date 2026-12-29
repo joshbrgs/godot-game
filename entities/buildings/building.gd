@@ -38,6 +38,10 @@ var last_hurt := -INF
 ## Beaten, while its lord still fights for it. Nothing in it works. See [LordSystem].
 var breached := false
 
+## How many caravans it is being founded with, and how many of those aren't there yet.
+var founders := 0
+var awaits := 0
+
 ## For stairs: which way they go up.
 var facing := Vector2i.ZERO
 ## For stairs, where the rampart is that they run along.
@@ -60,7 +64,6 @@ var _terrain: Terrain
 var _combat: CombatSystem
 ## Null if the owner has none.
 var _faction: Faction
-var _heroes: HeroSystem
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
@@ -93,7 +96,6 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_terrain = game.terrain
 	_combat = game.combat
 	_faction = game.faction_of(owner_id)
-	_heroes = game.heroes
 
 	# Sections of wall join up.
 	var margin := 0.0 if data.is_line() or data.is_stairs else MARGIN
@@ -135,8 +137,11 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_update_body()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if breached:
+		return
+	if not is_complete(): # The people of the caravans build it.
+		add_work(delta)
 		return
 	var target := _entities.get_health(_target_id)
 	if target and attacker.in_range(target):
@@ -207,9 +212,6 @@ func trainable() -> Array[UnitData]:
 		units.append_array(tier.trains)
 	if _faction:
 		units.assign(units.map(_faction.own))
-	var hero := _heroes.on_offer(self) if data.heroes_from > 0 else null
-	if hero:
-		units.append(hero)
 	return units
 
 
@@ -299,8 +301,20 @@ func progress() -> float:
 	return clampf(_work / data.build_time, 0.0, 1.0)
 
 
+## Nothing happens there until so many caravans have come.
+func found(caravans: int) -> void:
+	founders = caravans
+	awaits = caravans
+
+
+## Call when one of them arrives.
+func take_caravan() -> void:
+	awaits -= 1
+	set_physics_process(awaits == 0)
+
+
 func add_work(seconds: float) -> void:
-	if is_complete():
+	if is_complete() or awaits > 0:
 		return
 	var was_started := is_started()
 	_work += seconds
@@ -309,10 +323,14 @@ func add_work(seconds: float) -> void:
 	if not was_started:
 		construction_started.emit()
 	if is_complete():
+		var led := founders > 0
+		founders = 0
 		richness = _economy.richness_at(data, footprint)
 		set_physics_process(attacker.attack != null)
 		completed.emit()
-		if needs_lord():
+		if needs_lord() and led and _placement.keeps_of(owner_id).filter(func(b: Building) -> bool: return b != self and b.is_ruled()).is_empty():
+			garrison.appoint(0) # Whoever led the settlers here.
+		elif needs_lord():
 			EventBus.notice.emit(owner_id, "The keep stands empty: send a unit to become its lord")
 
 
@@ -377,6 +395,8 @@ func save_state() -> Dictionary:
 		work = _work,
 		residents = residents,
 		breached = breached,
+		founders = founders,
+		awaits = awaits,
 		richness = richness,
 		facing = facing,
 		garrison = garrison.save_state(),
@@ -395,6 +415,10 @@ func load_state(state: Dictionary) -> void:
 	facing = state.facing
 	if state.work > 0.0:
 		add_work(state.work)
+	founders = state.get("founders", 0)
+	awaits = state.get("awaits", 0)
+	if founders > 0 and awaits == 0 and not is_complete():
+		set_physics_process(true)
 	upgrader.load_state(state.upgrader, _research)
 	refresh_stats()
 	producer.refresh()

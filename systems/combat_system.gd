@@ -144,10 +144,11 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		return
 	if squad and attack.drain > 0.0:
 		attacker.health.heal(attack.damage_against(target.armor) * multiplier * attack.drain)
+	attacker.squad.practise(attack.kind)
 	if squad:
-		_game.heroes.reward(attacker, squad.value_of(before - squad.alive))
+		attacker.squad.learn(squad.value_of(before - squad.alive))
 	elif target.is_dead():
-		_game.heroes.reward(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+		attacker.squad.learn((target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
 
 
 ## Some factions carry off what is left of a building that their units bring down.

@@ -48,6 +48,7 @@ income = 0.0
 spending = 0.18
 food_upkeep = 0.25
 wood_upkeep = 0.1
+is_inn = true
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
 models = Array[Mesh]([ExtResource("m0"), ExtResource("m1")])

@@ -28,8 +28,6 @@ func _physics_process(delta: float) -> void:
 			var patient := find_patient(unit, unit.data.heal_reach)
 			if patient:
 				patient.health.heal(unit.data.heal_power * unit.squad.alive / unit.squad.size * seconds)
-		if _is_hurt(unit) and unit.regeneration() > 0.0:
-			unit.health.heal(unit.health.maximum * unit.regeneration() * seconds)
 		if _is_hurt(unit) and _is_resting(unit):
 			unit.health.heal(unit.health.maximum * REST_RATE * seconds)
 
@@ -54,5 +52,7 @@ func _is_resting(unit: Unit) -> bool:
 	if unit.data.is_boat:
 		var harbour := _game.economy.nearest_boathouse(unit.owner_id, unit.global_position)
 		return harbour != null and harbour.distance_to(unit.global_position) <= REST_RADIUS
+	if _game.rest.camp_near(unit.owner_id, unit.global_position):
+		return true
 	return _game.placement.keeps_of(unit.owner_id).any(func(keep: Building) -> bool:
 		return keep.distance_to(unit.global_position) <= REST_RADIUS)

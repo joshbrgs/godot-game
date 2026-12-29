@@ -15,11 +15,13 @@ const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 10
 const MAX_OPPONENTS := 5
 ## Files in data/factions, in the order of the menu.
 const FACTIONS: Array[StringName] = [
-	&"empire", &"vikingr", &"elves", &"dwarves", &"orcs", &"goblins", &"riven",
+	&"empire", &"vikingr", &"elves", &"dwarves", &"orcs", &"goblins",
 ]
 
 ## Used by the next match that starts.
 static var current := MatchSettings.new()
+## Everyone begins with a keep and a small army rather than on the road. For tests.
+static var settled := false
 
 var size := 512
 var opponents := 1

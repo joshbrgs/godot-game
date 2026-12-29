@@ -24,7 +24,6 @@
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/goblins_house_2.res" id="e21"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="e22"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/goblins_house_2.png" id="e23"]
-[ext_resource type="Resource" path="res://data/units/assassin.tres" id="e24"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="e25"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="e26"]
 
@@ -45,7 +44,6 @@ script = ExtResource("e26")
 id = &"goblins"
 display_name = "The Goblins"
 description = "Small, many, and never where one looks. Runts replace Spearmen, Wolf Riders replace Riders, Sappers replace Siege Rams. Barracks train 20% faster, but buildings have 12% less health."
-hero = ExtResource("e24")
 units = Dictionary[StringName, ExtResource("e3")]({&"soldier": ExtResource("e0"), &"rider": ExtResource("e1"), &"ram": ExtResource("e2")})
 effects = Array[ExtResource("e25")]([SubResource("s1"), SubResource("s2")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e4"): ExtResource("e5"), ExtResource("e8"): ExtResource("e9"), ExtResource("e12"): ExtResource("e13"), ExtResource("e16"): ExtResource("e17"), ExtResource("e20"): ExtResource("e21")})

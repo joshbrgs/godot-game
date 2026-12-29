@@ -20,4 +20,4 @@ func execute(game: Match) -> void:
 		return
 	var cancelled := building.producer.cancel_last()
 	if cancelled:
-		game.economy.account(player_id).refund(game.heroes.price_of(cancelled, player_id))
+		game.economy.account(player_id).refund(cancelled.cost)

@@ -28,11 +28,17 @@ func physics_update(delta: float) -> void:
 	if distance > 0.0 and distance <= (BRIDGE_REACH if building.data.is_bridge else REACH):
 		unit.mover.stop()
 		unit.mover.face(building.global_position, delta)
-		if not _repairing:
-			building.add_work(unit.build_speed() * delta)
+		if unit.data.is_caravan:
+			if building.awaits > 0:
+				building.take_caravan()
+				unit.game.entities.remove(unit.entity_id)
+			else:
+				unit.finish_order()
+		elif not _repairing:
+			building.add_work((1.0 if building.data.is_camp else unit.build_speed()) * delta)
 		elif not building.repair(unit.build_speed() * delta):
 			EventBus.notice.emit(unit.owner_id, "Not enough resources to repair")
 			unit.finish_order()
 	elif not unit.mover.is_moving():
-		EventBus.notice.emit(unit.owner_id, "Builder can't reach the building")
+		EventBus.notice.emit(unit.owner_id, "%s can't reach the building" % ("Caravan" if unit.data.is_caravan else "Builder"))
 		unit.finish_order()

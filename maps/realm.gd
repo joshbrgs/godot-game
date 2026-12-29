@@ -23,9 +23,11 @@ func _ready() -> void:
 		return
 	for player_id in player_count:
 		var keep := plan.starts[player_id]
-		_start_base(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
+		_start_journey(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
 	for i in plan.camps.size():
 		_place_camp(camps[plan.camp_kinds[i]], plan.camps[i] * Vector3(1, 0, 1), int(plan.camps[i].y))
+	for i in plan.tomes.size():
+		tomes.place(plan.tomes[i] * Vector3(1, 0, 1), tomes.spells[(plan.tome_kinds[i] + settings.map_seed) % tomes.spells.size()], int(plan.tomes[i].y))
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 

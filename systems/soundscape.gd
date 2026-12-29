@@ -31,8 +31,8 @@ func setup(game: Match, rig: CameraRig) -> void:
 	game.combat.launched.connect(func(attack: AttackData, at: Vector3) -> void: _play(attack.launch_sound, at, -4.0))
 	game.combat.landed.connect(_on_landed)
 	game.combat.ability_used.connect(func(unit: Unit, ability: Ability) -> void: _play(ability.sound, unit.global_position))
-	game.heroes.grew.connect(func(hero: Hero) -> void:
-		if hero.player_id == Match.LOCAL_PLAYER:
+	game.tomes.read.connect(func(player_id: int, _spell: Ability) -> void:
+		if player_id == Match.LOCAL_PLAYER:
 			Audio.play(&"finished"))
 	game.entities.unit_added.connect(_on_unit_added)
 	game.entities.unit_lost.connect(func(unit: Unit) -> void: _play(&"crash" if unit.data.is_boat else &"fall", unit.global_position))

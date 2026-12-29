@@ -13,8 +13,8 @@ func _ready() -> void:
 	if _load_pending():
 		return
 	if skirmish:
-		_start_base(0, Vector3(0, 0, 22), Vector3.FORWARD)
-		_start_base(1, Vector3(-24, 0, -44), Vector3.BACK)
+		_start_journey(0, Vector3(0, 0, 22), Vector3.FORWARD)
+		_start_journey(1, Vector3(-24, 0, -44), Vector3.BACK)
 	else:
 		_start_sandbox()
 	fog.update_all()

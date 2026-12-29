@@ -2,7 +2,6 @@ class_name SelectionPanel
 extends PanelContainer
 ## What is selected, or about to be built: one thing in detail, or a tile for each kind.
 
-signal hero_panel_requested
 
 const STANCES: Array[Array] = [
 	[preload("res://art/icons/symbols/aggressive.svg"), "Aggressive: chase any enemy in sight"],
@@ -22,7 +21,6 @@ var _stance_buttons: Array[Button] = []
 var _release: Button
 var _raze: Button
 var _land: Button
-var _hero_button: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
@@ -49,8 +47,6 @@ func _ready() -> void:
 			func() -> void: controller.aim(PlayerController.Aim.PATROL))
 	_add_order(preload("res://art/icons/symbols/stop.svg"), "Stop (X)").pressed.connect(
 			func() -> void: controller.stop())
-	_hero_button = _add_order(preload("res://art/icons/symbols/hero.svg"), "Skills and equipment (T)")
-	_hero_button.pressed.connect(func() -> void: hero_panel_requested.emit())
 	_release = _add_action("Send out", "The garrison leaves the building (X)")
 	_release.pressed.connect(func() -> void: controller.stop())
 	_raze = _add_action("Raze", "Tear it down, so that nobody has it (Delete)")
@@ -90,7 +86,6 @@ func _process(_delta: float) -> void:
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
 		_stance_buttons[i].set_pressed_no_signal(i == stance)
-	_hero_button.visible = controller.is_hero_selected()
 	_show_abilities()
 
 
@@ -129,10 +124,6 @@ func _show_unit(unit: Unit) -> void:
 		_title.text += ", %s" % unit.squad.rank_name()
 	_show_health(game.entities.get_health(unit.entity_id))
 	var lines := PackedStringArray()
-	var hero := game.heroes.of(unit.owner_id) if unit.data.hero else null
-	if hero:
-		_title.text = hero.name
-		lines.append("%s, level %d" % [hero.kind().display_name, hero.level])
 	var keep := game.lords.keep_of(unit) if unit.data.is_lord else null
 	if keep:
 		_title.text = keep.garrison.lord.name
@@ -141,6 +132,10 @@ func _show_unit(unit: Unit) -> void:
 		lines.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
 	if unit.data.attack:
 		lines.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
+		if unit.squad.skill(unit.data.attack.kind) > 0:
+			lines.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
+	if unit.weariness >= RestSystem.LIMITS[1]:
+		lines.append(RestSystem.NAMES[RestSystem.fatigue_of(unit.weariness)])
 	if unit.data.carries > 0 and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("%d of %d aboard%s" % [unit.passengers.size(), unit.data.carries, ": " + unit.describe_passengers() if unit.passengers else ""])
 	if unit.data.fish_rate > 0.0 and unit.owner_id == Match.LOCAL_PLAYER:
@@ -148,8 +143,6 @@ func _show_unit(unit: Unit) -> void:
 	if unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("Send it to an enemy wall")
 	_info.text = "   ".join(lines) + ("\n" if lines else "")
-	if hero:
-		_info.text += hero.kind().aura_text + "\n"
 	var armored := Describe.armor(unit.averted)
 	_info.text += armored + "\n" + unit.data.description if armored else unit.data.description
 
@@ -184,7 +177,9 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_show_health(game.entities.get_health(building.entity_id))
 	if not seen:
 		return []
-	if not building.is_complete():
+	if building.awaits > 0:
+		_info.text = "%d of %d caravans are here.\n%s" % [building.founders - building.awaits, building.founders, _info.text]
+	elif not building.is_complete():
 		_show_work("Under construction", building.progress())
 	elif own and building.upgrader.is_working():
 		_show_work(building.upgrader.project.display_name, building.upgrader.progress())
