@@ -31,6 +31,10 @@ const CAMP_KINDS := 3
 const AREA_PER_TOME := 16000.0
 const AREA_PER_DIG := 30000.0
 const CAMP_SPACING := 45.0
+## How many mountains have a door in them, after the first two.
+const DELVE_CHANCE := 0.45
+## How far doors stand out from the rock, so that none of it hangs over them.
+const DOORSTEP := 2.2
 const AREA_PER_GROVE := 2000.0
 const AREA_PER_LAKE := 26000.0
 const AREA_PER_FIELD := 12000.0
@@ -72,6 +76,11 @@ var heights := PackedFloat32Array()
 ## How much of a road there is at each of them, from 0 to 1.
 var roads := PackedFloat32Array()
 
+## Doors into the mountains: y is the level from 1 to 3. Then what each is, see [enum Delve.Kind], and which way it looks.
+var delves := PackedVector3Array()
+var delve_kinds := PackedInt32Array()
+var delve_turns := PackedFloat32Array()
+
 var _random := RandomNumberGenerator.new()
 var _players: int
 var _half_width := RIVER_HALF_WIDTH
@@ -83,6 +92,9 @@ var _hilliness := PackedFloat32Array()
 var _ford_strength := PackedFloat32Array()
 ## How far in from the foot of a mountain it is.
 var _inside := PackedFloat32Array()
+## For each mountain: which of the shapes it has that every slice has, and how that is turned.
+var _shapes := PackedInt32Array()
+var _turns := PackedFloat32Array()
 
 
 func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
@@ -116,6 +128,7 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	_add_digs()
 	_add_fields()
 	_add_groves()
+	_add_delves(map_seed)
 	_grow_woods(map_seed)
 	_shape_ground(map_seed)
 
@@ -212,6 +225,8 @@ func _add_mountains() -> void:
 					and _hilliness_around(at, radius * 0.75) > 0.95 and _hilliness_around(at, radius * 1.2) > 0.95),
 		func(at: Vector2, angle: float) -> void:
 			mountains.append(Vector3(at.x, radius, at.y))
+			_shapes.append(n)
+			_turns.append(angle)
 			_stamp(at, radius * 1.3, func(i: int, point: Vector2) -> void:
 				var offset := point - at
 				var around := offset.angle() - angle
@@ -328,6 +343,67 @@ func _grow_woods(map_seed: int) -> void:
 			var slice := posmod(roundi((at.angle() - turns[0]) / _slice()), _players)
 			at = at.rotated(-_slice() * slice)
 			woods[i] *= smoothstep(WOODS_ABOVE, WOODS_ABOVE + 0.12, noise.get_noise_2d(at.x, at.y))
+
+
+## Doors at the foot of some mountains, on the same side of it in every slice. Has dice of its own, so that everything
+## else stays where it was.
+func _add_delves(map_seed: int) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([map_seed, "delves"])
+	var first := dice.randi() % 2
+	var count := 0
+	for shape in (Array(_shapes).max() + 1 if _shapes else 0):
+		if count >= 2 and dice.randf() > DELVE_CHANCE:
+			continue
+		for attempt in 40:
+			var turn := dice.randf() * TAU
+			var found: Array[Array] = []
+			for i in mountains.size():
+				if _shapes[i] == shape:
+					var spot := _foot_of(i, Vector2.from_angle(_turns[i] + turn))
+					if spot:
+						found.append(spot)
+			if found.size() < Array(_shapes).count(shape):
+				continue
+			for spot in found:
+				_add_delve(spot[0], spot[1], (first + count) % 2)
+			count += 1
+			break
+
+
+## Where a mountain begins on that side and which way that is, if a door would fit there. Otherwise empty.
+func _foot_of(mountain: int, way: Vector2) -> Array:
+	var middle := Vector2(mountains[mountain].x, mountains[mountain].z)
+	var far := mountains[mountain].y * 1.35
+	while far > 4.0 and _inside_at(middle + way * far) <= 0.0:
+		far -= 0.5
+	var at := middle + way * (far + DOORSTEP)
+	var before := at + way * 12.0
+	for each: PackedVector3Array in [camps, tomes, digs, ore, groves]:
+		if _distance_to(each, before) < 15.0:
+			return []
+	if (not _is_inside(before, 8.0) or _shore_at(at) < 12.0 or _shore_at(before) < 9.0 or _is_near_start(at, 50.0) or _hilliness[_index_of(at - way * 7.0)] < 0.9
+			or _inside_at(at - way * 7.0) < 3.0 or _inside_at(at + way * 5.0) > 0.0 or _inside_at(before) > 0.0):
+		return []
+	return [at, way]
+
+
+func _add_delve(at: Vector2, way: Vector2, what: int) -> void:
+	var before := at + way * 12.0
+	_cut_pass(before)
+	_stamp_line(at + way * 2.0, before, 9.0, func(i: int, distance: float) -> void:
+		if _inside[i] <= 0.0:
+			_hilliness[i] = minf(_hilliness[i], smoothstep(4.0, 9.0, distance)))
+	_clear(at, 6.0, 9.0)
+	_clear(before, 3.0, 6.0)
+	var level := clampi(int(_distance_to(PackedVector3Array(starts), at) / 70.0), 1, 3)
+	delves.append(Vector3(at.x, level, at.y))
+	delve_kinds.append(what)
+	delve_turns.append(atan2(-way.x, -way.y))
+
+
+func _inside_at(at: Vector2) -> float:
+	return _inside[_index_of(at)]
 
 
 func _clear(at: Vector2, inner: float, outer: float) -> void:

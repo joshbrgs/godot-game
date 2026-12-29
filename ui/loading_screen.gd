@@ -10,6 +10,8 @@ const PATIENCE := 2.0
 const TIPS: Dictionary[StringName, Array] = {
 	Interior.HALL: ["Lords remember who sat with them.", "A lord makes his last stand before the high seat.", "Call a feast here, and drink to every guest."],
 	Interior.INN: ["A round lifts every squad near the tavern.", "Strangers know what lies buried, and where.", "There are beds upstairs, once it is dark."],
+	&"lost_mine": ["Nobody dug here for a hundred years. Something else did.", "Go around the eggs, or on tiptoe.", "Clear a chamber, and there is time for a fire."],
+	&"temple": ["The dead don't mind the dark.", "Daylight never comes down here. They know.", "What sleeps here only wakes if it hears you."],
 	&"": ["Fresh air."],
 }
 
@@ -67,7 +69,10 @@ func _cover(title: String, kind: StringName, go: Callable, is_there: Callable) -
 	Audio.play(&"door", -4.0)
 	await create_tween().tween_property(self, ^"modulate:a", 1.0, FADE).finished
 	var needed: Array[String] = []
-	for each: StringName in ([kind, &"feast"] if kind == Interior.HALL else [kind] if kind else []):
+	var pieces: Array = [kind, &"feast"] if kind == Interior.HALL else [kind] if kind else []
+	if kind in Delve.ROOMS:
+		pieces = ["floor_a", "floor_b", "wall_a", "wall_b", "post", "pillar"].map(func(piece: String) -> String: return "%s_%s" % [kind, piece])
+	for each: StringName in pieces:
 		needed.append("res://art/models/interiors/%s.res" % each)
 		ResourceLoader.load_threaded_request(needed[-1])
 	var loaded: Array[Resource] = [] # Keeps them until the room has them.

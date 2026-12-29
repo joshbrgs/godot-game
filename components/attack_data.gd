@@ -22,6 +22,8 @@ const STONE_FACTOR := 0.35
 @export var splash := 0.0
 ## Share of the damage done to units that heals the attacker.
 @export var drain := 0.0
+## Seconds that whoever it hits is slowed down for, as if caught in webs.
+@export var ensnares := 0.0
 @export var projectile_scale := 1.0
 ## Poured on units at the foot of the wall, and on nothing else.
 @export var pours := false

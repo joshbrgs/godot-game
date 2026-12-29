@@ -89,8 +89,23 @@ func building() -> Building:
 	return _game.entities.get_building(building_id)
 
 
+## Whether what it belongs to is still there.
+func is_there() -> bool:
+	return building() != null
+
+
+## Where one stands after going outside.
+func way_out() -> Vector3:
+	return _game.interiors.door_of(building())
+
+
 func size() -> Vector2:
 	return SIZES[kind]
+
+
+## Where one can't walk.
+func blocked() -> Array:
+	return BLOCKED[kind]
 
 
 ## Where the one who comes in [param index]th stands, and that they look into the room.

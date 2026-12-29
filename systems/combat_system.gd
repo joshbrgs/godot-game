@@ -92,7 +92,8 @@ func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionar
 	var best_distance := radius
 	for id in _grid.query(from, radius):
 		var unit := _game.entities.get_unit(id)
-		if unit == null or not are_enemies(unit.owner_id, owner_id) or unit.is_hidden() or ignored.has(id) or (unit.data.is_boat and not boats):
+		if unit == null or not are_enemies(unit.owner_id, owner_id) or unit.is_hidden() or ignored.has(id) or (unit.data.is_boat and not boats) \
+				or (_game.terrain.is_indoors(from.x) and not _game.interiors.is_clear(from, unit.global_position)):
 			continue
 		var distance := unit.health.distance_to(from)
 		if distance <= best_distance and not (unit.sneaking and not is_noticed(unit, owner_id)):
@@ -191,6 +192,8 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		return
 	if squad and attack.drain > 0.0:
 		attacker.health.heal(attack.damage_against(target.armor) * multiplier * attack.drain)
+	if squad and attack.ensnares > 0.0:
+		(target.entity as Unit).ensnare(attack.ensnares)
 	attacker.squad.practise(attack.kind)
 	if squad:
 		_teach(attacker, squad.value_of(before - squad.alive))
@@ -362,7 +365,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 			hit(projectile.attack, projectile.attacker_id, building.health, projectile.multiplier)
 			_splash(projectile)
 			return true
-	if after.y <= _game.terrain.height_at(after.x, after.z):
+	if after.y <= _game.terrain.height_at(after.x, after.z) or (_game.terrain.is_indoors(after.x) and not _game.interiors.is_clear(before, after)):
 		_splash(projectile)
 		return true
 	return projectile.time >= projectile.duration

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/brood_mother.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/brood_mother.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 28.0
+cooldown = 1.1
+reach = 0.8
+multipliers = Dictionary[int, float]({})
+ensnares = 2.0
+hit_sound = &"bite"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 420
+
+[resource]
+script = ExtResource("1")
+id = &"brood_mother"
+display_name = "Brood Mother"
+description = "The mine is hers. She fills a passage from wall to wall."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 5.2
+max_health = 700.0
+armor = 0
+radius = 1.1
+soldiers = 1
+soldier_scale = 1.9
+body_mesh = ExtResource("model")
+attack = SubResource("attack")
+cost = SubResource("cost")

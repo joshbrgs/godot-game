@@ -292,6 +292,12 @@ func is_room_ready(chunk: Vector2i) -> bool:
 	return NavigationServer3D.region_get_closest_point(_regions[chunk].get_rid(), middle).distance_to(middle) < CHUNK_SIZE / 2.0
 
 
+## The same for one of several chunks, at a point that one can stand on.
+func is_room_at(point: Vector3) -> bool:
+	var region: NavigationRegion3D = _regions.get(Vector2i((Vector2(point.x, point.z) / CHUNK_SIZE).floor()))
+	return region != null and NavigationServer3D.region_get_closest_point(region.get_rid(), point).distance_to(point) < 1.5
+
+
 ## Whether anybody can ask for a way yet.
 func is_ready() -> bool:
 	return NavigationServer3D.map_get_iteration_id(map) > 0

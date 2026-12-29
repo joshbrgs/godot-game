@@ -6,6 +6,8 @@ extends Node3D
 const INTERVAL := 15
 ## Whoever is this close to the building is called over to the door.
 const REACH := 25.0
+## And to the door of a mine or a temple.
+const DOORSTEP := 7.0
 ## Those who follow come along if they are this close, and no more squads than that.
 const CLOSE := 14.0
 const COMPANY := 2
@@ -21,6 +23,9 @@ const CONFRONTED := 8.0
 const COMPOSURE := 7.0
 ## Rooms are two chunks apart, in a line.
 const APART := 2
+## Mines and temples are two by two chunks, in a line of their own.
+const DEEP := 5
+const DELVES_APART := 3
 ## How far one stays away from the walls, on top of what everybody does.
 const ELBOW_ROOM := 0.3
 
@@ -79,11 +84,17 @@ func room_at(point: Vector3) -> Interior:
 ## For somebody in a room, the door of the building. Everywhere else the point itself.
 func outside(point: Vector3) -> Vector3:
 	var room := room_at(point)
-	return door_of(room.building()) if room and room.building() else point
+	return room.way_out() if room and room.is_there() else point
 
 
 func door_of(building: Building) -> Vector3:
 	return _game.navigation.closest_point(building.approach_point(building.global_position + Vector3.BACK * 20.0, 1.2))
+
+
+## Whether there is no rock between two points in a mine or a temple. Everything is clear elsewhere.
+func is_clear(from: Vector3, to: Vector3) -> bool:
+	var room := room_at(from) as DelveRoom
+	return room == null or room.delve.layout().is_clear(room.to_local(from), room.to_local(to))
 
 
 ## Whether the player has anybody in the same room.
@@ -117,12 +128,27 @@ func enter(unit: Unit, building: Building) -> void:
 		return
 	if room_at(unit.global_position) or not unit.data.can_be_led():
 		return
+	_open(building).arriving.append(_company(unit, COMPANY))
+
+
+## Into a mine or a temple.
+func enter_delve(unit: Unit, delve: Delve) -> void:
+	if ((unit.global_position - delve.position) * Vector3(1, 0, 1)).length() > DOORSTEP:
+		EventBus.notice.emit(unit.owner_id, "Come closer first")
+	elif unit.led() == null or room_at(unit.global_position):
+		EventBus.notice.emit(unit.owner_id, "Nobody goes in there unless you lead them")
+	else:
+		_open_delve(delve).arriving.append(_company(unit, DelveSystem.COMPANY))
+
+
+## The unit and those who follow it.
+func _company(unit: Unit, most: int) -> PackedInt32Array:
 	var ids := PackedInt32Array([unit.entity_id])
 	for other in _game.combat.units_near(unit.global_position, CLOSE):
 		if other.owner_id == unit.owner_id and other.order and other.order.state == &"Follow" and other.order.target_id == unit.entity_id \
-				and not other.data.is_machine() and ids.size() <= COMPANY:
+				and not other.data.is_machine() and ids.size() <= most:
 			ids.append(other.entity_id)
-	_open(building).arriving.append(ids)
+	return ids
 
 
 ## Out again, with everyone of theirs who is in there.
@@ -182,9 +208,12 @@ func attach(room: Interior, building: Building) -> void:
 ## See [method Interior.at_hand].
 func visit(unit: Unit, what: StringName) -> void:
 	var room := room_at(unit.global_position)
-	var building := room.building() if room else null
-	if building == null or room.at_hand(unit).is_empty() or room.at_hand(unit)[1] != what:
+	if room == null or not room.is_there() or room.at_hand(unit).is_empty() or room.at_hand(unit)[1] != what:
 		return
+	if room is DelveRoom and what != LEAVE:
+		_game.delves.visit(unit, room as DelveRoom, what)
+		return
+	var building := room.building()
 	match what:
 		LEAVE: leave(unit)
 		TALK: EventBus.notice.emit(unit.owner_id, _game.court.talk(building))
@@ -244,6 +273,8 @@ func _secrets(player_id: int) -> Array[Array]:
 	for site in _game.digs.sites:
 		if site.phase != DigSite.Phase.DONE:
 			found.append([site.position, "Something lies buried"])
+	for delve in _game.delves.delves:
+		found.append([delve.position, "They call it %s, a door in the mountain" % delve.title()])
 	for building in _game.entities.all_buildings():
 		if building.data.is_base and building.owner_id != player_id:
 			found.append([building.global_position, "A keep of %s" % _game.diplomacy.name_of(building.owner_id)])
@@ -271,7 +302,9 @@ func save_state() -> Dictionary:
 ## Needs the buildings to be there.
 func load_state(state: Dictionary) -> void:
 	for id: int in state.get("rooms", {}):
-		if _game.entities.get_building(id):
+		if _game.delves.get_delve(id):
+			_open_delve(_game.delves.get_delve(id), state.rooms[id])
+		elif _game.entities.get_building(id):
 			_open(_game.entities.get_building(id), state.rooms[id])
 	_treated.assign(state.get("treated", {}))
 	_told.assign(state.get("told", {}))
@@ -280,7 +313,9 @@ func load_state(state: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	for id: int in _rooms.keys():
 		var room := _rooms[id]
-		if room.arriving and _game.navigation.is_room_ready(_chunk(room.slot)):
+		if room.arriving and _is_ready(room):
+			if room is DelveRoom:
+				_game.delves.people((room as DelveRoom).delve, room as DelveRoom)
 			for ids in room.arriving:
 				_let_in(room, ids)
 			room.arriving.clear()
@@ -288,11 +323,22 @@ func _physics_process(delta: float) -> void:
 			_tend(room, delta * INTERVAL)
 
 
+func _is_ready(room: Interior) -> bool:
+	if room is DelveRoom:
+		return _game.navigation.is_room_at(room.entrance(0))
+	return _game.navigation.is_room_ready(_chunk(room.slot))
+
+
 func _tend(room: Interior, seconds: float) -> void:
 	var inside := room.units()
+	if room is DelveRoom:
+		_game.delves.tend(room as DelveRoom, inside)
+		inside = inside.filter(func(u: Unit) -> bool: return u.owner_id != _game.neutral)
 	if inside.any(func(u: Unit) -> bool: return u.led() != null):
 		room.alone = 0.0
 		room.visited += seconds
+		if room is DelveRoom:
+			return
 		_keep_fighting(room, inside)
 		if room.building().breached:
 			_push_in(room, inside)
@@ -349,9 +395,9 @@ func _let_in(room: Interior, ids: PackedInt32Array) -> void:
 
 
 func _put_out(room: Interior, who: Array[Unit]) -> void:
-	if room.building() == null:
+	if not room.is_there():
 		return
-	var door := door_of(room.building())
+	var door := room.way_out()
 	for i in who.size():
 		var beside := Vector3((i + 1) / 2 * 2.0 * (1 if i % 2 else -1), 0, 0.5 * (i % 3))
 		_place(who[i], _game.navigation.closest_point(door + beside), PI)
@@ -372,26 +418,62 @@ func _open(building: Building, slot := -1) -> Interior:
 		return _rooms[building.entity_id]
 	var room := Interior.new()
 	if slot < 0:
-		slot = 0
-		while _rooms.values().any(func(other: Interior) -> bool: return other.slot == slot):
-			slot += 1
+		slot = _free_slot(false)
 	_rooms[building.entity_id] = room
 	add_child(room)
 	var middle := (Vector2(_chunk(slot)) + Vector2.ONE * 0.5) * NavigationSystem.CHUNK_SIZE
 	room.position = Vector3(middle.x, _game.terrain.height_at(middle.x, middle.y), middle.y)
 	room.setup(_game, building, slot)
+	_lay_floor(room, middle, [_chunk(slot)])
+	return room
+
+
+func _open_delve(delve: Delve, slot := -1) -> DelveRoom:
+	var id := _game.delves.id_of(delve)
+	if _rooms.has(id):
+		return _rooms[id] as DelveRoom
+	var room := DelveRoom.new()
+	if slot < 0:
+		slot = _free_slot(true)
+	_rooms[id] = room
+	add_child(room)
+	var chunks := _delve_chunks(slot)
+	var middle := Vector2(chunks[3]) * NavigationSystem.CHUNK_SIZE
+	room.position = Vector3(middle.x, _game.terrain.height_at(middle.x, middle.y), middle.y)
+	room.dig(_game, delve, id, slot)
+	_lay_floor(room, middle, chunks)
+	return room
+
+
+func _lay_floor(room: Interior, middle: Vector2, chunks: Array[Vector2i]) -> void:
 	var holes: Array[Rect2] = []
-	for each: Array in Interior.BLOCKED[room.kind]:
+	for each: Array in room.blocked():
 		var wide := Vector2(each[2], each[3])
 		holes.append(Rect2(middle + Vector2(each[0], each[1]) - wide / 2.0, wide))
-	_game.navigation.add_room(_chunk(slot), Rect2(middle - room.size() / 2.0, room.size()).grow(-ELBOW_ROOM), holes)
-	return room
+	for chunk in chunks:
+		_game.navigation.add_room(chunk, Rect2(middle - room.size() / 2.0, room.size()).grow(-ELBOW_ROOM), holes)
+
+
+func _free_slot(is_delve: bool) -> int:
+	var slot := 0
+	while _rooms.values().any(func(other: Interior) -> bool: return other is DelveRoom == is_delve and other.slot == slot):
+		slot += 1
+	return slot
+
+
+## The last one begins in the middle.
+func _delve_chunks(slot: int) -> Array[Vector2i]:
+	var first := _chunk(0) + Vector2i(DEEP, slot * DELVES_APART)
+	return [first, first + Vector2i.RIGHT, first + Vector2i.DOWN, first + Vector2i.ONE]
 
 
 func _close(building_id: int) -> void:
 	var room := _rooms[building_id]
 	_rooms.erase(building_id)
-	_game.navigation.remove_room(_chunk(room.slot))
+	if room is DelveRoom:
+		_game.delves.shut((room as DelveRoom).delve)
+	for chunk: Vector2i in _delve_chunks(room.slot) if room is DelveRoom else [_chunk(room.slot)]:
+		_game.navigation.remove_room(chunk)
 	room.queue_free()
 
 

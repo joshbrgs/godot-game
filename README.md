@@ -343,6 +343,25 @@ Rooms are real places beyond the edge of the map, each with a navmesh of its own
 `InteriorSystem` opens and closes them, `Interior` says what is in one, and `tools/build_models.gd` makes them. Whatever asks where a unit
 is on the map should use `game.interiors.outside(point)`.
 
+## Mines and temples
+
+There are doors in the rock at the foot of some mountains. Once you have found one it shows on the minimap, and strangers in taverns sell
+news of them. You can only go in **in person**: lead a squad up to the door and press E (X on a gamepad). Up to three squads that follow
+you come along.
+
+- **Abandoned mines** belong to cave spiders and werewolves. Webs across a passage and spider bites slow you down, and eggs hatch if you
+  walk past them. A brood mother has the last chamber.
+- **Forgotten temples** belong to wights and vampires, and something older sits at the end.
+- They sleep, one chamber at a time, until you walk in. Sneak (C) and you can pass quite close.
+- When a chamber is clear, light the fire there: it binds wounds, once. You can also leave, rest and come back with more people. What you
+  cleared stays clear.
+- **Chests** stand in the side chambers and the last one: gold, tomes, weapons with a name, and armour that nobody makes any more.
+- Each is hard, deadly, or hopeless for most, and the door says which. The further from where anyone starts, the worse. Four days
+  after the last one inside is dead, something worse moves in.
+
+`MapPlan` places the doors. `Delve` is the state of one, `DelveLayout` its chambers and passages, `DelveRoom` what is drawn, and
+`DelveSystem` who lives there and what they guard.
+
 ## The court: lords, feasts and truces
 
 Open the **Court** with K, the cup at the top, or RB from the army on a gamepad.
@@ -662,6 +681,7 @@ Add `-- test_name` to run just some of them.
 - [x] Levels, stats and a tree of skills for the captain
 - [x] Moods of lords, feasts, truces, and kingdoms that split off
 - [x] Dig sites, weapons with a name, and an ancient vampire
+- [x] Mines and temples in the mountains
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

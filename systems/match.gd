@@ -58,6 +58,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var research: ResearchSystem = $ResearchSystem
 @onready var tomes: TomeSystem = $TomeSystem
 @onready var digs: DigSystem = $DigSystem
+@onready var delves: DelveSystem = $DelveSystem
 @onready var cargo: CargoSystem = $CargoSystem
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
 @onready var characters: CharacterSystem = $CharacterSystem
@@ -112,6 +113,7 @@ func _ready() -> void:
 	research.setup(self, player_count + 1)
 	tomes.setup(self, player_count + 1)
 	digs.setup(self)
+	delves.setup(self)
 	cargo.setup(self)
 	diplomacy.setup(self)
 	court.setup(self)
@@ -230,6 +232,7 @@ func save_state() -> Dictionary:
 		research = research.save_state(),
 		tomes = tomes.save_state(),
 		digs = digs.save_state(),
+		delves = delves.save_state(),
 		cargo = cargo.save_state(),
 		burials = burials.save_state(),
 		diplomacy = diplomacy.save_state(),
@@ -263,6 +266,7 @@ func _load_pending() -> bool:
 	research.load_state(state.research)
 	tomes.load_state(state.tomes)
 	digs.load_state(state.digs)
+	delves.load_state(state.get("delves", []))
 	cargo.load_state(state.cargo)
 	burials.load_state(state.get("burials", {}))
 	diplomacy.load_state(state.get("diplomacy", {}))
@@ -312,6 +316,8 @@ func get_unit_data(id: StringName) -> UnitData:
 				return data
 	if digs.get_unit_data(id):
 		return digs.get_unit_data(id)
+	if delves.get_unit_data(id):
+		return delves.get_unit_data(id)
 	for spell in tomes.spells:
 		if spell.summons and spell.summons.id == id:
 			return spell.summons

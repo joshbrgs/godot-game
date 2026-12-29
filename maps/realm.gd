@@ -38,6 +38,8 @@ func _ready() -> void:
 		tomes.place(plan.tomes[i] * Vector3(1, 0, 1), tomes.spells[(plan.tome_kinds[i] + settings.map_seed) % tomes.spells.size()], int(plan.tomes[i].y))
 	for i in plan.digs.size():
 		digs.place(plan.dig_kinds[i] as DigSite.Kind, plan.digs[i], hash([settings.map_seed, i]))
+	for i in plan.delves.size():
+		delves.place(plan.delve_kinds[i] as Delve.Kind, plan.delves[i] * Vector3(1, 0, 1), plan.delve_turns[i], int(plan.delves[i].y), hash([settings.map_seed, "delve", i]))
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 	if MatchSettings.opening and not MatchSettings.settled:

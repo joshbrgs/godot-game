@@ -20,6 +20,11 @@ const GUIDE_GAP := 3.2
 const ROOM_LIGHT := Color("8a7560")
 const ROOM_BRIGHTNESS := 0.5
 const ROOM_VIEW := 60.0
+## In mines and temples there is little but the torch that one carries.
+const DEEP_BRIGHTNESS := 0.13
+const TORCH := Color("ffc896")
+const TORCH_REACH := 11.0
+const TORCH_BRIGHTNESS := 2.1
 const VIEW := 74.0
 const AIMED_VIEW := 52.0
 ## Seconds to draw back a blade and a bow all the way.
@@ -100,6 +105,7 @@ var _was_drawing := false
 var _surroundings: Environment
 ## The room one is in, or null outdoors.
 var _room: Interior
+var _torch := OmniLight3D.new()
 var _passing := false
 var _far := 0.0
 var _weapon := &"sword"
@@ -126,6 +132,13 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_controller = controller
 	camera.cull_mask &= ~UNSEEN_LAYER
 	_far = camera.far
+	_torch.position = Vector3(-0.35, 0.15, -0.2)
+	_torch.light_color = TORCH
+	_torch.omni_range = TORCH_REACH
+	_torch.light_energy = TORCH_BRIGHTNESS
+	_torch.light_specular = 0.1
+	_torch.hide()
+	camera.add_child(_torch)
 	EventBus.match_ended.connect(func(_winner: int) -> void: let_go())
 
 
@@ -337,6 +350,9 @@ func at_hand() -> Array:
 	for building in _game.placement.buildings_around(_place, HAND_REACH):
 		if _game.interiors.trouble(Match.LOCAL_PLAYER, building) == "" and _game.interiors.door_of(building).distance_to(_place) < HAND_REACH:
 			return ["go inside the %s" % building.title(), go_inside.bind(building)]
+	var delve := _game.delves.door_near(_place, HAND_REACH)
+	if delve:
+		return ["enter %s (%s)" % [delve.title(), Delve.HARDNESS[delve.level - 1] if delve.emptied == INF else "empty"], go_below.bind(delve)]
 	if not own_unit.data.can_have_horses():
 		return []
 	match own_unit.horses:
@@ -351,6 +367,13 @@ func at_hand() -> Array:
 func go_inside(building: Building) -> void:
 	_pass(building.title(), _game.interiors.kind_of(building),
 			func() -> void: _game.commands.submit(EnterCommand.new(Match.LOCAL_PLAYER, unit_id, building.entity_id)),
+			func() -> bool: return _room != null or mode != Mode.LEADING)
+
+
+## Into a mine or a temple.
+func go_below(delve: Delve) -> void:
+	_pass(delve.title(), delve.room_kind(),
+			func() -> void: _game.commands.submit(EnterCommand.new(Match.LOCAL_PLAYER, unit_id, _game.delves.id_of(delve))),
 			func() -> bool: return _room != null or mode != Mode.LEADING)
 
 
@@ -390,7 +413,8 @@ func _look_around() -> void:
 		_surroundings.background_mode = Environment.BG_COLOR
 		_surroundings.background_color = Color.BLACK
 		_surroundings.ambient_light_color = ROOM_LIGHT
-		_surroundings.ambient_light_energy = ROOM_BRIGHTNESS
+		_surroundings.ambient_light_energy = DEEP_BRIGHTNESS if _room is DelveRoom else ROOM_BRIGHTNESS
+	_torch.visible = _room is DelveRoom
 	_woods_at = Vector3.INF
 
 
@@ -690,6 +714,7 @@ func _mark(body: Unit, layer: int) -> void:
 func _leave_body() -> void:
 	_engine_id = 0
 	_room = null
+	_torch.hide()
 	_passing = false
 	_show_outdoors(true)
 	var body := _game.entities.get_unit(unit_id)

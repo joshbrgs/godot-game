@@ -36,6 +36,26 @@ func test_maps_are_fair_and_connected() -> void:
 		await super.end_match()
 
 
+func test_doors_in_the_mountains() -> void:
+	var found := 0
+	var kinds := {}
+	for map_seed in 6:
+		var plan := MapPlan.new(512, 2, map_seed + 1)
+		found += plan.delves.size()
+		_check(plan.delves.size() % plan.starts.size() == 0, "as many for everyone")
+		for i in plan.delves.size():
+			kinds[plan.delve_kinds[i]] = true
+	_check(found >= 24 and kinds.size() == 2, "mines and temples on most maps (%d)" % found)
+	await _start_realm(512, 2, 1)
+	_check(game.delves.delves.size() == game.plan.delves.size() and game.delves.delves.size() > 0, "they are there")
+	for delve in game.delves.delves:
+		var before := delve.position + Vector3.FORWARD.rotated(Vector3.UP, delve.facing) * 1.5
+		var path := game.navigation.find_path(_beside(game.plan.starts[0]), before)
+		_check(path.size() > 0 and _flat_distance(path[-1], before) < 2.0, "%s can be reached" % delve.title())
+		var behind := delve.position - Vector3.FORWARD.rotated(Vector3.UP, delve.facing) * 6.0
+		_check(game.terrain.height_at(behind.x, behind.z) > delve.position.y + 1.5, "%s is in the rock" % delve.title())
+
+
 func test_same_seed_same_map() -> void:
 	var first := MapPlan.new(256, 2, 9)
 	var second := MapPlan.new(256, 2, 9)

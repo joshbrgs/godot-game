@@ -77,6 +77,9 @@ func _draw_dots() -> void:
 	for site in game.digs.sites:
 		if site.model and site.model.visible:
 			_dot(site.position, 4.0, Color("c9b6ff") if site.phase != DigSite.Phase.DONE else Color("7d7690"))
+	for delve in game.delves.delves:
+		if delve.model.visible:
+			_dot(delve.position, 4.0, Color("ff8a5c") if delve.emptied == INF else Color("8a6a5c"))
 	for fallen in game.burials.lying:
 		if fallen.model.visible:
 			_cross(fallen.position, game.get_player_color(fallen.owner_id).lightened(0.5))

@@ -97,6 +97,11 @@
 [ext_resource type="Script" path="res://systems/interior_system.gd" id="interiors"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/fallen.res" id="fallen"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/gravestone.res" id="gravestone"]
+[ext_resource type="Script" path="res://systems/delve_system.gd" id="delves"]
+[ext_resource type="Resource" path="res://data/units/cave_spiders.tres" id="cave_spiders"]
+[ext_resource type="Resource" path="res://data/units/brood_mother.tres" id="brood_mother"]
+[ext_resource type="ArrayMesh" path="res://art/models/nature/mine_door.res" id="mine_door"]
+[ext_resource type="ArrayMesh" path="res://art/models/nature/temple_door.res" id="temple_door"]
 [ext_resource type="Script" path="res://systems/dig_system.gd" id="digs"]
 [ext_resource type="Script" path="res://systems/cargo_system.gd" id="cargo"]
 [ext_resource type="Resource" path="res://data/units/barrow_king.tres" id="barrow_king"]
@@ -286,6 +291,16 @@ vampire = ExtResource("ancient_vampire")
 prisoner = ExtResource("dig_prisoner")
 models = Array[Mesh]([ExtResource("dig_barrow"), ExtResource("dig_ruins"), ExtResource("dig_stones")])
 pit = ExtResource("dig_pit")
+
+[node name="DelveSystem" type="Node3D" parent="."]
+script = ExtResource("delves")
+spiders = ExtResource("cave_spiders")
+mother = ExtResource("brood_mother")
+werewolf = ExtResource("werewolf")
+wight = ExtResource("wight")
+vampire = ExtResource("vampire")
+ancient = ExtResource("ancient_vampire")
+doors = Array[Mesh]([ExtResource("mine_door"), ExtResource("temple_door")])
 
 [node name="CargoSystem" type="Node" parent="."]
 script = ExtResource("cargo")

@@ -438,7 +438,8 @@ func _spread_word(site: DigSite, camp: Building) -> void:
 
 # Weapons ----------------------------------------------------------------------------------------------------------
 
-func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) -> void:
+## A weapon with a name, or armour that nobody makes any more. Never the same twice; empty once all of them are found.
+func find_relic(random: RandomNumberGenerator) -> Dictionary:
 	var taken := {}
 	for unit in _game.entities.all_units():
 		taken[unit.relic.get("name", "")] = true
@@ -455,18 +456,20 @@ func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) 
 	var old := CargoSystem.GEAR.filter(func(g: GearData) -> bool: return g.is_rare() and not taken.has(g.display_name))
 	if old and random.randf() < GEAR_SHARE:
 		var gear: GearData = old[random.randi() % old.size()]
-		site.weapons.append(gear.item())
-		_tell(camp, "Nobody makes this any more: %s" % gear.display_name)
-		_hand_out(site, camp)
-		return
+		return gear.item()
 	var is_bow := random.randf() < 0.35
 	var free := Array(BOWS if is_bow else BLADES).filter(func(each: String) -> bool: return not taken.has(each))
 	if free.is_empty():
-		return
-	var weapon := {name = free[random.randi() % free.size()], kind = AttackData.Kind.ARROW if is_bow else AttackData.Kind.BLADE}
-	site.weapons.append(weapon)
-	_tell(camp, "A weapon with a name on it: %s" % weapon.name)
-	_hand_out(site, camp)
+		return {}
+	return {name = free[random.randi() % free.size()], kind = AttackData.Kind.ARROW if is_bow else AttackData.Kind.BLADE}
+
+
+func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) -> void:
+	var found := find_relic(random)
+	if found:
+		site.weapons.append(found)
+		_tell(camp, ("Nobody makes this any more: %s" if found.has("gear") else "A weapon with a name on it: %s") % found.name)
+		_hand_out(site, camp)
 
 
 ## Whoever guards the camp may as well use what lies there.

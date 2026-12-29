@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/cave_spiders.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/cave_spiders.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 11.0
+cooldown = 0.9
+reach = 0.8
+multipliers = Dictionary[int, float]({})
+ensnares = 1.2
+hit_sound = &"bite"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 70
+
+[resource]
+script = ExtResource("1")
+id = &"cave_spiders"
+display_name = "Cave Spiders"
+description = "As big as dogs. Their webs hold whoever they bite."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 6.6
+max_health = 120.0
+armor = 0
+radius = 0.85
+soldiers = 3
+soldier_scale = 0.8
+body_mesh = ExtResource("model")
+attack = SubResource("attack")
+cost = SubResource("cost")

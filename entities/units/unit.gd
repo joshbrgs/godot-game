@@ -36,6 +36,7 @@ const SEEN_IN_WOODS := 4.5
 const THICKET := 3
 const THICKET_RADIUS := 4.5
 const SNEAKING_SPEED := 0.55
+const SNARED_SPEED := 0.5
 ## How much harder the first blow out of hiding hits.
 const AMBUSH := 2.0
 const STANCE_NAMES: PackedStringArray = ["Aggressive", "Defensive", "Hold position"]
@@ -88,6 +89,8 @@ var _waits: Dictionary[StringName, float] = {}
 var _age := 0.0
 ## How far it ran since it began to charge.
 var _run := 0.0
+## Seconds until it gets out of the webs it is caught in.
+var _snared := 0.0
 var _averts: Dictionary[AttackData.Kind, float] = {}
 
 @onready var mover: Mover = $Mover
@@ -138,6 +141,10 @@ func _physics_process(delta: float) -> void:
 		_waits[id] -= delta
 		if _waits[id] <= 0.0:
 			_waits.erase(id)
+	if _snared > 0.0:
+		_snared -= delta
+		if _snared <= 0.0:
+			refresh_stats()
 	_age += delta
 	if data.lifetime > 0.0 and _age >= data.lifetime:
 		game.entities.remove(entity_id)
@@ -422,7 +429,7 @@ func refresh_stats() -> void:
 	var burden := 1.0
 	for slot in gear:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -431,6 +438,16 @@ func _gear_averts(kind: AttackData.Kind) -> float:
 	for slot in gear:
 		total += worn(slot).averts.get(kind, 0.0)
 	return total
+
+
+## Caught in webs for that long. It doesn't add up.
+func ensnare(seconds: float) -> void:
+	var was_free := _snared <= 0.0
+	_snared = maxf(_snared, seconds)
+	if was_free:
+		refresh_stats()
+		if led():
+			EventBus.notice.emit(owner_id, "Caught in webs!")
 
 
 func set_weariness(value: float) -> void:

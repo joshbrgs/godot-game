@@ -16,23 +16,41 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **Mines and temples in the mountains**: see [below](#mines-and-temples-in-the-mountains).
-2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
-4. **Moats**: see below.
+1. **Curses**: vampires and werewolves; see [below](#curses-vampirism-and-lycanthropy). A bite in a mine or a temple, or something dug up,
+   is a good way for one to begin.
+2. **Loot from battles and keeps**: see [below](#loot-from-battles-and-keeps).
+3. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
+4. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
+5. **Moats**: see below.
 
-## Mines and temples in the mountains
+## Loot from battles and keeps
 
-Doors in the rock, at random places at the foot of the mountains. One only goes in **in person**, with whoever follows.
+- **After a battle** there is something on the ground: gold, arrows, now and then a shield or armour of those who fell, and the named
+  weapon of somebody who carried one. In first person you pick it up yourself; from above, soldiers and wagons gather it.
+- **Much more from a keep.** Whoever takes one gets a share of its owner's treasury and stores, what lies in its armoury, and a chest in
+  the great hall. Villages and lone buildings give a little.
+- What is taken is carried like every other haul, so it can be lost again on the way home; see `CargoSystem`.
+- Sacking a place pays more and angers the honourable among your lords.
 
-- Abandoned **mines** (timber, rails, narrow and dark) and forgotten **temples** (pillars, statues, wide halls). Several rooms each, joined at
-  random from pieces, with the hardest one last. They use the same rooms beyond the map as halls and taverns; see `InteriorSystem`.
-- **Very hard enemies**: spiders in the mines, with webs that slow and eggs that hatch; werewolves; and vampires in the temples, with an old
-  one at the end. Spiders are a new creature. Ranks, armour and skill points should matter here: this is what a strong captain is for.
-- **Rare loot** at the end and in side rooms: named weapons, plate and shields, tomes, gold. Nothing that a market sells.
-- Darkness: only torches that you light, or carry in place of a shield.
-- They fill up again after many days, with something worse. A stranger in a tavern may know where one is.
-- What bites you in there is a good way for a curse to begin.
+## The last one out
+
+When your last keep is taken, the match is not over. Only you get away.
+
+- **In first person only.** No army, no view from above, no building. Your banner is gone and everyone hunts you: patrols, riders, and
+  whoever wants the price on your head.
+- **Living off the land.** Chop wood with your own hands, and kill deer and boar for meat.
+- **Camps** are the only way to heal. They need wood and meat, and their smoke brings enemies: rest is a gamble each time.
+- Sneaking, woods, night and weather matter more than your sword.
+- **How it ends** is still to be decided: to last as long as one can, or a way back, such as reaching old friends, a
+  wagon and a place for a new keep.
+- Needs first: trees that somebody in first person can fell, meat that one can carry, and an AI that searches for one person.
+
+## Mines and temples, what is left
+
+- Torches that one lights, or carries in place of a shield; for now the captain always has one.
+- More kinds of rooms: shafts with ladders, water, traps, and doors that need something from elsewhere.
+- Prisoners to free, and others who are after the same chest.
+- AI players never go in.
 
 ## Halls and taverns, what is left
 
@@ -43,7 +61,6 @@ Doors in the rock, at random places at the foot of the mountains. One only goes 
 
 - More armour: a look for each faction, better sets from the late keeps, and sleeves that match in first person.
 - Wagons that carry wood, food and ore between keeps and villages on orders.
-- Loot from battlefields and from castles that were taken.
 - Named weapons that look different in one's hand.
 
 ## Sneaking, what is left
@@ -209,7 +226,7 @@ Any squad can be led in person, on foot or on horseback, with aimed blows, block
 
 ## Curses: vampirism and lycanthropy
 
-For the factions with human blood (Empire and Vikingr), later than everything above.
+For the factions with human blood (Empire and Vikingr). This is next.
 
 - **Outbreaks.** Starts rarely, with a fight against a carrier, a cursed ruin or an enemy's plot. It
   spreads from squad to squad that stay close together. How fast is a setting of the match, with "never" as one choice.
