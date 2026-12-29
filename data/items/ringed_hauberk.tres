@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HeroItem" format=3]
+
+[ext_resource type="Script" path="res://progression/hero_item.gd" id="e0"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+gold = 340
+ore = 100
+
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 2
+amount = 0.22
+
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e2")
+stat = 11
+amount = 0.1
+
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e2")
+stat = 12
+amount = 0.1
+
+
+[resource]
+script = ExtResource("e0")
+id = &"ringed_hauberk"
+display_name = "Ringed Hauberk"
+description = "22% more health, 10% less from blades and arrows"
+slot = 1
+shop = 0
+tier = 2
+cost = SubResource("s1")
+effects = Array[ExtResource("e2")]([SubResource("s2"), SubResource("s3"), SubResource("s4")])

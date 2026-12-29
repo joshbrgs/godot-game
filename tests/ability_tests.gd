@@ -37,8 +37,9 @@ func test_abilities_have_to_be_learned() -> void:
 	_use(soldier, &"shield_wall")
 	await _ticks(3)
 	_check(not soldier.is_using_ability(), "needs a rest")
-	await _until(soldier.can_use_ability, 30.0)
-	_check(soldier.can_use_ability(), "ready again")
+	var drill := soldier.known_ability(&"shield_wall")
+	await _until(soldier.can_use.bind(drill), 30.0)
+	_check(soldier.can_use(drill), "ready again")
 
 
 func test_charge_needs_a_run_up_and_breaks_on_shields() -> void:
@@ -94,11 +95,11 @@ func test_abilities_survive_saving() -> void:
 	await _clear()
 	game.research.complete(0, game.research.get_technology(&"shield_drill"))
 	var soldier := _unit(&"soldier", 0, Vector3.ZERO)
-	soldier.use_ability()
+	soldier.use_ability(soldier.abilities[0])
 	var state: Dictionary = bytes_to_var(var_to_bytes(soldier.save_state()))
 	var other := _unit(&"soldier", 0, Vector3(5, 0, 0))
 	other.load_state(state)
-	_check(other.is_using_ability() and other.ability_wait > 30.0 and other.averted(AttackData.Kind.ARROW) >= 0.5, "still behind their shields")
+	_check(other.is_using_ability() and other.wait_for(other.abilities[0]) > 30.0 and other.averted(AttackData.Kind.ARROW) >= 0.5, "still behind their shields")
 
 
 func test_player_uses_what_the_selection_knows() -> void:

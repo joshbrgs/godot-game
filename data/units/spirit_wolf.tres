@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/units/spirit_wolf.png" id="e1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e2"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/spirit_wolf.res" id="e3"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e4"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e4")
+damage = 13.0
+kind = 2
+cooldown = 0.9
+reach = 0.8
+hit_sound = &"bite"
+multipliers = Dictionary[int, float]({3: 0.5})
+
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e5")
+gold = 60
+
+
+[resource]
+script = ExtResource("e0")
+id = &"spirit_wolf"
+display_name = "Spirit Wolves"
+description = "Gone as suddenly as they came."
+icon = ExtResource("e1")
+scene = ExtResource("e2")
+body_mesh = ExtResource("e3")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 8.5
+max_health = 95.0
+radius = 0.85
+soldiers = 4
+soldier_scale = 0.75
+population = 0
+lifetime = 40.0
+averts = Dictionary[int, float]({0: 0.2, 1: 0.2})

@@ -58,6 +58,7 @@ var _terrain: Terrain
 var _combat: CombatSystem
 ## Null if the owner has none.
 var _faction: Faction
+var _heroes: HeroSystem
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
@@ -90,6 +91,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_terrain = game.terrain
 	_combat = game.combat
 	_faction = game.faction_of(owner_id)
+	_heroes = game.heroes
 
 	# Sections of wall join up.
 	var margin := 0.0 if data.is_line() or data.is_stairs else MARGIN
@@ -197,6 +199,9 @@ func trainable() -> Array[UnitData]:
 		units.append_array(tier.trains)
 	if _faction:
 		units.assign(units.map(_faction.own))
+	var hero := _heroes.on_offer(self) if data.heroes_from > 0 else null
+	if hero:
+		units.append(hero)
 	return units
 
 

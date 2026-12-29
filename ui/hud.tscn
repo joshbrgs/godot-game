@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://ui/hero_panel.tscn" id="hp"]
+[ext_resource type="Script" path="res://ui/hero_badge.gd" id="hb"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 [ext_resource type="Script" path="res://ui/pointer_overlay.gd" id="2"]
 [ext_resource type="PackedScene" path="res://ui/upgrade_panel.tscn" id="3"]
@@ -468,6 +470,15 @@ theme_override_colors/font_color = Color(1, 0.8, 0.6, 1)
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 
+[node name="HeroBadge" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_left = 12.0
+offset_top = 52.0
+offset_right = 220.0
+offset_bottom = 110.0
+script = ExtResource("hb")
+
 [node name="Result" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -497,6 +508,10 @@ layout_mode = 2
 horizontal_alignment = 1
 
 [node name="UpgradePanel" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+
+[node name="HeroPanel" parent="." instance=ExtResource("hp")]
 unique_name_in_owner = true
 visible = false
 

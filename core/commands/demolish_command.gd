@@ -22,5 +22,5 @@ func execute(game: Match) -> void:
 	if building.upgrader.is_working():
 		account.refund(building.upgrader.project.cost)
 	for unit in building.producer.queue():
-		account.refund(unit.cost)
+		account.refund(game.heroes.price_of(unit, player_id))
 	game.entities.remove(building_id)

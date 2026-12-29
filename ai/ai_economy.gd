@@ -149,9 +149,14 @@ func _options() -> Array[Option]:
 func _add_units(options: Array[Option]) -> void:
 	var economy := _ai.game.economy
 	var room := economy.population_cap(_ai.player_id) - economy.population(_ai.player_id)
+	var hero_offered := false
 	for building in _ai.buildings():
 		if not building.is_complete() or building.trainable().is_empty():
 			continue
+		var hero := _ai.game.heroes.on_offer(building)
+		if hero and not hero_offered and room >= hero.population and building.producer.queue().size() < TRAINING_QUEUE:
+			hero_offered = true
+			options.append(Option.new(0.68, _ai.game.heroes.price_of(hero, _ai.player_id), _train.bind(building, hero)))
 		if building.data.is_base:
 			var worker := building.data.trains[0]
 			var workers := economy.worker_count(_ai.player_id)
@@ -160,7 +165,7 @@ func _add_units(options: Array[Option]) -> void:
 				var score := 0.95 if workers == 0 else 0.85 if workers < 5 else 0.62
 				options.append(Option.new(score, worker.cost, _train.bind(building, worker)))
 		elif building.producer.queue().size() < TRAINING_QUEUE and not building.upgrader.is_upgrading():
-			var unit := _best_unit(building.trainable())
+			var unit := _best_unit(building.trainable().filter(func(u: UnitData) -> bool: return u.hero == null))
 			if unit and room >= unit.population:
 				var score := 0.55
 				if _ai.army.under_attack:

@@ -20,6 +20,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var cost: Cost
 ## Units that can be trained here.
 @export var trains: Array[UnitData] = []
+## Tier from which heroes can be called here for the first time. Zero for never.
+@export var heroes_from := 0
 ## A player who has none of these left loses.
 @export var is_base := false
 ## Other buildings may be placed this close to it once it is finished, in metres. Only

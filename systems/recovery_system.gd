@@ -28,6 +28,8 @@ func _physics_process(delta: float) -> void:
 			var patient := find_patient(unit, unit.data.heal_reach)
 			if patient:
 				patient.health.heal(unit.data.heal_power * unit.squad.alive / unit.squad.size * seconds)
+		if _is_hurt(unit) and unit.regeneration() > 0.0:
+			unit.health.heal(unit.health.maximum * unit.regeneration() * seconds)
 		if _is_hurt(unit) and _is_resting(unit):
 			unit.health.heal(unit.health.maximum * REST_RATE * seconds)
 

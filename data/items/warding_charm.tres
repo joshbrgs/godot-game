@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="HeroItem" format=3]
+
+[ext_resource type="Script" path="res://progression/hero_item.gd" id="e0"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+gold = 160
+
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 13
+amount = 0.25
+
+
+[resource]
+script = ExtResource("e0")
+id = &"warding_charm"
+display_name = "Warding Charm"
+description = "25% less from magic"
+slot = 2
+shop = 1
+tier = 1
+cost = SubResource("s1")
+effects = Array[ExtResource("e2")]([SubResource("s2")])

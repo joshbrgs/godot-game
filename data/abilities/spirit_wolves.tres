@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/wolves.svg" id="e1"]
+[ext_resource type="Resource" path="res://data/units/spirit_wolf.tres" id="e2"]
+
+
+[resource]
+script = ExtResource("e0")
+id = &"spirit_wolves"
+display_name = "Spirit Wolves"
+description = "Two packs of ghostly wolves fight at the hero's side for 40 seconds."
+icon = ExtResource("e1")
+sound = &"growl"
+duration = 0.0
+cooldown = 65.0
+radius = 3.0
+color = Color(0.624, 0.847, 0.784, 1)
+summons = ExtResource("e2")
+summon_count = 2

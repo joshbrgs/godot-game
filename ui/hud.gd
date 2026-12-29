@@ -30,6 +30,9 @@ func _ready() -> void:
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
+	game.ready.connect(%HeroPanel.setup.bind(game, controller))
+	game.ready.connect(%HeroBadge.setup.bind(game, controller))
+	%Selection.hero_panel_requested.connect(%HeroPanel.toggle)
 	game.ready.connect(%Minimap.setup.bind(game, controller))
 	_rebuild_bar()
 
@@ -43,6 +46,8 @@ func _process(delta: float) -> void:
 		_notice.text = ""
 	if controller.ghost.is_active() and controller.ghost.result != PlacementSystem.Result.OK:
 		_notice.text = PlacementSystem.describe(controller.ghost.result)
+	elif controller.aiming == PlayerController.Aim.ABILITY and _notice_left <= 0.0:
+		_notice.text = "%s: click where, right-click to cancel" % controller.aimed_ability.display_name
 	elif controller.aiming != PlayerController.Aim.NONE and _notice_left <= 0.0:
 		_notice.text = "Click where to go, right-click to cancel"
 
@@ -93,6 +98,8 @@ func _rebuild_bar() -> void:
 	_tiles.clear()
 	for option in _wanted_options():
 		var tile := OptionTile.create(option, game.icon_for(option.icon, Match.LOCAL_PLAYER))
+		if option is UnitData:
+			tile.cost = game.heroes.price_of(option, Match.LOCAL_PLAYER)
 		if option is BuildingData:
 			tile.pressed.connect(controller.begin_placement.bind(option))
 		else:
@@ -111,7 +118,7 @@ func _update_bar() -> void:
 	var account := game.economy.account(Match.LOCAL_PLAYER)
 	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_option()
 	for tile in _tiles:
-		tile.disabled = not account.can_afford(tile.option.cost)
+		tile.disabled = not account.can_afford(tile.cost)
 		tile.highlighted = tile.option == highlighted and (controller.using_gamepad or controller.ghost.is_active() or controller.uses_keys)
 
 
@@ -126,8 +133,10 @@ func _update_card() -> void:
 	_card.visible = wanted != null
 	if wanted:
 		%CardTitle.text = OptionTile.title_of(wanted.option)
-		%CardCost.text = wanted.option.cost.describe() if wanted.option.cost else "free"
+		%CardCost.text = wanted.cost.describe() if wanted.cost else "free"
 		%CardText.text = Describe.option(wanted.option, game.faction_of(Match.LOCAL_PLAYER))
+		if wanted.option is UnitData and wanted.option.hero:
+			%CardTitle.text = "%s, %s" % [game.heroes.of(Match.LOCAL_PLAYER).name, wanted.option.display_name]
 
 
 func _on_match_ended(winner: int) -> void:

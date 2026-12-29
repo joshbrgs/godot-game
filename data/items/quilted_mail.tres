@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="HeroItem" format=3]
+
+[ext_resource type="Script" path="res://progression/hero_item.gd" id="e0"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+gold = 140
+ore = 40
+
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 2
+amount = 0.12
+
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e2")
+stat = 12
+amount = 0.05
+
+
+[resource]
+script = ExtResource("e0")
+id = &"quilted_mail"
+display_name = "Quilted Mail"
+description = "12% more health, 5% less from arrows"
+slot = 1
+shop = 0
+tier = 1
+cost = SubResource("s1")
+effects = Array[ExtResource("e2")]([SubResource("s2"), SubResource("s3")])

@@ -26,6 +26,7 @@ var intel: AiIntel
 var scout: AiScout
 var economy: AiEconomy
 var army: AiArmy
+var hero: AiHero
 ## Seconds since the match began.
 var time := 0.0
 
@@ -44,6 +45,7 @@ func _ready() -> void:
 	scout = AiScout.new(self)
 	economy = AiEconomy.new(self)
 	army = AiArmy.new(self)
+	hero = AiHero.new(self)
 	EventBus.match_ended.connect(func(_winner: int) -> void: set_physics_process(false))
 
 
@@ -64,6 +66,7 @@ func _physics_process(delta: float) -> void:
 		economy.think()
 	else:
 		intel.update()
+		hero.think()
 		army.think()
 	_economy_next = not _economy_next
 

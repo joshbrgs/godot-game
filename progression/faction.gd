@@ -10,6 +10,8 @@ extends Resource
 
 ## Its own units, each by the id of the standard one it trains instead.
 @export var units: Dictionary[StringName, UnitData] = {}
+## Who leads its armies.
+@export var hero: UnitData
 ## In force from the beginning, like a shared [Technology].
 @export var effects: Array[TechEffect] = []
 ## Share of the price that destroying a building brings in.

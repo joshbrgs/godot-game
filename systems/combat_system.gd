@@ -6,7 +6,8 @@ extends MultiMeshInstance3D
 signal launched(attack: AttackData, at: Vector3)
 ## A blow or a shot hit.
 signal landed(attack: AttackData, target: Health, at: Vector3)
-signal ability_used(unit: Unit)
+signal ability_used(unit: Unit, ability: Ability)
+signal spell_cast(ability: Ability, at: Vector3)
 
 const MAX_PROJECTILES := 256
 ## Side of the squares that buildings are sorted into, in metres.
@@ -19,6 +20,8 @@ const COVER := 0.45
 ## Arrows drawn for each shot of a volley, and how far apart. Only for looks.
 const VOLLEY := 6
 const VOLLEY_SPREAD := 0.8
+## Seconds by which each shot of a spell takes longer than the one before.
+const SHOT_DELAY := 0.06
 
 
 class Projectile:
@@ -141,9 +144,9 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	if squad and attack.drain > 0.0:
 		attacker.health.heal(attack.damage_against(target.armor) * multiplier * attack.drain)
 	if squad:
-		attacker.squad.learn(squad.value_of(before - squad.alive))
+		_game.heroes.reward(attacker, squad.value_of(before - squad.alive))
 	elif target.is_dead():
-		attacker.squad.learn((target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+		_game.heroes.reward(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
 
 
 ## Some factions carry off what is left of a building that their units bring down.
@@ -210,6 +213,48 @@ func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, 
 	projectile.duration = maxf(from.distance_to(projectile.to) / attack.projectile_speed, 0.05)
 	_projectiles.append(projectile)
 	launched.emit(attack, from)
+
+
+## Carries out a spell at [param at].
+func cast(caster: Unit, ability: Ability, at: Vector3) -> void:
+	var power := caster.spell_power()
+	if ability.strike and ability.strike.projectile_speed > 0.0:
+		for i in ability.shots:
+			_launch_at(ability, i, caster, at, power)
+	elif ability.strike:
+		var targets: Dictionary[Health, bool] = {}
+		for unit in units_near(at, ability.radius):
+			targets[unit.health] = true
+		for building in _buildings_near(at, ability.radius):
+			targets[building.health] = true
+		for target in targets:
+			if target.owner_id != caster.owner_id and target.distance_to(at) <= ability.radius:
+				hit(ability.strike, caster.entity_id, target, power)
+	if ability.heal > 0.0:
+		for unit in units_near(at, ability.radius):
+			if unit.owner_id == caster.owner_id and not unit.data.is_machine():
+				unit.health.heal(unit.health.maximum * ability.heal * power)
+	for i in ability.summon_count:
+		var beside := at + Vector3.BACK.rotated(Vector3.UP, TAU * i / ability.summon_count) * 2.5
+		var helper := _game.entities.spawn_unit(ability.summons, caster.owner_id, _game.navigation.closest_point(beside))
+		helper.stance = Unit.Stance.AGGRESSIVE
+	spell_cast.emit(ability, at)
+
+
+## One of the shots of a spell. They land evenly spread, the first in the middle.
+func _launch_at(ability: Ability, index: int, caster: Unit, at: Vector3, power: float) -> void:
+	var offset := Vector3.FORWARD.rotated(Vector3.UP, index * 2.4) * sqrt(float(index) / ability.shots) * ability.radius
+	var projectile := Projectile.new()
+	projectile.attack = ability.strike
+	projectile.multiplier = power
+	projectile.splash = ability.strike.splash
+	projectile.attacker_id = caster.entity_id
+	projectile.owner_id = caster.owner_id
+	projectile.from = caster.global_position + Vector3.UP * caster.attacker.muzzle_height
+	projectile.to = at + offset
+	projectile.duration = maxf(projectile.from.distance_to(projectile.to) / ability.strike.projectile_speed, 0.05) + index * SHOT_DELAY
+	_projectiles.append(projectile)
+	launched.emit(ability.strike, projectile.from)
 
 
 func _splash(projectile: Projectile) -> void:

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/trample.svg" id="e1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+damage = 36.0
+kind = 0
+multipliers = Dictionary[int, float]({3: 0.4})
+
+
+[resource]
+script = ExtResource("e0")
+id = &"trample"
+display_name = "Trample"
+description = "Hooves and steel hurt every enemy within 5 metres."
+icon = ExtResource("e1")
+sound = &"crash"
+duration = 0.0
+cooldown = 40.0
+radius = 5.0
+color = Color(1, 0.851, 0.478, 1)
+strike = SubResource("s1")

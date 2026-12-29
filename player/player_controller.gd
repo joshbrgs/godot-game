@@ -9,7 +9,7 @@ extends Node
 signal menu_requested
 
 ## An order that waits for a click to say where.
-enum Aim { NONE, ATTACK_MOVE, PATROL }
+enum Aim { NONE, ATTACK_MOVE, PATROL, ABILITY }
 
 const LAYER_ENTITIES := 2 | 4
 const DRAG_THRESHOLD := 8.0
@@ -27,6 +27,8 @@ var using_gamepad := false
 ## Whether options were last picked with the keyboard.
 var uses_keys := false
 var aiming := Aim.NONE
+## What the next click uses while aiming an ability.
+var aimed_ability: Ability
 ## While a menu is open, input goes there instead of to the world.
 var menu_open := false:
 	set(value):
@@ -286,6 +288,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				game.commands.submit(DemolishCommand.new(Match.LOCAL_PLAYER, item.entity_id))
 	elif event.is_action_pressed(&"idle_worker"):
 		select_idle_worker()
+	elif event.is_action_pressed(&"hero") or (event.is_action_pressed(&"go_home") and event is InputEventJoypadButton
+			and Input.is_action_pressed(&"queue")):
+		select_hero()
 	elif event.is_action_pressed(&"go_home"):
 		_look_at_next_keep()
 	elif event.is_action_pressed(&"select_army"):
@@ -310,7 +315,11 @@ func _look_at_next_keep() -> void:
 
 
 func _handle_aim(event: InputEvent) -> bool:
-	if event.is_action_pressed(&"select"):
+	if event.is_action_pressed(&"select") and aiming == Aim.ABILITY:
+		var ground: Variant = _ground_under_pointer()
+		if ground != null:
+			game.commands.submit(AbilityCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), aimed_ability.id, ground))
+	elif event.is_action_pressed(&"select"):
 		_issue_move(true, aiming == Aim.PATROL)
 	elif not (event.is_action_pressed(&"order") or event.is_action_pressed(&"cancel")):
 		return false
@@ -519,9 +528,9 @@ func set_stance(stance: int) -> void:
 func abilities() -> Array[Ability]:
 	var found: Array[Ability] = []
 	for id in selection.unit_ids():
-		var ability := game.entities.get_unit(id).ability
-		if ability and ability not in found:
-			found.append(ability)
+		for ability in game.entities.get_unit(id).abilities:
+			if ability not in found:
+				found.append(ability)
 	return found
 
 
@@ -530,24 +539,65 @@ func units_with(ability: Ability) -> Array[Unit]:
 	var found: Array[Unit] = []
 	for id in selection.unit_ids():
 		var unit := game.entities.get_unit(id)
-		if unit.ability == ability:
+		if ability in unit.abilities:
 			found.append(unit)
 	return found
 
 
-## All of them, or just one.
+## One of them, or else whatever is ready: everything that squads know, and one thing after the other for a hero.
 func use_abilities(only: Ability = null) -> void:
 	var known := abilities()
 	if known.is_empty():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "They haven't learned anything special. See the upgrades of the Barracks")
 		return
-	var used := false
-	for ability in known:
-		if (only == null or ability == only) and units_with(ability).any(func(u: Unit) -> bool: return u.can_use_ability()):
-			game.commands.submit(AbilityCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), ability.id))
-			used = true
-	if not used:
+	var ready := known.filter(func(a: Ability) -> bool:
+		return (only == null or a == only) and units_with(a).any(func(u: Unit) -> bool: return u.can_use(a)))
+	if ready.is_empty():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Not ready yet")
+		return
+	var of_hero := ready.filter(func(a: Ability) -> bool: return units_with(a)[0].data.hero != null)
+	for ability: Ability in ready:
+		if ability not in of_hero:
+			_use(ability)
+	if of_hero:
+		# Asking again while aiming goes on to the next.
+		var index := of_hero.find(aimed_ability) + 1 if aiming == Aim.ABILITY else 0
+		_use(of_hero[index % of_hero.size()])
+
+
+func _use(ability: Ability) -> void:
+	if ability.is_aimed():
+		aim(Aim.ABILITY)
+		aimed_ability = ability
+		return
+	aiming = Aim.NONE
+	game.commands.submit(AbilityCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), ability.id))
+
+
+## Where what is being aimed would land; null when nothing is.
+func aim_point() -> Variant:
+	var ground: Variant = _ground_under_pointer() if aiming == Aim.ABILITY else null
+	var units := units_with(aimed_ability) if ground != null else ([] as Array[Unit])
+	return units[0].aim(aimed_ability, ground) if units else null
+
+
+func is_hero_selected() -> bool:
+	return Array(selection.unit_ids()).any(func(id: int) -> bool: return game.entities.get_unit(id).data.hero != null)
+
+
+## Looks there too. Without one on the map, goes to a keep that could call them back.
+func select_hero() -> void:
+	var unit := game.heroes.unit_of(Match.LOCAL_PLAYER)
+	if unit:
+		selection.replace([unit.selectable])
+		rig.look_at_point(unit.global_position)
+		return
+	for building in game.entities.all_buildings():
+		if building.owner_id == Match.LOCAL_PLAYER and game.heroes.on_offer(building):
+			selection.replace([building.selectable])
+			rig.look_at_point(building.global_position)
+			return
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "A hero comes to a Citadel, or to a tavern taken from bandits")
 
 
 ## What the pointer is on, or else the nearest unit within a forgiving radius: an enemy

@@ -11,12 +11,13 @@
 script = ExtResource("1")
 id = &"wayside_tavern"
 display_name = "Wayside Tavern"
-description = "Hires out sellswords to whoever holds it."
+description = "Hires out sellswords to whoever holds it, and sooner or later a hero stops by."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 3)
 height = 3.5
 capturable = true
+heroes_from = 1
 housing = 5
 trains = Array[ExtResource("30")]([ExtResource("31")])
 models = Array[Mesh]([ExtResource("tavern_0")])

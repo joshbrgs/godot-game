@@ -31,7 +31,9 @@ trying things out; F2 sends an enemy wave.
 | Post a unit in a keep, village or tower | Right-click the building | X |
 | Next idle worker | `.` or the button | |
 | Stance / patrol to the pointer | V / P, or the buttons | D-pad up / LT + D-pad up |
-| Shield wall, volley, charge | G, or their buttons | LT + D-pad down |
+| Abilities; again for the hero's next | G, or their buttons | LT + D-pad down |
+| Select the hero | J, or the picture in the corner | LT + left stick press |
+| The hero's skills and equipment | T with the hero selected | Press right stick with the hero selected |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
@@ -47,7 +49,7 @@ The same list is in the game, under Controls in the main menu and the pause menu
     fog/         fog of war: vision grids, remembered buildings, ground shader
     economy/     accounts, costs, income, ore deposits, gathering
     entities/    units and buildings, with their data classes
-    progression/ building tiers, upgrade trees, research
+    progression/ building tiers, upgrade trees, research, factions, heroes
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
     player/      camera, input, selection, placement ghost
     data/        unit, building and upgrade stats (.tres)
@@ -132,6 +134,29 @@ A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.F
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
 standard unit it counts as, so upgrades and abilities for that one work for it too. Use
 `Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
+
+## Heroes
+
+Every faction has one hero at a time, with a random name. The first call takes a **Citadel**, or a **wayside tavern** taken from
+bandits. A hero who falls keeps everything they learned and wear, and can be called back at any keep. That costs 25% more for each level.
+
+| Faction | Hero | Nearby | Branches |
+|---|---|---|---|
+| The Empire | Knight-Commander, on horseback | Heavy infantry and riders +10% damage | Lance, Bulwark, Command |
+| The Vikingr | Rune Warlock | Infantry on foot +10% damage | Storm, Spirits, Blood |
+| The Elves | Master Archer | Archers shoot 8% further | Marksman, Tempest, Wilds |
+
+- **Experience** comes from what the hero defeats, and half as much from what others nearby do. There are six levels.
+  Each makes the hero tougher and brings a point for one of nine **skills**: spells, or lasting gains for the hero or for everyone nearby.
+  So a hero can finish two branches, but not three.
+- **Aimed spells** show where they will land: click there, or press A. Press G again for the next spell instead.
+- **Equipment** is a weapon, armour and a trinket. Bring the hero to a keep for sound gear, better with each tier, to a market for
+  trinkets that change every day, or to a tavern for something rare. Old things are traded in for 40%. Camps taken with the hero there, and
+  beaten heroes, leave something too.
+- Heroes don't garrison or become lords.
+
+A `HeroClass` in `data/heroes` holds the branches and skills, a unit's `hero` points to it, and a faction's `hero` to the unit.
+Spells are `Ability` resources with a strike, healing or summons. Goods are in `data/items`, listed in the `HeroSystem` of `maps/match.tscn`.
 
 ## Villages, lords and garrisons
 
@@ -371,6 +396,7 @@ Add `-- test_name` to run just some of them.
 - [x] Squads with experience and ranks
 - [x] Saving and loading
 - [x] Three factions: the Empire, the Vikingr and the Elves
+- [x] Heroes for them, with skill trees, spells and equipment
 - [x] Armour against blades, arrows and magic; shield wall, volley and charge
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units

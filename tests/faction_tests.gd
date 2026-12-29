@@ -66,15 +66,15 @@ func test_upgrades_count_for_own_units() -> void:
 	game.research.complete(0, game.research.get_technology(&"hardened_mail"))
 	_check(is_equal_approx(legionary.health.maximum, legionary.data.max_health * 1.25), "mail for Ironguards helps Legionaries")
 	game.research.complete(0, game.research.get_technology(&"shield_drill"))
-	_check(legionary.ability and legionary.ability.id == &"shield_wall", "and so does their drill")
+	_check(legionary.known_ability(&"shield_wall") != null, "and so does their drill")
 	await _with(&"vikingr")
 	game.research.complete(0, game.research.get_technology(&"shield_drill"))
 	var berserker := _unit(&"berserker", 0, Vector3.ZERO)
-	_check(berserker.ability == null, "Berserkers don't hide")
+	_check(berserker.abilities.is_empty(), "Berserkers don't hide")
 	game.research.complete(0, game.research.get_technology(&"bear_shirts"))
-	_check(berserker.ability and berserker.ability.id == &"rage", "they rage")
+	_check(berserker.known_ability(&"rage") != null, "they rage")
 	var speed := berserker.mover.speed
-	berserker.use_ability()
+	berserker.use_ability(berserker.abilities[0])
 	_check(berserker.mover.speed > speed and berserker.attacker.rate > 1.0 and berserker.averted(AttackData.Kind.BLADE) < 0.0, "at a price")
 
 

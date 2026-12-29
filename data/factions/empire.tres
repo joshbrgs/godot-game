@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
+[ext_resource type="Resource" path="res://data/units/knight.tres" id="hero"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
@@ -29,6 +30,7 @@ script = ExtResource("1")
 id = &"empire"
 display_name = "The Empire"
 description = "Heavy infantry and a full treasury. Legionaries replace Ironguards, Battlemages replace Stormcallers. Markets earn 15% more and heavy infantry has 10% more health, but the barracks trains 10% slower."
+hero = ExtResource("hero")
 units = Dictionary[StringName, ExtResource("3")]({&"ironguard": ExtResource("u0"), &"stormcaller": ExtResource("u1")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
 wood = Color(1, 1, 1, 1)

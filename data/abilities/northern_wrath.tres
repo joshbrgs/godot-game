@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/storm.svg" id="e1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+damage = 42.0
+kind = 2
+projectile_speed = 16.0
+splash = 2.8
+projectile_scale = 1.6
+launch_sound = &"spell"
+hit_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 0.5})
+
+
+[resource]
+script = ExtResource("e0")
+id = &"northern_wrath"
+display_name = "Wrath of the North"
+description = "Nine bolts of ice rain on a spot up to 15 metres away."
+icon = ExtResource("e1")
+sound = &"spell"
+duration = 0.0
+cooldown = 75.0
+shots = 9
+reach = 15.0
+radius = 5.5
+color = Color(0.561, 0.839, 1, 1)
+strike = SubResource("s1")

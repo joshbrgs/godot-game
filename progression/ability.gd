@@ -1,7 +1,7 @@
 class_name Ability
 extends Resource
-## Something units can be told to do every now and then, once a [Technology] has taught them. All of it is a change
-## to how they fight that lasts a while, so new ones need only a file.
+## Something units can be told to do every now and then, once a [Technology] or a [HeroSkill] has taught them. It
+## changes how they fight for a while, or is a spell that works at once, or both. New ones need only a file.
 
 enum Formation { RING, LINE, WEDGE }
 
@@ -10,9 +10,9 @@ enum Formation { RING, LINE, WEDGE }
 @export_multiline var description := ""
 @export var icon: Texture2D
 @export var sound: StringName
-## Ids of the units that learn it. Each unit has room for one.
+## Ids of the units that learn it from a [Technology]. Each kind has room for one.
 @export var units: Array[StringName] = []
-## Seconds it lasts, and from its start until it can be used again.
+## Seconds it lasts, or zero for a spell that is over at once, and from its start until it can be used again.
 @export var duration := 10.0
 @export var cooldown := 40.0
 @export var formation := Formation.RING
@@ -28,3 +28,26 @@ enum Formation { RING, LINE, WEDGE }
 @export var splash := 0.0
 ## A run-up doesn't help against them.
 @export var braces := false
+
+@export_group("Spell")
+## How far away it can be aimed. Zero for around the caster.
+@export var reach := 0.0
+@export var radius := 0.0
+@export var color := Color("ffd97a")
+## What hits enemies there: all at once within [member radius], or in shots that fly there and spread over it.
+## Shots only hurt with their own [member AttackData.splash], for half the damage.
+@export var strike: AttackData
+@export var shots := 1
+## Share of their full health that friends within [member radius] get back, the caster included.
+@export var heal := 0.0
+## Who comes to help.
+@export var summons: UnitData
+@export var summon_count := 0
+
+
+func is_aimed() -> bool:
+	return reach > 0.0
+
+
+func is_spell() -> bool:
+	return strike != null or heal > 0.0 or summons != null

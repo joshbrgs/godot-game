@@ -2,6 +2,8 @@ class_name SelectionPanel
 extends PanelContainer
 ## What is selected, or about to be built: one thing in detail, or a tile for each kind.
 
+signal hero_panel_requested
+
 const STANCES: Array[Array] = [
 	[preload("res://art/icons/symbols/aggressive.svg"), "Aggressive: chase any enemy in sight"],
 	[preload("res://art/icons/symbols/defensive.svg"), "Defensive: fight nearby, then come back"],
@@ -18,6 +20,7 @@ var _kinds: Dictionary[StringName, PictureTile] = {}
 var _queue_shown: Array[UnitData] = []
 var _stance_buttons: Array[Button] = []
 var _release: Button
+var _hero_button: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
@@ -44,6 +47,8 @@ func _ready() -> void:
 			func() -> void: controller.aim(PlayerController.Aim.PATROL))
 	_add_order(preload("res://art/icons/symbols/stop.svg"), "Stop (X)").pressed.connect(
 			func() -> void: controller.stop())
+	_hero_button = _add_order(preload("res://art/icons/symbols/hero.svg"), "Skills and equipment (T)")
+	_hero_button.pressed.connect(func() -> void: hero_panel_requested.emit())
 	_release = Button.new()
 	_release.text = "Send out"
 	_release.tooltip_text = "The garrison leaves the building (X)"
@@ -82,6 +87,7 @@ func _process(_delta: float) -> void:
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
 		_stance_buttons[i].set_pressed_no_signal(i == stance)
+	_hero_button.visible = controller.is_hero_selected()
 	_show_abilities()
 
 
@@ -90,7 +96,7 @@ func _show_abilities() -> void:
 	var known := controller.abilities()
 	for ability in known:
 		if not _ability_buttons.has(ability):
-			var added := _add_order(ability.icon, "%s (G)\n%s" % [ability.display_name, ability.description])
+			var added := _add_order(ability.icon, "%s (G)%s\n%s" % [ability.display_name, ": then click where" if ability.is_aimed() else "", ability.description])
 			added.pressed.connect(func() -> void: controller.use_abilities(ability))
 			var seconds := Label.new()
 			seconds.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -107,9 +113,9 @@ func _show_abilities() -> void:
 		var units := controller.units_with(ability)
 		var wait := INF
 		for unit in units:
-			wait = minf(wait, unit.ability_wait)
+			wait = minf(wait, unit.wait_for(ability))
 		button.disabled = wait > 0.0
-		button.self_modulate = Color(1.0, 0.85, 0.5) if units.any(func(u: Unit) -> bool: return u.is_using_ability()) else Color.WHITE
+		button.self_modulate = Color(1.0, 0.85, 0.5) if units.any(func(u: Unit) -> bool: return u.active == ability) else Color.WHITE
 		(button.get_child(0) as Label).text = str(ceili(wait)) if wait > 0.0 else ""
 
 
@@ -120,6 +126,10 @@ func _show_unit(unit: Unit) -> void:
 		_title.text += ", %s" % unit.squad.rank_name()
 	_show_health(game.entities.get_health(unit.entity_id))
 	var lines := PackedStringArray()
+	var hero := game.heroes.of(unit.owner_id) if unit.data.hero else null
+	if hero:
+		_title.text = hero.name
+		lines.append("%s, level %d" % [hero.kind().display_name, hero.level])
 	if unit.squad.size > 1:
 		lines.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
 	if unit.data.attack:
@@ -127,6 +137,8 @@ func _show_unit(unit: Unit) -> void:
 	if unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("Send it to an enemy wall")
 	_info.text = "   ".join(lines) + ("\n" if lines else "")
+	if hero:
+		_info.text += hero.kind().aura_text + "\n"
 	var armored := Describe.armor(unit.averted)
 	_info.text += armored + "\n" + unit.data.description if armored else unit.data.description
 

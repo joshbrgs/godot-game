@@ -30,13 +30,21 @@ var cargo_kind := Account.Kind.WOOD
 var stance := Stance.DEFENSIVE
 ## Match time at which it last took damage.
 var last_hurt := -INF
+var last_attacker := 0
 
-## What it has been taught, or null. How many more seconds that lasts, and until it can do it again.
-var ability: Ability
+## What it has been taught. Only heroes know more than one.
+var abilities: Array[Ability] = []
+## The one in use, or null, and how many more seconds it lasts.
+var active: Ability
 var ability_left := 0.0
-var ability_wait := 0.0
+## What it gains from a hero nearby. Set by [HeroSystem].
+var aura: Array = []
 
 var _orders: Array[UnitOrder] = []
+## Seconds until each ability can be used again, by its id. Those that are ready aren't in there.
+var _waits: Dictionary[StringName, float] = {}
+## For what was summoned.
+var _age := 0.0
 ## How far it ran since it began to charge.
 var _run := 0.0
 var _averts: Dictionary[AttackData.Kind, float] = {}
@@ -68,16 +76,27 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	squad.setup(data, health, game.get_player_material(owner_id))
 	squad.soldiers_lost.connect(refresh_stats)
 	squad.promoted.connect(_on_promoted)
-	health.damaged.connect(func(_attacker_id: int) -> void: last_hurt = game.time_played)
+	health.damaged.connect(func(attacker_id: int) -> void:
+		last_hurt = game.time_played
+		last_attacker = attacker_id)
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
 	($RankBadge as RankBadge).setup(squad, top + 1.2)
+	if data.hero:
+		_show_name(top + 1.0)
 	refresh_stats()
 	_states.transition(&"Idle")
 
 
 func _physics_process(delta: float) -> void:
-	ability_wait = maxf(ability_wait - delta, 0.0)
+	for id: StringName in _waits.keys():
+		_waits[id] -= delta
+		if _waits[id] <= 0.0:
+			_waits.erase(id)
+	_age += delta
+	if data.lifetime > 0.0 and _age >= data.lifetime:
+		game.entities.remove(entity_id)
+		return
 	if ability_left > 0.0:
 		_run += mover.speed * delta if mover.is_moving() else 0.0
 		ability_left -= delta
@@ -92,24 +111,64 @@ func is_working() -> bool:
 	return order != null and order.state in [&"Build", &"Gather"] and not mover.is_moving()
 
 
-func can_use_ability() -> bool:
-	return ability != null and ability_wait <= 0.0 and not health.is_dead()
+## Null if it hasn't learned that.
+func known_ability(id: StringName) -> Ability:
+	for ability in abilities:
+		if ability.id == id:
+			return ability
+	return null
+
+
+func can_use(ability: Ability) -> bool:
+	return not _waits.has(ability.id) and not health.is_dead()
+
+
+## Seconds until it can use that again.
+func wait_for(ability: Ability) -> float:
+	return _waits.get(ability.id, 0.0)
 
 
 func is_using_ability() -> bool:
-	return ability_left > 0.0
+	return active != null
 
 
-func use_ability() -> void:
-	ability_left = ability.duration
-	ability_wait = ability.cooldown
-	_run = 0.0
-	squad.form(ability.formation)
-	refresh_stats()
-	game.combat.ability_used.emit(self)
+## [param point] is for those that are aimed; the nearest enemy, if left out.
+func use_ability(ability: Ability, point := Vector3.INF) -> void:
+	_waits[ability.id] = ability.cooldown / _multiplier(TechEffect.Stat.HASTE)
+	if ability.duration > 0.0:
+		active = ability
+		ability_left = ability.duration
+		_run = 0.0
+		squad.form(ability.formation)
+		refresh_stats()
+	if ability.is_spell():
+		game.combat.cast(self, ability, aim(ability, point))
+	game.combat.ability_used.emit(self, ability)
+
+
+## Where a spell would land: as close to [param point] as it reaches.
+func aim(ability: Ability, point: Vector3) -> Vector3:
+	if not ability.is_aimed():
+		return global_position
+	if point == Vector3.INF:
+		var target := game.combat.find_target(owner_id, global_position, ability.reach)
+		point = target.entity.global_position if target else global_position - basis.z * ability.reach / 2.0
+	var offset := ((point - global_position) * Vector3(1, 0, 1)).limit_length(ability.reach)
+	var at := global_position + offset
+	at.y = game.terrain.height_at(at.x, at.z)
+	return at
+
+
+func spell_power() -> float:
+	return _multiplier(TechEffect.Stat.SPELL_POWER) * (1.0 + (Hero.DAMAGE_PER_LEVEL * (game.heroes.of(owner_id).level - 1) if data.hero else 0.0))
+
+
+func regeneration() -> float:
+	return _bonus(TechEffect.Stat.REGENERATION)
 
 
 func _end_ability() -> void:
+	active = null
 	ability_left = 0.0
 	squad.form(Ability.Formation.RING)
 	refresh_stats()
@@ -117,16 +176,16 @@ func _end_ability() -> void:
 
 ## How much harder the next blow is after a run-up. Uses that up.
 func take_impact(target: Health) -> float:
-	if not is_using_ability() or ability.impact <= 1.0:
+	if active == null or active.impact <= 1.0:
 		return 1.0
-	var impact := ability.impact
+	var impact := active.impact
 	var other := target.entity as Unit
 	if other and other.data.attack:
 		# Spears, and whatever else is good against riders, take the force out of it.
 		impact /= maxf(other.data.attack.multipliers.get(data.armor, 1.0), 1.0)
 	impact = lerpf(1.0, impact, minf(_run / RUN_UP, 1.0))
 	_end_ability()
-	return 1.0 if other and other.is_using_ability() and other.ability.braces else impact
+	return 1.0 if other and other.active and other.active.braces else impact
 
 
 ## Share of such damage that its armour averts.
@@ -140,14 +199,19 @@ func refresh_stats() -> void:
 	if data.attack:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier()
-	ability = game.research.ability_of(owner_id, data)
-	var using := ability if is_using_ability() else null
-	attacker.rate = using.rate if using else 1.0
-	attacker.splash = using.splash if using else 0.0
+	if data.hero:
+		abilities = game.heroes.of(owner_id).abilities()
+	else:
+		var taught := game.research.ability_of(owner_id, data)
+		abilities.clear()
+		if taught:
+			abilities.append(taught)
+	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0)
+	attacker.splash = active.splash if active else 0.0
 	for kind in ARMOR_STATS:
-		_averts[kind] = minf(data.averts.get(kind, 0.0) + game.research.bonus(owner_id, ARMOR_STATS[kind], data.line())
-				+ (using.armor.get(kind, 0.0) if using else 0.0), MOST_AVERTED)
-	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * (using.speed if using else 1.0)
+		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind])
+				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
+	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * (active.speed if active else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -217,8 +281,10 @@ func save_state() -> Dictionary:
 		maximum = health.maximum,
 		cooldown = attacker.cooldown_left,
 		stance = stance,
+		ability = active.id if active else &"",
 		ability_left = ability_left,
-		ability_wait = ability_wait,
+		waits = _waits,
+		age = _age,
 		run = _run,
 		cargo = cargo,
 		cargo_kind = cargo_kind,
@@ -231,12 +297,15 @@ func load_state(state: Dictionary) -> void:
 	rotation.y = state.yaw
 	reset_physics_interpolation()
 	squad.restore(state.alive, state.experience)
-	ability_left = state.get("ability_left", 0.0)
-	ability_wait = state.get("ability_wait", 0.0)
 	_run = state.get("run", 0.0)
+	_age = state.get("age", 0.0)
+	_waits.assign(state.get("waits", {}))
 	refresh_stats()
-	if is_using_ability():
-		squad.form(ability.formation)
+	active = known_ability(state.get("ability", &""))
+	if active:
+		ability_left = state.ability_left
+		squad.form(active.formation)
+		refresh_stats()
 	health.restore(state.health)
 	($RankBadge as RankBadge).refresh()
 	attacker.cooldown_left = state.cooldown
@@ -264,4 +333,29 @@ func _start(new_order: UnitOrder) -> void:
 
 
 func _multiplier(stat: TechEffect.Stat) -> float:
-	return game.research.multiplier(owner_id, stat, data.line())
+	return 1.0 + _bonus(stat)
+
+
+## From research, from being a hero, and from having one nearby.
+func _bonus(stat: TechEffect.Stat) -> float:
+	var total := game.research.bonus(owner_id, stat, data.line())
+	if data.hero:
+		total += game.heroes.of(owner_id).bonus(stat)
+	for effect: TechEffect in aura:
+		if effect.stat == stat and (effect.applies_to.is_empty() or data.line() in effect.applies_to):
+			total += effect.amount
+	return total
+
+
+func _show_name(height: float) -> void:
+	var label := Label3D.new()
+	label.text = game.heroes.of(owner_id).name
+	label.position.y = height
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.pixel_size = 0.0011
+	label.font_size = 20
+	label.outline_size = 8
+	label.modulate = Color("ffe2a0")
+	label.no_depth_test = true
+	add_child(label)

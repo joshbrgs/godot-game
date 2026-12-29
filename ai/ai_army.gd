@@ -63,9 +63,9 @@ func think() -> void:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
 		return u.data.attack != null and not (u.order and u.order.state == &"Garrison"))
-	_ai.scout.think(soldiers)
+	_ai.scout.think(soldiers.filter(func(u: Unit) -> bool: return u.data.hero == null))
 	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0))
-	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
+	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u) and not _ai.hero.is_busy(u))
 	var force := soldiers.filter(func(u: Unit) -> bool: return _force.has(u.entity_id))
 	var reserve := soldiers.filter(func(u: Unit) -> bool: return not _force.has(u.entity_id))
 	_forget_dead(soldiers)
@@ -101,33 +101,41 @@ func use_abilities(units: Array[Unit]) -> void:
 	var game := _ai.game
 	var chosen: Dictionary[StringName, PackedInt32Array] = {}
 	for unit in units:
-		if not unit.can_use_ability():
+		var ready := unit.abilities.filter(unit.can_use)
+		if ready.is_empty():
 			continue
 		var enemies := game.combat.units_near(unit.global_position, FIGHT_RADIUS).filter(func(u: Unit) -> bool:
 			return u.owner_id != _ai.player_id and u.data.attack != null and game.fog.can_see(_ai.player_id, u.global_position))
 		if enemies.is_empty():
 			continue
-		var nearest := enemies.reduce(func(a: Unit, b: Unit) -> Unit:
-			return a if AiPlayer.flat_distance(a.global_position, unit.global_position) < AiPlayer.flat_distance(b.global_position, unit.global_position) else b) as Unit
-		var distance := AiPlayer.flat_distance(nearest.global_position, unit.global_position)
-		var ability := unit.ability
-		var useful := false
-		if ability.impact > 1.0:
-			var braced := nearest.is_using_ability() and nearest.ability.braces
-			useful = distance > CHARGE_FROM and distance < CHARGE_TO and not braced and unit.order != null and unit.order.state != &"Move"
-		elif ability.splash > 0.0:
-			useful = unit.attacker.is_striking() and enemies.any(func(u: Unit) -> bool:
-				return u != nearest and AiPlayer.flat_distance(u.global_position, nearest.global_position) < ability.splash)
-		else:
-			# Behind their shields they would hardly get anywhere.
-			useful = unit.attacker.is_striking() or not unit.mover.is_moving() and enemies.any(func(u: Unit) -> bool:
-				return u.data.attack.kind == AttackData.Kind.ARROW)
-		if useful:
-			var ids: PackedInt32Array = chosen.get(ability.id, PackedInt32Array())
-			ids.append(unit.entity_id)
-			chosen[ability.id] = ids
+		for ability: Ability in ready:
+			if ability.is_spell():
+				var spot: Variant = _ai.hero.spot_for(unit, ability, enemies)
+				if spot != null:
+					_ai.submit(AbilityCommand.new(_ai.player_id, PackedInt32Array([unit.entity_id]), ability.id, spot))
+					break # One at a time.
+			elif not unit.is_using_ability() and _is_useful(unit, ability, enemies):
+				var ids: PackedInt32Array = chosen.get(ability.id, PackedInt32Array())
+				ids.append(unit.entity_id)
+				chosen[ability.id] = ids
+				break
 	for id in chosen:
 		_ai.submit(AbilityCommand.new(_ai.player_id, chosen[id], id))
+
+
+func _is_useful(unit: Unit, ability: Ability, enemies: Array[Unit]) -> bool:
+	var nearest := enemies.reduce(func(a: Unit, b: Unit) -> Unit:
+		return a if AiPlayer.flat_distance(a.global_position, unit.global_position) < AiPlayer.flat_distance(b.global_position, unit.global_position) else b) as Unit
+	var distance := AiPlayer.flat_distance(nearest.global_position, unit.global_position)
+	if ability.impact > 1.0:
+		var braced := nearest.active != null and nearest.active.braces
+		return distance > CHARGE_FROM and distance < CHARGE_TO and not braced and unit.order != null and unit.order.state != &"Move"
+	if ability.splash > 0.0:
+		return unit.attacker.is_striking() and enemies.any(func(u: Unit) -> bool:
+			return u != nearest and AiPlayer.flat_distance(u.global_position, nearest.global_position) < ability.splash)
+	# Behind their shields they would hardly get anywhere.
+	return unit.attacker.is_striking() or not unit.mover.is_moving() and enemies.any(func(u: Unit) -> bool:
+		return u.data.attack.kind == AttackData.Kind.ARROW)
 
 
 ## Keeps some archers and casters on the rampart, taken out of [param reserve] as others are lost.
@@ -194,7 +202,7 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 	for building in _ai.buildings():
 		var choices: Array[Unit] = []
 		if building.needs_lord():
-			choices = reserve.filter(func(u: Unit) -> bool: return not u.data.is_machine() and u.data.attack)
+			choices = reserve.filter(func(u: Unit) -> bool: return Garrison.may_enter(u.data) and u.data.attack)
 		elif (building.garrison.has_room() and building.garrison.size() < GUARDS and reserve.size() > MIN_RESERVE
 				and building.data.build_radius > 0.0 and building != _ai.home()):
 			choices = reserve.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.projectile_speed > 0.0 and Garrison.may_enter(u.data))

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/volley.svg" id="e1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+damage = 34.0
+kind = 1
+projectile_speed = 26.0
+splash = 1.8
+hit_sound = &"arrow_hit"
+multipliers = Dictionary[int, float]({3: 0.3})
+
+
+[resource]
+script = ExtResource("e0")
+id = &"arrow_storm"
+display_name = "Arrow Storm"
+description = "Eighteen arrows rain on a spot up to 16 metres away."
+icon = ExtResource("e1")
+sound = &"volley"
+duration = 0.0
+cooldown = 45.0
+shots = 18
+reach = 16.0
+radius = 5.0
+color = Color(0.725, 0.878, 0.541, 1)
+strike = SubResource("s1")

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HeroItem" format=3]
+
+[ext_resource type="Script" path="res://progression/hero_item.gd" id="e0"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+gold = 700
+ore = 220
+
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 2
+amount = 0.35
+
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e2")
+stat = 11
+amount = 0.15
+
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e2")
+stat = 12
+amount = 0.15
+
+
+[resource]
+script = ExtResource("e0")
+id = &"kingsguard_plate"
+display_name = "Kingsguard Plate"
+description = "35% more health, 15% less from blades and arrows"
+slot = 1
+shop = 0
+tier = 3
+cost = SubResource("s1")
+effects = Array[ExtResource("e2")]([SubResource("s2"), SubResource("s3"), SubResource("s4")])

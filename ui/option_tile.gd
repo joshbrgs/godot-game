@@ -14,6 +14,8 @@ const HIGHLIGHT := Color("ffd97a")
 ## [BuildingData], [UnitData], [BuildingTier] or [Technology].
 var option: Resource
 var picture: Texture2D
+## Differs from the option's own for heroes. Null when free.
+var cost: Cost
 ## Picked with the keyboard or gamepad.
 var highlighted := false:
 	set(value):
@@ -25,6 +27,7 @@ var highlighted := false:
 static func create(p_option: Resource, p_picture: Texture2D) -> OptionTile:
 	var tile := OptionTile.new()
 	tile.option = p_option
+	tile.cost = p_option.cost
 	tile.picture = p_picture
 	tile.custom_minimum_size = SIZE
 	tile.theme_type_variation = &"Tile"
@@ -50,7 +53,6 @@ func _draw() -> void:
 
 
 func _draw_price(faded: Color) -> void:
-	var cost: Cost = option.cost
 	if cost == null:
 		return
 	var font := get_theme_font(&"font")

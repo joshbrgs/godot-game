@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/pierce.svg" id="e1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+damage = 210.0
+kind = 1
+projectile_speed = 60.0
+splash = 1.5
+projectile_scale = 1.8
+hit_sound = &"arrow_hit"
+multipliers = Dictionary[int, float]({3: 0.3})
+
+
+[resource]
+script = ExtResource("e0")
+id = &"piercing_shot"
+display_name = "Piercing Shot"
+description = "One arrow that hits everything within a metre and a half of where it lands, up to 18 metres away."
+icon = ExtResource("e1")
+sound = &"bow"
+duration = 0.0
+cooldown = 16.0
+reach = 18.0
+radius = 1.5
+color = Color(0.725, 0.878, 0.541, 1)
+strike = SubResource("s1")

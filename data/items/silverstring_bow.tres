@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="HeroItem" format=3]
+
+[ext_resource type="Script" path="res://progression/hero_item.gd" id="e0"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+gold = 350
+ore = 80
+
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 0
+amount = 0.24
+
+
+[resource]
+script = ExtResource("e0")
+id = &"silverstring_bow"
+display_name = "Silverstring Bow"
+description = "24% more damage"
+slot = 0
+shop = 0
+tier = 2
+cost = SubResource("s1")
+effects = Array[ExtResource("e2")]([SubResource("s2")])
+classes = Array[StringName]([&"master_archer"])

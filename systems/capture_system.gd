@@ -52,7 +52,11 @@ func _check(building: Building, seconds: float) -> void:
 		_claims.erase(id)
 		EventBus.notice.emit(claimant, "%s captured" % building.data.display_name)
 		EventBus.notice.emit(building.owner_id, "%s lost" % building.data.display_name)
+		var from_camp := building.owner_id == _game.neutral
+		var at := building.global_position
 		_game.entities.change_owner(building, claimant)
+		if from_camp:
+			_game.heroes.find_treasure(claimant, at)
 
 
 ## The only player with fighters there, or -1 if it is nobody, disputed or already theirs.

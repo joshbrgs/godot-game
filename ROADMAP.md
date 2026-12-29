@@ -5,14 +5,13 @@ and the ideas behind it.
 
 ## Next
 
-1. **The other factions**: dwarves, orcs, goblins and the Riven. The Empire, the Vikingr and the Elves are playable. See below.
-2. **Heroes**: experience, a skill tree, equipment.
-3. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
-4. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
-5. **First person**, as the hero or any soldier on foot.
-6. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-7. **Curses**: vampires and werewolves.
-8. **Moats**: see below.
+1. **The other factions**: dwarves, orcs, goblins and the Riven, each with a hero. The Empire, the Vikingr and the Elves are playable. See below.
+2. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
+3. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
+4. **First person**, as the hero or any soldier on foot.
+5. **Textures for people**: see below. Can come in between, since nothing else depends on it.
+6. **Curses**: vampires and werewolves.
+7. **Moats**: see below.
 
 ## Wall defences, what is left
 
@@ -43,7 +42,7 @@ detail for first person.
 Names are our own, so nothing here borrows from The Elder Scrolls. Each has one kind of unit it is
 best at, at least two units nobody else has, and its own hero.
 
-The Empire, the Vikingr and the Elves are in the game, except for their heroes. Still missing for them:
+The Empire, the Vikingr and the Elves are in the game, with their heroes. Still missing for them:
 barracks, walls and other buildings of their own shape rather than just their own colours, fighting styles
 for the computer that suit each, and boats for the Vikingr once there are any.
 
@@ -59,24 +58,15 @@ for the computer that suit each, and boats for the Vikingr once there are any.
 
 ## Heroes
 
-- Unlocked at the Citadel, or found in a captured tavern. One at a time; a fallen one can be called
-  back for a price.
-- Every hero gets a random name when unlocked, put together from its faction's own parts: a first
-  name and a byname, such as a dwarf's clan or a deed for a Vikingr. The name is saved with the match,
-  and no two heroes in a match share one.
-- **Experience.** A hero earns it like squads do, from what they and the troops beside them defeat, and
-  gains levels rather than ranks. Each level gives a point to spend in a **skill tree** of the class:
-  spells and abilities, with a choice between branches. Levels survive a fall, but calling the hero back costs more.
-- **Equipment.** Weapon, armour, mount and a trinket, bought with gold or taken from camps and beaten heroes. The hero has to go there:
-  - a **keep** sells sound, plain gear, better with each tier;
-  - a **market** has a changing stock;
-  - a **tavern** has rumours, companions to hire and now and then something rare.
+Knights, warlocks and master archers are in the game: random names, levels, skill trees, spells, equipment from keeps, markets
+and taverns, and treasure in camps. See the [README](README.md#heroes). Still to come:
 
-  At first a visit opens a panel, as when walking up to a trader in Mount & Blade. Rooms to walk around
-  in come with first person, if at all.
-- Classes, one for each faction: a wizard, a stealth assassin, a knight on horseback, a Vikingr
-  warlock, an orc warrior, a master archer and a dwarven runesmith. Each has an ability of its own
-  and makes nearby units of its faction's kind better.
+- **Classes** for the other factions: a dwarven runesmith, an orc warrior, a stealth assassin for the goblins, who needs a way to
+  go unseen, and a wizard for the Riven.
+- **Mounts** as a fourth piece of equipment, along with riding in first person.
+- **Taverns** with rumours and companions to hire. For now they only sell something rare.
+- The computer should pull a badly hurt hero out of a fight.
+- Rooms to walk around in come with first person, if at all.
 
 ## Lords of the keep
 

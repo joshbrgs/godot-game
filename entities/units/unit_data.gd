@@ -22,6 +22,10 @@ extends Resource
 @export var armor := AttackData.Armor.INFANTRY
 ## Share of the damage of each kind that it averts. Less than zero hurts more.
 @export var averts: Dictionary[AttackData.Kind, float] = {}
+## Only for heroes: what they can learn.
+@export var hero: HeroClass
+## Seconds until it is gone again, for what was summoned. Zero for everyone else.
+@export var lifetime := 0.0
 ## Leave empty for units that cannot fight.
 @export var attack: AttackData
 ## How far it notices enemies, in metres.

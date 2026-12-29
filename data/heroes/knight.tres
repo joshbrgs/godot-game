@@ -1,0 +1,180 @@
+[gd_resource type="Resource" script_class="HeroClass" format=3]
+
+[ext_resource type="Resource" path="res://data/abilities/lance_charge.tres" id="e0"]
+[ext_resource type="Script" path="res://progression/hero_skill.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+[ext_resource type="Resource" path="res://data/abilities/trample.tres" id="e3"]
+[ext_resource type="Script" path="res://progression/hero_branch.gd" id="e4"]
+[ext_resource type="Resource" path="res://data/abilities/second_wind.tres" id="e5"]
+[ext_resource type="Script" path="res://progression/hero_class.gd" id="e6"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+id = &"lance_charge"
+display_name = "Lance Charge"
+description = "Ride faster, and hit three times as hard after a run-up"
+ability = ExtResource("e0")
+
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 3
+amount = 0.15
+
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e2")
+stat = 2
+amount = 0.1
+
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e1")
+id = &"destrier"
+display_name = "Destrier"
+description = "15% faster and 10% more health"
+effects = Array[ExtResource("e2")]([SubResource("s2"), SubResource("s3")])
+
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("e1")
+id = &"trample"
+display_name = "Trample"
+description = "Hurts all enemies around"
+ability = ExtResource("e3")
+
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("e4")
+display_name = "Lance"
+skills = Array[ExtResource("e1")]([SubResource("s1"), SubResource("s4"), SubResource("s5")])
+
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("e2")
+stat = 11
+amount = 0.15
+
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("e2")
+stat = 12
+amount = 0.15
+
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("e1")
+id = &"plate_harness"
+display_name = "Plate Harness"
+description = "15% less from blades and arrows"
+effects = Array[ExtResource("e2")]([SubResource("s7"), SubResource("s8")])
+
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("e1")
+id = &"second_wind"
+display_name = "Second Wind"
+description = "Heals the hero and everyone near by a fifth"
+ability = ExtResource("e5")
+
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("e2")
+stat = 2
+amount = 0.3
+
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("e2")
+stat = 17
+amount = 0.01
+
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("e1")
+id = &"unbroken"
+display_name = "Unbroken"
+description = "30% more health, and 1% of it back each second"
+effects = Array[ExtResource("e2")]([SubResource("s11"), SubResource("s12")])
+
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("e4")
+display_name = "Bulwark"
+skills = Array[ExtResource("e1")]([SubResource("s9"), SubResource("s10"), SubResource("s13")])
+
+
+[sub_resource type="Resource" id="s15"]
+script = ExtResource("e2")
+stat = 14
+amount = 0.1
+
+
+[sub_resource type="Resource" id="s16"]
+script = ExtResource("e1")
+id = &"drillmaster"
+display_name = "Drillmaster"
+description = "Everyone nearby strikes 10% more often"
+aura = Array[ExtResource("e2")]([SubResource("s15")])
+
+
+[sub_resource type="Resource" id="s17"]
+script = ExtResource("e2")
+stat = 11
+amount = 0.1
+
+
+[sub_resource type="Resource" id="s18"]
+script = ExtResource("e2")
+stat = 12
+amount = 0.1
+
+
+[sub_resource type="Resource" id="s19"]
+script = ExtResource("e1")
+id = &"oathshield"
+display_name = "Oathshield"
+description = "Everyone nearby takes 10% less from blades and arrows"
+aura = Array[ExtResource("e2")]([SubResource("s17"), SubResource("s18")])
+
+
+[sub_resource type="Resource" id="s20"]
+script = ExtResource("e2")
+stat = 0
+amount = 0.12
+
+
+[sub_resource type="Resource" id="s21"]
+script = ExtResource("e2")
+stat = 3
+amount = 0.08
+
+
+[sub_resource type="Resource" id="s22"]
+script = ExtResource("e1")
+id = &"eagle_banner"
+display_name = "Eagle Banner"
+description = "Everyone nearby does 12% more damage and moves 8% faster"
+aura = Array[ExtResource("e2")]([SubResource("s20"), SubResource("s21")])
+
+
+[sub_resource type="Resource" id="s23"]
+script = ExtResource("e4")
+display_name = "Command"
+skills = Array[ExtResource("e1")]([SubResource("s16"), SubResource("s19"), SubResource("s22")])
+
+
+[sub_resource type="Resource" id="s24"]
+script = ExtResource("e2")
+stat = 0
+amount = 0.1
+applies_to = Array[StringName]([&"ironguard", &"rider"])
+
+
+[resource]
+script = ExtResource("e6")
+id = &"knight"
+display_name = "Knight-Commander"
+branches = Array[ExtResource("e4")]([SubResource("s6"), SubResource("s14"), SubResource("s23")])
+aura = Array[ExtResource("e2")]([SubResource("s24")])
+aura_text = "Heavy infantry and riders nearby do 10% more damage"
