@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/shield_wall.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"shield_wall"
+display_name = "Shield Wall"
+description = "For 15 seconds they take 50% less from arrows and 25% less from blades, and charges break on them. They move at half speed."
+icon = ExtResource("icon")
+sound = &"shield_wall"
+units = Array[StringName]([&"soldier", &"ironguard"])
+duration = 15.0
+cooldown = 40.0
+formation = 1
+armor = Dictionary[int, float]({0: 0.25, 1: 0.5})
+speed = 0.5
+braces = true

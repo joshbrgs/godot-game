@@ -13,6 +13,9 @@ var attack: AttackData
 ## Includes upgrades, unlike the values in [member attack].
 var reach := 0.0
 var damage_multiplier := 1.0
+## What an [Ability] adds: how much more often it strikes, and how far its shots hurt others around the target.
+var rate := 1.0
+var splash := 0.0
 ## Seconds until the next strike.
 var cooldown_left := 0.0
 
@@ -84,8 +87,10 @@ func can_touch(target: Health) -> bool:
 func strike(target: Health) -> void:
 	if cooldown_left > 0.0:
 		return
-	cooldown_left = attack.cooldown
+	cooldown_left = attack.cooldown / rate
+	var unit := _entity as Unit
+	var multiplier := damage_multiplier * (unit.take_impact(target) if unit else 1.0)
 	if attack.projectile_speed > 0.0:
-		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height, target, damage_multiplier)
+		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height, target, multiplier, splash)
 	else:
-		_combat.hit(attack, _entity_id, target, damage_multiplier)
+		_combat.hit(attack, _entity_id, target, multiplier)

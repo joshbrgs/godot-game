@@ -31,6 +31,7 @@ scene = ExtResource("2")
 speed = 6.0
 max_health = 260.0
 armor = 0
+averts = Dictionary[int, float]({1: 0.25})
 radius = 0.6
 soldiers = 1
 soldier_scale = 1.1

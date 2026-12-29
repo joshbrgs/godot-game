@@ -3,7 +3,7 @@ extends Control
 ## The upgrade tree of one building: a row for each tier, starting with the tier itself.
 ## Tabs lead to the player's other kinds of buildings.
 
-const BUTTON_SIZE := Vector2(180, 100)
+const BUTTON_SIZE := Vector2(152, 112)
 const DONE_COLOR := Color(0.6, 1.0, 0.6)
 const ACTIVE_COLOR := Color(1.0, 0.9, 0.55)
 const LOCKED_COLOR := Color(0.55, 0.55, 0.6)
@@ -91,7 +91,7 @@ func _show_building(building: Building) -> void:
 	var tree := game.research.tree(building.data.id)
 	for tier in range(1, building.data.upgrades.size() + 2):
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 14)
+		row.add_theme_constant_override(&"separation", 10)
 		_tiers.add_child(row)
 		var tier_button := _add_button(row)
 		tier_button.pressed.connect(func() -> void:

@@ -18,6 +18,7 @@ var _kinds: Dictionary[StringName, PictureTile] = {}
 var _queue_shown: Array[UnitData] = []
 var _stance_buttons: Array[Button] = []
 var _release: Button
+var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
 @onready var _title: Label = %Title
@@ -81,6 +82,35 @@ func _process(_delta: float) -> void:
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
 		_stance_buttons[i].set_pressed_no_signal(i == stance)
+	_show_abilities()
+
+
+## A button for each thing the selected units have learned, with the seconds until it can be used.
+func _show_abilities() -> void:
+	var known := controller.abilities()
+	for ability in known:
+		if not _ability_buttons.has(ability):
+			var added := _add_order(ability.icon, "%s (G)\n%s" % [ability.display_name, ability.description])
+			added.pressed.connect(func() -> void: controller.use_abilities(ability))
+			var seconds := Label.new()
+			seconds.set_anchors_preset(Control.PRESET_FULL_RECT)
+			seconds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			seconds.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			seconds.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			added.add_child(seconds)
+			_ability_buttons[ability] = added
+	for ability in _ability_buttons:
+		var button := _ability_buttons[ability]
+		button.visible = ability in known
+		if not button.visible:
+			continue
+		var units := controller.units_with(ability)
+		var wait := INF
+		for unit in units:
+			wait = minf(wait, unit.ability_wait)
+		button.disabled = wait > 0.0
+		button.self_modulate = Color(1.0, 0.85, 0.5) if units.any(func(u: Unit) -> bool: return u.is_using_ability()) else Color.WHITE
+		(button.get_child(0) as Label).text = str(ceili(wait)) if wait > 0.0 else ""
 
 
 func _show_unit(unit: Unit) -> void:
@@ -96,7 +126,9 @@ func _show_unit(unit: Unit) -> void:
 		lines.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
 	if unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("Send it to an enemy wall")
-	_info.text = "   ".join(lines) + ("\n" if lines else "") + unit.data.description
+	_info.text = "   ".join(lines) + ("\n" if lines else "")
+	var armored := Describe.armor(unit.averted)
+	_info.text += armored + "\n" + unit.data.description if armored else unit.data.description
 
 
 ## Returns the units it is training.

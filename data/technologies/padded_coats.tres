@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 75
+wood = 60
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 12
+amount = 0.2
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("1")
+id = &"padded_coats"
+display_name = "Padded Coats"
+description = "Arrows hurt the army 20% less"
+building = &"barracks"
+tier = 1
+shared = true
+cost = SubResource("cost")
+time = 25.0
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

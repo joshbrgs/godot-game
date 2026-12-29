@@ -18,6 +18,8 @@ extends Resource
 @export var soldier_scale := 1.0
 @export var max_health := 100.0
 @export var armor := AttackData.Armor.INFANTRY
+## Share of the damage of each kind that it averts. Less than zero hurts more.
+@export var averts: Dictionary[AttackData.Kind, float] = {}
 ## Leave empty for units that cannot fight.
 @export var attack: AttackData
 ## How far it notices enemies, in metres.

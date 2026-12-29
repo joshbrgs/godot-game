@@ -11,6 +11,21 @@ const ARMOR_NAMES: Dictionary[AttackData.Armor, String] = {
 }
 
 
+const KIND_NAMES: Dictionary[AttackData.Kind, String] = {
+	AttackData.Kind.BLADE: "blades", AttackData.Kind.ARROW: "arrows", AttackData.Kind.MAGIC: "magic",
+}
+
+
+## What armour does, such as "20% less from arrows, 30% more from magic".
+static func armor(averted: Callable) -> String:
+	var parts := PackedStringArray()
+	for kind in KIND_NAMES:
+		var share := roundi(averted.call(kind) * 100)
+		if share != 0:
+			parts.append("%d%% %s from %s" % [absi(share), "less" if share > 0 else "more", KIND_NAMES[kind]])
+	return "Takes " + ", ".join(parts) if parts else ""
+
+
 static func option(choice: Resource) -> String:
 	if choice is UnitData:
 		return "%s\n%s" % [choice.description, unit(choice)]
@@ -33,6 +48,9 @@ static func unit(data: UnitData) -> String:
 				strong.append(ARMOR_NAMES[armor])
 		if strong:
 			parts.append("strong against %s" % " and ".join(strong))
+	var armored := armor(func(kind: AttackData.Kind) -> float: return data.averts.get(kind, 0.0))
+	if armored:
+		parts.append(armored.to_lower())
 	if data.heal_power > 0.0:
 		parts.append("heals %d a second" % data.heal_power)
 	parts.append("takes %d population" % data.population)

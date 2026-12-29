@@ -275,6 +275,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"build_prev"):
 		_train_index -= 1
 		uses_keys = true
+	elif event.is_action_pressed(&"ability") or (event.is_action_pressed(&"stop") and event is InputEventJoypadButton
+			and Input.is_action_pressed(&"queue")):
+		use_abilities()
 	elif event.is_action_pressed(&"stop"):
 		stop()
 	elif event.is_action_pressed(&"demolish"):
@@ -510,6 +513,41 @@ func cycle_stance() -> void:
 func set_stance(stance: int) -> void:
 	game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), stance as Unit.Stance))
 	EventBus.notice.emit(Match.LOCAL_PLAYER, "Stance: %s" % Unit.STANCE_NAMES[stance])
+
+
+## What the selected units have been taught, each once.
+func abilities() -> Array[Ability]:
+	var found: Array[Ability] = []
+	for id in selection.unit_ids():
+		var ability := game.entities.get_unit(id).ability
+		if ability and ability not in found:
+			found.append(ability)
+	return found
+
+
+## The selected units that know it.
+func units_with(ability: Ability) -> Array[Unit]:
+	var found: Array[Unit] = []
+	for id in selection.unit_ids():
+		var unit := game.entities.get_unit(id)
+		if unit.ability == ability:
+			found.append(unit)
+	return found
+
+
+## All of them, or just one.
+func use_abilities(only: Ability = null) -> void:
+	var known := abilities()
+	if known.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "They haven't learned anything special. See the upgrades of the Barracks")
+		return
+	var used := false
+	for ability in known:
+		if (only == null or ability == only) and units_with(ability).any(func(u: Unit) -> bool: return u.can_use_ability()):
+			game.commands.submit(AbilityCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), ability.id))
+			used = true
+	if not used:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Not ready yet")
 
 
 ## What the pointer is on, or else the nearest unit within a forgiving radius: an enemy

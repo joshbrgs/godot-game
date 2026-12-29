@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 180
+ore = 130
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 11
+amount = 0.1
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+stat = 12
+amount = 0.1
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("1")
+id = &"tempered_plate"
+display_name = "Tempered Plate"
+description = "Blades and arrows hurt the army another 10% less"
+building = &"barracks"
+tier = 3
+shared = true
+cost = SubResource("cost")
+time = 35.0
+requires = Array[StringName]([&"riveted_rings"])
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])

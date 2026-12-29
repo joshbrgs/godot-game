@@ -183,6 +183,32 @@ def stone_at(seconds):
     return band(noise(seconds), 900, 3800) * decay(seconds, 0.012)
 
 
+def shield_wall():
+    """Shields knocked together, one after the other."""
+    parts = []
+    for i in range(7):
+        seconds = 0.35
+        wood = tone(glide(some(210, 290), some(120, 150), seconds, 0.02), seconds) * decay(seconds, 0.03)
+        rim = ring([some(700, 900), some(1500, 1900), some(2600, 3100)], seconds, 0.03)
+        parts.append((some(0, 0.4), some(0.6, 1) * (wood + 0.35 * rim + 0.6 * band(noise(seconds), 300, 2500) * decay(seconds, 0.012))))
+    return room(mix(0.9, *parts), 0.2, 0.5)
+
+
+def volley():
+    """Many bows at nearly the same time, and the arrows leaving."""
+    rush = band(noise(0.9), 1200, 7000) * swell(0.9, 0.12, 0.7) * 0.5
+    return mix(1.0, (0.05, rush), *[(some(0, 0.16), bow() * some(0.5, 1)) for _ in range(9)])
+
+
+def charge():
+    """A short call, and hooves."""
+    hooves = []
+    for i in range(16):
+        thump = tone(glide(some(120, 160), 60, 0.2, 0.02), 0.2) * decay(0.2, 0.03) + 0.7 * band(noise(0.2), 200, 1800) * decay(0.2, 0.015)
+        hooves.append((0.35 + 0.085 * i + some(-0.015, 0.015), 0.6 * thump * some(0.6, 1)))
+    return mix(2.0, (0, 0.6 * horn(((0, 220.0, 0.22), (0.2, 293.7, 0.6)), 1.4)), *hooves)
+
+
 def horn(notes=((0, 146.8, 0.55), (0.5, 220.0, 1.3)), length=2.0):
     parts = []
     for when, f, seconds in notes:
@@ -566,7 +592,7 @@ EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
     catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55),
-    pick: (3, 0.45), growl: (3, 0.7), howl: (2, 0.6), horn: (1, 0.6), bell: (1, 0.5), click: (2, 0.3),
+    pick: (3, 0.45), growl: (3, 0.7), howl: (2, 0.6), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),
 }

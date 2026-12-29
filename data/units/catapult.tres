@@ -10,6 +10,7 @@
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
 damage = 95.0
+kind = 3
 cooldown = 5.0
 reach = 22.0
 projectile_speed = 18.0
@@ -34,6 +35,7 @@ description = "Outranges every tower and hurts all who stand close to the target
 icon = ExtResource("icon")
 scene = ExtResource("2")
 armor = 4
+averts = Dictionary[int, float]({1: 0.2})
 body_mesh = ExtResource("model")
 cost = SubResource("cost")
 speed = 2.6

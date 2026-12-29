@@ -2,11 +2,14 @@ class_name AttackData
 extends Resource
 
 enum Armor { INFANTRY, CAVALRY, RANGED, BUILDING, HEAVY, STONE }
+## Units can be armoured against each of these but the last.
+enum Kind { BLADE, ARROW, MAGIC, CRUSHING }
 
 ## Stone walls take only this share of what other buildings would, except from siege weapons.
 const STONE_FACTOR := 0.35
 
 @export var damage := 10.0
+@export var kind := Kind.BLADE
 ## Seconds between attacks.
 @export var cooldown := 1.0
 ## Gap to the target's edge, in metres.

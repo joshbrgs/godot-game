@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/charge.tres" id="4"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 110
+ore = 50
+
+[resource]
+script = ExtResource("1")
+id = &"couched_lances"
+display_name = "Couched Lances"
+description = "Teaches Riders the Charge"
+building = &"barracks"
+tier = 2
+shared = true
+cost = SubResource("cost")
+time = 30.0
+requires = Array[StringName]([&"sharpened_steel"])
+ability = ExtResource("4")

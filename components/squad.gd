@@ -16,6 +16,8 @@ const HEALTH_PER_RANK := 0.12
 const DAMAGE_PER_RANK := 0.08
 ## Buildings teach less than soldiers do.
 const BUILDING_EXPERIENCE := 0.3
+## Seconds to change formation.
+const FORMING := 0.4
 
 ## Soldiers at full strength, and those still alive.
 var size := 1
@@ -29,6 +31,7 @@ var _walking := false
 var _fighting := false
 ## Health of one soldier.
 var _toughness := 1.0
+var _forming: Tween
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -45,6 +48,20 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 		multimesh.set_instance_transform(i, Transform3D(
 				Basis.from_scale(Vector3.ONE * data.soldier_scale), _place(i)))
 	health.changed.connect(_count_soldiers)
+
+
+## Everyone walks to a new place. Only for looks.
+func form(formation: Ability.Formation) -> void:
+	if _forming:
+		_forming.kill()
+	var from: Array[Vector3] = []
+	for i in size:
+		from.append(multimesh.get_instance_transform(i).origin)
+	_forming = create_tween()
+	_forming.tween_method(func(t: float) -> void:
+		for i in size:
+			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * _data.soldier_scale),
+					from[i].lerp(_place(i, formation), t))), 0.0, 1.0, FORMING)
 
 
 ## Moves legs and weapons.
@@ -122,9 +139,15 @@ func _count_soldiers() -> void:
 
 
 ## A loose ring around one in the middle for larger squads. The front is -z.
-func _place(index: int) -> Vector3:
+func _place(index: int, formation := Ability.Formation.RING) -> Vector3:
 	if size == 1:
 		return Vector3.ZERO
+	if formation == Ability.Formation.LINE:
+		# Two rows, from the middle outwards, so that it stays closed as soldiers fall.
+		return Vector3([0.0, -0.66, 0.66][index % 3], 0, 0.7 * (index / 3) - 0.35) * _data.radius
+	if formation == Ability.Formation.WEDGE:
+		var row := 0 if index == 0 else 1 if index < 3 else 2
+		return Vector3((index - row * (row + 1) / 2 - row / 2.0) * 0.95, 0, row * 0.8 - 0.7) * _data.radius
 	var in_ring := size if size < 6 else size - 1
 	if index == in_ring:
 		return Vector3.ZERO

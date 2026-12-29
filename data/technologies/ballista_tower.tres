@@ -15,6 +15,7 @@ ore = 40
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("4")
 damage = 60.0
+kind = 3
 cooldown = 3.5
 reach = 19.0
 projectile_speed = 34.0

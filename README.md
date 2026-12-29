@@ -31,6 +31,7 @@ trying things out; F2 sends an enemy wave.
 | Post a unit in a keep, village or tower | Right-click the building | X |
 | Next idle worker | `.` or the button | |
 | Stance / patrol to the pointer | V / P, or the buttons | D-pad up / LT + D-pad up |
+| Shield wall, volley, charge | G, or their buttons | LT + D-pad down |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
@@ -246,6 +247,23 @@ Spearmen beat riders, riders beat archers, archers beat spearmen. The numbers ar
 
 Ironguards are sturdy all-rounders that Stormcallers melt. Siege Rams only attack buildings.
 
+Every attack does damage by blade, arrow, magic or by crushing (siege weapons, boiling oil), and
+armour averts a share of one kind: Ironguards and siege engines shrug off some arrows, wights fear
+only magic. Padded Coats, Riveted Rings and Tempered Plate at the barracks and Warding Sigils at the
+shrine add to it for the whole army, never beyond 80%. Nothing averts crushing. It is `kind` in
+`AttackData` and `averts` in `UnitData`.
+
+Upgrades of the barracks also teach abilities, which need a rest afterwards:
+
+| Ability | Units | What it does |
+|---|---|---|
+| Shield Wall | Spearmen, Ironguards | Much less damage from arrows and less from blades, at half speed. Charges break on it |
+| Volley | Archers | Faster shots that also hurt enemies next to the target |
+| Charge | Riders | A dash, and a first blow up to four times as hard. Needs a run-up; spears halve it |
+
+Each is an `Ability` resource in `data/abilities`, taught by a `Technology`, so another one that
+changes armour, speed or attacks for a while needs no code. The computer uses them too.
+
 Units are squads of up to six soldiers that share one health pool and one path (`Squad`). As it
 empties, soldiers fall for good: the squad keeps its lower health and damage. Destroying enemies
 earns experience, and with it ranks from Private to Captain. Each rank adds 12% health and 8%
@@ -336,6 +354,7 @@ Add `-- test_name` to run just some of them.
 - [x] Generated maps with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
+- [x] Armour against blades, arrows and magic; shield wall, volley and charge
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units
 - [x] Repairs, healing, stances and patrols

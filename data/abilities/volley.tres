@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/volley.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"volley"
+display_name = "Volley"
+description = "For 6 seconds they shoot half as fast again, and their arrows also hurt enemies next to the target."
+icon = ExtResource("icon")
+sound = &"volley"
+units = Array[StringName]([&"archer"])
+duration = 6.0
+cooldown = 40.0
+formation = 1
+rate = 1.5
+splash = 2.5

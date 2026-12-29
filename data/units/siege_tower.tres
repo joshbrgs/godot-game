@@ -21,6 +21,7 @@ description = "Lets your army climb over an enemy wall for as long as it stands 
 icon = ExtResource("icon")
 scene = ExtResource("2")
 armor = 4
+averts = Dictionary[int, float]({1: 0.2})
 body_mesh = ExtResource("model")
 cost = SubResource("cost")
 speed = 2.4

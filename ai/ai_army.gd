@@ -25,6 +25,11 @@ const SHOOTERS_PER_GUARD := 2
 ## Everyone who shoots goes up when enemies are this close to it, outside.
 const WALL_RADIUS := 26.0
 
+## Enemies this close are reason enough to use abilities. A charge has to begin between the other two.
+const FIGHT_RADIUS := 17.0
+const CHARGE_FROM := 6.0
+const CHARGE_TO := 15.0
+
 var under_attack := false
 
 var _ai: AiPlayer
@@ -89,6 +94,40 @@ func think() -> void:
 				force = reserve
 	if force:
 		_advance(force)
+
+
+## Shields up in a brawl or when standing under fire, volleys into crowds, and charges with room for a run-up.
+func use_abilities(units: Array[Unit]) -> void:
+	var game := _ai.game
+	var chosen: Dictionary[StringName, PackedInt32Array] = {}
+	for unit in units:
+		if not unit.can_use_ability():
+			continue
+		var enemies := game.combat.units_near(unit.global_position, FIGHT_RADIUS).filter(func(u: Unit) -> bool:
+			return u.owner_id != _ai.player_id and u.data.attack != null and game.fog.can_see(_ai.player_id, u.global_position))
+		if enemies.is_empty():
+			continue
+		var nearest := enemies.reduce(func(a: Unit, b: Unit) -> Unit:
+			return a if AiPlayer.flat_distance(a.global_position, unit.global_position) < AiPlayer.flat_distance(b.global_position, unit.global_position) else b) as Unit
+		var distance := AiPlayer.flat_distance(nearest.global_position, unit.global_position)
+		var ability := unit.ability
+		var useful := false
+		if ability.impact > 1.0:
+			var braced := nearest.is_using_ability() and nearest.ability.braces
+			useful = distance > CHARGE_FROM and distance < CHARGE_TO and not braced and unit.order != null and unit.order.state != &"Move"
+		elif ability.splash > 0.0:
+			useful = unit.attacker.is_striking() and enemies.any(func(u: Unit) -> bool:
+				return u != nearest and AiPlayer.flat_distance(u.global_position, nearest.global_position) < ability.splash)
+		else:
+			# Behind their shields they would hardly get anywhere.
+			useful = unit.attacker.is_striking() or not unit.mover.is_moving() and enemies.any(func(u: Unit) -> bool:
+				return u.data.attack.kind == AttackData.Kind.ARROW)
+		if useful:
+			var ids: PackedInt32Array = chosen.get(ability.id, PackedInt32Array())
+			ids.append(unit.entity_id)
+			chosen[ability.id] = ids
+	for id in chosen:
+		_ai.submit(AbilityCommand.new(_ai.player_id, chosen[id], id))
 
 
 ## Keeps some archers and casters on the rampart, taken out of [param reserve] as others are lost.

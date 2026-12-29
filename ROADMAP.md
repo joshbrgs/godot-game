@@ -5,16 +5,14 @@ and the ideas behind it.
 
 ## Next
 
-1. **More upgrades.** Separate armour against blades, arrows and magic. Unit abilities: shield wall,
-   volley, cavalry charge.
-2. **Factions**, two first to get the system right, then the rest. See below.
-3. **Heroes**: experience, a skill tree, equipment.
-4. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
-5. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
-6. **First person**, as the hero or any soldier on foot.
-7. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-8. **Curses**: vampires and werewolves.
-9. **Moats**: see below.
+1. **Factions**, two first to get the system right, then the rest. See below.
+2. **Heroes**: experience, a skill tree, equipment.
+3. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
+4. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
+5. **First person**, as the hero or any soldier on foot.
+6. **Textures for people**: see below. Can come in between, since nothing else depends on it.
+7. **Curses**: vampires and werewolves.
+8. **Moats**: see below.
 
 ## Wall defences, what is left
 

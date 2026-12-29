@@ -5,6 +5,15 @@ extends CharacterBody3D
 ## What an idle unit does about enemies: hunt them down, see them off, or stay put.
 enum Stance { AGGRESSIVE, DEFENSIVE, HOLD }
 
+## No armour averts more than this.
+const MOST_AVERTED := 0.8
+## A charge needs this long a run-up, in metres, to hit as hard as it can.
+const RUN_UP := 6.0
+const ARMOR_STATS: Dictionary[AttackData.Kind, TechEffect.Stat] = {
+	AttackData.Kind.BLADE: TechEffect.Stat.BLADE_ARMOR,
+	AttackData.Kind.ARROW: TechEffect.Stat.ARROW_ARMOR,
+	AttackData.Kind.MAGIC: TechEffect.Stat.MAGIC_ARMOR,
+}
 const STANCE_NAMES: PackedStringArray = ["Aggressive", "Defensive", "Hold position"]
 
 var game: Match
@@ -22,7 +31,15 @@ var stance := Stance.DEFENSIVE
 ## Match time at which it last took damage.
 var last_hurt := -INF
 
+## What it has been taught, or null. How many more seconds that lasts, and until it can do it again.
+var ability: Ability
+var ability_left := 0.0
+var ability_wait := 0.0
+
 var _orders: Array[UnitOrder] = []
+## How far it ran since it began to charge.
+var _run := 0.0
+var _averts: Dictionary[AttackData.Kind, float] = {}
 
 @onready var mover: Mover = $Mover
 @onready var health: Health = $Health
@@ -59,7 +76,13 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	_states.transition(&"Idle")
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	ability_wait = maxf(ability_wait - delta, 0.0)
+	if ability_left > 0.0:
+		_run += mover.speed * delta if mover.is_moving() else 0.0
+		ability_left -= delta
+		if ability_left <= 0.0:
+			_end_ability()
 	if visible:
 		squad.animate(mover.is_moving(), is_working() or attacker.is_striking())
 
@@ -69,13 +92,62 @@ func is_working() -> bool:
 	return order != null and order.state in [&"Build", &"Gather"] and not mover.is_moving()
 
 
+func can_use_ability() -> bool:
+	return ability != null and ability_wait <= 0.0 and not health.is_dead()
+
+
+func is_using_ability() -> bool:
+	return ability_left > 0.0
+
+
+func use_ability() -> void:
+	ability_left = ability.duration
+	ability_wait = ability.cooldown
+	_run = 0.0
+	squad.form(ability.formation)
+	refresh_stats()
+	game.combat.ability_used.emit(self)
+
+
+func _end_ability() -> void:
+	ability_left = 0.0
+	squad.form(Ability.Formation.RING)
+	refresh_stats()
+
+
+## How much harder the next blow is after a run-up. Uses that up.
+func take_impact(target: Health) -> float:
+	if not is_using_ability() or ability.impact <= 1.0:
+		return 1.0
+	var impact := ability.impact
+	var other := target.entity as Unit
+	if other and other.data.attack:
+		# Spears, and whatever else is good against riders, take the force out of it.
+		impact /= maxf(other.data.attack.multipliers.get(data.armor, 1.0), 1.0)
+	impact = lerpf(1.0, impact, minf(_run / RUN_UP, 1.0))
+	_end_ability()
+	return 1.0 if other and other.is_using_ability() and other.ability.braces else impact
+
+
+## Share of such damage that its armour averts.
+func averted(kind: AttackData.Kind) -> float:
+	return _averts.get(kind, 0.0)
+
+
 ## Call when the owner's research or the squad changes.
 func refresh_stats() -> void:
 	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier())
 	if data.attack:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier()
-	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED)
+	ability = game.research.ability_of(owner_id, data.id)
+	var using := ability if is_using_ability() else null
+	attacker.rate = using.rate if using else 1.0
+	attacker.splash = using.splash if using else 0.0
+	for kind in ARMOR_STATS:
+		_averts[kind] = minf(data.averts.get(kind, 0.0) + game.research.bonus(owner_id, ARMOR_STATS[kind], data.id)
+				+ (using.armor.get(kind, 0.0) if using else 0.0), MOST_AVERTED)
+	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * (using.speed if using else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -145,6 +217,9 @@ func save_state() -> Dictionary:
 		maximum = health.maximum,
 		cooldown = attacker.cooldown_left,
 		stance = stance,
+		ability_left = ability_left,
+		ability_wait = ability_wait,
+		run = _run,
 		cargo = cargo,
 		cargo_kind = cargo_kind,
 		orders = orders.map(func(each: UnitOrder) -> Array: return each.save_state()),
@@ -156,7 +231,12 @@ func load_state(state: Dictionary) -> void:
 	rotation.y = state.yaw
 	reset_physics_interpolation()
 	squad.restore(state.alive, state.experience)
+	ability_left = state.get("ability_left", 0.0)
+	ability_wait = state.get("ability_wait", 0.0)
+	_run = state.get("run", 0.0)
 	refresh_stats()
+	if is_using_ability():
+		squad.form(ability.formation)
 	health.restore(state.health)
 	($RankBadge as RankBadge).refresh()
 	attacker.cooldown_left = state.cooldown

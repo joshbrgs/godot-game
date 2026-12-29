@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/charge.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"charge"
+display_name = "Charge"
+description = "They ride much faster for up to 6 seconds, and the first blow after a run-up is four times as hard, or twice against spears. Useless against a shield wall."
+icon = ExtResource("icon")
+sound = &"charge"
+units = Array[StringName]([&"rider"])
+duration = 6.0
+cooldown = 35.0
+formation = 2
+speed = 1.6
+impact = 4.0

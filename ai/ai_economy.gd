@@ -649,7 +649,7 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 ## Damage dealt over a lifetime. Range counts because it adds free hits, and lets more
 ## units reach the front.
 static func _power(unit: UnitData, against: UnitData) -> float:
-	var damage := unit.attack.damage_against(against.armor) / unit.attack.cooldown
+	var damage: float = unit.attack.damage_against(against.armor) * (1.0 - against.averts.get(unit.attack.kind, 0.0)) / unit.attack.cooldown
 	return damage * unit.max_health * (1.0 + unit.attack.reach * 0.1)
 
 

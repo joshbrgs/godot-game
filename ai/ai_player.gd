@@ -18,6 +18,9 @@ var first_attack_time: float
 var first_attack_strength: float
 var attack_growth: float
 
+## Ticks between looking for a chance to use abilities. A charge can't wait for the next plan.
+const ABILITY_INTERVAL := 15
+
 var game: Match
 var intel: AiIntel
 var scout: AiScout
@@ -48,6 +51,8 @@ func _physics_process(delta: float) -> void:
 	if NavigationServer3D.map_get_iteration_id(game.navigation.map) == 0:
 		return # The first navmesh isn't ready yet.
 	time += delta
+	if Engine.get_physics_frames() % ABILITY_INTERVAL == player_id:
+		army.use_abilities(units())
 	if time < _next_think:
 		return
 	if _next_think == 0.0:

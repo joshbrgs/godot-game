@@ -10,6 +10,8 @@ class PlayerResearch:
 	var done: Dictionary[StringName, bool] = {}
 	## Total bonus by stat, then by unit or building id.
 	var bonuses: Dictionary[TechEffect.Stat, Dictionary] = {}
+	## What units know, by their id.
+	var abilities: Dictionary[StringName, Ability] = {}
 
 
 @export var technologies: Array[Technology] = []
@@ -62,8 +64,26 @@ func missing(building: Building, technology: Technology) -> String:
 
 ## What to multiply a basic value by.
 func multiplier(player_id: int, stat: TechEffect.Stat, id: StringName) -> float:
+	return 1.0 + bonus(player_id, stat, id)
+
+
+func bonus(player_id: int, stat: TechEffect.Stat, id: StringName) -> float:
 	var by_id: Dictionary = _players[player_id].bonuses.get(stat, {})
-	return 1.0 + by_id.get(id, 0.0)
+	return by_id.get(id, 0.0)
+
+
+## What a kind of unit has learned, or null.
+func ability_of(player_id: int, unit_id: StringName) -> Ability:
+	return _players[player_id].abilities.get(unit_id)
+
+
+## Everything there is to learn.
+func abilities() -> Array[Ability]:
+	var found: Array[Ability] = []
+	for technology in technologies:
+		if technology.ability:
+			found.append(technology.ability)
+	return found
 
 
 ## Gives a player a shared technology.
@@ -91,6 +111,9 @@ func load_state(states: Array) -> void:
 
 func _gain(player: PlayerResearch, technology: Technology) -> void:
 	player.done[technology.id] = true
+	if technology.ability:
+		for id in technology.ability.units:
+			player.abilities[id] = technology.ability
 	for effect in technology.effects:
 		var by_id: Dictionary = player.bonuses.get_or_add(effect.stat, {})
 		for id in effect.applies_to:

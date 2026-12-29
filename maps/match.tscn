@@ -1,5 +1,12 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://data/technologies/padded_coats.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/technologies/shield_drill.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/technologies/riveted_rings.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/technologies/volley_drill.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/technologies/couched_lances.tres" id="a4"]
+[ext_resource type="Resource" path="res://data/technologies/tempered_plate.tres" id="a5"]
+[ext_resource type="Resource" path="res://data/technologies/warding_sigils.tres" id="a6"]
 [ext_resource type="Resource" path="res://data/technologies/rampart_gate.tres" id="t34"]
 [ext_resource type="Resource" path="res://data/technologies/archer_post.tres" id="t35"]
 [ext_resource type="Resource" path="res://data/technologies/cauldron.tres" id="t36"]
@@ -203,7 +210,7 @@ script = ExtResource("25")
 
 [node name="ResearchSystem" type="Node" parent="."]
 script = ExtResource("60")
-technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33"), ExtResource("t34"), ExtResource("t35"), ExtResource("t36"), ExtResource("t37")])
+technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33"), ExtResource("t34"), ExtResource("t35"), ExtResource("t36"), ExtResource("t37"), ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6")])
 
 [node name="FogSystem" type="Node3D" parent="."]
 script = ExtResource("24")

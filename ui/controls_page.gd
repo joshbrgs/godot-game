@@ -12,6 +12,7 @@ const CONTROLS: Array[Array] = [
 	["Attack-move: fight on the way", "F", "RT"],
 	["Patrol to the pointer", "P", "LT + D-pad up"],
 	["Stance: aggressive, defensive, hold", "V", "D-pad up"],
+	["Shield wall, volley, charge", "G", "LT + D-pad down"],
 	["Stop / cancel training / send garrison out", "X", "D-pad down"],
 	["Add to selection / queue orders", "Hold Shift", "Hold LT"],
 	["Build, train or upgrade", "The buttons, or B and [ ]", "Y, D-pad left and right"],

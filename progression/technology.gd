@@ -31,5 +31,7 @@ extends Resource
 @export var cover := 0.0
 ## It only shoots with one of the owner's units next to it.
 @export var needs_crew := false
+## What it teaches the units named there.
+@export var ability: Ability
 ## Lets the building shoot, if it couldn't.
 @export var attack: AttackData

@@ -6,6 +6,7 @@ extends MultiMeshInstance3D
 signal launched(attack: AttackData, at: Vector3)
 ## A blow or a shot hit.
 signal landed(attack: AttackData, target: Health, at: Vector3)
+signal ability_used(unit: Unit)
 
 const MAX_PROJECTILES := 256
 ## Side of the squares that buildings are sorted into, in metres.
@@ -15,6 +16,9 @@ const GRID_INTERVAL := 3
 const ARC := 0.12
 ## Share of the damage by arrows and the like that the parapet of a rampart averts.
 const COVER := 0.45
+## Arrows drawn for each shot of a volley, and how far apart. Only for looks.
+const VOLLEY := 6
+const VOLLEY_SPREAD := 0.8
 
 
 class Projectile:
@@ -26,6 +30,9 @@ class Projectile:
 	var from: Vector3
 	var to: Vector3
 	var duration: float
+	var splash := 0.0
+	## Drawn as so many.
+	var count := 1
 	var time := 0.0
 
 	func position_at(at_time: float) -> Vector3:
@@ -121,6 +128,8 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	var before := squad.alive if squad else 0
 	if squad and attack.projectile_speed > 0.0 and is_on_wall(target.entity.global_position):
 		multiplier *= 1.0 - cover_at(target.entity.global_position)
+	if squad:
+		multiplier *= 1.0 - (target.entity as Unit).averted(attack.kind)
 	landed.emit(attack, target, target.aim_point())
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
@@ -174,10 +183,13 @@ func find_below(owner_id: int, from: Vector3, radius: float, height: float) -> H
 
 
 ## Projectiles home in on their target, so a shot only misses if the target dies first.
-func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, target: Health, multiplier: float) -> void:
+func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, target: Health, multiplier: float,
+		splash := 0.0) -> void:
 	var projectile := Projectile.new()
 	projectile.multiplier = multiplier
 	projectile.attack = attack
+	projectile.splash = maxf(attack.splash, splash)
+	projectile.count = VOLLEY if splash > attack.splash else 1
 	projectile.attacker_id = attacker_id
 	projectile.owner_id = owner_id
 	projectile.target_id = target.entity_id
@@ -189,7 +201,7 @@ func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, 
 
 
 func _splash(projectile: Projectile) -> void:
-	var radius := projectile.attack.splash
+	var radius := projectile.splash
 	if radius <= 0.0:
 		return
 	var targets: Dictionary[Health, bool] = {}
@@ -229,13 +241,15 @@ func _process(_delta: float) -> void:
 	var count := 0
 	for projectile in _projectiles:
 		var at := projectile.position_at(projectile.time + ahead)
-		if count == MAX_PROJECTILES or not _game.fog.can_see(Match.LOCAL_PLAYER, at):
+		if not _game.fog.can_see(Match.LOCAL_PLAYER, at):
 			continue
 		var direction := projectile.position_at(projectile.time + ahead + 0.02) - at
 		var facing := Basis.IDENTITY
 		if direction.length() > 0.001 and absf(direction.normalized().y) < 0.99:
 			facing = Basis.looking_at(direction)
-		multimesh.set_instance_transform(count, Transform3D(
-				facing.scaled(Vector3.ONE * projectile.attack.projectile_scale), at))
-		count += 1
+		facing = facing.scaled(Vector3.ONE * projectile.attack.projectile_scale)
+		for i in mini(projectile.count, MAX_PROJECTILES - count):
+			var aside := Vector3(sin(i * 2.4), sin(i * 4.1) * 0.4, cos(i * 2.4)) * VOLLEY_SPREAD if i > 0 else Vector3.ZERO
+			multimesh.set_instance_transform(count, Transform3D(facing, at + aside))
+			count += 1
 	multimesh.visible_instance_count = count
