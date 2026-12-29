@@ -13,6 +13,7 @@ func _ready() -> void:
 		_add_site(ResourceSite.Kind.ESSENCE, at)
 	($Forest as Forest).groves = plan.groves
 	super()
+	night_raids.danger = settings.nights
 	economy.population_limit = MatchSettings.POPULATION_LIMITS[settings.size]
 	for player_id in player_count:
 		if player_id != LOCAL_PLAYER:

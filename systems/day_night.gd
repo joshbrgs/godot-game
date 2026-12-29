@@ -1,0 +1,119 @@
+class_name DayNight
+extends Node
+## The time of day, which follows from how long the match has run. Darkens the world and shortens
+## everybody's view at night. [NightRaids] sends out what comes with it.
+
+signal night_fell
+signal day_broke
+
+## Seconds from one morning to the next.
+const DAY_LENGTH := 720.0
+const FIRST_HOUR := 7.0
+const DUSK := 20.0
+const DAWN := 5.0
+## Hours that getting dark or light takes.
+const TWILIGHT := 1.5
+## How far everyone sees at night, compared to the day. Must stay further than units notice enemies.
+const NIGHT_VISION := 0.78
+
+const SUN := Color(1.0, 0.9, 0.75)
+const LOW_SUN := Color(1.0, 0.58, 0.32)
+const MOON := Color(0.5, 0.66, 1.0)
+const DAY_SKY := Color(0.56, 0.66, 0.86)
+const NIGHT_SKY := Color(0.3, 0.4, 0.72)
+
+var _game: Match
+var _sun: DirectionalLight3D
+var _environment: Environment
+var _noon: Basis
+var _was_night := false
+var _fog_color: Color
+var _background: Color
+
+
+func setup(game: Match, sun: DirectionalLight3D, surroundings: WorldEnvironment) -> void:
+	_game = game
+	_sun = sun
+	_noon = sun.basis
+	# Matches would otherwise share the one in the scene file.
+	surroundings.environment = surroundings.environment.duplicate()
+	_environment = surroundings.environment
+	_fog_color = _environment.fog_light_color
+	_background = _environment.background_color
+	_was_night = is_night()
+	_update_light()
+
+
+## Call after loading a match, so that it doesn't count as nightfall.
+func sync() -> void:
+	_was_night = is_night()
+
+
+## From 0 to 24.
+func hour() -> float:
+	return fposmod(FIRST_HOUR + _game.time_played / DAY_LENGTH * 24.0, 24.0)
+
+
+## The first is 1.
+func day() -> int:
+	return int((FIRST_HOUR + _game.time_played / DAY_LENGTH * 24.0) / 24.0) + 1
+
+
+## Counts nights that have begun. The one after the first day is 1.
+func night() -> int:
+	return int((FIRST_HOUR + _game.time_played / DAY_LENGTH * 24.0 + 24.0 - DUSK) / 24.0)
+
+
+func is_night() -> bool:
+	return hour() >= DUSK or hour() < DAWN
+
+
+## From 0 by day to 1 in the night.
+func darkness() -> float:
+	var now := hour()
+	if now > 12.0:
+		return smoothstep(DUSK - TWILIGHT, DUSK + TWILIGHT / 2.0, now)
+	return 1.0 - smoothstep(DAWN - TWILIGHT / 2.0, DAWN + TWILIGHT, now)
+
+
+## What to multiply how far units and buildings see by.
+func vision() -> float:
+	# In steps, since PlayerVision keeps a circle for every radius.
+	return snappedf(lerpf(1.0, NIGHT_VISION, darkness()), 0.02)
+
+
+func describe() -> String:
+	return "Day %d, %02d:%02d" % [day(), int(hour()), int(fmod(hour(), 1.0) * 6.0) * 10]
+
+
+func _physics_process(_delta: float) -> void:
+	if is_night() != _was_night:
+		_was_night = is_night()
+		if _was_night:
+			night_fell.emit()
+		else:
+			day_broke.emit()
+
+
+func _process(_delta: float) -> void:
+	_update_light()
+
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set(&"night", 0.0) # For whatever is shown next.
+
+
+func _update_light() -> void:
+	var dark := darkness()
+	# Warm and low when it is half dark, the moon after that.
+	var low := 1.0 - absf(dark * 2.0 - 1.0)
+	_sun.light_color = SUN.lerp(MOON, dark).lerp(LOW_SUN, low * 0.75)
+	_sun.light_energy = lerpf(1.0, 0.42, dark) - low * 0.1
+	# Shadows wander during the day. The moon stands where the sun does at noon.
+	var turn := clampf((hour() - 12.5) / 7.5, -1.0, 1.0) * (1.0 - dark)
+	_sun.basis = Basis(Vector3.UP, -turn * 0.7) * _noon
+	_environment.ambient_light_color = DAY_SKY.lerp(NIGHT_SKY, dark)
+	_environment.ambient_light_energy = lerpf(0.42, 0.5, dark)
+	_environment.fog_light_color = _fog_color.lerp(NIGHT_SKY.darkened(0.55), dark)
+	_environment.background_color = _background.lerp(Color(0.02, 0.03, 0.06), dark)
+	RenderingServer.global_shader_parameter_set(&"night", dark)

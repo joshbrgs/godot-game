@@ -12,6 +12,8 @@ var owner_id: int
 var armor: AttackData.Armor
 var maximum := 1.0
 var current := 1.0
+## Share of all damage that is averted.
+var protection := 0.0
 
 var _radius := 0.0
 var _aim_height := 0.0
@@ -40,7 +42,7 @@ func fraction() -> float:
 func take_damage(amount: float, attacker_id: int) -> void:
 	if is_dead():
 		return
-	current = maxf(current - amount, 0.0)
+	current = maxf(current - amount * (1.0 - protection), 0.0)
 	changed.emit()
 	damaged.emit(attacker_id)
 	if is_dead():

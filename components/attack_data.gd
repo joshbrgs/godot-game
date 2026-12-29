@@ -17,6 +17,8 @@ const STONE_FACTOR := 0.35
 @export var siege := false
 ## Projectiles also hurt enemies this close to where they land, for half the damage.
 @export var splash := 0.0
+## Share of the damage done to units that heals the attacker.
+@export var drain := 0.0
 @export var projectile_scale := 1.0
 ## Damage multiplier per armor type; anything missing counts as 1.
 @export var multipliers: Dictionary[Armor, float] = {}

@@ -17,6 +17,7 @@ var controller: PlayerController
 var _kinds: Dictionary[StringName, PictureTile] = {}
 var _queue_shown: Array[UnitData] = []
 var _stance_buttons: Array[Button] = []
+var _release: Button
 
 @onready var _portrait: TextureRect = %Portrait
 @onready var _title: Label = %Title
@@ -42,6 +43,13 @@ func _ready() -> void:
 			func() -> void: controller.aim(PlayerController.Aim.PATROL))
 	_add_order(preload("res://art/icons/symbols/stop.svg"), "Stop (X)").pressed.connect(
 			func() -> void: controller.stop())
+	_release = Button.new()
+	_release.text = "Send out"
+	_release.tooltip_text = "The garrison leaves the building (X)"
+	_release.focus_mode = Control.FOCUS_NONE
+	_release.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_release.pressed.connect(func() -> void: controller.stop())
+	_orders.add_sibling(_release)
 	hide()
 
 
@@ -67,6 +75,8 @@ func _process(_delta: float) -> void:
 	else:
 		queue = _show_building(items[0].entity)
 	_show_queue(queue)
+	_release.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool:
+		return b.garrison.size() > 0 and b.producer.queue().is_empty())
 	var stance := controller.current_stance()
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
@@ -96,7 +106,13 @@ func _show_building(building: Building) -> Array[UnitData]:
 	_portrait.texture = building.data.icon if tier == 1 else building.data.upgrades[tier - 2].icon
 	_title.text = building.title() if seen else building.data.display_name
 	_info.text = building.data.description
+	if seen and building.data.villagers > 0 and building.is_complete():
+		_info.text = "%d of %d villagers, %s gold a second" % [building.villagers(), building.room(), String.num(building.villagers() * SettlementSystem.TAX, 1)]
+		if building.villagers() < building.room() and game.time_played - building.last_hurt < SettlementSystem.FEAR:
+			_info.text += "\nNobody dares to move in after the attack"
 	var own := building.owner_id == Match.LOCAL_PLAYER
+	if seen and own:
+		_info.text = _garrison_lines(building) + _info.text
 	if building.data.capturable:
 		if not own:
 			_info.text = "Beat its guards, then stay next to it to take it.\n" + building.data.description
@@ -112,6 +128,19 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_show_work("Training %s" % building.producer.queue()[0].display_name, building.producer.progress())
 	_info.visible = not _work.visible
 	return building.producer.queue() if own else ([] as Array[UnitData])
+
+
+func _garrison_lines(building: Building) -> String:
+	if building.needs_lord():
+		return "It stands empty. Send a unit here to become its lord.\n"
+	var lines := ""
+	if building.garrison.lord:
+		lines += "Ruled by %s, %s\n" % [building.garrison.lord.name, Squad.RANKS[building.garrison.lord.rank]]
+	if building.garrison.size() > 0:
+		lines += "Garrison %d of %d: %s\n" % [building.garrison.size(), building.garrison.capacity(), building.garrison.describe()]
+	elif building.garrison.capacity() > 0 and building.is_complete():
+		lines += "Room for a garrison of %d\n" % building.garrison.capacity()
+	return lines
 
 
 func _show_placement(data: BuildingData) -> void:

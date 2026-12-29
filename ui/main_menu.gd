@@ -5,6 +5,7 @@ const REALM := "res://maps/realm.tscn"
 const VALLEY := "res://maps/skirmish.tscn"
 const SAVES_SHOWN := 7
 const DIFFICULTIES: PackedStringArray = ["Easy", "Normal", "Hard"]
+const NIGHTS: PackedStringArray = ["Peaceful", "Dangerous", "Deadly"]
 const SEEDS := 9999
 
 var _settings := MatchSettings.current
@@ -14,6 +15,7 @@ var _opener: Button
 @onready var _size: Stepper = %Size
 @onready var _opponents: Stepper = %Opponents
 @onready var _difficulty: Stepper = %Difficulty
+@onready var _nights: Stepper = %Nights
 @onready var _seed: Stepper = %Seed
 
 
@@ -26,6 +28,8 @@ func _ready() -> void:
 	_opponents.stepped.connect(func(i: int) -> void: _settings.opponents = i + 1)
 	_difficulty.choices = DIFFICULTIES
 	_difficulty.stepped.connect(func(i: int) -> void: _settings.difficulty = i as AiPlayer.Difficulty)
+	_nights.choices = NIGHTS
+	_nights.stepped.connect(func(i: int) -> void: _settings.nights = i as NightRaids.Danger)
 	# Any other map will do, so there is no order to them.
 	_seed.stepped.connect(func(_i: int) -> void:
 		_settings.map_seed = randi_range(1, SEEDS)
@@ -66,6 +70,7 @@ func _refresh() -> void:
 	_size.select(MatchSettings.SIZES.values().find(_settings.size))
 	_opponents.select(_settings.opponents - 1)
 	_difficulty.select(_settings.difficulty)
+	_nights.select(_settings.nights)
 	_seed.choices = PackedStringArray([str(_settings.map_seed)])
 	_seed.select(0)
 

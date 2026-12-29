@@ -46,7 +46,7 @@ func find_expansion_cell(data: BuildingData, avoided: Callable) -> Variant:
 	var open := game.economy.sites().filter(func(site: ResourceSite) -> bool:
 		return (game.fog.is_explored(_ai.player_id, site.position)
 				and game.placement.building_id_at(site.position) == 0
-				and not game.placement.is_in_reach(Vector2(site.position.x, site.position.z), _ai.player_id)
+				and not game.placement.is_in_reach(Vector2(site.position.x, site.position.z), _ai.player_id, true)
 				and not avoided.call(site.position) and not is_dangerous(site.position)
 				and (enemy == null or AiPlayer.flat_distance(enemy.position, site.position)
 						> AiPlayer.flat_distance(home, site.position))))

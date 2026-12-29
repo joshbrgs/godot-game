@@ -75,7 +75,7 @@ func _draw_dots() -> void:
 	for building in game.entities.all_buildings():
 		if building.visible:
 			_dot(building.global_position, 5.0 if building.data.is_base else 3.0, game.get_player_color(building.owner_id))
-	for unit in game.entities.all_units():
+	for unit in game.entities.awake_units():
 		if unit.visible:
 			_dot(unit.global_position, 2.0, game.get_player_color(unit.owner_id).lightened(0.3))
 	_draw_view()

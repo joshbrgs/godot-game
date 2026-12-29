@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="icon"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="icon_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="house_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_2.res" id="house_1"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+wood = 50
+
+[sub_resource type="Resource" id="cost_2"]
+script = ExtResource("20")
+gold = 60
+wood = 40
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("cost_2")
+display_name = "Longhouse"
+icon = ExtResource("icon_2")
+time = 15.0
+health_bonus = 0.5
+housing = 4
+
+[resource]
+script = ExtResource("1")
+id = &"house"
+display_name = "House"
+description = "Fills with villagers, who pay taxes and make room for more troops. More of them come where there is work and safety."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 3.0
+max_health = 300.0
+build_time = 6.0
+vision = 10.0
+max_unevenness = 1.2
+is_rural = true
+villagers = 5
+cost = SubResource("cost")
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("house_0"), ExtResource("house_1")])

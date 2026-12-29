@@ -3,6 +3,8 @@ shader_type spatial;
 
 #include "fog.gdshaderinc"
 
+global uniform float night;
+
 uniform vec3 team_color : source_color = vec3(0.6);
 uniform vec3 tint : source_color = vec3(1.0);
 // How much it is walking and fighting, from 0 to 1.
@@ -10,6 +12,8 @@ instance uniform float walking = 0.0;
 instance uniform float fighting = 0.0;
 
 varying vec2 world;
+// Windows, fires and eyes: whatever has the colour of embers shines in the dark.
+varying flat float glow;
 
 vec3 swing(vec3 point, vec2 pivot, float angle) {
 	vec2 arm = point.yz - pivot;
@@ -35,6 +39,7 @@ void vertex() {
 	}
 	VERTEX.y += abs(cos(beat)) * 0.06 * walking;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_linear(COLOR.rgb);
 	}
@@ -43,6 +48,7 @@ void vertex() {
 void fragment() {
 	float light = fog_light(world);
 	ALBEDO = COLOR.rgb * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
+	EMISSION = COLOR.rgb * glow * 1.6 * light;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.3 * light;
 }

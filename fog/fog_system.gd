@@ -144,6 +144,8 @@ func _set_shader(parameter: StringName, value: Variant) -> void:
 
 
 func _update(player_id: int) -> void:
+	if player_id == _game.neutral:
+		return # They don't plan, so nobody asks what they see.
 	var vision := _visions[player_id]
 	if enabled:
 		vision.update(_viewers(vision, player_id))
@@ -161,14 +163,14 @@ func _update(player_id: int) -> void:
 ## Units standing in the same cell only count once.
 func _viewers(vision: PlayerVision, player_id: int) -> Dictionary[Vector2i, float]:
 	var viewers: Dictionary[Vector2i, float] = {}
-	for unit in _game.entities.all_units():
-		if unit.owner_id == player_id:
-			var cell := vision.cell_of(unit.global_position)
-			viewers[cell] = maxf(viewers.get(cell, 0.0), unit.data.vision)
+	var reach := _game.day_night.vision()
+	for unit in _game.entities.units_of(player_id):
+		var cell := vision.cell_of(unit.global_position)
+		viewers[cell] = maxf(viewers.get(cell, 0.0), unit.data.vision * reach)
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id and building.is_started():
 			var cell := vision.cell_of(building.global_position)
-			viewers[cell] = maxf(viewers.get(cell, 0.0), building.data.vision)
+			viewers[cell] = maxf(viewers.get(cell, 0.0), building.data.vision * reach)
 	return viewers
 
 
@@ -183,7 +185,7 @@ func _present(vision: PlayerVision) -> void:
 		_set_shader(&"fog_now", _texture_now)
 		_set_shader(&"fog_blend", 0.0)
 		_since_update = 0.0
-	for unit in _game.entities.all_units():
+	for unit in (_game.entities.awake_units() if enabled else _game.entities.all_units()):
 		_show_unit(unit)
 	for building in _game.entities.all_buildings():
 		_show_building(building)

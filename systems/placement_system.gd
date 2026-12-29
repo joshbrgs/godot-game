@@ -24,7 +24,7 @@ static func describe(result: Result) -> String:
 		Result.WATER: return "Can't build on water"
 		Result.TREES: return "Trees are in the way: chop them first"
 		Result.ENEMY_UNITS: return "Enemy units are in the way"
-		Result.TOO_FAR: return "Too far from a finished keep"
+		Result.TOO_FAR: return "Too far from a finished keep or village"
 		Result.ROAD: return "There is a paved road here already"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
@@ -71,30 +71,38 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	if data.is_road and _game.roads.road_in(cell) == RoadSystem.Kind.PAVED:
 		return Result.ROAD
 	var area := cells_to_world(cells)
-	for unit in _game.entities.all_units():
+	for unit in _game.entities.awake_units():
 		# Hidden enemies must not be given away; they get shoved aside once work starts.
 		if unit.owner_id != player_id and _game.fog.can_see(player_id, unit.global_position) and area.has_point(Vector2(unit.global_position.x, unit.global_position.z)):
 			return Result.ENEMY_UNITS
 	var heights := _game.terrain.height_range(area)
 	if heights.y - heights.x > data.max_unevenness:
 		return Result.TOO_STEEP
-	if not data.stands_alone and not is_in_reach(area.get_center(), player_id):
+	if not data.stands_alone and not is_in_reach(area.get_center(), player_id, data.is_rural):
 		return Result.TOO_FAR
 	return Result.OK
 
 
-## Whether one of the player's finished keeps covers this spot on the ground plane.
-func is_in_reach(point: Vector2, player_id: int) -> bool:
-	for keep in keeps_of(player_id):
-		if keep.footprint.get_center().distance_to(point) <= keep.build_radius():
+## Whether one of the player's finished keeps, or with [param rural] village halls, covers this
+## spot on the ground plane.
+func is_in_reach(point: Vector2, player_id: int, rural := false) -> bool:
+	for center in centers_of(player_id, rural):
+		if center.footprint.get_center().distance_to(point) <= center.build_radius():
 			return true
 	return false
 
 
-## Finished ones only.
+## Finished keeps, and with [param rural] also village halls.
+func centers_of(player_id: int, rural: bool) -> Array[Building]:
+	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return (b.owner_id == player_id and b.is_complete() and not b.needs_lord() and b.data.build_radius > 0.0
+				and (rural or b.data.is_base)))
+
+
+## Finished ones with a lord only.
 func keeps_of(player_id: int) -> Array[Building]:
 	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
-		return b.owner_id == player_id and b.data.is_base and b.is_complete())
+		return b.owner_id == player_id and b.data.is_base and b.is_complete() and not b.needs_lord())
 
 
 ## Only what can be decided for a single cell: map bounds, exploration and occupancy.

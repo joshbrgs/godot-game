@@ -291,10 +291,15 @@ func _add_buildings(options: Array[Option]) -> void:
 	if _count(&"watchtower") < mini(markets - 1, 2 + 2 * keeps):
 		_add_building(options, 0.48, &"watchtower", _place_outpost)
 
-	var cap := economy.population_cap(_ai.player_id)
-	if cap < economy.population_limit and cap - economy.population(_ai.player_id) < 5:
-		_add_building(options, 0.72, &"barracks" if barracks < 2 + keeps else &"keep", _place_in_base)
-	elif keeps < 2:
+	# Homes that are still filling count as full.
+	var cap := economy.population_cap(_ai.player_id) + _empty_rooms()
+	if cap < economy.population_limit and cap - economy.population(_ai.player_id) < 8:
+		_add_building(options, 0.74, &"house", _place_house)
+	elif cap < economy.population_limit:
+		_add_building(options, 0.46, &"house", _place_house)
+	if _count(&"village") < 1 + _ai.game.terrain.size / 512 and markets >= 2 and barracks >= 1:
+		_add_building(options, 0.55, &"village", _place_expansion)
+	if keeps < 2:
 		_add_building(options, 0.3, &"keep", _place_in_base)
 	# More land means more income, which matters more once home is built up.
 	if markets >= 2 and barracks >= 1 and keeps < 2 + _ai.game.terrain.size / 256:
@@ -336,6 +341,29 @@ func _place_on_site(data: BuildingData) -> Variant:
 
 func _place_in_base(data: BuildingData) -> Variant:
 	return _placer.find_cell_near(data, _ai.home().global_position, _is_avoided)
+
+
+func _empty_rooms() -> int:
+	var total := 0
+	for building in _ai.buildings():
+		if building.data.villagers > 0:
+			total += building.data.villagers - building.villagers()
+	return maxi(total, 0)
+
+
+## Around the keep or village with the fewest homes that has room.
+func _place_house(data: BuildingData) -> Variant:
+	var centers := _ai.game.placement.centers_of(_ai.player_id, true)
+	var homes: Dictionary[Building, int] = {}
+	for center in centers:
+		homes[center] = _ai.buildings().filter(func(b: Building) -> bool:
+			return b.data == data and AiPlayer.flat_distance(b.global_position, center.global_position) < 26.0).size()
+	centers.sort_custom(func(a: Building, b: Building) -> bool: return homes[a] < homes[b])
+	for center in centers.slice(0, 3):
+		var cell: Variant = _placer.find_cell_near(data, center.global_position, _is_avoided)
+		if cell != null:
+			return cell
+	return null
 
 
 func _place_expansion(data: BuildingData) -> Variant:

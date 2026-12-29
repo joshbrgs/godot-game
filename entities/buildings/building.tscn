@@ -11,6 +11,7 @@
 [ext_resource type="Material" path="res://components/health_bar.tres" id="7"]
 [ext_resource type="Script" path="res://components/producer.gd" id="8"]
 [ext_resource type="Script" path="res://components/upgrader.gd" id="9"]
+[ext_resource type="Script" path="res://components/garrison.gd" id="garrison"]
 
 [sub_resource type="CylinderMesh" id="flag"]
 top_radius = 0.35
@@ -55,6 +56,10 @@ script = ExtResource("6")
 
 [node name="Upgrader" type="Node" parent="."]
 script = ExtResource("9")
+
+[node name="Garrison" type="MultiMeshInstance3D" parent="."]
+visible = false
+script = ExtResource("garrison")
 
 [node name="Producer" type="Node3D" parent="."]
 script = ExtResource("8")

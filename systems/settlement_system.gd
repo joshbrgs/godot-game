@@ -1,0 +1,57 @@
+class_name SettlementSystem
+extends Node
+## Villagers move into finished homes by themselves. They pay taxes, and each one makes room for
+## another unit in the army. They come sooner where there is something to come for, and not at all
+## to places that were attacked just now. A home that loses health loses people.
+
+const INTERVAL := 15
+## Seconds for one villager to move into a home on its own.
+const MOVE_IN_TIME := 16.0
+## How much sooner they come for each of these nearby.
+const ATTRACTION := 0.35
+const DRAWS: Array[StringName] = [&"market", &"shrine", &"tavern", &"watchtower", &"village", &"barracks"]
+const NEARBY := 32.0
+## Seconds after an attack before anyone dares to move in.
+const FEAR := 30.0
+## Gold per second that one villager pays.
+const TAX := 0.12
+
+var _game: Match
+
+
+func setup(game: Match) -> void:
+	_game = game
+
+
+func villagers(player_id: int) -> int:
+	var total := 0
+	for building in _game.entities.all_buildings():
+		if building.owner_id == player_id:
+			total += building.villagers()
+	return total
+
+
+## How many times faster than usual people move in there.
+func attraction(building: Building) -> float:
+	var kinds: Dictionary[StringName, bool] = {}
+	for other in _game.entities.all_buildings():
+		if (other.owner_id == building.owner_id and other.data.id in DRAWS and other != building and other.is_complete()
+				and other.distance_to(building.global_position) < NEARBY):
+			kinds[other.data.id] = true
+	return 1.0 + ATTRACTION * kinds.size()
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.get_physics_frames() % INTERVAL != 0:
+		return
+	var changed := false
+	for building in _game.entities.all_buildings():
+		if building.data.villagers == 0 or not building.is_complete():
+			continue
+		var before := building.villagers()
+		if building.residents < building.room() and _game.time_played - building.last_hurt > FEAR:
+			building.residents += delta * INTERVAL / MOVE_IN_TIME * attraction(building)
+		building.residents = minf(building.residents, building.room())
+		changed = changed or building.villagers() != before
+	if changed:
+		_game.economy.refresh_income()

@@ -217,10 +217,7 @@ func _can_grow(cell: Vector2i) -> bool:
 	var heights := _game.terrain.height_range(area)
 	if heights.y - heights.x > MAX_UNEVENNESS or heights.x < Terrain.WATER_LEVEL:
 		return false
-	for site in _game.economy.sites():
-		if area.get_center().distance_to(Vector2(site.position.x, site.position.z)) < SITE_CLEARANCE:
-			return false
-	return true
+	return not _game.economy.is_near_site(area.get_center(), SITE_CLEARANCE)
 
 
 func _draw_tree(cell: Vector2i, look: Look) -> void:

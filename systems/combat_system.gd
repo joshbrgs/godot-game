@@ -116,6 +116,8 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	var attacker := _game.entities.get_unit(attacker_id)
 	if attacker == null:
 		return
+	if squad and attack.drain > 0.0:
+		attacker.health.heal(attack.damage_against(target.armor) * multiplier * attack.drain)
 	if squad:
 		attacker.squad.learn(squad.value_of(before - squad.alive))
 	elif target.is_dead():
@@ -153,7 +155,7 @@ func _splash(projectile: Projectile) -> void:
 
 func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % GRID_INTERVAL == 0:
-		_grid.rebuild(_game.entities.all_units())
+		_grid.rebuild(_game.entities.awake_units())
 	var flying: Array[Projectile] = []
 	for projectile in _projectiles:
 		var target := _game.entities.get_health(projectile.target_id)

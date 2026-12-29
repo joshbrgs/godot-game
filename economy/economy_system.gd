@@ -27,6 +27,8 @@ const WORKER_LIMIT := 8
 var _game: Match
 var _accounts: Array[Account] = []
 var _sites: Array[ResourceSite] = []
+## By the cell they are in, to find them quickly.
+var _sites_by_cell: Dictionary[Vector2i, ResourceSite] = {}
 
 
 func setup(game: Match, player_count: int) -> void:
@@ -43,6 +45,7 @@ func setup(game: Match, player_count: int) -> void:
 		if site:
 			site.setup(game.terrain)
 			_sites.append(site)
+			_sites_by_cell[_cell_of(site.position)] = site
 
 
 func account(player_id: int) -> Account:
@@ -51,6 +54,18 @@ func account(player_id: int) -> Account:
 
 func sites() -> Array[ResourceSite]:
 	return _sites
+
+
+## Looks at the cells around, not at every site.
+func is_near_site(point: Vector2, radius: float) -> bool:
+	var from := Vector2i(((point - Vector2.ONE * radius) / PlacementSystem.CELL).floor())
+	var to := Vector2i(((point + Vector2.ONE * radius) / PlacementSystem.CELL).floor())
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var site: ResourceSite = _sites_by_cell.get(Vector2i(x, y))
+			if site and point.distance_to(Vector2(site.position.x, site.position.z)) < radius:
+				return true
+	return false
 
 
 ## Spends [param cost], or tells the player why not and returns false.
@@ -67,21 +82,32 @@ func income_at(data: BuildingData, area: Rect2, owner_id: int, own_id := 0) -> f
 		return 0.0
 	if site_in(data, area):
 		return data.income * SITE_BONUS
-	var sharing := 1
-	for building in _game.entities.all_buildings():
-		if (building.data == data and building.owner_id == owner_id and building.entity_id != own_id
-				and building.is_complete() and site_in(data, building.footprint) == null
-				and building.footprint.get_center().distance_to(area.get_center()) < CROWD_RADIUS):
-			sharing += 1
-	return data.income / sharing
+	var others := _game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return b.data == data and b.entity_id != own_id and b.is_complete() and site_in(data, b.footprint) == null)
+	return data.income / (1 + _sharing(others, data, area, owner_id))
+
+
+## How many of [param buildings] draw on the same land as [param area].
+func _sharing(buildings: Array[Building], data: BuildingData, area: Rect2, owner_id: int) -> int:
+	return buildings.filter(func(b: Building) -> bool:
+		return (b.data == data and b.owner_id == owner_id
+				and b.footprint.get_center().distance_to(area.get_center()) < CROWD_RADIUS)).size()
 
 
 ## The site a building would work, if its footprint covers one of the right kind.
 func site_in(data: BuildingData, area: Rect2) -> ResourceSite:
-	for site in _sites:
-		if site.kind == data.income_kind and area.has_point(Vector2(site.position.x, site.position.z)):
-			return site
+	var from := Vector2i((area.position / PlacementSystem.CELL).round())
+	var to := Vector2i((area.end / PlacementSystem.CELL).round())
+	for y in range(from.y, to.y):
+		for x in range(from.x, to.x):
+			var site: ResourceSite = _sites_by_cell.get(Vector2i(x, y))
+			if site and site.kind == data.income_kind:
+				return site
 	return null
+
+
+static func _cell_of(point: Vector3) -> Vector2i:
+	return Vector2i((Vector2(point.x, point.z) / PlacementSystem.CELL).floor())
 
 
 ## Moves [param point] onto a nearby matching site, to make those easy to hit.
@@ -100,25 +126,35 @@ func refresh_income() -> void:
 	for each in _accounts:
 		each.gold_income = BASIC_INCOME
 		each.essence_income = 0.0
+	var earning: Array[Building] = []
+	var off_site: Array[Building] = []
 	for building in _game.entities.all_buildings():
 		if building.is_complete():
-			var income := income_at(building.data, building.footprint, building.owner_id, building.entity_id)
-			income *= building.income_multiplier()
-			if building.data.income_kind == ResourceSite.Kind.GOLD:
-				_accounts[building.owner_id].gold_income += income
-			else:
-				_accounts[building.owner_id].essence_income += income
+			_accounts[building.owner_id].gold_income += building.villagers() * SettlementSystem.TAX
+			if building.data.income > 0.0:
+				earning.append(building)
+				if site_in(building.data, building.footprint) == null:
+					off_site.append(building)
+	for building in earning:
+		var income := building.data.income * building.income_multiplier()
+		if building in off_site:
+			income /= _sharing(off_site, building.data, building.footprint, building.owner_id)
+		else:
+			income *= SITE_BONUS
+		if building.data.income_kind == ResourceSite.Kind.GOLD:
+			_accounts[building.owner_id].gold_income += income
+		else:
+			_accounts[building.owner_id].essence_income += income
 
 
-## Living units plus those in training.
+## Living units, also those inside buildings, plus those in training.
 func population(player_id: int) -> int:
 	var total := 0
-	for unit in _game.entities.all_units():
-		if unit.owner_id == player_id:
-			total += unit.data.population
+	for unit in _game.entities.units_of(player_id):
+		total += unit.data.population
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
-			total += building.producer.queued_population()
+			total += building.producer.queued_population() + building.garrison.population()
 	return total
 
 
@@ -161,8 +197,8 @@ func base_tier_name(tier: int) -> String:
 ## Living workers plus those in training.
 func worker_count(player_id: int) -> int:
 	var total := 0
-	for unit in _game.entities.all_units():
-		total += int(unit.owner_id == player_id and unit.data.can_build())
+	for unit in _game.entities.units_of(player_id):
+		total += int(unit.data.can_build())
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
 			for unit in building.producer.queue():

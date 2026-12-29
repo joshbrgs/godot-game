@@ -113,3 +113,10 @@ func _clear() -> void:
 		game.entities.remove(building.entity_id)
 	# They are gone at the end of the tick; until then they could still shoot at newcomers.
 	await _ticks(2)
+
+
+## Room for ten more units, without waiting for people to move in.
+func _add_homes() -> void:
+	for at: Vector3 in [Vector3(-12, 0, 22), Vector3(-12, 0, 28)]:
+		game._place_finished(&"house", 0, at)
+		_newest_building().residents = 5.0

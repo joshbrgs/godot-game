@@ -9,6 +9,9 @@ var building_changes := 0
 var _next_id := 1
 var _units: Dictionary[int, Unit] = {}
 var _buildings: Dictionary[int, Building] = {}
+var _by_owner: Dictionary[int, Dictionary] = {}
+## All but those that [Slumber] put to sleep.
+var _awake: Dictionary[int, Unit] = {}
 
 
 func setup(game: Match) -> void:
@@ -23,6 +26,8 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 	unit.setup(_game, data, _take_id(), owner_id)
 	unit.health.died.connect(remove.bind(unit.entity_id))
 	_units[unit.entity_id] = unit
+	_awake[unit.entity_id] = unit
+	_by_owner.get_or_add(owner_id, {})[unit.entity_id] = unit
 	_game.fog.on_unit_spawned(unit)
 	return unit
 
@@ -52,10 +57,13 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 func remove(id: int) -> void:
 	if _units.has(id):
 		_game.navigation.close_passage(id)
+		_by_owner[_units[id].owner_id].erase(id)
+		_awake.erase(id)
 		_units[id].queue_free()
 		_units.erase(id)
 	elif _buildings.has(id):
 		var building := _buildings[id]
+		building.garrison.release(building.health.is_dead())
 		_buildings.erase(id)
 		building_changes += 1
 		_game.placement.release(building.cells)
@@ -107,6 +115,29 @@ func all_units() -> Array[Unit]:
 	return _units.values()
 
 
+## Much quicker than going through all of them.
+func units_of(owner_id: int) -> Array[Unit]:
+	var units: Array[Unit] = []
+	units.assign(_by_owner.get(owner_id, {}).values())
+	return units
+
+
+## Leaves out neutrals that nobody is near.
+func awake_units() -> Array[Unit]:
+	return _awake.values()
+
+
+func set_asleep(unit: Unit, asleep: bool) -> void:
+	if asleep == not _awake.has(unit.entity_id):
+		return
+	if asleep:
+		_awake.erase(unit.entity_id)
+		unit.visible = not _game.fog.enabled
+	else:
+		_awake[unit.entity_id] = unit
+	unit.process_mode = Node.PROCESS_MODE_DISABLED if asleep else Node.PROCESS_MODE_INHERIT
+
+
 func save_state() -> Dictionary:
 	return {
 		next_id = _next_id,
@@ -120,9 +151,18 @@ func load_state(state: Dictionary) -> void:
 	for each: Dictionary in state.buildings:
 		load_building(each)
 	for each: Dictionary in state.units:
-		_next_id = each.id
-		spawn_unit(_game.get_unit_data(each.type), each.owner, each.position).load_state(each)
+		restore_unit(each)
 	_next_id = state.next_id
+
+
+## Brings back a unit as it was, with its old id but without its orders.
+func restore_unit(state: Dictionary) -> Unit:
+	var next := _next_id
+	_next_id = state.id
+	var unit := spawn_unit(_game.get_unit_data(state.type), state.owner, state.position)
+	unit.load_state(state)
+	_next_id = next
+	return unit
 
 
 func load_building(state: Dictionary) -> void:

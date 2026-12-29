@@ -15,6 +15,10 @@ const RAID_ODDS := 1.6
 const MIN_RAID := 240.0
 const RAID_TIMEOUT := 180.0
 
+## Archers to put into each village hall and further keep, while more than this many units are free.
+const GUARDS := 2
+const MIN_RESERVE := 10
+
 var under_attack := false
 
 var _ai: AiPlayer
@@ -44,7 +48,8 @@ func waves_launched() -> int:
 func think() -> void:
 	if _ai.home() == null:
 		return
-	var soldiers := _ai.units().filter(func(u: Unit) -> bool: return u.data.attack != null)
+	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
+		return u.data.attack != null and not (u.order and u.order.state == &"Garrison"))
 	_ai.scout.think(soldiers)
 	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0))
 	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
@@ -61,6 +66,7 @@ func think() -> void:
 			_disband()
 		_send(reserve, threat)
 	else:
+		_man_buildings(reserve)
 		_gather(reserve)
 		if force.is_empty() and _is_ready_to_attack(reserve):
 			_launch(reserve)
@@ -72,6 +78,27 @@ func think() -> void:
 				force = reserve
 	if force:
 		_advance(force)
+
+
+## A lord for each new keep, and archers for places far from the army. One at a time, taken out
+## of [param reserve].
+func _man_buildings(reserve: Array[Unit]) -> void:
+	if _ai.units().any(func(u: Unit) -> bool: return u.order and u.order.state == &"Garrison"):
+		return
+	for building in _ai.buildings():
+		var choices: Array[Unit] = []
+		if building.needs_lord():
+			choices = reserve.filter(func(u: Unit) -> bool: return not u.data.is_machine() and u.data.attack)
+		elif (building.garrison.has_room() and building.garrison.size() < GUARDS and reserve.size() > MIN_RESERVE
+				and building.data.build_radius > 0.0 and building != _ai.home()):
+			choices = reserve.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.projectile_speed > 0.0 and Garrison.may_enter(u.data))
+		if choices:
+			var at := building.global_position
+			choices.sort_custom(func(a: Unit, b: Unit) -> bool:
+				return AiPlayer.flat_distance(a.global_position, at) < AiPlayer.flat_distance(b.global_position, at))
+			_ai.submit(GarrisonCommand.new(_ai.player_id, PackedInt32Array([choices[0].entity_id]), building.entity_id))
+			reserve.erase(choices[0])
+			return
 
 
 func save_state() -> Dictionary:

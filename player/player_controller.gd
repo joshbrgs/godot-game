@@ -111,7 +111,7 @@ func _wall_fittings() -> Array[Resource]:
 
 
 func idle_workers() -> Array[Unit]:
-	return game.entities.all_units().filter(func(unit: Unit) -> bool:
+	return game.entities.units_of(Match.LOCAL_PLAYER).filter(func(unit: Unit) -> bool:
 		return unit.owner_id == Match.LOCAL_PLAYER and unit.data.can_build() and unit.is_idle())
 
 
@@ -132,9 +132,12 @@ func aim(order: Aim) -> void:
 	aiming = order
 
 
-## Units drop their orders; buildings take back what they started last.
+## Units drop their orders; buildings take back what they started last, or send out their garrison.
 func stop() -> void:
 	for building in selected_buildings():
+		if building.producer.queue().is_empty() and building.garrison.size() > 0:
+			game.commands.submit(ReleaseCommand.new(Match.LOCAL_PLAYER, building.entity_id))
+			continue
 		game.commands.submit(CancelTrainingCommand.new(Match.LOCAL_PLAYER, building.entity_id))
 	game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
 
@@ -452,6 +455,9 @@ func _issue_order() -> void:
 			(building.needs_repair() and selection.unit_ids(true))):
 		game.commands.submit(AssistBuildCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
 		return
+	if building and building.owner_id == Match.LOCAL_PLAYER and _wants_in(building, ids):
+		game.commands.submit(GarrisonCommand.new(Match.LOCAL_PLAYER, ids, building.entity_id, queued))
+		return
 	# On a market, mine the vein below it.
 	var ground: Variant = building.global_position if building else _ground_under_pointer()
 	var workers := selection.unit_ids(true)
@@ -460,6 +466,11 @@ func _issue_order() -> void:
 		game.commands.submit(GatherCommand.new(Match.LOCAL_PLAYER, workers, source, ground, queued))
 		return
 	_issue_move(false)
+
+
+func _wants_in(building: Building, ids: PackedInt32Array) -> bool:
+	return (building.needs_lord() or building.garrison.capacity() > 0) and Array(ids).any(func(id: int) -> bool:
+		return Garrison.may_enter(game.entities.get_unit(id).data))
 
 
 func _set_rally() -> void:

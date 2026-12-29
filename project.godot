@@ -982,6 +982,10 @@ common/physics_interpolation=true
 
 [shader_globals]
 
+night={
+"type": "float",
+"value": 0.0
+}
 fog_enabled={
 "type": "bool",
 "value": false

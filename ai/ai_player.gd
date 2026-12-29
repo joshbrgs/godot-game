@@ -107,7 +107,7 @@ func account() -> Account:
 
 
 func units() -> Array[Unit]:
-	return game.entities.all_units().filter(func(u: Unit) -> bool: return u.owner_id == player_id)
+	return game.entities.units_of(player_id)
 
 
 func buildings() -> Array[Building]:

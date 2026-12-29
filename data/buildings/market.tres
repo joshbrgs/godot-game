@@ -33,6 +33,7 @@ income_bonus = 0.5
 [resource]
 script = ExtResource("1")
 id = &"market"
+is_rural = true
 display_name = "Market"
 description = "Earns gold, and three times as much on a gold vein."
 icon = ExtResource("icon")

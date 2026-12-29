@@ -8,10 +8,11 @@ signal closed
 const CONTROLS: Array[Array] = [
 	["Select", "Click, or drag a box", "A, hold to paint"],
 	["Move, attack, gather, build, repair", "Right-click", "X"],
+	["Man a wall or building, make a lord", "Right-click it", "X on it"],
 	["Attack-move: fight on the way", "F", "RT"],
 	["Patrol to the pointer", "P", "LT + D-pad up"],
 	["Stance: aggressive, defensive, hold", "V", "D-pad up"],
-	["Stop / cancel training", "X", "D-pad down"],
+	["Stop / cancel training / send garrison out", "X", "D-pad down"],
 	["Add to selection / queue orders", "Hold Shift", "Hold LT"],
 	["Build, train or upgrade", "The buttons, or B and [ ]", "Y, D-pad left and right"],
 	["Rotate a building", "R", "D-pad up"],

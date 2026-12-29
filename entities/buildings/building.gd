@@ -25,6 +25,11 @@ var cells: Rect2i
 ## Footprint on the world XZ plane.
 var footprint: Rect2
 
+## Villagers living here. Part of one is on the way.
+var residents := 0.0
+## Match time at which it last took damage.
+var last_hurt := -INF
+
 var _work := 0.0
 var _target_id := 0
 var _in_view := true
@@ -42,6 +47,7 @@ var _navigation: NavigationSystem
 @onready var attacker: Attacker = $Attacker
 @onready var producer: Producer = $Producer
 @onready var upgrader: Upgrader = $Upgrader
+@onready var garrison: Garrison = $Garrison
 @onready var selectable: Selectable = $Selectable
 @onready var _body: MeshInstance3D = $Body
 @onready var _health_bar: Node3D = $HealthBar
@@ -83,10 +89,12 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	($HealthBar as HealthBar).setup(health, selectable, data.height + 0.8, footprint.size.x)
 	_entities = game.entities
 	_research = game.research
+	garrison.setup(game, self)
 	upgrader.setup(data)
 	upgrader.upgraded.connect(_on_upgraded)
 	_economy = game.economy
 	_navigation = game.navigation
+	health.damaged.connect(func(_attacker_id: int) -> void: last_hurt = game.time_played)
 	refresh_stats()
 	health.current = health.maximum * SITE_HEALTH
 	producer.setup(game, self)
@@ -108,6 +116,7 @@ func refresh_stats() -> void:
 	var tier_bonus := 1.0
 	for tier in upgrader.reached():
 		tier_bonus += tier.health_bonus
+	tier_bonus *= _lord_bonus()
 	health.set_maximum(data.max_health * tier_bonus * _multiplier(TechEffect.Stat.HEALTH))
 	var reached := upgrader.reached()
 	health.armor = AttackData.Armor.STONE if reached and reached[-1].stone else AttackData.Armor.BUILDING
@@ -132,20 +141,41 @@ func title() -> String:
 
 ## Units that can be trained at the current tier.
 func trainable() -> Array[UnitData]:
+	if needs_lord():
+		return []
 	var units := data.trains.duplicate()
 	for tier in upgrader.reached():
 		units.append_array(tier.trains)
 	return units
 
 
+## Homes make room for as many units as they have villagers.
 func housing() -> int:
+	if data.villagers > 0:
+		return villagers()
+	if needs_lord():
+		return 0
 	var total := data.housing
 	for tier in upgrader.reached():
 		total += tier.housing
 	return total
 
 
-## How far from its middle other buildings may be placed. Zero unless it is a keep.
+func villagers() -> int:
+	return int(residents)
+
+
+## Most villagers it can take as things are. Those of a burning home flee.
+func room() -> int:
+	if data.villagers == 0 or not is_complete():
+		return 0
+	var total := data.villagers
+	for tier in upgrader.reached():
+		total += tier.housing
+	return ceili(total * health.fraction())
+
+
+## How far from its middle other buildings may be placed. Zero unless it is a keep or a village hall.
 func build_radius() -> float:
 	var total := data.build_radius
 	for tier in upgrader.reached():
@@ -154,7 +184,16 @@ func build_radius() -> float:
 
 
 func train_speed() -> float:
-	return _multiplier(TechEffect.Stat.TRAIN_SPEED)
+	return _lord_bonus() * _multiplier(TechEffect.Stat.TRAIN_SPEED)
+
+
+## A finished keep is of no use until someone rules it.
+func needs_lord() -> bool:
+	return data.is_base and is_complete() and garrison.lord.is_empty()
+
+
+func _lord_bonus() -> float:
+	return 1.0 + Garrison.LORD_BONUS * garrison.lord.get("rank", 0)
 
 
 ## [param progress_made] goes from 0 to 1; 0 hides it.
@@ -194,6 +233,8 @@ func add_work(seconds: float) -> void:
 	if is_complete():
 		set_physics_process(attacker.attack != null)
 		completed.emit()
+		if needs_lord():
+			EventBus.notice.emit(owner_id, "The keep stands empty: send a unit to become its lord")
 
 
 func needs_repair() -> bool:
@@ -254,6 +295,8 @@ func save_state() -> Dictionary:
 		cell = cells.position,
 		turns = 0 if cells.size == data.rotated_size(0) else 1,
 		work = _work,
+		residents = residents,
+		garrison = garrison.save_state(),
 		health = health.current,
 		cooldown = attacker.cooldown_left,
 		shown = _shown,
@@ -265,6 +308,7 @@ func save_state() -> Dictionary:
 
 
 func load_state(state: Dictionary) -> void:
+	garrison.load_state(state.garrison)
 	if state.work > 0.0:
 		add_work(state.work)
 	upgrader.load_state(state.upgrader, _research)
@@ -272,6 +316,7 @@ func load_state(state: Dictionary) -> void:
 	producer.refresh()
 	producer.load_state(state.producer)
 	health.restore(state.health)
+	residents = state.residents
 	attacker.cooldown_left = state.cooldown
 	if not _in_view:
 		# As the local player last saw it.

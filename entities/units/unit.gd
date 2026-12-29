@@ -136,6 +136,7 @@ func save_state() -> Dictionary:
 		alive = squad.alive,
 		experience = squad.experience,
 		health = health.current,
+		maximum = health.maximum,
 		cooldown = attacker.cooldown_left,
 		stance = stance,
 		cargo = cargo,

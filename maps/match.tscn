@@ -7,6 +7,19 @@
 [ext_resource type="Resource" path="res://data/buildings/wall.tres" id="wall"]
 [ext_resource type="Resource" path="res://data/buildings/road.tres" id="road"]
 [ext_resource type="Script" path="res://systems/road_system.gd" id="roads"]
+[ext_resource type="Script" path="res://systems/day_night.gd" id="day_night"]
+[ext_resource type="Script" path="res://systems/settlement_system.gd" id="settlements"]
+[ext_resource type="Script" path="res://systems/village_life.gd" id="village_life"]
+[ext_resource type="Script" path="res://systems/slumber.gd" id="slumber"]
+[ext_resource type="Resource" path="res://data/buildings/house.tres" id="house"]
+[ext_resource type="Resource" path="res://data/buildings/village.tres" id="village"]
+[ext_resource type="Script" path="res://systems/night_raids.gd" id="night_raids"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="unit_data"]
+[ext_resource type="Resource" path="res://data/units/wolf.tres" id="wolf"]
+[ext_resource type="Resource" path="res://data/units/wight.tres" id="wight"]
+[ext_resource type="Resource" path="res://data/units/werewolf.tres" id="werewolf"]
+[ext_resource type="Resource" path="res://data/units/vampire.tres" id="vampire"]
+[ext_resource type="Resource" path="res://data/units/troll.tres" id="troll"]
 [ext_resource type="Resource" path="res://data/technologies/broad_axes.tres" id="t0"]
 [ext_resource type="Resource" path="res://data/technologies/deep_mining.tres" id="t1"]
 [ext_resource type="Resource" path="res://data/technologies/thick_walls.tres" id="t2"]
@@ -111,7 +124,7 @@ worker = ExtResource("13")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26"), ExtResource("road"), ExtResource("wall")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("wall")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -145,6 +158,24 @@ physics_interpolation_mode = 2
 cast_shadow = 0
 multimesh = SubResource("arrows")
 script = ExtResource("18")
+
+[node name="DayNight" type="Node" parent="."]
+script = ExtResource("day_night")
+
+[node name="SettlementSystem" type="Node" parent="."]
+script = ExtResource("settlements")
+
+[node name="Slumber" type="Node" parent="."]
+script = ExtResource("slumber")
+
+[node name="VillageLife" type="MultiMeshInstance3D" parent="."]
+physics_interpolation_mode = 2
+script = ExtResource("village_life")
+
+[node name="NightRaids" type="Node" parent="."]
+script = ExtResource("night_raids")
+creatures = Array[ExtResource("unit_data")]([ExtResource("wolf"), ExtResource("wight"), ExtResource("werewolf"), ExtResource("vampire"), ExtResource("troll")])
+first_nights = PackedInt32Array(1, 1, 2, 3, 4)
 
 [node name="EconomySystem" type="Node" parent="."]
 script = ExtResource("21")

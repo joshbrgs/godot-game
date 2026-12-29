@@ -39,6 +39,14 @@ static func dock(wall_id: int) -> UnitOrder:
 	return order
 
 
+## Go into one of our own buildings.
+static func garrison(building_id: int) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Garrison"
+	order.target_id = building_id
+	return order
+
+
 static func build(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Build"

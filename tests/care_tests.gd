@@ -108,5 +108,7 @@ func _spawn(type: StringName, owner_id: int, at: Vector3) -> Unit:
 func _finished(type: StringName, at: Vector3, owner_id: int) -> Building:
 	var data := game.get_building_data(type)
 	var building := game.entities.spawn_building(data, owner_id, game.placement.cells_at(data, at, 0).position, 0)
+	if data.is_base:
+		building.garrison.appoint(0)
 	building.add_work(data.build_time)
 	return building

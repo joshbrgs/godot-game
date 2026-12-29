@@ -57,7 +57,7 @@ func _update_top() -> void:
 		game.economy.worker_count(Match.LOCAL_PLAYER), game.economy.worker_limit(Match.LOCAL_PLAYER)]
 	%Population.text = "%d / %d" % [
 		game.economy.population(Match.LOCAL_PLAYER), game.economy.population_cap(Match.LOCAL_PLAYER)]
-	%Clock.text = Describe.duration(game.time_played)
+	%Clock.text = game.day_night.describe()
 	var idle := controller.idle_workers().size()
 	%IdleButton.visible = idle > 0
 	%IdleButton.text = "%d idle" % idle

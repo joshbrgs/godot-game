@@ -19,7 +19,8 @@ extends Resource
 @export var trains: Array[UnitData] = []
 ## A player who has none of these left loses.
 @export var is_base := false
-## Other buildings may be placed this close to it once it is finished, in metres.
+## Other buildings may be placed this close to it once it is finished, in metres. Only
+## [member is_rural] ones if it isn't a base.
 @export var build_radius := 0.0
 ## Can be placed far from any keep.
 @export var stands_alone := false
@@ -31,6 +32,10 @@ extends Resource
 @export var capturable := false
 ## Whether workers can bring resources here.
 @export var is_drop_off := false
+## Most villagers who live here. They move in over time; see [SettlementSystem].
+@export var villagers := 0
+## Can stand near a village hall too, not only near a keep.
+@export var is_rural := false
 ## Population room it adds when finished.
 @export var housing := 0
 ## What it can be upgraded to, in order.
@@ -43,6 +48,8 @@ extends Resource
 @export var max_health := 500.0
 ## How far it clears the fog of war.
 @export var vision := 14.0
+## How many units can man it. Two more for each tier, if it is more than one.
+@export var garrison := 0
 ## Leave empty for buildings that cannot fight.
 @export var attack: AttackData
 ## Largest ground height difference allowed under the footprint, in metres.

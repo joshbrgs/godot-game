@@ -38,6 +38,7 @@ trains = Array[ExtResource("30")]([ExtResource("50")])
 [resource]
 script = ExtResource("1")
 id = &"shrine"
+is_rural = true
 display_name = "Shrine"
 description = "Gathers essence, and three times as much on a ley line. Trains casters."
 icon = ExtResource("icon")

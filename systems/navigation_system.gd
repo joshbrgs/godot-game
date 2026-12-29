@@ -213,6 +213,25 @@ func is_busy() -> bool:
 func closest_point(point: Vector3) -> Vector3:
 	if NavigationServer3D.map_get_iteration_id(map) == 0:
 		return point
+	# Asking the whole map takes milliseconds on a large one, so try the chunks around first.
+	var chunk := Vector2i((Vector2(point.x, point.z) / CHUNK_SIZE).floor())
+	var around: Array[RID] = []
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var region: NavigationRegion3D = _regions.get(chunk + Vector2i(x, y))
+			if region and region.navigation_mesh.get_polygon_count() > 0:
+				around.append(region.get_rid())
+	if around:
+		var nearest := _closest_on_plane(point, func(p: Vector3) -> Vector3:
+			var best := Vector3.INF
+			for region in around:
+				var candidate := NavigationServer3D.region_get_closest_point(region, p)
+				if candidate.distance_squared_to(p) < best.distance_squared_to(p):
+					best = candidate
+			return best)
+		# Anything outside of those chunks is at least this far away.
+		if _flat_distance(nearest, point) < CHUNK_SIZE:
+			return nearest
 	return _closest_on_plane(point, func(p: Vector3) -> Vector3:
 		return NavigationServer3D.map_get_closest_point(map, p))
 

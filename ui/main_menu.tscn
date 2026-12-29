@@ -159,6 +159,13 @@ layout_mode = 2
 script = ExtResource("stepper")
 title = "Difficulty"
 
+[node name="Nights" type="Button" parent="Center/Page/Pages/Setup"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 44)
+layout_mode = 2
+script = ExtResource("stepper")
+title = "Nights"
+
 [node name="Seed" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(520, 44)

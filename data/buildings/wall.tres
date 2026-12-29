@@ -66,6 +66,7 @@ vision = 6.0
 max_unevenness = 2.5
 stands_alone = true
 is_wall = true
+garrison = 1
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
 models = Array[Mesh]([ExtResource("wall_0"), ExtResource("wall_1"), ExtResource("wall_2")])

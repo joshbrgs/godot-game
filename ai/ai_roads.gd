@@ -48,7 +48,7 @@ func _links() -> Array[PackedVector3Array]:
 	var links: Array[PackedVector3Array] = []
 	var keeps := _ai.game.placement.keeps_of(_ai.player_id)
 	for building in _ai.buildings():
-		if not building.is_complete() or not (building.data.is_base or building.data.income > 0.0):
+		if not building.is_complete() or not (building.data.is_base or building.data.build_radius > 0.0 or building.data.income > 0.0):
 			continue
 		var nearest: Building = null
 		for keep in keeps:

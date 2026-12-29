@@ -65,6 +65,7 @@ func test_building_costs_and_refunds() -> void:
 
 
 func test_training_spawns_at_rally_point() -> void:
+	_add_homes()
 	var account := _account()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
 	barracks.upgrader.finish_tier() # Riders need a War Hall.
@@ -86,12 +87,13 @@ func test_training_spawns_at_rally_point() -> void:
 
 
 func test_training_limits() -> void:
+	_add_homes()
 	var account := _account()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
 	account.gold = 10000
 	account.essence = 1000
 	var cap := game.economy.population_cap(0)
-	_check(cap == 30, "keep and barracks house 30 (%d)" % cap)
+	_check(cap == 30, "a keep and two houses make room for 30 (%d)" % cap)
 	var before := game.economy.population(0)
 	for i in 20:
 		game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"soldier"))
@@ -109,6 +111,7 @@ func test_training_limits() -> void:
 
 
 func test_big_units_never_exceed_population() -> void:
+	_add_homes()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
 	barracks.upgrader.finish_tier()
 	_account().gold = 10000

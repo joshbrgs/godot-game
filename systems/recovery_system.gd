@@ -23,7 +23,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % INTERVAL != 0:
 		return
 	var seconds := delta * INTERVAL
-	for unit in _game.entities.all_units():
+	for unit in _game.entities.awake_units():
 		if unit.data.heal_power > 0.0:
 			var patient := find_patient(unit, unit.data.heal_reach)
 			if patient:

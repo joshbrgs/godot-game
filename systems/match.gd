@@ -49,6 +49,9 @@ var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
+@onready var day_night: DayNight = $DayNight
+@onready var night_raids: NightRaids = $NightRaids
+@onready var settlements: SettlementSystem = $SettlementSystem
 @onready var recovery: RecoverySystem = $RecoverySystem
 @onready var commands: CommandQueue = $CommandQueue
 @onready var autosave: Autosave = $Autosave
@@ -63,6 +66,7 @@ func _ready() -> void:
 	for kind in ResourceSite.COLORS:
 		_cargo_materials[kind] = StandardMaterial3D.new()
 		_cargo_materials[kind].albedo_color = ResourceSite.COLORS[kind]
+	day_night.setup(self, $Sun, $WorldEnvironment)
 	Settings.follow($Sun, $WorldEnvironment)
 	terrain.setup(plan)
 	scenery.setup(terrain)
@@ -78,6 +82,10 @@ func _ready() -> void:
 	victory.setup(self)
 	capture.setup(self)
 	recovery.setup(self)
+	settlements.setup(self)
+	($Slumber as Slumber).setup(self)
+	($VillageLife as VillageLife).setup(self)
+	night_raids.setup(self)
 	commands.setup(self)
 	autosave.setup(self)
 
@@ -104,6 +112,7 @@ func save_state() -> Dictionary:
 		economy = economy.save_state(),
 		forest = forest.save_state(),
 		roads = roads.save_state(),
+		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
 		ais = ais,
@@ -120,6 +129,7 @@ func _load_pending() -> bool:
 	MatchSave.pending = {}
 	time_played = state.time_played
 	save_name = state.save_name
+	day_night.sync()
 	autosave.restart_clock()
 	research.load_state(state.research)
 	economy.load_state(state.economy)
@@ -127,6 +137,7 @@ func _load_pending() -> bool:
 	fog.load_state(state.fog)
 	roads.load_state(state.roads)
 	entities.load_state(state.entities)
+	night_raids.load_state(state.night_raids)
 	fog.update_all()
 	entities.resume_orders(state.entities) # Needs everything else to be in place.
 	for ai in ai_players():
@@ -152,6 +163,9 @@ func get_unit_data(id: StringName) -> UnitData:
 		for data: UnitData in camp.guards + [camp.leader]:
 			if data and data.id == id:
 				return data
+	for data in night_raids.creatures:
+		if data.id == id:
+			return data
 	for building in _all_building_data():
 		var trained := building.trains.duplicate()
 		for tier in building.upgrades:
@@ -220,4 +234,6 @@ func _place_finished(id: StringName, owner_id: int, at: Vector3) -> void:
 	var data := get_building_data(id)
 	var cells := placement.cells_at(data, at, 0)
 	var building := entities.spawn_building(data, owner_id, cells.position, 0)
+	if data.is_base:
+		building.garrison.appoint(0)
 	building.add_work(data.build_time)

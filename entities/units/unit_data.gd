@@ -24,6 +24,8 @@ extends Resource
 @export var sight := 11.0
 ## How far it clears the fog of war. Must be more than [member sight].
 @export var vision := 15.0
+## Can't stand the sun; see [NightRaids].
+@export var burns_in_daylight := false
 ## Can stand against an enemy wall and let others climb over it.
 @export var scales_walls := false
 ## Health given back per second to one hurt unit within [member heal_reach]. Zero means it can't heal.

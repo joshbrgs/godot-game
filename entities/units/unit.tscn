@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://entities/units/states/attack_move_state.gd" id="14"]
 [ext_resource type="Script" path="res://entities/units/states/gather_state.gd" id="15"]
 [ext_resource type="Script" path="res://entities/units/states/dock_state.gd" id="dock"]
+[ext_resource type="Script" path="res://entities/units/states/garrison_state.gd" id="garrison"]
 [ext_resource type="Script" path="res://components/squad.gd" id="16"]
 [ext_resource type="Script" path="res://components/rank_badge.gd" id="17"]
 [ext_resource type="Material" path="res://components/rank_badge.tres" id="18"]
@@ -101,6 +102,9 @@ script = ExtResource("14")
 
 [node name="Dock" type="Node" parent="StateMachine"]
 script = ExtResource("dock")
+
+[node name="Garrison" type="Node" parent="StateMachine"]
+script = ExtResource("garrison")
 
 [node name="Gather" type="Node" parent="StateMachine"]
 script = ExtResource("15")

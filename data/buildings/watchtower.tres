@@ -41,6 +41,7 @@ health_bonus = 0.75
 [resource]
 script = ExtResource("1")
 id = &"watchtower"
+is_rural = true
 display_name = "Watchtower"
 description = "Shoots at enemies and sees far."
 icon = ExtResource("icon")
@@ -52,6 +53,7 @@ max_health = 450.0
 attack = SubResource("attack")
 build_time = 6.0
 max_unevenness = 1.5
+garrison = 2
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
 models = Array[Mesh]([ExtResource("watchtower_0"), ExtResource("watchtower_1")])
