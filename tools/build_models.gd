@@ -51,6 +51,7 @@ func _initialize() -> void:
 			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "fiend", "soul_reaver",
 			"knight", "warlock", "master_archer", "spirit_wolf",
 			"runesmith", "warchief", "assassin", "wizard", "stone_guardian", "imp", "rift_horror",
+			"fishing_boat", "ferry", "warship", "longship",
 			"ram", "catapult", "siege_tower", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
@@ -76,6 +77,7 @@ func _initialize() -> void:
 		_save("buildings/market_%d" % tier, _market(tier))
 		_save("buildings/mine_%d" % tier, _mine(tier))
 		_save("buildings/mill_%d" % tier, _mill(tier))
+		_save("buildings/boathouse_%d" % tier, _boathouse(tier))
 		_save("buildings/tavern_%d" % tier, _tavern(tier))
 		_save("buildings/shrine_%d" % tier, _shrine(tier))
 		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
@@ -88,7 +90,7 @@ func _initialize() -> void:
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower", "archer_post", "cauldron", "wall_catapult", "rampart_gate"]:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
-			"daisies", "poppies", "bluebells", "wheat"]:
+			"daisies", "poppies", "bluebells", "wheat", "fish"]:
 		_save("nature/%s" % id, call("_" + id))
 	quit()
 
@@ -935,6 +937,126 @@ func _siege_tower() -> Kit:
 	return kit.box(Vector3(1.3, 0.1, 1.1), Vector3(0, 3.35, -0.9), LIGHT_WOOD, Vector3(-62, 0, 0))
 
 
+# Boats -------------------------------------------------------------------------------------------
+
+## Planks around a floor, with a pointed bow. The origin is where the water comes to.
+func _hull(kit: Kit, length: float, width: float, height: float, color: Color, stern := 0.55) -> void:
+	var half := width / 2.0
+	var front := -length * 0.18
+	var back := length * 0.3
+	kit.box(Vector3(width * 0.94, 0.55, back - front), Vector3(0, -0.35, (front + back) / 2.0), color.darkened(0.25))
+	for step in 4:
+		var share := (step + 0.5) / 4.0
+		kit.box(Vector3(width * 0.94 * (1.0 - share), 0.55, length * 0.32 / 4.0), Vector3(0, -0.35, front - length * 0.32 * share), color.darkened(0.25))
+	kit.box(Vector3(width * lerpf(0.94, stern, 0.5), 0.55, length * 0.2), Vector3(0, -0.35, back + length * 0.1), color.darkened(0.25))
+	for side: float in [-1.0, 1.0]:
+		_plank(kit, Vector2(half * side, back), Vector2(half * side, front), height, color)
+		_plank(kit, Vector2(half * side, front), Vector2(half * 0.55 * side, -length * 0.38), height * 1.05, color)
+		_plank(kit, Vector2(half * 0.55 * side, -length * 0.38), Vector2(0, -length * 0.5), height * 1.2, color)
+		_plank(kit, Vector2(half * side, back), Vector2(half * stern * side, length * 0.5), height * 1.1, color)
+	kit.box(Vector3(width * stern, height * 1.1 + 0.35, 0.12), Vector3(0, -0.35, length * 0.5), color)
+
+
+## A piece of a boat's side, with a rail in the owner's colour.
+func _plank(kit: Kit, from: Vector2, to: Vector2, height: float, color: Color) -> void:
+	var middle := (from + to) / 2.0
+	var turn := Vector3(0, rad_to_deg(atan2(to.x - from.x, to.y - from.y)), 0)
+	var length := from.distance_to(to) + 0.08
+	kit.box(Vector3(0.12, height + 0.35, length), Vector3(middle.x, -0.35, middle.y), color, turn)
+	kit.box(Vector3(0.18, 0.1, length), Vector3(middle.x, height, middle.y), Kit.team(0.9), turn)
+
+
+func _sail(kit: Kit, at: Vector3, mast: float, size: Vector2, cloth: Color, stripes: Color) -> void:
+	kit.cylinder(0.08, 0.11, mast, at, DARK_WOOD, Vector3.ZERO, 6)
+	kit.box(Vector3(size.x + 0.3, 0.1, 0.1), at + Vector3(0, mast - 0.35, -0.12), DARK_WOOD)
+	for i in 5:
+		# Filled by the wind: the middle is furthest forward.
+		var share := (i + 0.5) / 5.0
+		var full := sin(share * PI) * 0.35
+		kit.box(Vector3(size.x, size.y / 5.0 + 0.12, 0.06), at + Vector3(0, mast - 0.4 - size.y * (share + 0.1), -0.15 - full),
+				cloth if i % 2 == 0 else stripes, Vector3(cos(share * PI) * 32.0, 0, 0))
+	kit.cone(0.05, 0.5, at + Vector3(0, mast, 0), GOLD, Vector3.ZERO, 4)
+
+
+## Two rows of them, which swing as it moves.
+func _oars(kit: Kit, count: int, width: float, from: float, apart: float, height: float) -> void:
+	for i in count:
+		for side: float in [-1.0, 1.0]:
+			kit.moving(Kit.Part.LEG_A if side < 0.0 else Kit.Part.LEG_B, height, -(from + i * apart), 0.45 * side * -1.0)
+			kit.box(Vector3(1.5, 0.06, 0.06), Vector3((width / 2.0 + 0.5) * side, height - 0.35, from + i * apart), LIGHT_WOOD, Vector3(0, 0, 32 * side * -1.0))
+	kit.still()
+
+
+func _fishing_boat() -> Kit:
+	var kit := Kit.new()
+	_hull(kit, 3.4, 1.35, 0.42, WOOD)
+	_sail(kit, Vector3(0, 0, -0.35), 2.7, Vector2(1.3, 1.4), CLOTH, CLOTH.darkened(0.08))
+	kit.box(Vector3(1.1, 0.08, 0.3), Vector3(0, 0.3, 0.55), LIGHT_WOOD)
+	kit.cylinder(0.24, 0.31, 0.6, Vector3(0, 0.35, 0.6), Kit.team(0.95))
+	kit.box(Vector3(0.22, 0.24, 0.22), Vector3(0, 0.98, 0.58), SKIN)
+	kit.cylinder(0.1, 0.27, 0.12, Vector3(0, 1.18, 0.58), THATCH)
+	kit.box(Vector3(0.05, 0.05, 1.9), Vector3(0.45, 0.95, 1.3), DARK_WOOD, Vector3(28, 14, 0))
+	kit.ball(0.28, Vector3(-0.3, 0.2, 1.15), Color("8d8a72"), 0.7)
+	return kit.cylinder(0.2, 0.17, 0.35, Vector3(0.32, 0.2, 0.05), DARK_WOOD, Vector3.ZERO, 6)
+
+
+## Broad and flat, with a ramp at the bow for those who get off.
+func _ferry() -> Kit:
+	var kit := Kit.new()
+	_hull(kit, 6.0, 2.5, 0.6, WOOD, 0.8)
+	_sail(kit, Vector3(0, 0, 0.3), 4.3, Vector2(2.6, 2.2), WHITE, Kit.team(1.0))
+	for i in 3:
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.75, 0.1, 0.32), Vector3(0.68 * side, 0.42, -0.9 + i * 1.0), LIGHT_WOOD)
+	for at: Vector3 in [Vector3(-0.6, 0.2, 2.2), Vector3(0.1, 0.2, 2.35), Vector3(0.7, 0.2, 2.1)]:
+		kit.box(Vector3(0.5, 0.5, 0.5), at, LEATHER if at.x < 0.5 else LIGHT_WOOD, Vector3(0, at.x * 40, 0))
+	kit.box(Vector3(1.0, 0.09, 1.5), Vector3(0, 0.75, -2.7), LIGHT_WOOD, Vector3(22, 0, 0))
+	_oars(kit, 3, 2.5, -0.7, 0.9, 0.55)
+	return kit
+
+
+## High sides, a castle at both ends, and a ballista at the bow.
+func _warship() -> Kit:
+	var kit := Kit.new()
+	_hull(kit, 7.4, 2.4, 0.95, DARK_WOOD, 0.75)
+	for i in 5:
+		for side: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.1, 0.62, 0.5), Vector3(1.28 * side, 0.45, -1.0 + i * 0.75), Kit.team(1.1) if i % 2 == 0 else STEEL)
+	kit.box(Vector3(2.1, 1.1, 1.7), Vector3(0, 0.3, 2.75), WOOD)
+	_battlements(kit, Vector2(1.0, 0.8), 1.4, Vector3(0, 0, 2.75), LIGHT_WOOD, 0.26, 0.66)
+	kit.box(Vector3(1.5, 0.95, 1.3), Vector3(0, 0.2, -1.95), WOOD)
+	kit.box(Vector3(0.24, 0.5, 0.24), Vector3(0, 1.1, -2.0), DARK_WOOD)
+	kit.box(Vector3(0.16, 0.14, 1.5), Vector3(0, 1.6, -2.1), LIGHT_WOOD)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.95, 0.12, 0.12), Vector3(0.45 * side, 1.62, -2.6), DARK_WOOD, Vector3(0, -24 * side, 0))
+	kit.cone(0.09, 0.4, Vector3(0, 1.67, -2.85), STEEL, Vector3(-90, 0, 0), 4)
+	kit.cone(0.2, 1.1, Vector3(0, -0.05, -3.55), IRON, Vector3(-90, 0, 0), 5)
+	_sail(kit, Vector3(0, 0, 0.5), 5.6, Vector2(3.0, 2.9), Kit.team(1.05), WHITE)
+	_oars(kit, 4, 2.4, -0.8, 0.8, 0.7)
+	return kit
+
+
+## Low and quick, with a dragon's head at the bow and shields along the sides.
+func _longship() -> Kit:
+	var kit := Kit.new()
+	_hull(kit, 7.6, 1.9, 0.6, WOOD, 0.35)
+	for end: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.18, 1.3, 0.3), Vector3(0, 0.4, 3.75 * end), DARK_WOOD, Vector3(16 * end, 0, 0))
+		kit.box(Vector3(0.17, 0.75, 0.26), Vector3(0, 1.5, 3.98 * end), DARK_WOOD, Vector3(-14 * end, 0, 0))
+	kit.box(Vector3(0.28, 0.3, 0.62), Vector3(0, 2.1, -4.05), DARK_WOOD, Vector3(-8, 0, 0))
+	kit.box(Vector3(0.2, 0.1, 0.42), Vector3(0, 2.0, -4.25), Color("a8433a"), Vector3(-18, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.05, 0.26, Vector3(0.1 * side, 2.36, -3.9), WHITE, Vector3(28, 0, 0), 4)
+		kit.box(Vector3(0.04, 0.07, 0.07), Vector3(0.15 * side, 2.24, -4.15), EMBER)
+		for i in 6:
+			kit.cylinder(0.3, 0.3, 0.08, Vector3((0.98 + 0.04) * side, 0.55, -1.3 + i * 0.62), Kit.team(1.15) if i % 2 == 0 else WHITE, Vector3(0, 0, 90), 8)
+	for i in 4:
+		kit.box(Vector3(1.6, 0.09, 0.25), Vector3(0, 0.35, -1.1 + i * 0.95), LIGHT_WOOD)
+	_sail(kit, Vector3(0, 0, 0.1), 4.8, Vector2(2.9, 2.5), WHITE, Kit.team(1.0))
+	_oars(kit, 5, 1.9, -1.2, 0.72, 0.5)
+	return kit
+
+
 # Buildings ---------------------------------------------------------------------------------------
 
 func _banner(kit: Kit, at: Vector3, height: float, size := 1.0) -> void:
@@ -1598,6 +1720,45 @@ func _mill(tier: int) -> Kit:
 	return kit
 
 
+## A shed at the water with a boat under its roof and a jetty along +z, which stands on posts.
+func _boathouse(tier: int) -> Kit:
+	var kit := Kit.new()
+	var roof := THATCH if tier == 1 else SLATE
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-2.4, -0.7, 1.0]:
+			kit.box(Vector3(0.22, 4.9, 0.22), Vector3(-0.9 + 1.55 * x, -2.4, z), DARK_WOOD)
+		kit.box(Vector3(0.12, 1.5, 3.4), Vector3(-0.9 + 1.55 * x, 0.6, -0.7), WOOD)
+	kit.box(Vector3(3.1, 3.0, 0.14), Vector3(-0.9, -0.5, -2.45), WOOD)
+	kit.box(Vector3(3.3, 0.7, 3.7), Vector3(-0.9, -0.45, -0.7), LIGHT_WOOD.darkened(0.15))
+	kit.roof(Vector3(4.0, 1.7, 4.4), Vector3(-0.9, 2.45, -0.7), roof)
+	kit.box(Vector3(0.9, 0.6, 0.06), Vector3(-0.9, 2.6, 1.45), Kit.team(1.1))
+	for i in 2:
+		kit.box(Vector3(0.8 - 0.35 * i, 0.3, 2.6 - 0.5 * i), Vector3(-0.9, 0.3 + 0.28 * i, -0.4), WOOD if i == 0 else Kit.team(0.8))
+	# The jetty.
+	for i in 11:
+		kit.box(Vector3(1.5, 0.12, 0.6), Vector3(1.6, 0.2, -1.3 + i * 0.66), LIGHT_WOOD if i % 2 == 0 else WOOD)
+	for i in 4:
+		for side: float in [-1.0, 1.0]:
+			kit.cylinder(0.1, 0.11, 3.6, Vector3(1.6 + 0.72 * side, -2.9, -1.2 + i * 2.1), DARK_WOOD, Vector3.ZERO, 5)
+	kit.box(Vector3(0.5, 0.5, 0.5), Vector3(1.9, 0.32, -0.6), LEATHER)
+	kit.cylinder(0.24, 0.24, 0.5, Vector3(1.3, 0.32, 0.5), LIGHT_WOOD, Vector3.ZERO, 7)
+	kit.cylinder(0.06, 0.06, 1.0, Vector3(2.32, 0.3, 5.1), DARK_WOOD, Vector3.ZERO, 4)
+	kit.box(Vector3(0.24, 0.3, 0.24), Vector3(2.32, 1.25, 5.1), EMBER)
+	# Nets hung up to dry.
+	for z: float in [-2.6, -1.6]:
+		kit.box(Vector3(0.09, 1.7, 0.09), Vector3(2.5, 0.2, z), DARK_WOOD)
+	kit.box(Vector3(0.05, 1.0, 1.0), Vector3(2.5, 0.8, -2.1), CLOTH.darkened(0.25))
+	if tier == 2:
+		# A crane, and the ribs of something large.
+		kit.box(Vector3(0.28, 5.4, 0.28), Vector3(0.95, -0.4, 1.7), DARK_WOOD)
+		kit.box(Vector3(0.2, 0.2, 3.2), Vector3(0.95, 4.7, 2.6), WOOD, Vector3(14, 0, 0))
+		kit.box(Vector3(0.05, 2.0, 0.05), Vector3(0.95, 3.0, 4.0), CLOTH)
+		kit.box(Vector3(0.6, 0.4, 0.9), Vector3(0.95, 2.6, 4.0), LIGHT_WOOD)
+		kit.box(Vector3(3.3, 0.9, 0.2), Vector3(-0.9, 0.2, -2.6), PALE_STONE)
+		_banner(kit, Vector3(-2.7, 0, 1.5), 4.2, 0.9)
+	return kit
+
+
 ## A log cabin with hides and antlers.
 func _lodge() -> Kit:
 	var kit := Kit.new()
@@ -2004,3 +2165,10 @@ func _wheat() -> Kit:
 				kit.leaf(0.17, 0.72 - 0.07 * (j % 3), foot + Vector3.BACK.rotated(Vector3.UP, 1.3 * j) * 0.07, gold.lightened(0.05 * (j % 2)), Vector3(10, rad_to_deg(1.3 * j), 0))
 	return kit
 
+
+## Leaps in shaders/fish.gdshader. Its nose points along -z.
+func _fish() -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(0.12, 0.2, 0.34), Vector3(0, -0.1, 0), Color("9fb0b5"))
+	kit.cone(0.1, 0.22, Vector3(0, 0, -0.17), Color("8496a0"), Vector3(-90, 45, 0), 4)
+	return kit.cone(0.13, 0.22, Vector3(0, 0, 0.38), Color("71838d"), Vector3(-90, 45, 0), 4)

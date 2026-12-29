@@ -47,6 +47,31 @@ static func garrison(building_id: int) -> UnitOrder:
 	return order
 
 
+## Get into a boat that comes to [param at].
+static func board(boat_id: int, at: Vector3) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Board"
+	order.target_id = boat_id
+	order.position = at
+	return order
+
+
+## Let everyone off as close to there as possible.
+static func land(to: Vector3) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Land"
+	order.position = to
+	return order
+
+
+## Go back and forth between the shoal nearest to there and a boathouse.
+static func fish(near: Vector3) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Fish"
+	order.position = near
+	return order
+
+
 static func build(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Build"

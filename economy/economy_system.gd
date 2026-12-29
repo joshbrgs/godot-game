@@ -238,11 +238,21 @@ static func _square_of(point: Vector2) -> Vector2i:
 	return Vector2i((point / ORE_REACH).floor())
 
 
-## Living units, also those inside buildings, plus those in training.
+## Where fishing boats bring their catch, or null.
+func nearest_boathouse(player_id: int, from: Vector3) -> Building:
+	var best: Building = null
+	for building in _game.entities.all_buildings():
+		if (building.owner_id == player_id and building.data.is_shore and building.is_complete()
+				and (best == null or building.distance_to(from) < best.distance_to(from))):
+			best = building
+	return best
+
+
+## Living units, also those inside buildings and boats, plus those in training.
 func population(player_id: int) -> int:
 	var total := 0
 	for unit in _game.entities.units_of(player_id):
-		total += unit.data.population
+		total += unit.data.population + unit.population_aboard()
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
 			total += building.producer.queued_population() + building.garrison.population()
@@ -290,6 +300,8 @@ func worker_count(player_id: int) -> int:
 	var total := 0
 	for unit in _game.entities.units_of(player_id):
 		total += int(unit.data.can_build())
+		for state in unit.passengers:
+			total += int(_game.get_unit_data(state.type).can_build())
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
 			for unit in building.producer.queue():

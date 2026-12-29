@@ -53,6 +53,9 @@ func search(radius := maxf(unit.data.sight, unit.attacker.full_reach())) -> void
 ## Chases and hits [param target]. Returns false once it turns out to be unreachable.
 func fight(target: Health, delta: float) -> bool:
 	var mover := unit.mover
+	var other := target.entity as Unit
+	if other and other.data.is_boat and not unit.attacker.reaches_boats():
+		return false
 	if unit.attacker.in_range(target):
 		mover.stop()
 		mover.face(target.entity.global_position, delta)

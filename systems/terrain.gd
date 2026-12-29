@@ -142,6 +142,10 @@ func show_paved(cell: Vector2i, paved: bool) -> void:
 	_paved_texture.update(_paved)
 
 
+func has_water() -> bool:
+	return _has_water
+
+
 func is_water(x: float, z: float) -> bool:
 	return _has_water and height_at(x, z) < WATER_LEVEL
 

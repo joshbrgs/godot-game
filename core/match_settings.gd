@@ -25,13 +25,15 @@ var size := 512
 var opponents := 1
 var difficulty := AiPlayer.Difficulty.NORMAL
 var map_seed := 1
+## Everyone on an isle of their own, rather than fords to walk through.
+var isles := false
 var nights := NightRaids.Danger.NORMAL
 ## The player's own.
 var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles}
 
 
 func load_state(state: Dictionary) -> void:
@@ -40,6 +42,7 @@ func load_state(state: Dictionary) -> void:
 	difficulty = state.difficulty
 	map_seed = state.map_seed
 	nights = state.nights
+	isles = state.get("isles", false)
 	faction = state.get("faction", FACTIONS[0])
 
 

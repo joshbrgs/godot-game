@@ -29,6 +29,7 @@ trying things out; F2 sends an enemy wave.
 | Upgrades | T or the button | Press right stick |
 | Repair (with a worker) | Right-click a damaged building | X |
 | Post a unit in a keep, village or tower | Right-click the building | X |
+| Board a boat, land, fish | Right-click the boat, a place on land, a shoal | X |
 | Next idle worker | `.` or the button | |
 | Stance / patrol to the pointer | V / P, or the buttons | D-pad up / LT + D-pad up |
 | Abilities; again for the hero's next | G, or their buttons | LT + D-pad down |
@@ -72,7 +73,8 @@ The same list is in the game, under Controls in the main menu and the pause menu
 `MapPlan` generates a map from a size, a number of players and a seed. Every player gets the same
 slice of land around the centre: home resources, expansions, forests and small lakes. Only the
 hills differ. Sizes go from 256 m, for an evening, to 2 km, meant for weeks of play across saves. Rivers run between the slices from a lake in the middle, and armies cross them at
-fords. `realm_tests` checks that everything can be reached for several sizes and seeds.
+fords. With **Land** set to **Isles** under New match, the rivers are wide and have no fords, so nobody
+gets to the others without boats or bridges. `realm_tests` checks that everything can be reached for several sizes and seeds.
 
 The small valley (`maps/skirmish.tscn`, `maps/sandbox.tscn`) is laid out by hand.
 
@@ -82,7 +84,7 @@ re-routes units whose way it affects. Camps nobody is near are asleep (`Slumber`
 
 ## Land and camps
 
-Keeps, villages and lumber yards can be built anywhere. Everything else has to be within reach of a finished
+Keeps, villages and lumber yards can be built anywhere, and boathouses on any shore. Everything else has to be within reach of a finished
 keep or village (`build_radius`), and each upgrade of those widens that. Posts mark the border while placing.
 
 Neutral camps (`data/camps/`) guard an Old Mine (ore), a Forgotten Shrine (Menders) or a Wayside
@@ -115,6 +117,26 @@ pieces from the bank outwards, and every 2 m costs 12 gold, 30 wood and 4 ore an
 use it, and anyone can knock it down: a gap closes the way, and whoever stands on that piece over deep
 water is lost.
 
+## Boats
+
+A **Boathouse** stands at the edge of a lake or river, however far from a keep. It builds boats, takes in fish, and
+mends boats that rest nearby. As a Shipyard it builds War Galleys too.
+
+| Boat | What it does |
+|---|---|
+| Fishing Boat | Goes back and forth between a shoal of fish, where some leap out of the water, and the nearest boathouse. A shoal feeds two boats well |
+| Ferry | Carries eight units of any kind. It comes to the shore to meet those sent to it. Send it to a place on land and it lets them off at the nearest shore, from where they fight their way there |
+| War Galley | A ballista that sinks boats and shells whatever stands near the shore |
+| Longship | The Vikingr have these instead of Ferries: quicker, and the crew shoots |
+
+- Blades can't reach a boat; arrows, spells and towers can. Everyone aboard goes down with it.
+- Boats sail over fords, but bridges are in their way. A river blocked by a bridge is safe from them.
+- The computer fishes too, once it has its economy going. On maps of isles it ships its army across, waits for everyone, and goes on together.
+
+Boats don't use the navmesh. `WaterSystem` keeps a grid of 4 m cells over all water that is deep enough and
+finds the way with `AStarGrid2D`; it also knows which water and which land hangs together. Units aboard are plain
+data, as in a garrison (`Unit.passengers`). `AiNavy` runs the computer's boats.
+
 ## Day and night
 
 A day lasts 12 minutes. At night, packs of wolves, trolls, wights, werewolves and vampires come out of the dark and
@@ -127,7 +149,7 @@ Choose yours under New match; opponents get different ones as long as there are 
 | Faction | Own units | Good at | Pays for it with | Own upgrade |
 |---|---|---|---|---|
 | The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks trains 10% slower | Arcane Wards: Battlemages learn the Ward |
-| The Vikingr | Shieldmaiden for Spearman, Berserker for Ironguard | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
+| The Vikingr | Shieldmaiden for Spearman, Berserker for Ironguard, Longship for Ferry | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
@@ -247,7 +269,7 @@ the affected ones are re-baked, on a background thread. See `systems/navigation_
 | Gold | Markets and taverns, by how many villagers live within 32 m | Everything, above all troops |
 | Wood | Workers chopping trees, faster near a lumber yard | Buildings, archers, siege engines |
 | Ore | Mines, by what lies under them | Armour, towers, better buildings |
-| Food | Mills (wheat, on open ground) and hunting lodges (meat, among trees) | Troops, and everyone who lives here |
+| Food | Mills (wheat, on open ground) and hunting lodges (meat, among trees), and fishing boats | Troops, and everyone who lives here |
 
 - Nothing on the map shows where the ore is. While you place a mine, mill or lodge, a number above it says what it
   would add there, and the panel says how good a spot that is.
@@ -421,6 +443,7 @@ Add `-- test_name` to run just some of them.
 - [x] Villages, garrisons, lords of keeps and their last stands, maps up to 2 km
 - [x] Gold, wood, ore and food; upkeep; bridges
 - [x] Ramparts to stand on, with stairs
+- [x] Boats: fishing, ferries, war galleys, maps of isles, landings by the computer
 - [x] Gates, archer posts, cauldrons and catapults on ramparts
 - [x] Computer players that build and man ramparts
 - [x] Textured ground; sounds and music; alarms

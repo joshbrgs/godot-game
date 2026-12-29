@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://economy/cost.gd" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/boathouse_2.png" id="e1"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e2"]
+[ext_resource type="Resource" path="res://data/units/warship.tres" id="e3"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="e4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/boathouse_1.png" id="e5"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="e6"]
+[ext_resource type="Resource" path="res://data/units/fishing_boat.tres" id="e7"]
+[ext_resource type="Resource" path="res://data/units/ferry.tres" id="e8"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/boathouse_1.res" id="e9"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/boathouse_2.res" id="e10"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="e11"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e0")
+gold = 60
+wood = 120
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e0")
+gold = 160
+wood = 140
+ore = 40
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e4")
+cost = SubResource("s2")
+display_name = "Shipyard"
+icon = ExtResource("e1")
+time = 24.0
+base_tier = 2
+health_bonus = 0.4
+trains = Array[ExtResource("e2")]([ExtResource("e3")])
+
+[resource]
+script = ExtResource("e11")
+id = &"boathouse"
+display_name = "Boathouse"
+description = "Builds boats, and takes in the catch of those that fish. Stands on any shore you know, however far from a keep. Boats close to it are mended."
+icon = ExtResource("e5")
+scene = ExtResource("e6")
+size = Vector2i(3, 3)
+height = 4.0
+max_health = 450.0
+build_time = 14.0
+max_unevenness = 2.6
+vision = 20.0
+is_shore = true
+stands_alone = true
+cost = SubResource("s1")
+trains = Array[ExtResource("e2")]([ExtResource("e7"), ExtResource("e8")])
+upgrades = Array[ExtResource("e4")]([SubResource("s3")])
+models = Array[Mesh]([ExtResource("e9"), ExtResource("e10")])

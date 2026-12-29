@@ -100,6 +100,8 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var size := Vector3(footprint.size.x - margin * 2, data.height, footprint.size.y - margin * 2)
 	if cells.size != data.size:
 		_body.rotation.y = PI / 2.0
+	if data.is_shore:
+		_body.rotation.y = shore_turn(game.placement.way_to_water(cells))
 	_body.material_override = game.get_player_material(owner_id)
 	# Hides the gap to the ground on uneven terrain.
 	var base := BoxMesh.new()
@@ -497,6 +499,11 @@ static func stairs_turn(climbs: Vector2i, wall: Vector2i) -> Basis:
 	var turn := Basis(Vector3.UP, atan2(-climbs.x, -climbs.y))
 	var mirrored := turn.x.dot(Vector3(wall.x, 0, wall.y)) < 0.0
 	return turn * Basis.from_scale(Vector3(-1, 1, 1)) if mirrored else turn
+
+
+## Turns the model of a boathouse, whose jetty points along +z.
+static func shore_turn(water: Vector2i) -> float:
+	return atan2(water.x, water.y) if water else 0.0
 
 
 ## Which sides go on into another rampart or into stairs, for [member BuildingData.joined_models].

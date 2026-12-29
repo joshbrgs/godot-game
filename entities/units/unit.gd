@@ -39,6 +39,8 @@ var active: Ability
 var ability_left := 0.0
 ## What it gains from a hero nearby. Set by [HeroSystem].
 var aura: Array = []
+## Who is aboard, as they were saved when they got in. See [method take_aboard].
+var passengers: Array[Dictionary] = []
 
 var _orders: Array[UnitOrder] = []
 ## Seconds until each ability can be used again, by its id. Those that are ready aren't in there.
@@ -69,6 +71,8 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	mover.player_id = owner_id
 	mover.set_navigation_map(game.navigation.map)
 	mover.radius = data.radius
+	if data.is_boat:
+		_set_afloat()
 	selectable.setup(self, entity_id, owner_id, data.id, data.radius + 0.2)
 	var top := data.body_mesh.get_aabb().end.y * data.soldier_scale
 	health.setup(self, entity_id, owner_id, data.max_health, data.armor, data.radius, top / 2)
@@ -110,7 +114,7 @@ func _physics_process(delta: float) -> void:
 
 ## Building or gathering, rather than on the way there.
 func is_working() -> bool:
-	return order != null and order.state in [&"Build", &"Gather"] and not mover.is_moving()
+	return order != null and order.state in [&"Build", &"Gather", &"Fish"] and not mover.is_moving()
 
 
 ## Null if it hasn't learned that.
@@ -171,6 +175,64 @@ func leap(to: Vector3) -> void:
 	clear_orders()
 	global_position = Vector3(to.x, game.terrain.height_at(to.x, to.z), to.z)
 	reset_physics_interpolation()
+
+
+func has_room() -> bool:
+	return passengers.size() < data.carries
+
+
+## Like in a garrison, those aboard are plain data. They share the fate of the boat.
+func take_aboard(unit: Unit) -> void:
+	var state := unit.save_state()
+	state.orders = []
+	passengers.append(state)
+	game.entities.remove(unit.entity_id)
+
+
+## Everyone gets off on the shore, if it is within [param reach], and walks on to [param goal].
+func put_ashore(goal: Vector3, reach: float) -> bool:
+	var towards := ((goal - global_position) * Vector3(1, 0, 1)).limit_length(reach * 0.6)
+	var shore := game.navigation.closest_point(global_position + towards)
+	if ((shore - global_position) * Vector3(1, 0, 1)).length() > reach:
+		return false
+	var leaving := passengers.duplicate()
+	passengers.clear()
+	var ids := PackedInt32Array()
+	for i in leaving.size():
+		var beside := Vector3.FORWARD.rotated(Vector3.UP, i * 2.4) * sqrt(i) * 1.4
+		leaving[i].position = game.navigation.closest_point(shore + beside)
+		game.entities.restore_unit(leaving[i])
+		ids.append(leaving[i].id)
+	if ((goal - shore) * Vector3(1, 0, 1)).length() > 3.0:
+		game.commands.submit(MoveCommand.new(owner_id, ids, goal, false, true))
+	return true
+
+
+## Population of those aboard.
+func population_aboard() -> int:
+	return passengers.reduce(func(total: int, state: Dictionary) -> int:
+		return total + game.get_unit_data(state.type).population, 0)
+
+
+## E.g. "3 Archers, 1 Spearmen".
+func describe_passengers() -> String:
+	var counts: Dictionary[String, int] = {}
+	for state in passengers:
+		var kind := game.get_unit_data(state.type).display_name
+		counts[kind] = counts.get(kind, 0) + 1
+	return ", ".join(counts.keys().map(func(kind: String) -> String: return "%d %s" % [counts[kind], kind]))
+
+
+func _set_afloat() -> void:
+	mover.water = game.water
+	mover.avoidance_layers = 2
+	mover.avoidance_mask = 2
+	var size := data.body_mesh.get_aabb().size * data.soldier_scale
+	var box := BoxShape3D.new()
+	box.size = Vector3(size.x, minf(size.y, 2.5), size.z)
+	var shape: CollisionShape3D = $CollisionShape3D
+	shape.shape = box
+	shape.position.y = box.size.y / 2.0
 
 
 func spell_power() -> float:
@@ -301,6 +363,7 @@ func save_state() -> Dictionary:
 		waits = _waits,
 		age = _age,
 		run = _run,
+		passengers = passengers,
 		cargo = cargo,
 		cargo_kind = cargo_kind,
 		orders = orders.map(func(each: UnitOrder) -> Array: return each.save_state()),
@@ -325,6 +388,7 @@ func load_state(state: Dictionary) -> void:
 	($RankBadge as RankBadge).refresh()
 	attacker.cooldown_left = state.cooldown
 	stance = state.stance
+	passengers.assign(state.get("passengers", []))
 	set_cargo(state.cargo_kind, state.cargo)
 
 

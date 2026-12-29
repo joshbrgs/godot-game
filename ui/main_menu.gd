@@ -6,6 +6,7 @@ const VALLEY := "res://maps/skirmish.tscn"
 const SAVES_SHOWN := 7
 const DIFFICULTIES: PackedStringArray = ["Easy", "Normal", "Hard"]
 const NIGHTS: PackedStringArray = ["Peaceful", "Dangerous", "Deadly"]
+const LANDS: PackedStringArray = ["Rivers with fords", "Isles, for boats"]
 const SEEDS := 9999
 
 var _settings := MatchSettings.current
@@ -13,6 +14,7 @@ var _settings := MatchSettings.current
 var _opener: Button
 
 @onready var _size: Stepper = %Size
+@onready var _land: Stepper = %Land
 @onready var _opponents: Stepper = %Opponents
 @onready var _difficulty: Stepper = %Difficulty
 @onready var _faction: Stepper = %Faction
@@ -25,6 +27,8 @@ func _ready() -> void:
 	Audio.play_music(&"menu")
 	_size.choices = PackedStringArray(MatchSettings.SIZES.keys())
 	_size.stepped.connect(func(i: int) -> void: _settings.size = MatchSettings.SIZES.values()[i])
+	_land.choices = LANDS
+	_land.stepped.connect(func(i: int) -> void: _settings.isles = i == 1)
 	for i in MatchSettings.MAX_OPPONENTS:
 		_opponents.choices.append(str(i + 1))
 	_opponents.stepped.connect(func(i: int) -> void: _settings.opponents = i + 1)
@@ -75,6 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh() -> void:
 	_size.select(MatchSettings.SIZES.values().find(_settings.size))
+	_land.select(int(_settings.isles))
 	_opponents.select(_settings.opponents - 1)
 	_difficulty.select(_settings.difficulty)
 	_nights.select(_settings.nights)

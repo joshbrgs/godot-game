@@ -159,6 +159,14 @@ layout_mode = 2
 script = ExtResource("stepper")
 title = "Map"
 
+[node name="Land" type="Button" parent="Center/Page/Pages/Setup"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 44)
+layout_mode = 2
+tooltip_text = "Between isles the rivers are wide and have no fords: nobody gets to the others without boats or bridges"
+script = ExtResource("stepper")
+title = "Land"
+
 [node name="Opponents" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(520, 44)

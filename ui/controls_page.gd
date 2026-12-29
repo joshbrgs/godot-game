@@ -9,6 +9,7 @@ const CONTROLS: Array[Array] = [
 	["Select", "Click, or drag a box", "A, hold to paint"],
 	["Move, attack, gather, build, repair", "Right-click", "X"],
 	["Man a wall or building, make a lord", "Right-click it", "X on it"],
+	["Board a boat / land", "Right-click the boat / the shore", "X on it"],
 	["Attack-move: fight on the way", "F", "RT"],
 	["Patrol to the pointer", "P", "LT + D-pad up"],
 	["Stance: aggressive, defensive, hold", "V", "D-pad up"],

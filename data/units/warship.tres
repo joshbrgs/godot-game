@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/warship.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/warship.res" id="e2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e3"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+gold = 120
+wood = 180
+ore = 60
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+damage = 48.0
+kind = 1
+cooldown = 2.6
+reach = 19.0
+projectile_speed = 30.0
+projectile_scale = 2.2
+splash = 1.2
+multipliers = Dictionary[int, float]({4: 1.6, 3: 1.5, 0: 0.8, 1: 1.0, 2: 0.8})
+launch_sound = &"catapult"
+hit_sound = &"crash"
+
+[resource]
+script = ExtResource("e5")
+id = &"warship"
+display_name = "War Galley"
+description = "Its ballista sinks other boats and shells whatever stands near the shore."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+cost = SubResource("s1")
+armor = 4
+averts = Dictionary[int, float]({1: 0.45})
+is_boat = true
+attack = SubResource("s2")
+speed = 4.8
+radius = 1.9
+max_health = 560.0
+train_time = 26.0
+population = 3
+vision = 24.0
+sight = 20.0

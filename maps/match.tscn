@@ -131,6 +131,9 @@
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="9"]
 [ext_resource type="Script" path="res://systems/lord_system.gd" id="lords"]
+[ext_resource type="Script" path="res://systems/water_system.gd" id="water"]
+[ext_resource type="Shader" path="res://shaders/fish.gdshader" id="fish_shader"]
+[ext_resource type="Resource" path="res://data/buildings/boathouse.tres" id="b_boathouse"]
 [ext_resource type="Resource" path="res://data/buildings/keep.tres" id="10"]
 [ext_resource type="Resource" path="res://data/buildings/barracks.tres" id="11"]
 [ext_resource type="Resource" path="res://data/buildings/watchtower.tres" id="12"]
@@ -150,6 +153,9 @@
 [ext_resource type="Resource" path="res://data/units/archer.tres" id="16"]
 [ext_resource type="Resource" path="res://data/units/rider.tres" id="17"]
 [ext_resource type="Script" path="res://systems/combat_system.gd" id="18"]
+
+[sub_resource type="ShaderMaterial" id="fish"]
+shader = ExtResource("fish_shader")
 
 [sub_resource type="StandardMaterial3D" id="arrow_material"]
 shading_mode = 0
@@ -188,7 +194,7 @@ worker = ExtResource("13")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -213,6 +219,13 @@ script = ExtResource("3")
 
 [node name="RoadSystem" type="Node" parent="."]
 script = ExtResource("roads")
+
+[node name="WaterSystem" type="Node3D" parent="."]
+script = ExtResource("water")
+
+[node name="Fish" type="MultiMeshInstance3D" parent="WaterSystem"]
+material_override = SubResource("fish")
+cast_shadow = 0
 
 [node name="PlacementSystem" type="Node" parent="."]
 script = ExtResource("4")

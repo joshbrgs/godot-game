@@ -21,6 +21,7 @@ var _queue_shown: Array[UnitData] = []
 var _stance_buttons: Array[Button] = []
 var _release: Button
 var _raze: Button
+var _land: Button
 var _hero_button: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
@@ -54,6 +55,8 @@ func _ready() -> void:
 	_release.pressed.connect(func() -> void: controller.stop())
 	_raze = _add_action("Raze", "Tear it down, so that nobody has it (Delete)")
 	_raze.pressed.connect(func() -> void: controller.demolish())
+	_land = _add_action("Land", "Everyone aboard gets off here. Or send the boat to a place on land")
+	_land.pressed.connect(func() -> void: controller.land())
 	hide()
 
 
@@ -82,6 +85,7 @@ func _process(_delta: float) -> void:
 	_release.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool:
 		return b.garrison.size() > 0 and b.producer.queue().is_empty())
 	_raze.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool: return b.needs_lord())
+	_land.visible = not placing and not controller.laden_boats().is_empty()
 	var stance := controller.current_stance()
 	_orders.visible = stance >= 0 and not placing
 	for i in _stance_buttons.size():
@@ -137,6 +141,10 @@ func _show_unit(unit: Unit) -> void:
 		lines.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
 	if unit.data.attack:
 		lines.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
+	if unit.data.carries > 0 and unit.owner_id == Match.LOCAL_PLAYER:
+		lines.append("%d of %d aboard%s" % [unit.passengers.size(), unit.data.carries, ": " + unit.describe_passengers() if unit.passengers else ""])
+	if unit.data.fish_rate > 0.0 and unit.owner_id == Match.LOCAL_PLAYER:
+		lines.append("%d of %d fish" % [unit.cargo, unit.data.carry_capacity])
 	if unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("Send it to an enemy wall")
 	_info.text = "   ".join(lines) + ("\n" if lines else "")

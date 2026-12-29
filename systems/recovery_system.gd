@@ -1,6 +1,6 @@
 class_name RecoverySystem
 extends Node
-## Gives health back: slowly to anyone resting near a keep, faster to whoever a healer tends.
+## Gives health back: slowly to anyone resting near a keep, or for boats a boathouse, faster to whoever a healer tends.
 ## Only wounds close. Fallen soldiers of a squad stay dead.
 
 ## Ticks between rounds.
@@ -51,5 +51,8 @@ func _is_hurt(unit: Unit) -> bool:
 func _is_resting(unit: Unit) -> bool:
 	if _game.time_played - unit.last_hurt < REST_DELAY:
 		return false
+	if unit.data.is_boat:
+		var harbour := _game.economy.nearest_boathouse(unit.owner_id, unit.global_position)
+		return harbour != null and harbour.distance_to(unit.global_position) <= REST_RADIUS
 	return _game.placement.keeps_of(unit.owner_id).any(func(keep: Building) -> bool:
 		return keep.distance_to(unit.global_position) <= REST_RADIUS)

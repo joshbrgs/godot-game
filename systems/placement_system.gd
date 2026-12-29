@@ -2,7 +2,10 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART, NO_WATER }
+
+## How far from a boathouse's edge the water may begin, in metres.
+const SHORE := 6.0
 
 ## Sections of wall or road in one order.
 const MAX_LINE := 40
@@ -28,6 +31,7 @@ static func describe(result: Result) -> String:
 		Result.ROAD: return "There is a paved road here already"
 		Result.LAND: return "Bridges go over water: drag from one bank to the other"
 		Result.NO_RAMPART: return "Stairs lead up to a rampart: place them alongside one"
+		Result.NO_WATER: return "This has to stand at the water's edge, by a lake or a river"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -90,6 +94,8 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 			var result := check_cell(Vector2i(x, y), player_id)
 			if data.is_bridge and result in [Result.OK, Result.TREES, Result.WATER]:
 				result = Result.OK if result == Result.WATER else Result.LAND
+			if data.is_shore and result == Result.WATER and _game.terrain.height_range(cells_to_world(Rect2i(x, y, 1, 1))).x > Terrain.WADING_LEVEL:
+				result = Result.OK # The shallows.
 			if result != Result.OK:
 				return result
 	if data.is_road and _game.roads.road_in(cell) == RoadSystem.Kind.PAVED:
@@ -102,11 +108,36 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	var heights := _game.terrain.height_range(area)
 	if not data.is_bridge and heights.y - heights.x > data.max_unevenness:
 		return Result.TOO_STEEP
+	if data.is_shore and way_to_water(cells) == Vector2i.ZERO:
+		return Result.NO_WATER
 	if data.is_stairs and stairs_facing(cells, player_id) == Vector2i.ZERO:
 		return Result.NO_RAMPART
 	if not data.stands_alone and not is_in_reach(area.get_center(), player_id, data.is_rural):
 		return Result.TOO_FAR
 	return Result.OK
+
+
+## Those stand in the way of boats.
+func is_shore_building_near(area: Rect2) -> bool:
+	var from := Vector2i((area.position / CELL).floor())
+	var to := Vector2i((area.end / CELL).floor())
+	for y in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			var id: int = _occupied.get(Vector2i(x, y), 0)
+			if id and _game.entities.get_building(id).data.is_shore:
+				return true
+	return false
+
+
+## On which side of a boathouse there the water is. Zero if there is none close enough.
+func way_to_water(cells: Rect2i) -> Vector2i:
+	var area := cells_to_world(cells)
+	var middle := Vector3(area.get_center().x, 0, area.get_center().y)
+	var nearest := _game.water.closest(middle, 0, area.size.x / 2.0 + SHORE)
+	if nearest == WaterSystem.NOWHERE:
+		return Vector2i.ZERO
+	var offset := nearest - middle
+	return Vector2i(int(signf(offset.x)), 0) if absf(offset.x) > absf(offset.z) else Vector2i(0, 1 if offset.z > 0.0 else -1)
 
 
 ## Which way stairs there would climb, along one of the player's ramparts. Zero if there is none beside the upper

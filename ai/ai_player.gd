@@ -27,6 +27,7 @@ var scout: AiScout
 var economy: AiEconomy
 var army: AiArmy
 var hero: AiHero
+var navy: AiNavy
 ## Seconds since the match began.
 var time := 0.0
 
@@ -46,6 +47,7 @@ func _ready() -> void:
 	economy = AiEconomy.new(self)
 	army = AiArmy.new(self)
 	hero = AiHero.new(self)
+	navy = AiNavy.new(self)
 	EventBus.match_ended.connect(func(_winner: int) -> void: set_physics_process(false))
 
 
@@ -93,6 +95,7 @@ func save_state() -> Dictionary:
 		scout = scout.save_state(),
 		economy = economy.save_state(),
 		army = army.save_state(),
+		navy = navy.save_state(),
 	}
 
 
@@ -104,6 +107,7 @@ func load_state(state: Dictionary) -> void:
 	scout.load_state(state.scout)
 	economy.load_state(state.economy)
 	army.load_state(state.army)
+	navy.load_state(state.get("navy", {}))
 
 
 func submit(command: Command) -> void:
@@ -114,9 +118,9 @@ func account() -> Account:
 	return game.economy.account(player_id)
 
 
-## All but lords, who take no orders.
+## All but lords, who take no orders, and boats, which are up to [AiNavy].
 func units() -> Array[Unit]:
-	return game.entities.units_of(player_id).filter(func(u: Unit) -> bool: return not u.data.is_lord)
+	return game.entities.units_of(player_id).filter(func(u: Unit) -> bool: return not u.data.is_lord and not u.data.is_boat)
 
 
 func buildings() -> Array[Building]:

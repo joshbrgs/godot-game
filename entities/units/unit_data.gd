@@ -38,6 +38,12 @@ extends Resource
 @export var burns_in_daylight := false
 ## Can stand against an enemy wall and let others climb over it.
 @export var scales_walls := false
+## Stays on the water; see [WaterSystem].
+@export var is_boat := false
+## Units it can take aboard.
+@export var carries := 0
+## Food per second at a shoal. Zero means it can't fish.
+@export var fish_rate := 0.0
 ## Health given back per second to one hurt unit within [member heal_reach]. Zero means it can't heal.
 @export var heal_power := 0.0
 @export var heal_reach := 0.0
@@ -57,9 +63,9 @@ func can_gather() -> bool:
 	return gather_rate > 0.0
 
 
-## Siege engines have no wounds to tend.
+## Siege engines and boats have no wounds to tend.
 func is_machine() -> bool:
-	return scales_walls or (attack != null and attack.siege)
+	return is_boat or scales_walls or (attack != null and attack.siege)
 
 
 func can_build() -> bool:

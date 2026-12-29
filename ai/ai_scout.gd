@@ -72,12 +72,22 @@ func load_state(state: Dictionary) -> void:
 		_last_seen.assign(state.last_seen)
 
 
-## Where to look next from [param from].
-func next_point(from: Vector3) -> Vector3:
+## Where to look next from [param from]. If it can go [param overseas], that is another
+## land, unless it is on one already that isn't all known.
+func next_point(from: Vector3, overseas := false) -> Vector3:
 	var home := _ai.home().global_position
 	var scores: Dictionary[Vector3, float] = {}
+	var water := _ai.game.water
+	var abroad := Vector3.INF
+	var known := true
 	for point in _last_seen:
-		scores[point] = _score(point, from, home)
+		if water.is_same_land(point, from):
+			scores[point] = _score(point, from, home)
+			known = known and _last_seen[point] >= 0.0
+		elif overseas and (abroad == Vector3.INF or _score(point, from, home) < _score(abroad, from, home)):
+			abroad = point
+	if abroad != Vector3.INF and _last_seen[abroad] < 0.0 and (known or water.is_same_land(from, home)):
+		return abroad
 	# The ranking ignores cliffs and rivers, so measure the way to the most promising ones.
 	var best := Vector3.ZERO
 	var best_length := INF

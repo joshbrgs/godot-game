@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/fishing_boat.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/fishing_boat.res" id="e2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e3"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e4"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+gold = 20
+wood = 60
+
+[resource]
+script = ExtResource("e4")
+id = &"fishing_boat"
+display_name = "Fishing Boat"
+description = "Goes back and forth between a shoal of fish and the nearest boathouse. Two boats can share a shoal."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+cost = SubResource("s1")
+armor = 4
+averts = Dictionary[int, float]({1: 0.45})
+is_boat = true
+speed = 4.5
+radius = 1.2
+max_health = 120.0
+train_time = 10.0
+population = 1
+fish_rate = 1.4
+carry_capacity = 24.0
+vision = 16.0
+sight = 11.0

@@ -5,7 +5,7 @@ extends Match
 
 func _ready() -> void:
 	var settings := MatchSettings.current
-	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed)
+	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles)
 	player_count = plan.starts.size()
 	($EconomySystem as EconomySystem).deposits = plan.ore
 	($Forest as Forest).groves = plan.groves

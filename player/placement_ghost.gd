@@ -85,6 +85,8 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 	_box.mesh = data.model(1)
 	_box.basis = Basis.IDENTITY
 	_box.rotation.y = 0.0 if turns % 2 == 0 else PI / 2.0
+	if data.is_shore:
+		_box.rotation.y = Building.shore_turn(game.placement.way_to_water(cells))
 	var facing := game.placement.stairs_facing(cells, player_id, turns >= 2) if data.is_stairs else Vector2i.ZERO
 	if facing:
 		_box.basis = Building.stairs_turn(facing, game.placement.wall_beside_stairs(cells, facing, player_id))
@@ -155,10 +157,10 @@ func _update_tiles(game: Match, area: Rect2, player_id: int) -> void:
 	tiles.instance_count = cells.size.x * cells.size.y
 	# Slope and enemies apply to the footprint as a whole, so they turn every tile red.
 	var all_bad := result in [PlacementSystem.Result.TOO_STEEP, PlacementSystem.Result.ENEMY_UNITS,
-			PlacementSystem.Result.TOO_FAR]
+			PlacementSystem.Result.TOO_FAR, PlacementSystem.Result.NO_WATER]
 	for i in tiles.instance_count:
 		var offset := Vector2i(i % cells.size.x, i / cells.size.x)
-		var bad := all_bad or game.placement.check_cell(cells.position + offset, player_id) != PlacementSystem.Result.OK
+		var bad := all_bad or result != PlacementSystem.Result.OK and game.placement.check_cell(cells.position + offset, player_id) != PlacementSystem.Result.OK
 		var at := (Vector2(offset) + Vector2(0.5, 0.5)) * PlacementSystem.CELL - area.size / 2
 		tiles.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(at.x, 0.15, at.y)))
 		tiles.set_instance_color(i, BAD if bad else GOOD)

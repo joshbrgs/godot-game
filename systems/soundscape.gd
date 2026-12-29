@@ -35,7 +35,7 @@ func setup(game: Match, rig: CameraRig) -> void:
 		if hero.player_id == Match.LOCAL_PLAYER:
 			Audio.play(&"finished"))
 	game.entities.unit_added.connect(_on_unit_added)
-	game.entities.unit_lost.connect(func(unit: Unit) -> void: _play(&"fall", unit.global_position))
+	game.entities.unit_lost.connect(func(unit: Unit) -> void: _play(&"crash" if unit.data.is_boat else &"fall", unit.global_position))
 	game.entities.building_added.connect(_on_building_added)
 	game.entities.building_lost.connect(func(building: Building) -> void:
 		_play(&"crash" if building.data.is_line() else &"collapse", building.global_position, 2.0))

@@ -23,7 +23,12 @@ const CAMP_SPACING := 45.0
 const AREA_PER_GROVE := 2000.0
 const AREA_PER_LAKE := 26000.0
 
+## Of the water between isles.
+const CHANNEL_HALF_WIDTH := 13.0
+
 var size: int
+## Without fords: everyone has an isle of their own, and needs boats or bridges to get off it.
+var isles: bool
 var starts: Array[Vector3] = []
 ## Ore in the ground. x and z are the middle, y is how much, up to 1.
 var ore := PackedVector3Array()
@@ -41,6 +46,7 @@ var roads := PackedFloat32Array()
 
 var _random := RandomNumberGenerator.new()
 var _players: int
+var _half_width := RIVER_HALF_WIDTH
 var _row: int
 ## Distance to the nearest water's edge; negative in water.
 var _shore := PackedFloat32Array()
@@ -49,8 +55,11 @@ var _hilliness := PackedFloat32Array()
 var _ford_strength := PackedFloat32Array()
 
 
-func _init(p_size: int, players: int, map_seed: int) -> void:
+func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	size = p_size
+	isles = p_isles
+	if isles:
+		_half_width = CHANNEL_HALF_WIDTH
 	_players = players
 	_random.seed = map_seed
 	_row = size / Terrain.SPACING + 1
@@ -103,6 +112,8 @@ func _add_rivers(first: float) -> void:
 		var angle := first + _slice() * i
 		for step in course.size() - 1:
 			_add_river_piece(course[step].rotated(angle), course[step + 1].rotated(angle))
+		if isles:
+			continue
 		var before := starts[i]
 		var after := starts[(i + 1) % _players]
 		for share: float in [0.21, 0.42]:
@@ -112,8 +123,8 @@ func _add_rivers(first: float) -> void:
 
 
 func _add_river_piece(from: Vector2, to: Vector2) -> void:
-	_stamp_line(from, to, RIVER_HALF_WIDTH + BANK, func(i: int, distance: float) -> void:
-		_shore[i] = minf(_shore[i], distance - RIVER_HALF_WIDTH))
+	_stamp_line(from, to, _half_width + BANK, func(i: int, distance: float) -> void:
+		_shore[i] = minf(_shore[i], distance - _half_width))
 
 
 ## With roads leading to it from the players on both sides.

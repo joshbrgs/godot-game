@@ -59,13 +59,14 @@ func setup(game: Match) -> void:
 			Vector3(game.terrain.size, 60, game.terrain.size))
 
 
-## Nearest enemy within [param radius]. Units come before buildings, since they fight back.
-func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}) -> Health:
+## Nearest enemy within [param radius]. Units come before buildings, since they fight back. Leaves out boats
+## unless [param boats] is set.
+func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}, boats := true) -> Health:
 	var best: Health = null
 	var best_distance := radius
 	for id in _grid.query(from, radius):
 		var unit := _game.entities.get_unit(id)
-		if unit == null or unit.owner_id == owner_id or unit.is_hidden() or ignored.has(id):
+		if unit == null or unit.owner_id == owner_id or unit.is_hidden() or ignored.has(id) or (unit.data.is_boat and not boats):
 			continue
 		var distance := unit.health.distance_to(from)
 		if distance <= best_distance:

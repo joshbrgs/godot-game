@@ -62,6 +62,11 @@ func unit_of(player_id: int) -> Unit:
 	return _game.entities.get_unit(hero.unit_id) if hero else null
 
 
+func is_aboard(player_id: int) -> bool:
+	return _game.entities.units_of(player_id).any(func(u: Unit) -> bool:
+		return u.passengers.any(func(state: Dictionary) -> bool: return state.id == of(player_id).unit_id))
+
+
 func is_on_the_way(player_id: int) -> bool:
 	return _game.entities.all_buildings().any(func(b: Building) -> bool:
 		return b.owner_id == player_id and b.producer.queue().any(func(u: UnitData) -> bool: return u.hero != null))
@@ -71,7 +76,7 @@ func is_on_the_way(player_id: int) -> bool:
 ## fell comes back to any keep.
 func on_offer(building: Building) -> UnitData:
 	var hero := of(building.owner_id)
-	if hero == null or unit_of(building.owner_id) != null or is_on_the_way(building.owner_id):
+	if hero == null or unit_of(building.owner_id) != null or is_aboard(building.owner_id) or is_on_the_way(building.owner_id):
 		return null
 	var from := building.data.heroes_from
 	var open := from > 0 and (building.upgrader.tier >= from or (hero.called and building.data.is_base))

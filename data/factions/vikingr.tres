@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/units/shieldmaiden.tres" id="u0"]
 [ext_resource type="Resource" path="res://data/units/berserker.tres" id="u1"]
+[ext_resource type="Resource" path="res://data/units/longship.tres" id="u2"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="ma0"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_keep_1.res" id="mb0"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="ia0"]
@@ -43,9 +44,9 @@ applies_to = Array[StringName]([&"archer"])
 script = ExtResource("1")
 id = &"vikingr"
 display_name = "The Vikingr"
-description = "Raiders from the cold coasts. Shieldmaidens replace Spearmen, Berserkers replace Ironguards. The army is 8% faster and carries off 30% of the price of every building it destroys, but archers do 10% less damage."
+description = "Raiders from the cold coasts. Shieldmaidens replace Spearmen, Berserkers replace Ironguards, and Longships replace Ferries. The army is 8% faster and carries off 30% of the price of every building it destroys, but archers do 10% less damage."
 hero = ExtResource("hero")
-units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1")})
+units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])
 plunder = 0.3
 models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4")})
@@ -55,4 +56,4 @@ stone = Color(0.86, 0.9, 0.98, 1)
 thatch = Color(0.6, 0.74, 0.62, 1)
 first_names = PackedStringArray("Hrodgar", "Sigrun", "Ulfar", "Astrid", "Torvald", "Ylva", "Eydis", "Kjell", "Ragna", "Thyra", "Halvard", "Ingrith", "Solveig", "Dagmar", "Eirik", "Runa")
 bynames = PackedStringArray("Stonehand", "the Grey", "Wolfsbane", "Frostmantle", "Oathkeeper", "Ravenmark", "the Unbowed", "Longstride", "Seaborn", "the Loud", "Half-Troll", "Shipbreaker")
-words = Dictionary[String, String]({"Spearmen": "Shieldmaidens", "Spearman": "Shieldmaiden", "Ironguards": "Berserkers", "Ironguard": "Berserker"})
+words = Dictionary[String, String]({"Spearmen": "Shieldmaidens", "Spearman": "Shieldmaiden", "Ironguards": "Berserkers", "Ironguard": "Berserker", "Ferries": "Longships", "Ferry": "Longship"})

@@ -5,11 +5,10 @@ and the ideas behind it.
 
 ## Next
 
-1. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
-2. **First person**, as the hero or any soldier on foot.
-3. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-4. **Curses**: vampires and werewolves.
-5. **Moats**: see below.
+1. **First person**, as the hero or any soldier on foot.
+2. **Textures for people**: see below. Can come in between, since nothing else depends on it.
+3. **Curses**: vampires and werewolves.
+4. **Moats**: see below.
 
 ## Wall defences, what is left
 
@@ -28,7 +27,6 @@ detail for first person.
 
 ## Land and trade, later
 
-- **Fish** from huts on the shore, and boats. A few places, much contested.
 - **Wild deer and boar** that roam and flee, for workers to hunt. Meat comes from hunting lodges for now.
 - **Lesser villages** that recruit the kind of troops at home in that land, whatever your faction, and
   sellswords of other factions now and then.
@@ -45,7 +43,6 @@ All seven are in the game, with their heroes; see the [README](README.md#faction
 - **Workers, archers and other shared units** that look like their own people. For now even the Riven have human farmhands.
 - Barracks, walls and other buildings of their own shape rather than just their own colours.
 - Fighting styles for the computer that suit each: goblins that raid, dwarves that sit behind walls.
-- Boats for the Vikingr once there are any.
 
 | Faction | Best at | Own units | Hero |
 |---|---|---|---|
@@ -75,6 +72,17 @@ A keep falls with its lord, who fights in front of it; see the [README](README.m
 - A hall inside the keep for that fight, once there is first person.
 - A fallen lord is remembered in the name of whoever follows.
 - The AI razes keeps it can't hold, and pulls out of a last stand it is losing.
+
+## Boats, what is left
+
+Boats, boathouses and maps of isles are in the game; see the [README](README.md#boats).
+
+- **Raids from the water** by the computer on maps with fords too, above all by the Vikingr. For now it only lands on isles.
+- **Fights hand to hand** when two boats lie side by side, and taking the other one.
+- **Harbour defences**: chains across a river, and towers that stand in the water.
+- **Upgrades** for boats, such as stronger hulls, bigger sails and burning shot.
+- Small isles without an owner, worth fighting over.
+- Sounds of their own: oars, sails and hulls that break.
 
 ## First person
 

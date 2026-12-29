@@ -44,6 +44,8 @@ var _guards: Dictionary[int, int] = {}
 var _search_goal := Vector3.INF
 ## Where each unit was last sent, to avoid repeating orders.
 var _sent: Dictionary[int, Vector3] = {}
+## Where the force is being taken by boat; INF when it isn't.
+var _crossing_to := Vector3.INF
 
 
 func _init(ai: AiPlayer) -> void:
@@ -69,6 +71,7 @@ func think() -> void:
 	var force := soldiers.filter(func(u: Unit) -> bool: return _force.has(u.entity_id))
 	var reserve := soldiers.filter(func(u: Unit) -> bool: return not _force.has(u.entity_id))
 	_forget_dead(soldiers)
+	reserve = _bring_home(reserve)
 	var posts := _ai.economy.walls.posts()
 	_guard_walls(reserve, posts)
 	reserve = reserve.filter(func(u: Unit) -> bool: return not _guards.has(u.entity_id))
@@ -76,24 +79,30 @@ func think() -> void:
 	var threat: Variant = _find_threat()
 	under_attack = threat != null
 	if threat != null:
-		if force and AiPlayer.flat_distance(_center(force), threat) < RECALL_RADIUS:
+		if force and _crossing_to == Vector3.INF and AiPlayer.flat_distance(_center(force), threat) < RECALL_RADIUS:
 			reserve.append_array(force)
 			force.clear()
 			_disband()
-		_send(_man_ramparts(reserve, posts, threat), threat)
+		reserve = _man_ramparts(reserve, posts, threat)
+		if _is_afloat(threat): # Blades are no use there.
+			reserve = reserve.filter(func(u: Unit) -> bool: return u.attacker.reaches_boats())
+		_send(reserve, threat)
 	else:
 		_man_buildings(reserve)
 		_gather(reserve)
-		if force.is_empty() and _is_ready_to_attack(reserve):
+		if _force.is_empty() and _is_ready_to_attack(reserve):
 			_launch(reserve)
 			force = reserve
-		elif force.is_empty():
+		elif _force.is_empty():
 			var camp := _pick_camp(reserve)
 			if camp:
 				_raid(reserve, camp)
 				force = reserve
-	if force:
+	if _crossing_to != Vector3.INF:
+		_cross(force)
+	elif force:
 		_advance(force)
+	_ai.navy.think(threat)
 
 
 ## Shields up in a brawl or when standing under fire, volleys into crowds, and charges with room for a run-up.
@@ -202,6 +211,8 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 	if _ai.units().any(func(u: Unit) -> bool: return u.order and u.order.state == &"Garrison"):
 		return
 	for building in _ai.buildings():
+		if not _ai.game.water.is_same_land(building.global_position, reserve[0].global_position if reserve else building.global_position):
+			continue
 		var choices: Array[Unit] = []
 		if building.needs_lord():
 			choices = reserve.filter(func(u: Unit) -> bool: return Garrison.may_enter(u.data) and u.data.attack)
@@ -218,7 +229,7 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 
 
 func save_state() -> Dictionary:
-	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent, raid_until = _raid_until, guards = _guards}
+	return {force = _force.keys(), target = _target_id, waves = _waves, goal = _search_goal, sent = _sent, raid_until = _raid_until, guards = _guards, crossing_to = _crossing_to}
 
 
 func load_state(state: Dictionary) -> void:
@@ -230,12 +241,15 @@ func load_state(state: Dictionary) -> void:
 	_raid_until = state.raid_until
 	_sent.assign(state.sent)
 	_guards.assign(state.get("guards", {}))
+	_crossing_to = state.get("crossing_to", Vector3.INF)
 
 
 func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
 	if _ai.time < _ai.attack_time():
 		return false
 	var economy := _ai.game.economy
+	if _ai.game.water.is_split() and not _ai.navy.can_cross():
+		return false
 	var population := economy.population(_ai.player_id)
 	var wanted := _ai.first_attack_strength + _waves * _ai.attack_growth
 	return AiPlayer.strength(reserve) >= wanted or population >= economy.population_limit - 2
@@ -260,6 +274,7 @@ func _raid(units: Array[Unit], camp: BuildingSighting) -> void:
 func _disband() -> void:
 	_force.clear()
 	_raid_until = 0.0
+	_crossing_to = Vector3.INF
 
 
 ## The nearest camp that we would surely beat, on our side of the map. Null if there is none.
@@ -273,6 +288,8 @@ func _pick_camp(reserve: Array[Unit]) -> BuildingSighting:
 	var best_distance := INF
 	for building in _ai.intel.buildings():
 		var distance := building.distance_to(home)
+		if not _ai.game.water.is_same_land(home, building.position):
+			continue
 		if (building.owner_id != _ai.game.neutral or distance >= best_distance
 				or _ai.intel.strength_near(building.position, SKIRMISH_RADIUS) * RAID_ODDS > ours):
 			continue
@@ -286,7 +303,7 @@ func _advance(force: Array[Unit]) -> void:
 	var center := _center(force)
 	var ours := AiPlayer.strength(force)
 	var theirs := _ai.intel.strength_near(center, SKIRMISH_RADIUS)
-	if theirs > ours * 2.0:
+	if theirs > ours * 2.0 and _ai.game.water.is_same_land(center, _ai.home().global_position):
 		_disband()
 		_send(force, _rally_point(), false)
 		return
@@ -300,8 +317,41 @@ func _advance(force: Array[Unit]) -> void:
 	# Without anything to attack, go and look for it.
 	_target_id = target.entity_id if target else 0
 	if target == null and (_search_goal == Vector3.INF or _ai.game.fog.can_see(_ai.player_id, _search_goal)):
-		_search_goal = _ai.scout.next_point(center)
-	_send(force, _next_leg(center, target.position if target else _search_goal))
+		_search_goal = _ai.scout.next_point(center, true)
+	var goal := target.position if target else _search_goal
+	if not _ai.game.water.is_same_land(center, goal):
+		_crossing_to = goal
+		_cross(force)
+		return
+	_send(force, _next_leg(center, goal))
+
+
+## Everyone goes over before anyone goes on.
+func _cross(force: Array[Unit]) -> void:
+	if not _ai.navy.ferry(force, _crossing_to):
+		_crossing_to = Vector3.INF
+		_sent.clear()
+	elif not _ai.navy.can_cross() and _ai.navy.aboard().is_empty():
+		_crossing_to = Vector3.INF # Lost them all.
+		_disband()
+
+
+## Fetches those who were left on another land. Returns the others.
+func _bring_home(reserve: Array[Unit]) -> Array[Unit]:
+	var home := _ai.home().global_position
+	var water := _ai.game.water
+	if not water.is_split():
+		return reserve
+	var away := reserve.filter(func(u: Unit) -> bool: return not water.is_same_land(u.global_position, home))
+	if away and _force.is_empty() and _ai.navy.can_cross():
+		_ai.navy.ferry(away, home)
+	elif _force.is_empty() and _ai.navy.aboard():
+		_ai.navy.ferry([], home)
+	return reserve.filter(func(u: Unit) -> bool: return u not in away)
+
+
+func _is_afloat(point: Vector3) -> bool:
+	return _ai.intel.visible_units().any(func(u: Unit) -> bool: return u.data.is_boat and u.global_position == point)
 
 
 ## The way to the goal, but no further than one leg ahead of the group's centre.
@@ -390,6 +440,8 @@ func _forget_dead(soldiers: Array[Unit]) -> void:
 	var alive: Dictionary[int, bool] = {}
 	for unit in soldiers:
 		alive[unit.entity_id] = true
+	for id in _ai.navy.aboard():
+		alive[id] = true
 	for id: int in _force.keys():
 		if not alive.has(id):
 			_force.erase(id)

@@ -62,7 +62,7 @@ func find_target(sight: float, ignored: Dictionary[int, bool] = {}) -> Health:
 		return _combat.find_below(_owner_id, _entity.global_position, sight, muzzle_height)
 	if attack.siege:
 		return _combat.find_building(_owner_id, _entity.global_position, sight, ignored)
-	return _combat.find_target(_owner_id, _entity.global_position, sight, ignored)
+	return _combat.find_target(_owner_id, _entity.global_position, sight, ignored, reaches_boats())
 
 
 func in_range(target: Health) -> bool:
@@ -77,9 +77,17 @@ func full_reach() -> float:
 	return reach + (_combat.high_ground(_entity.global_position) if shoots and _entity is Unit else 0.0)
 
 
-## False for blades when the other one is up on a rampart, or the other way round.
+## Nobody wades out to a boat with a sword.
+func reaches_boats() -> bool:
+	return attack.projectile_speed > 0.0 or not _entity is Unit or (_entity as Unit).data.is_boat
+
+
+## False for blades when the other one is on a boat, or up on a rampart, or the other way round.
 func can_touch(target: Health) -> bool:
-	return (attack.projectile_speed > 0.0 or not target.entity is Unit
+	var unit := target.entity as Unit
+	if unit and unit.data.is_boat and not reaches_boats():
+		return false
+	return (attack.projectile_speed > 0.0 or unit == null
 			or absf(target.entity.global_position.y - _entity.global_position.y) < ARMS_LENGTH)
 
 

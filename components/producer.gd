@@ -24,7 +24,7 @@ func setup(game: Match, building: Building) -> void:
 	set_physics_process(false)
 	# In front, towards the default camera.
 	var front := Vector3(building.global_position.x, 0, building.footprint.end.y + 4.0)
-	set_rally(game.navigation.closest_point(front))
+	set_rally(game.water.closest(building.global_position) if building.data.is_shore and game.water.exists() else game.navigation.closest_point(front))
 	building.selectable.visibility_changed.connect(refresh)
 	building.upgrader.upgraded.connect(refresh.unbind(1))
 	refresh()
@@ -101,6 +101,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _spawn(data: UnitData) -> void:
+	if data.is_boat:
+		_launch(data)
+		return
 	var door := _game.navigation.closest_point(_building.approach_point(rally, data.radius + 0.5))
 	var unit := _game.entities.spawn_unit(data, _building.owner_id, door)
 	var source: Variant = _game.economy.gatherable_at(_building.owner_id, rally) if data.can_gather() else null
@@ -112,6 +115,19 @@ func _spawn(data: UnitData) -> void:
 	var offset := Vector3.FORWARD.rotated(Vector3.UP, slot * 2.4) * sqrt(slot) * SPREAD
 	var target := _game.navigation.clamp_to_navmesh(rally + offset)
 	unit.issue_order(UnitOrder.attack_move(target) if data.attack else UnitOrder.move(target))
+
+
+## Boats start next to the jetty. Fishing boats get to work by themselves.
+func _launch(data: UnitData) -> void:
+	var water := _game.water
+	var boat := _game.entities.spawn_unit(data, _building.owner_id, water.closest(_building.global_position))
+	if data.fish_rate > 0.0:
+		boat.issue_order(UnitOrder.fish(rally))
+		return
+	var slot := _trained % SPREAD_SLOTS
+	_trained += 1
+	var offset := Vector3.FORWARD.rotated(Vector3.UP, slot * 2.4) * sqrt(slot) * data.radius * 2.2
+	boat.issue_order(UnitOrder.move(water.closest(rally + offset, water.body_at(boat.global_position))))
 
 
 ## Call when what can be trained here has changed.

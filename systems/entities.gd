@@ -31,6 +31,8 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 	var unit: Unit = data.scene.instantiate()
 	add_child(unit)
 	unit.global_position = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
+	if data.is_boat:
+		unit.global_position.y = Terrain.WATER_LEVEL
 	unit.reset_physics_interpolation()
 	unit.setup(_game, data, _take_id(), owner_id)
 	unit.health.died.connect(remove.bind(unit.entity_id))
@@ -55,6 +57,8 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	_game.scenery.clear(building.cells)
 	_game.placement.reserve(building.cells, building.entity_id)
 	building_added.emit(building)
+	if data.is_shore:
+		_game.water.refresh(building.footprint)
 	if data.is_road:
 		building.completed.connect(_finish_road.bind(building))
 		return building
@@ -75,6 +79,8 @@ func remove(id: int) -> void:
 	if _units.has(id):
 		if _units[id].health.is_dead():
 			unit_lost.emit(_units[id])
+			if _units[id].passengers:
+				EventBus.notice.emit(_units[id].owner_id, "A %s went down with %s" % [_units[id].data.display_name, _units[id].describe_passengers()])
 		_game.navigation.close_passage(id)
 		_by_owner[_units[id].owner_id].erase(id)
 		_awake.erase(id)
@@ -94,6 +100,8 @@ func remove(id: int) -> void:
 		building.queue_free()
 		if building.data.is_bridge and building.is_complete():
 			_drop_bridge(building)
+		if building.data.is_shore:
+			_game.water.refresh(building.footprint)
 		if building.data.walkway > 0.0:
 			_drop_walkway(building)
 			_update_joints(building)
@@ -213,15 +221,17 @@ func _finish_road(building: Building) -> void:
 func _open_bridge(building: Building) -> void:
 	_game.terrain.set_deck(building.cells.position, building.deck_corners(building.cells.position))
 	_game.navigation.refresh_ground(building.footprint)
+	_game.water.refresh(building.footprint)
 
 
 ## Whoever stood on it is lost, unless the water is shallow.
 func _drop_bridge(building: Building) -> void:
 	_game.terrain.clear_deck(building.cells.position)
 	_game.navigation.refresh_ground(building.footprint)
+	_game.water.refresh(building.footprint)
 	for unit in awake_units():
 		var at := unit.global_position
-		if building.footprint.has_point(Vector2(at.x, at.z)) and _game.terrain.height_at(at.x, at.z) < Terrain.WADING_LEVEL:
+		if building.footprint.has_point(Vector2(at.x, at.z)) and not unit.data.is_boat and _game.terrain.height_at(at.x, at.z) < Terrain.WADING_LEVEL:
 			unit.health.take_damage(INF, 0)
 
 

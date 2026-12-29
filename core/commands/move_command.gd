@@ -26,6 +26,8 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_target: Vector3,
 
 func execute(game: Match) -> void:
 	var units := own_units(game, unit_ids)
+	_sail(game, units.filter(func(u: Unit) -> bool: return u.data.is_boat))
+	units = units.filter(func(u: Unit) -> bool: return not u.data.is_boat)
 	if units.is_empty():
 		return
 	var wall := game.placement.rampart_at(target)
@@ -55,6 +57,17 @@ func execute(game: Match) -> void:
 			var offset := right * (i - (line.size() - 1) / 2.0) - forward * (row - (rows - 1) / 2.0)
 			var slot := game.navigation.clamp_to_navmesh(target + offset * spacing)
 			_send(line[i], slot)
+
+
+## Boats go as close as they can. Those with units aboard let them off, if that is ashore.
+func _sail(game: Match, boats: Array[Unit]) -> void:
+	for i in boats.size():
+		var boat := boats[i]
+		if boat.passengers and not game.water.is_sailable(target) and not patrol:
+			boat.issue_order(UnitOrder.land(target), queued)
+			continue
+		var aside := Vector3.FORWARD.rotated(Vector3.UP, i * 2.4) * sqrt(i) * (boat.data.radius * 2.0 + GAP)
+		_send(boat, game.water.closest(target + aside, game.water.body_at(boat.global_position)))
 
 
 func _send(unit: Unit, slot: Vector3) -> void:

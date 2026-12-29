@@ -16,6 +16,7 @@ signal arrived
 const STUCK_TIME := 1.0
 const STUCK_DISTANCE := 0.3
 const TURN_SPEED := 10.0
+const BOAT_TURN_SPEED := 2.5
 const ARRIVE_DISTANCE := 0.3
 const WAYPOINT_DISTANCE := 0.35
 ## A waypoint also counts once passed, if avoidance pushed us no further off than this.
@@ -32,6 +33,13 @@ var terrain: Terrain
 var navigation: NavigationSystem
 ## Whose gates it can pass.
 var player_id := NavigationSystem.NOBODY
+## For boats, which follow this instead of the navmesh. Null for everyone else.
+var water: WaterSystem:
+	set(value):
+		water = value
+		water.changed.connect(func() -> void:
+			if _moving:
+				_request_path())
 
 var _body: Node3D
 var _moving := false
@@ -102,7 +110,8 @@ func path_ends_level(point: Vector3) -> bool:
 func update_path() -> void:
 	_path_pending = false
 	if _moving:
-		_path = navigation.find_path(_body.global_position, _target, player_id)
+		_path = (water.find_path(_body.global_position, _target) if water
+				else navigation.find_path(_body.global_position, _target, player_id))
 		_waypoint = 1
 
 
@@ -113,7 +122,7 @@ func face(point: Vector3, delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not _navmesh_ready():
 		return
-	_pace = navigation.pace_at(_body.global_position) if _moving else 1.0
+	_pace = navigation.pace_at(_body.global_position) if _moving and water == null else 1.0
 	if _moving and not _path_pending:
 		_heading = _follow_path(delta)
 	# While waiting for a path, keep going the way we were.
@@ -184,7 +193,7 @@ func _is_stuck(delta: float, to_waypoint: float) -> bool:
 
 
 func _on_map_changed(map: RID) -> void:
-	if map == get_navigation_map():
+	if map == get_navigation_map() and water == null:
 		_off_navmesh = true # Maybe; check again.
 		# Also when we couldn't get there before: there may be a way now.
 		if _moving and (navigation.has_changed_along(_path, _waypoint) or not path_ends_near(_target, 1.0)):
@@ -200,6 +209,11 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	var delta := get_physics_process_delta_time()
 	var from := _body.global_position
 	var wanted := from + safe_velocity * delta
+	if water:
+		_body.global_position = water.clamp_to_water(wanted)
+		_off_navmesh = false
+		_turn_towards(safe_velocity, delta)
+		return
 	var on_mesh := navigation.clamp_to_navmesh(wanted, player_id)
 	on_mesh.y = from.y
 	# A unit caught under a new building is far off the mesh: walk it out rather than teleport.
@@ -216,4 +230,4 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 func _turn_towards(direction: Vector3, delta: float) -> void:
 	if Vector2(direction.x, direction.z).length() > 0.2:
 		var yaw := atan2(-direction.x, -direction.z)
-		_body.rotation.y = lerp_angle(_body.rotation.y, yaw, minf(TURN_SPEED * delta, 1.0))
+		_body.rotation.y = lerp_angle(_body.rotation.y, yaw, minf((BOAT_TURN_SPEED if water else TURN_SPEED) * delta, 1.0))

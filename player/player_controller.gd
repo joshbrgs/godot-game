@@ -13,6 +13,8 @@ enum Aim { NONE, ATTACK_MOVE, PATROL, ABILITY }
 
 const LAYER_ENTITIES := 2 | 4
 const DRAG_THRESHOLD := 8.0
+## How close to a shoal one has to point.
+const SHOAL_CLICK_RADIUS := 7.0
 const DOUBLE_TAP_TIME := 0.35
 ## Holding select on a gamepad for this long starts painting units.
 const PAINT_DELAY := 0.25
@@ -467,6 +469,11 @@ func _issue_order() -> void:
 		game.commands.submit(AttackCommand.new(Match.LOCAL_PLAYER, ids, picked.entity_id, queued))
 		Audio.play(&"order")
 		return
+	var boat := picked.entity as Unit if picked else null
+	if boat and boat.data.carries > 0 and Array(ids).any(func(id: int) -> bool: return not game.entities.get_unit(id).data.is_boat):
+		game.commands.submit(BoardCommand.new(Match.LOCAL_PLAYER, ids, boat.entity_id))
+		Audio.play(&"order")
+		return
 	var building := picked.entity as Building if picked else null
 	if building and building.owner_id == Match.LOCAL_PLAYER and (not building.is_complete() or
 			(building.needs_repair() and selection.unit_ids(true))):
@@ -485,7 +492,27 @@ func _issue_order() -> void:
 		game.commands.submit(GatherCommand.new(Match.LOCAL_PLAYER, workers, source, ground, queued))
 		Audio.play(&"order")
 		return
+	var fishers := Array(ids).filter(func(id: int) -> bool: return game.entities.get_unit(id).data.fish_rate > 0.0)
+	if ground != null and fishers.size() == ids.size() and game.water.shoal_near(ground, SHOAL_CLICK_RADIUS) != WaterSystem.NOWHERE:
+		game.commands.submit(FishCommand.new(Match.LOCAL_PLAYER, ids, ground, queued))
+		Audio.play(&"order")
+		return
 	_issue_move(false)
+
+
+## Selected boats with units aboard.
+func laden_boats() -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	for id in selection.unit_ids():
+		if game.entities.get_unit(id).passengers:
+			ids.append(id)
+	return ids
+
+
+## Lets everyone off right there, if there is a shore.
+func land() -> void:
+	for id in laden_boats():
+		game.commands.submit(LandCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([id]), game.entities.get_unit(id).global_position))
 
 
 func _wants_in(building: Building, ids: PackedInt32Array) -> bool:

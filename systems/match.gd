@@ -45,6 +45,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var scenery: Scenery = $Scenery
 @onready var navigation: NavigationSystem = $NavigationSystem
 @onready var roads: RoadSystem = $RoadSystem
+@onready var water: WaterSystem = $WaterSystem
 @onready var placement: PlacementSystem = $PlacementSystem
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
@@ -92,6 +93,7 @@ func _ready() -> void:
 	scenery.setup(terrain)
 	navigation.setup(terrain, roads)
 	roads.setup(self)
+	water.setup(self)
 	placement.setup(self)
 	entities.setup(self)
 	combat.setup(self)

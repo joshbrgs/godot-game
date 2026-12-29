@@ -44,6 +44,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var capturable := false
 ## Whether workers can bring resources here.
 @export var is_drop_off := false
+## Has to stand at the edge of water that boats can use, and trains those.
+@export var is_shore := false
 ## Most villagers who live here. They move in over time; see [SettlementSystem].
 @export var villagers := 0
 ## Can stand near a village hall too, not only near a keep.

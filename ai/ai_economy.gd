@@ -164,6 +164,10 @@ func _add_units(options: Array[Option]) -> void:
 				# One worker comes before anything, then a first market (0.9), then the rest.
 				var score := 0.95 if workers == 0 else 0.85 if workers < 5 else 0.62
 				options.append(Option.new(score, worker.cost, _train.bind(building, worker)))
+		elif building.data.is_shore:
+			var boat := _ai.navy.wanted(building)
+			if boat and building.producer.queue().is_empty() and not building.upgrader.is_upgrading() and room >= boat.population:
+				options.append(Option.new(0.67 if boat.fish_rate > 0.0 or boat.carries > 0 else 0.6, boat.cost, _train.bind(building, boat)))
 		elif building.producer.queue().size() < TRAINING_QUEUE and not building.upgrader.is_upgrading():
 			var unit := _best_unit(building.trainable().filter(func(u: UnitData) -> bool: return u.hero == null))
 			if unit and room >= unit.population:
@@ -204,6 +208,7 @@ func _add_upgrades(options: Array[Option]) -> void:
 			&"mine": score = 0.55
 			&"mill": score = 0.53
 			&"tavern": score = 0.56
+			&"boathouse": score = 0.5
 			&"watchtower": score = 0.3
 			&"wall": score = 0.33
 			&"rampart": score = 0.4
@@ -326,6 +331,9 @@ func _add_buildings(options: Array[Option]) -> void:
 	var people := _ai.game.settlements.villagers(_ai.player_id)
 	if spare > 0.4 and people >= 5 + 20 * _count(&"tavern"):
 		_add_building(options, 0.72, &"tavern", _place_in_town)
+	var harbour := _ai.navy.need_for_boathouse()
+	if harbour > 0.0 and markets >= 1 and barracks >= 1:
+		_add_building(options, harbour, &"boathouse", _place_at_water)
 	if barracks == 0:
 		_add_building(options, 0.8, &"barracks", _place_in_base)
 	elif barracks < 2 + keeps and account.gold_income >= 6.0 * barracks:
@@ -390,6 +398,14 @@ func _place_mine(data: BuildingData) -> Variant:
 
 func _place_in_base(data: BuildingData) -> Variant:
 	return _placer.find_cell_near(data, _ai.home().global_position, _is_avoided)
+
+
+func _place_at_water(data: BuildingData) -> Variant:
+	return _ai.navy.find_place(data, _is_avoided)
+
+
+func is_dangerous(point: Vector3) -> bool:
+	return _placer.is_dangerous(point)
 
 
 func _empty_rooms() -> int:
@@ -604,7 +620,8 @@ func _place_near_trees(data: BuildingData) -> Variant:
 func _free_worker(point: Vector3) -> Unit:
 	var best: Unit = null
 	for worker in _workers():
-		if worker.is_idle() or worker.order.state != &"Build":
+		if ((worker.is_idle() or worker.order.state != &"Build")
+				and (point == Vector3.ZERO or _ai.game.water.is_same_land(worker.global_position, point))):
 			if best == null or _worker_rank(worker, point) < _worker_rank(best, point):
 				best = worker
 	return best
@@ -630,7 +647,7 @@ func _count(id: StringName) -> int:
 func _best_unit(choices: Array[UnitData]) -> UnitData:
 	var enemies: Array[UnitData] = []
 	for unit in _ai.intel.remembered_units():
-		if unit.data.attack:
+		if unit.data.attack and not unit.data.is_boat:
 			enemies.append(unit.data)
 	if enemies.is_empty():
 		enemies = choices.filter(func(u: UnitData) -> bool: return u.attack != null)

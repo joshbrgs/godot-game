@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/ferry.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/ferry.res" id="e2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e3"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e4"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+gold = 40
+wood = 100
+
+[resource]
+script = ExtResource("e4")
+id = &"ferry"
+display_name = "Ferry"
+description = "Carries eight units over the water. Send units to it to board; send it ashore to land them."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+cost = SubResource("s1")
+armor = 4
+averts = Dictionary[int, float]({1: 0.45})
+is_boat = true
+speed = 5.0
+radius = 1.7
+max_health = 360.0
+train_time = 14.0
+population = 1
+carries = 8
+vision = 18.0
+sight = 11.0
