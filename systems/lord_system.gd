@@ -113,6 +113,7 @@ func breach(keep: Building, attacker_id: int) -> void:
 	var door := _game.navigation.closest_point(keep.approach_point(towards, data.radius + 0.8))
 	var unit := _game.entities.spawn_unit(data, keep.owner_id, door)
 	unit.squad.restore(1, maxf(lord.get("experience", 0.0), Squad.THRESHOLDS[lord.rank] * WORTH))
+	unit.relic = lord.get("relic", {})
 	unit.refresh_stats()
 	unit.health.restore(unit.health.maximum * _fitness(lord))
 	unit.show_name(lord.name)
@@ -175,6 +176,7 @@ func _hold(keep: Building, unit: Unit) -> void:
 	if unit.squad.rank > lord.rank:
 		lord.rank = unit.squad.rank # Earned in office.
 	lord.experience = unit.squad.experience
+	lord.relic = unit.relic
 	lord.fitness = unit.health.fraction()
 	lord.hurt_at = _game.time_played
 	_game.entities.remove(unit.entity_id)

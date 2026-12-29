@@ -127,6 +127,28 @@ func test_ramparts_and_their_guards_survive() -> void:
 	_check(guard.global_position.y < 1.0 and _flat_distance(guard.global_position, Vector3(-2, 0, 16)) < 1.5, "and the stairs lead down")
 
 
+func test_digs_go_on() -> void:
+	var data := game.get_building_data(&"dig_camp")
+	var site := game.digs.place(DigSite.Kind.BARROW, Vector3(24, 0, -24), 5)
+	game.entities.spawn_building(data, 0, game.placement.cells_at(data, Vector3(16, 0, -24), 0).position, 0).add_work(data.build_time)
+	await _ticks(20)
+	site.depth = 4
+	site.phase = DigSite.Phase.SEALED
+	site.sleeper = DigSite.Sleeper.KING
+	site.gold = 900.0
+	site.weapons.append({name = "Kingsbane", kind = AttackData.Kind.BLADE})
+	game.entities.get_unit(_ids(&"soldier")[0]).relic = {name = "Frostbrand", kind = AttackData.Kind.BLADE}
+	game.digs.fiend.escape(Vector3.ZERO, 0, 1.0)
+	game.commands.submit(DigCommand.new(0, site.camp_id, &"open"))
+	await _ticks(5)
+	var saved := await _reload()
+	_compare(saved, game.save_state(), "match")
+	var again := game.digs.sites[0]
+	_check(again.awake.size() == 4 and game.entities.get_unit(again.awake[0]).data.id == &"barrow_king", "the dead are still up")
+	_check(game.entities.get_building(again.camp_id) != null and game.digs.site_of(game.entities.get_building(again.camp_id)) == again, "the camp knows its barrow")
+	_check(game.digs.fiend.is_loose and game.digs.fiend.lair != Vector3.INF, "and the vampire its lair")
+
+
 func test_ai_match_continues() -> void:
 	await super.end_match()
 	var settings := MatchSettings.new()

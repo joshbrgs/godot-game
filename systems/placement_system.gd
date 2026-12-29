@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART, NO_WATER, DAYLIGHT }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART, NO_WATER, DAYLIGHT, NEAR_KEEP, DUG_ALREADY }
 
 ## How far from a boathouse's edge the water may begin, in metres.
 const SHORE := 6.0
@@ -33,6 +33,8 @@ static func describe(result: Result) -> String:
 		Result.NO_RAMPART: return "Stairs lead up to a rampart: place them alongside one"
 		Result.NO_WATER: return "This has to stand at the water's edge, by a lake or a river"
 		Result.DAYLIGHT: return "Too early to make camp: wait for the evening"
+		Result.NEAR_KEEP: return "People have always lived here, and found all there was: dig further from your keeps"
+		Result.DUG_ALREADY: return "Somebody digs there already"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -99,6 +101,10 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 				result = Result.OK # The shallows.
 			if result != Result.OK:
 				return result
+	if data.is_dig and _game.digs.is_taken(cells_to_world(cells)):
+		return Result.DUG_ALREADY
+	if data.is_dig and is_in_reach(cells_to_world(cells).get_center(), player_id):
+		return Result.NEAR_KEEP
 	if data.is_camp and not _game.rest.is_evening():
 		return Result.DAYLIGHT
 	if data.is_road and _game.roads.road_in(cell) == RoadSystem.Kind.PAVED:
@@ -239,6 +245,8 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 	if not _game.fog.is_explored(player_id, Vector3(center.x, 0, center.y)):
 		return Result.UNEXPLORED
 	if _occupied.has(cell):
+		return Result.OCCUPIED
+	if _game.digs.covers(area):
 		return Result.OCCUPIED
 	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL:
 		return Result.WATER

@@ -4,6 +4,8 @@ extends RefCounted
 ## is bought, or saved up for. Things drop out of the list once there are enough of them,
 ## so lower scores get their turn whenever money is left over.
 
+## No treasure hunts before this many seconds.
+const FIRST_DIG := 600.0
 const MAX_SITES_UNDER_CONSTRUCTION := 2
 const TRAINING_QUEUE := 2
 ## Give up on a building that takes longer than this.
@@ -354,6 +356,8 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.46, &"house", _place_in_town)
 	if _count(&"village") < 1 + _ai.game.terrain.size / 512 and markets >= 2 and barracks >= 1:
 		_add_settlement(options, 0.55, &"village", _place_expansion)
+	if markets >= 2 and barracks >= 1 and _ai.time > FIRST_DIG and _ai.digger.camp() == null:
+		_add_settlement(options, 0.5, &"dig_camp", func(data: BuildingData) -> Variant: return _ai.digger.find_place(data, _is_avoided))
 	if keeps < 2:
 		_add_settlement(options, 0.3, &"keep", _place_in_base)
 	# More land means more income, which matters more once home is built up.

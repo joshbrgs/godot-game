@@ -21,6 +21,7 @@ const WHITE := Color("dcd8cc")
 const STONE := Color("85878a")
 const DARK_STONE := Color("5d6066")
 const MOSSY_STONE := Color("6c7466")
+const EARTH := Color("5d4a36")
 const PALE_STONE := Color("a5a6a3")
 const THATCH := Color("9c8350")
 const SLATE := Color("475262")
@@ -50,7 +51,8 @@ func _initialize() -> void:
 			"legionary", "battlemage", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
 			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "spirit_wolf", "stone_guardian",
 			"fishing_boat", "ferry", "warship", "longship",
-			"ram", "catapult", "siege_tower", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager"]:
+			"ram", "catapult", "siege_tower", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager",
+			"barrow_king", "ancient_vampire"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
 		_save("buildings/keep_%d" % tier, _keep(tier))
@@ -78,7 +80,7 @@ func _initialize() -> void:
 		_save("buildings/tavern_%d" % tier, _tavern(tier))
 		_save("buildings/shrine_%d" % tier, _shrine(tier))
 		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
-	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge", "camp"]:
+	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge", "camp", "dig_camp"]:
 		_save("buildings/%s_1" % id, call("_" + id))
 	for joined in 16:
 		_save("buildings/joined/rampart_%d" % joined, _rampart(joined))
@@ -90,7 +92,8 @@ func _initialize() -> void:
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower", "archer_post", "cauldron", "wall_catapult", "rampart_gate"]:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
-			"daisies", "poppies", "bluebells", "wheat", "fish", "tome"]:
+			"daisies", "poppies", "bluebells", "wheat", "fish", "tome",
+			"barrow", "ruins", "standing_stones", "dig_pit"]:
 		_save("nature/%s" % id, call("_" + id))
 	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow"]:
 		_save("hands/%s" % id, call("_held_" + id))
@@ -99,7 +102,7 @@ func _initialize() -> void:
 
 func _save(path: String, kit: Kit) -> void:
 	var file := "res://art/models/%s.res" % path
-	if path.begins_with("buildings/"):
+	if path.begins_with("buildings/") or path.get_file() in ["barrow", "ruins", "standing_stones", "dig_pit"]:
 		kit.cover(SURFACES)
 	assert(ResourceSaver.save(kit.build(), file, ResourceSaver.FLAG_COMPRESS) == OK)
 	print("%s: %d triangles" % [path, kit.triangles()])
@@ -456,6 +459,31 @@ func _wight() -> Kit:
 	kit.cylinder(0.12, 0.2, 0.14, Vector3(0, 1.5, 0), DARK_IRON)
 	_arm(kit, PALE, 0.88, 1.6)
 	return kit.box(Vector3(0.09, 1.05, 0.04), Vector3(0.3, 0.95, -0.45), IRON, Vector3(-15, 0, 0))
+
+
+func _barrow_king() -> Kit:
+	var kit := _wight()
+	for i in 6:
+		kit.box(Vector3(0.05, 0.2, 0.03), Vector3(0, 1.6, -0.14).rotated(Vector3.UP, TAU * i / 6.0), GOLD, Vector3(0, 60 * i, 0))
+	kit.cylinder(0.16, 0.16, 0.07, Vector3(0, 1.56, 0), GOLD)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.3, 0.14, 0.42), Vector3(0.36 * side, 1.18, 0), DARK_IRON, Vector3(0, 0, -14 * side))
+		kit.cone(0.05, 0.22, Vector3(0.42 * side, 1.28, 0), PALE)
+	kit.box(Vector3(0.7, 1.15, 0.06), Vector3(0, 0.08, 0.27), Color("37424c"), Vector3(-9, 0, 0))
+	kit.box(Vector3(0.12, 0.5, 0.04), Vector3(0, 0.7, -0.24), GOLD.darkened(0.3))
+	return kit.box(Vector3(0.13, 0.75, 0.05), Vector3(0.3, 1.5, -0.66), FROST.darkened(0.25), Vector3(-15, 0, 0))
+
+
+func _ancient_vampire() -> Kit:
+	var kit := _vampire()
+	var wing := Color("2c1218")
+	for side: float in [-1.0, 1.0]:
+		# Folded wings, narrower towards the ground.
+		kit.box(Vector3(0.34, 0.62, 0.05), Vector3(0.36 * side, 0.92, 0.25), wing, Vector3(0, 20 * side, -7 * side))
+		kit.box(Vector3(0.26, 0.6, 0.05), Vector3(0.37 * side, 0.4, 0.28), wing.darkened(0.15), Vector3(0, 20 * side, 5 * side))
+		kit.cone(0.045, 0.34, Vector3(0.5 * side, 1.46, 0.22), HOLLOW, Vector3(0, 0, -12 * side))
+		kit.cone(0.04, 0.2, Vector3(0.1 * side, 1.56, 0), PALE)
+	return kit.box(Vector3(0.1, 0.1, 0.03), Vector3(0, 1.12, -0.31), EMBER, Vector3(0, 0, 45))
 
 
 func _troll() -> Kit:
@@ -1623,6 +1651,102 @@ func _camp() -> Kit:
 			kit.box(Vector3(0.07, 1.25, 1.5), Vector3(1.3 * side + 0.42 * slope, 0, -0.55), CLOTH if side > 0.0 else Kit.team(0.9), Vector3(0, 0, 40 * slope))
 		kit.cylinder(0.04, 0.04, 1.15, Vector3(1.3 * side, 0, 0.2), WOOD, Vector3.ZERO, 4)
 	return kit.cylinder(0.14, 0.14, 1.1, Vector3(-0.55, 0.14, 1.15), WOOD, Vector3(0, 0, -90), 6)
+
+
+## Tents, a crane over a shaft, and whatever came up so far.
+func _dig_camp() -> Kit:
+	var kit := Kit.new()
+	for i in 8:
+		kit.box(Vector3(0.26, 0.2, 0.22), Vector3(0, 0, 0.55).rotated(Vector3.UP, TAU * i / 8.0), STONE, Vector3(0, i * 45, 0))
+	for i in 3:
+		kit.cylinder(0.07, 0.09, 0.75, Vector3(0, 0.05, 0.3).rotated(Vector3.UP, TAU * i / 3.0), DARK_WOOD, Vector3(-32, i * 120, 0), 5)
+	kit.cone(0.26, 0.75, Vector3(0, 0.1, 0), EMBER, Vector3.ZERO, 5)
+	for side: float in [-1.0, 1.0]:
+		for slope: float in [-1.0, 1.0]:
+			kit.box(Vector3(0.07, 1.6, 2.0), Vector3(1.75 * side + 0.53 * slope, 0, -1.6), CLOTH if side > 0.0 else Kit.team(0.9), Vector3(0, 0, 40 * slope))
+		kit.cylinder(0.05, 0.05, 1.45, Vector3(1.75 * side, 0, -0.58), WOOD, Vector3.ZERO, 4)
+	# The shaft, framed with timber, under a tripod with a bucket.
+	kit.box(Vector3(1.7, 0.06, 1.7), Vector3(1.55, 0, 1.55), HOLLOW)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(1.9, 0.22, 0.18), Vector3(1.55, 0, 1.55 + 0.86 * side), WOOD)
+		kit.box(Vector3(0.18, 0.22, 1.9), Vector3(1.55 + 0.86 * side, 0, 1.55), WOOD)
+	for i in 3:
+		kit.cylinder(0.06, 0.08, 2.7, Vector3(1.55, 0, 1.55) + Vector3(0, 0, 0.95).rotated(Vector3.UP, TAU * i / 3.0), DARK_WOOD, Vector3(-20, i * 120, 0), 5)
+	kit.box(Vector3(0.03, 1.2, 0.03), Vector3(1.55, 1.1, 1.55), THATCH)
+	kit.cylinder(0.2, 0.15, 0.32, Vector3(1.55, 0.85, 1.55), LIGHT_WOOD, Vector3.ZERO, 7)
+	# Spoil, crates and tools.
+	kit.cone(0.95, 0.75, Vector3(-1.7, 0, 1.9), EARTH, Vector3.ZERO, 7)
+	kit.cone(0.6, 0.45, Vector3(-0.85, 0, 2.3), EARTH.darkened(0.12), Vector3(0, 30, 0), 6)
+	kit.box(Vector3(0.6, 0.45, 0.45), Vector3(-2.2, 0, 0.5), LIGHT_WOOD, Vector3(0, 14, 0))
+	kit.box(Vector3(0.4, 0.35, 0.4), Vector3(-2.15, 0.45, 0.5), WOOD, Vector3(0, 40, 0))
+	kit.box(Vector3(0.05, 1.0, 0.05), Vector3(-1.5, 0.3, 1.5), WOOD, Vector3(24, 0, 12))
+	_banner(kit, Vector3(2.6, 0, -0.1), 3.0, 0.7)
+	return kit
+
+
+## A long mound with a stone doorway.
+func _barrow() -> Kit:
+	var kit := Kit.new()
+	var turf := Color("56663a")
+	kit.cylinder(2.5, 3.6, 1.1, Vector3(0, -0.15, -0.3), turf, Vector3(0, 12, 0), 11)
+	kit.cylinder(1.3, 2.5, 0.85, Vector3(0, 0.95, -0.3), turf.lightened(0.06), Vector3(0, 40, 0), 10)
+	kit.cylinder(0.3, 1.3, 0.3, Vector3(0, 1.8, -0.3), turf.lightened(0.1), Vector3.ZERO, 8)
+	for i in 13:
+		if i != 0:
+			kit.box(Vector3(0.6, 0.5 + 0.25 * ((i * 5) % 3), 0.4), Vector3(0, 0, 3.45).rotated(Vector3.UP, TAU * i / 13.0) + Vector3(0, -0.1, -0.3), MOSSY_STONE, Vector3(-8, 360.0 * i / 13.0, 4 - (i % 3) * 4))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.5, 1.7, 1.3), Vector3(0.85 * side, 0, 2.75), MOSSY_STONE, Vector3(0, 0, -3 * side))
+	kit.box(Vector3(2.5, 0.4, 1.5), Vector3(0, 1.62, 2.7), MOSSY_STONE.darkened(0.1), Vector3(3, 0, 1))
+	kit.box(Vector3(1.2, 1.55, 0.2), Vector3(0, 0, 2.35), HOLLOW)
+	kit.box(Vector3(0.95, 1.25, 0.18), Vector3(0.1, 0, 2.62), DARK_STONE, Vector3(-6, 0, 5))
+	return kit.box(Vector3(0.5, 2.3, 0.4), Vector3(-2.5, 0, 2.9), MOSSY_STONE, Vector3(5, 20, -7))
+
+
+## What is left of a hall that sank into the ground.
+func _ruins() -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(6.4, 0.16, 6.4), Vector3(0, -0.06, 0), MOSSY_STONE.darkened(0.2))
+	for i in 5:
+		kit.box(Vector3(2.0, 0.17, 0.42), Vector3(0.3, 0.02 + 0.0 * i, 0.1 + 0.42 * i), DARK_STONE.darkened(0.12 * (4 - i)))
+	kit.box(Vector3(2.0, 0.08, 1.4), Vector3(0.3, 0.09, -0.6), HOLLOW)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.35, 0.7, 3.4), Vector3(0.3 + 1.2 * side, 0, 0.5), MOSSY_STONE)
+	kit.box(Vector3(2.75, 0.9, 0.4), Vector3(0.3, 0, -1.4), MOSSY_STONE)
+	# Corners that still stand, and columns that don't all.
+	for corner: Array in [[-2.8, -2.8, 2.9, 2.0], [2.8, -2.8, 1.7, 1.2], [-2.8, 2.8, 1.1, 1.6]]:
+		kit.box(Vector3(corner[3], corner[2], 0.5), Vector3(corner[0] - signf(corner[0]) * corner[3] * 0.4, 0, corner[1]), MOSSY_STONE)
+		kit.box(Vector3(0.5, corner[2] * 0.75, corner[3]), Vector3(corner[0], 0, corner[1] - signf(corner[1]) * corner[3] * 0.4), MOSSY_STONE.darkened(0.08))
+	for column: Array in [[2.4, 1.0, 2.5], [2.4, 2.7, 0.9], [-1.9, 0.6, 1.5]]:
+		kit.cylinder(0.27, 0.32, column[2], Vector3(column[0], 0, column[1]), PALE_STONE.darkened(0.2), Vector3.ZERO, 8)
+		kit.box(Vector3(0.8, 0.18, 0.8), Vector3(column[0], 0, column[1]), MOSSY_STONE)
+	kit.box(Vector3(0.8, 0.18, 0.8), Vector3(2.4, 2.5, 1.0), PALE_STONE.darkened(0.2))
+	return kit.cylinder(0.26, 0.3, 2.1, Vector3(-2.6, 0.26, 1.6), PALE_STONE.darkened(0.25), Vector3(0, 25, -90), 8)
+
+
+func _standing_stones() -> Kit:
+	var kit := Kit.new()
+	for i in 9:
+		var tall: float = [2.8, 2.3, 3.1, 1.2, 2.6, 2.9, 2.2, 3.0, 0.7][i]
+		var turn := 40.0 * i
+		kit.box(Vector3(0.85, tall, 0.5), Vector3(0, -0.1, 3.3).rotated(Vector3.UP, deg_to_rad(turn)), MOSSY_STONE.lightened(0.05 * (i % 3)), Vector3((i % 3) * 4 - 4, turn, (i % 4) * 3 - 5))
+	# One pair still carries its lintel.
+	kit.box(Vector3(2.9, 0.42, 0.6), Vector3(0, 2.62, 3.25).rotated(Vector3.UP, deg_to_rad(220.0)), MOSSY_STONE, Vector3(0, 220, 2))
+	kit.box(Vector3(2.2, 0.5, 1.2), Vector3(0, 0, 0), DARK_STONE, Vector3(0, 25, 0))
+	kit.box(Vector3(1.9, 0.06, 0.9), Vector3(0, 0.5, 0), MOSSY_STONE.darkened(0.2), Vector3(0, 25, 0))
+	return kit
+
+
+## Next to a site that somebody has dug at.
+func _dig_pit() -> Kit:
+	var kit := Kit.new()
+	var at := Vector3(1.6, 0, 4.0)
+	kit.cone(0.9, 0.7, at + Vector3(0.9, -0.05, 0.1), EARTH, Vector3.ZERO, 7)
+	kit.cone(0.6, 0.45, at + Vector3(0.0, -0.05, 0.4), EARTH.darkened(0.1), Vector3(0, 30, 0), 6)
+	kit.cone(0.7, 0.5, Vector3(-1.9, -0.05, 4.1), EARTH.lightened(0.05), Vector3(0, 12, 0), 7)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.12, 1.9, 0.12), Vector3(0.75 * side, 0, 3.35), WOOD)
+		kit.box(Vector3(0.06, 0.06, 1.8), Vector3(0.2 * side, 0.05, 3.9), LIGHT_WOOD)
+	return kit.box(Vector3(1.8, 0.14, 0.14), Vector3(0, 1.9, 3.35), WOOD)
 
 
 func _lodge() -> Kit:

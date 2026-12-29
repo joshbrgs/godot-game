@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/dig_camp_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/dig_camp_1.res" id="camp_0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 240
+wood = 200
+
+[resource]
+script = ExtResource("1")
+id = &"dig_camp"
+display_name = "Dig Camp"
+description = "Two caravans of diggers. For days they go down layer by layer, for gold, tomes and weapons with a name, and for whatever sleeps down there. Best next to a barrow, sunken ruins or standing stones. Keep guards here, and food."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(3, 3)
+height = 2.5
+max_health = 400.0
+build_time = 12.0
+vision = 18.0
+max_unevenness = 1.4
+stands_alone = true
+is_dig = true
+capturable = true
+caravans = 2
+cost = SubResource("cost")
+models = Array[Mesh]([ExtResource("camp_0")])

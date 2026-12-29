@@ -85,6 +85,8 @@ func think() -> void:
 	_guard_walls(reserve, posts)
 	reserve = reserve.filter(func(u: Unit) -> bool: return not _guards.has(u.entity_id))
 
+	reserve = _ai.digger.think(reserve)
+
 	var threat: Variant = _find_threat()
 	under_attack = threat != null
 	if threat != null:
@@ -302,7 +304,9 @@ func _pick_camp(reserve: Array[Unit]) -> BuildingSighting:
 		var distance := building.distance_to(home)
 		if not _ai.game.water.is_same_land(home, building.position):
 			continue
-		if (building.owner_id != _ai.game.neutral or distance >= best_distance
+		# Others may take a dig camp from each other, too.
+		var is_free := building.owner_id == _ai.game.neutral or building.data.is_dig
+		if (not is_free or distance >= best_distance
 				or _ai.intel.strength_near(building.position, SKIRMISH_RADIUS) * RAID_ODDS > ours):
 			continue
 		if enemy == null or enemy.distance_to(building.position) > distance:

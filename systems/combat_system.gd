@@ -173,6 +173,9 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	if squad:
 		var struck := target.entity as Unit
 		multiplier *= 1.0 - struck.averted(attack.kind)
+		var striker := _game.entities.get_unit(attacker_id)
+		if striker:
+			multiplier *= DigSystem.bane(striker, struck)
 		if struck.led():
 			multiplier *= struck.led().let_through(attack.kind, _game.entities.get_unit(attacker_id))
 	landed.emit(attack, target, target.aim_point())

@@ -29,6 +29,7 @@ const AREA_PER_SITE := 3600.0
 const AREA_PER_CAMP := 14000.0
 const CAMP_KINDS := 3
 const AREA_PER_TOME := 16000.0
+const AREA_PER_DIG := 30000.0
 const CAMP_SPACING := 45.0
 const AREA_PER_GROVE := 2000.0
 const AREA_PER_LAKE := 26000.0
@@ -52,6 +53,9 @@ var camp_kinds := PackedInt32Array()
 ## Ancient tomes, y being the level of their guards, and which spell each holds, as an index.
 var tomes := PackedVector3Array()
 var tome_kinds := PackedInt32Array()
+## Where something lies buried, and what it looks like; see [enum DigSite.Kind].
+var digs := PackedVector3Array()
+var dig_kinds := PackedInt32Array()
 ## x and z are the middle, y is the radius.
 var groves := PackedVector3Array()
 ## How thick the woods are at each ground point, from 0 to 1. Everything that needs room stands in a clearing.
@@ -109,6 +113,7 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	_add_deposits()
 	_add_camps()
 	_add_tomes()
+	_add_digs()
 	_add_fields()
 	_add_groves()
 	_grow_woods(map_seed)
@@ -275,6 +280,23 @@ func _add_tomes() -> void:
 			tome_kinds.append(n))
 
 
+## Barrows, ruins and standing stones, with room for a camp next to them. Never close to anyone's home.
+func _add_digs() -> void:
+	var kinds := DigSite.Kind.size() - 1
+	var first := _random.randi_range(0, kinds - 1)
+	for n in maxi(roundi(size * size / AREA_PER_DIG / _players), 1):
+		_place_in_slices(_players, func(at: Vector2) -> bool:
+			return (_is_inside(at, 18.0) and _shore_at(at) > 15.0 and not _is_near_start(at, 56.0) and not _is_on_mountain(at, 17.0)
+					and _road_at(at) == 0.0 and _distance_to(ore, at) > SITE_SPACING
+					and _distance_to(camps, at) > 32.0 and _distance_to(tomes, at) > 20.0 and _distance_to(digs, at) > CAMP_SPACING),
+		func(at: Vector2, _angle: float) -> void:
+			_cut_pass(at)
+			_flatten(at, 12.0, 20.0)
+			_clear(at, 11.0, 16.0)
+			digs.append(Vector3(_even(at.x), 0, _even(at.y)))
+			dig_kinds.append((first + n) % kinds))
+
+
 ## Meadows between the woods, with room for a village or a battle.
 func _add_fields() -> void:
 	for n in maxi(roundi(size * size / AREA_PER_FIELD / _players), 1):
@@ -320,7 +342,7 @@ func _add_groves() -> void:
 			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.5 and not _is_near_start(at, 30.0) and not _is_on_mountain(at, radius + 7.0)
 					and _road_at(at) == 0.0 and _distance_to(groves, at) > radius + 8.0
 					and _distance_to(ore, at) > radius + 3.0 and _distance_to(camps, at) > radius + 11.0
-					and _distance_to(tomes, at) > radius + 3.0),
+					and _distance_to(tomes, at) > radius + 3.0 and _distance_to(digs, at) > radius + 13.0),
 		func(at: Vector2, _angle: float) -> void: _add_grove(at, radius))
 
 

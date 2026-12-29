@@ -86,6 +86,7 @@ static func may_enter(unit: UnitData) -> bool:
 func promote(unit: Unit) -> void:
 	unit.squad.introduce(_game.faction_of(unit.owner_id))
 	appoint(unit.squad.rank, unit.data, unit.squad.names[0])
+	lord.relic = unit.relic
 	_game.entities.remove(unit.entity_id)
 	EventBus.notice.emit(_building.owner_id, "%s rules the %s" % [lord.name, _building.title()])
 

@@ -123,7 +123,10 @@ func building_options() -> Array[Resource]:
 		var tier := building.upgrader.next()
 		if tier and not building.upgrader.is_working() and tier not in tiers:
 			tiers.append(tier)
-	return units + tiers + _wall_fittings()
+	var decisions: Array[Resource] = []
+	if selected_buildings().size() == 1:
+		decisions.assign(game.digs.choices(selected_buildings()[0]))
+	return units + tiers + _wall_fittings() + decisions
 
 
 func _wall_fittings() -> Array[Resource]:
@@ -188,6 +191,8 @@ func choose(option: Resource) -> void:
 		upgrade(option)
 	elif option is Technology:
 		_fit(option)
+	elif option is DigChoice:
+		game.commands.submit(DigCommand.new(Match.LOCAL_PLAYER, selected_buildings()[0].entity_id, option.id))
 
 
 ## Trains at whichever selected building has the shortest queue.

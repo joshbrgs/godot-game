@@ -16,13 +16,12 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **Dig sites**: see below. Caravans, tomes and the undead they need are all there already.
-2. **First person, the rest**: see below. Horses, siege engines and a second weapon.
-3. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics).
-4. **Burials and effigies**: see below.
-5. **Feasts and truces**: see below. Lords need a mind of their own first.
-6. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
-7. **Moats**: see below.
+1. **First person, the rest**: see below. Horses, siege engines and a second weapon.
+2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics).
+3. **Burials and effigies**: see below.
+4. **Feasts and truces**: see below. Lords need a mind of their own first.
+5. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
+6. **Moats**: see below.
 
 ## Sneaking, what is left
 
@@ -40,21 +39,16 @@ Squads and captains can sneak and strike out of hiding; see the [README](README.
 - Watches at a camp, so that a sneak attack costs less. Rain and snow that make nights worse.
 - Schools for a tome: study it for a stronger spell. Tomes to steal from a keep that falls.
 
-## Dig sites
+## Dig sites, what is left
 
-Old things lie under the hills, and not all of them are dead.
+See the [README](README.md#dig-sites) for how they work now.
 
-- **Two caravans** set up a dig camp, anywhere outside the reach of a keep. Barrows, sunken ruins and standing stones on the map
-  mark the good places; elsewhere there is less to find.
-- **It takes long**, days rather than minutes, and goes down layer by layer. Each layer says a little about the next: scratched
-  warnings, bones that lie the wrong way round, a door that was barred from the outside. You can stop at any of them.
-- **What comes up**: treasure and ore, named weapons for a captain or a lord, tomes. The deeper, the better.
-- **What wakes up**: wights, a barrow full of them, or an **ancient vampire** that was walled in for a reason. It may attack the camp,
-  or slip away and hunt your villages by night until somebody tracks it down.
-- **Preparing pays off.** Clues tell what sleeps there and what it can't stand, such as fire, silver or daylight. Opening the last
-  door at noon with the right squad is another fight than opening it at midnight.
-- Now and then there is a **choice** instead of a fight: something that offers knowledge or service for a price.
-- A dig needs guards and food, and shows on everybody's map once word gets around. Others can raid it or take it over.
+- Going down there in person: chambers and tunnels in first person.
+- More who sleep below, and more decisions, some of which come back days later.
+- Named weapons that look different in one's hand, and that a lord can hand on.
+- A lair one can see: a coffin, bones, an old cellar.
+- Sounds of their own for shovels, seals and what is behind them.
+- Diggers who are seen at work.
 
 ## Burials and effigies
 

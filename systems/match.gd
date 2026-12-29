@@ -54,6 +54,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var forest: Forest = $Forest
 @onready var research: ResearchSystem = $ResearchSystem
 @onready var tomes: TomeSystem = $TomeSystem
+@onready var digs: DigSystem = $DigSystem
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
@@ -102,6 +103,7 @@ func _ready() -> void:
 	economy.setup(self, player_count + 1)
 	research.setup(self, player_count + 1)
 	tomes.setup(self, player_count + 1)
+	digs.setup(self)
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
 	fog.setup(self, player_count + 1)
@@ -168,6 +170,7 @@ func save_state() -> Dictionary:
 		factions = _faction_of.map(func(f: Faction) -> StringName: return f.id if f else &""),
 		research = research.save_state(),
 		tomes = tomes.save_state(),
+		digs = digs.save_state(),
 		economy = economy.save_state(),
 		forest = forest.save_state(),
 		roads = roads.save_state(),
@@ -193,6 +196,7 @@ func _load_pending() -> bool:
 	autosave.restart_clock()
 	research.load_state(state.research)
 	tomes.load_state(state.tomes)
+	digs.load_state(state.digs)
 	economy.load_state(state.economy)
 	forest.load_state(state.forest)
 	fog.load_state(state.fog)
@@ -230,6 +234,8 @@ func get_unit_data(id: StringName) -> UnitData:
 		for data: UnitData in camp.guards + [camp.leader]:
 			if data and data.id == id:
 				return data
+	if digs.get_unit_data(id):
+		return digs.get_unit_data(id)
 	for spell in tomes.spells:
 		if spell.summons and spell.summons.id == id:
 			return spell.summons

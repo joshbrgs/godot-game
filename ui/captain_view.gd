@@ -55,6 +55,8 @@ func _process(delta: float) -> void:
 			_flash_left = FLASH_TIME
 		_last_health = unit.health.current
 		var parts := PackedStringArray(["%s, %s" % [unit.squad.rank_name(), unit.data.display_name], "%d of %d" % [unit.squad.alive, unit.squad.size]])
+		if unit.relic:
+			parts.append(unit.relic.name)
 		if unit.data.weapon == &"bow":
 			parts.append("%d arrows" % unit.arrows)
 		if unit.squad.skill(unit.data.attack.kind) > 0:

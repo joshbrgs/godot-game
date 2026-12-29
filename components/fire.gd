@@ -37,7 +37,7 @@ func is_burning() -> bool:
 
 
 func refresh() -> void:
-	if _building.data.is_camp:
+	if _building.data.is_camp or _building.data.is_dig:
 		_light_campfire()
 		return
 	visible = is_burning()

@@ -8,7 +8,7 @@ extends RefCounted
 ## Arrows in the air are the one thing that is lost.
 
 ## Raise this whenever older saves can no longer be loaded.
-const VERSION := 13
+const VERSION := 14
 ## What Godot puts at the end of a compressed file.
 const ENDING := "GCPF"
 const FOLDER := "user://saves"

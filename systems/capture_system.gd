@@ -32,7 +32,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % INTERVAL != 0:
 		return
 	for building in _game.entities.all_buildings():
-		if building.data.capturable:
+		if building.data.capturable and building.is_complete():
 			_check(building, delta * INTERVAL)
 
 

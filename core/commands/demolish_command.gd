@@ -15,7 +15,7 @@ func _init(p_player_id: int, p_building_id: int) -> void:
 
 func execute(game: Match) -> void:
 	var building := game.entities.get_building(building_id)
-	if building == null or building.owner_id != player_id or building.data.capturable or building.breached:
+	if building == null or building.owner_id != player_id or (building.data.capturable and building.is_complete()) or building.breached:
 		return
 	var account := game.economy.account(player_id)
 	if building.is_started():

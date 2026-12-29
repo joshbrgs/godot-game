@@ -88,7 +88,7 @@ func trouble() -> String:
 		return "There are enemies about"
 	var own := _game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == Match.LOCAL_PLAYER)
 	if not own.any(func(b: Building) -> bool:
-			return b.is_complete() and (b.data.is_camp or (b.data.is_base and b.is_ruled()) or (b.data.build_radius > 0.0 and _has_tavern(b)))):
+			return b.is_complete() and (b.data.is_camp or b.data.is_dig or (b.data.is_base and b.is_ruled()) or (b.data.build_radius > 0.0 and _has_tavern(b)))):
 		return "Pitch a camp first, or find a village with a tavern"
 	return ""
 
@@ -161,6 +161,8 @@ func _tend_camps() -> void:
 	_camps.clear()
 	var hour := _game.day_night.hour()
 	for building in _game.entities.all_buildings():
+		if building.data.is_dig and building.is_complete():
+			_camps.get_or_add(building.owner_id, []).append(building)
 		if not building.data.is_camp:
 			continue
 		if hour >= BURNT_DOWN and hour < EVENING:

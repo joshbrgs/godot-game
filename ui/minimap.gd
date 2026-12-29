@@ -74,6 +74,12 @@ func _draw_dots() -> void:
 	for building in game.entities.all_buildings():
 		if building.visible:
 			_dot(building.global_position, 5.0 if building.data.is_base else 3.0, game.get_player_color(building.owner_id))
+	for site in game.digs.sites:
+		if site.model and site.model.visible:
+			_dot(site.position, 4.0, Color("c9b6ff") if site.phase != DigSite.Phase.DONE else Color("7d7690"))
+	var fiend := game.digs.fiend
+	if fiend.tracked_within() > 0.0:
+		_dots.draw_arc(_map_at(fiend.tracked_to()), fiend.tracked_within() / game.terrain.size * size.x, 0.0, TAU, 32, Color(0.95, 0.2, 0.25), 1.5)
 	for tome in game.tomes.all():
 		if tome.model.visible:
 			_dot(tome.position, 3.0, Color("ffd97a"))

@@ -241,6 +241,28 @@ worse, exhausted ones 20%. They sleep it off in half a night, or slowly by day.
 
 Spells are `Ability` resources with a strike, healing or summons, listed in the `TomeSystem` of `maps/match.tscn`.
 
+## Dig sites
+
+Barrows, sunken ruins and standing stones hide things that somebody buried for a reason. **Two caravans** found a dig camp next to one, or in open
+ground, where there is less to find; never on land that a keep covers. The map shows known sites as pale violet dots.
+
+- The diggers go down **layer by layer**, about a third of a day each and longer further down. They eat, and stop when there is no food.
+- Gold, ore and **weapons with a name** pile up at the camp. They are only yours once you **break camp**, which also gives back both caravans.
+  You can stop, go on or leave at any time, and whoever comes later goes on where you stopped. Tomes are read on the spot.
+- After the first layer **word gets around**, and the camp is on everybody's map. Whoever takes it takes what lies there, so post guards.
+- Each layer tells a little about **who sleeps at the bottom**. In front of the last one the diggers wait for you: break the seal, burn it out
+  (150 wood; good against the dead), or bring silver and chains (250 gold; good against a vampire). Some things can't stand the sun either, so the
+  hour matters. If nobody stands up to what comes out, the dead take the camp.
+- An **ancient vampire** that is losing at night turns into mist. It then sleeps in a lair and hunts in villages at night. Every night leaves tracks: the
+  red circle on the map gets smaller until you find the lair. There, or in daylight, it can't slip away.
+- Now and then somebody down there wants to talk. Listen closely to how the diggers describe them.
+- A named weapon goes to the most seasoned unit that can use it: +30% damage, and half as much again against whatever the sun burns. It goes with a unit that
+  becomes a lord, and to whoever strikes its bearer down.
+
+What a place hides is decided when the map is made. `DigSite` holds the state and the odds, `DigSystem` digs, `Fiend` is the vampire at large, and
+`DigChoice` lists the decisions, which show up as tiles like units and upgrades and go through `DigCommand`. The AI digs as well (`AiDigger`): it posts guards,
+reads the clues and waits for the morning.
+
 ## Villages, lords and garrisons
 
 - **Houses** fill with villagers (`SettlementSystem`), as long as there is enough to eat. Villagers bring in gold and make room for
@@ -512,6 +534,7 @@ Add `-- test_name` to run just some of them.
 - [x] Swordsmen first and spears to learn, helmets and headshots, soldiers with names, gates that open and shut
 - [x] High mountains, skies with clouds and stars
 - [x] Deep woods in first person
+- [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

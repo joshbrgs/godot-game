@@ -54,6 +54,9 @@ var active: Ability
 var ability_left := 0.0
 ## How badly it needs sleep, from 0 to 1. See [RestSystem].
 var weariness := 0.0
+## A weapon with a name, which the leader carries: its name and [enum AttackData.Kind]. Empty for nearly everyone.
+## See [DigSystem].
+var relic := {}
 ## Who is aboard, as they were saved when they got in. See [method take_aboard].
 var passengers: Array[Dictionary] = []
 
@@ -326,7 +329,7 @@ func refresh_stats() -> void:
 	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier())
 	if data.attack:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
-		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * (1.0 + DigSystem.WEAPON_BONUS if relic else 1.0)
 	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
 	abilities.clear()
 	if taught:
@@ -423,6 +426,7 @@ func save_state() -> Dictionary:
 		ability_left = ability_left,
 		waits = _waits,
 		weariness = weariness,
+		relic = relic,
 		age = _age,
 		run = _run,
 		passengers = passengers,
@@ -443,6 +447,7 @@ func load_state(state: Dictionary) -> void:
 	_age = state.get("age", 0.0)
 	_waits.assign(state.get("waits", {}))
 	weariness = state.get("weariness", 0.0)
+	relic = state.get("relic", {})
 	refresh_stats()
 	active = known_ability(state.get("ability", &""))
 	if active:

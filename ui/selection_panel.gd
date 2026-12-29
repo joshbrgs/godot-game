@@ -152,6 +152,8 @@ func _show_unit(unit: Unit) -> void:
 		lines.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
 		if unit.squad.skill(unit.data.attack.kind) > 0:
 			lines.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
+	if unit.relic:
+		lines.append("Carries %s: +%d%% damage, and far more against the dead" % [unit.relic.name, roundi(DigSystem.WEAPON_BONUS * 100)])
 	if unit.weariness >= RestSystem.LIMITS[1]:
 		lines.append(RestSystem.NAMES[RestSystem.fatigue_of(unit.weariness)])
 	if unit.data.carries > 0 and unit.owner_id == Match.LOCAL_PLAYER:
@@ -197,6 +199,13 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_show_health(game.entities.get_health(building.entity_id))
 	if not seen:
 		return []
+	if seen and own and building.data.is_dig and building.is_complete():
+		_info.text = game.digs.describe(building)
+		var site := game.digs.site_of(building)
+		if site and site.phase == DigSite.Phase.DIGGING and site.awake.is_empty():
+			_show_work("Digging, layer %d" % (site.depth + 1), site.progress)
+		_info.show()
+		return []
 	if building.awaits > 0:
 		_info.text = "%d of %d caravans are here.\n%s" % [building.founders - building.awaits, building.founders, _info.text]
 	elif not building.is_complete():
@@ -226,7 +235,11 @@ func _show_placement(data: BuildingData) -> void:
 	_portrait.texture = game.icon_for(data.icon, Match.LOCAL_PLAYER)
 	_title.text = data.display_name
 	_info.text = data.description
-	if data.is_line():
+	if data.is_dig:
+		var site := game.digs.site_near(game.placement.cells_to_world(controller.ghost.cells))
+		_info.text = ("%s: a good place to dig\n" % site.title() if site and site.kind != DigSite.Kind.OPEN_GROUND
+				else "Open ground: there won't be much here\n") + data.description
+	elif data.is_line():
 		var sections := controller.ghost.good_sections(game, Match.LOCAL_PLAYER)
 		_info.text = ("%d sections, %s" % [sections, data.cost.describe(sections)]
 				if controller.ghost.is_drawing() else data.description)

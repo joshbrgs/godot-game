@@ -29,6 +29,8 @@ func _ready() -> void:
 		_place_camp(camps[plan.camp_kinds[i]], plan.camps[i] * Vector3(1, 0, 1), int(plan.camps[i].y))
 	for i in plan.tomes.size():
 		tomes.place(plan.tomes[i] * Vector3(1, 0, 1), tomes.spells[(plan.tome_kinds[i] + settings.map_seed) % tomes.spells.size()], int(plan.tomes[i].y))
+	for i in plan.digs.size():
+		digs.place(plan.dig_kinds[i] as DigSite.Kind, plan.digs[i], hash([settings.map_seed, i]))
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 

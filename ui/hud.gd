@@ -108,7 +108,7 @@ func _rebuild_bar() -> void:
 		var tile := OptionTile.create(option, game.icon_for(option.icon, Match.LOCAL_PLAYER))
 		if option is BuildingData:
 			tile.caravans = option.caravans
-			if option.is_base:
+			if option.is_base or option.is_dig:
 				tile.cost = null # All that it takes is on them.
 			tile.pressed.connect(controller.begin_placement.bind(option))
 		else:

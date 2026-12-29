@@ -33,6 +33,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var caravans := 0
 ## A fire to sleep around, which soldiers can light. Gone in the morning.
 @export var is_camp := false
+## A camp of diggers. Never on land that a keep covers; see [DigSystem].
+@export var is_dig := false
 ## Has beds for those who spend the night in this village.
 @export var is_inn := false
 ## A section of wall: drawn in lines, and only attacked when in the way.
