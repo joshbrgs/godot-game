@@ -24,6 +24,8 @@ var _raze: Button
 var _land: Button
 var _gate: Button
 var _inside: Button
+var _embrace: Button
+var _cure: Button
 var _sneak: Button
 var _ride: Button
 var _lead: Button
@@ -71,6 +73,10 @@ func _ready() -> void:
 	_gate.pressed.connect(func() -> void: controller.cycle_gates())
 	_inside = _add_action("Go inside", "Your nearest squad goes in, and you with it")
 	_inside.pressed.connect(func() -> void: controller.go_inside())
+	_embrace = _add_action("Embrace the curse", "They live with it. Villagers keep away from them, honourable lords frown, and menders refuse to help")
+	_embrace.pressed.connect(func() -> void: controller.decide_on_curse(Curse.Choice.EMBRACE))
+	_cure = _add_action("Seek a cure", "A mender or a shrine breaks a fever. Those who have turned need a shrine, gold and six hours, or the death of an elder of their kind")
+	_cure.pressed.connect(func() -> void: controller.decide_on_curse(Curse.Choice.CURE))
 	tooltip_text = "Click to explain it (N)"
 	hide()
 
@@ -116,6 +122,9 @@ func _process(_delta: float) -> void:
 	_raze.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool: return b.needs_lord())
 	_land.visible = not placing and not controller.laden_boats().is_empty()
 	_inside.visible = not placing and controller.enterable() != null
+	var cursed := controller.cursed()
+	_embrace.visible = not placing and cursed.any(func(u: Unit) -> bool: return u.curse.choice != Curse.Choice.EMBRACE)
+	_cure.visible = not placing and cursed.any(func(u: Unit) -> bool: return u.curse.choice != Curse.Choice.CURE)
 	var gates := controller.selected_gates()
 	_gate.visible = not placing and not gates.is_empty()
 	if gates:
@@ -202,8 +211,10 @@ func _show_unit(unit: Unit) -> void:
 		lines.append(unit.worn(slot).display_name)
 	if unit.haul:
 		lines.append("Loaded with %s" % CargoSystem.describe(unit.haul))
-	if unit.weariness >= RestSystem.LIMITS[1]:
-		lines.append(RestSystem.NAMES[RestSystem.fatigue_of(unit.weariness)])
+	if unit.curse and (unit.owner_id == Match.LOCAL_PLAYER or unit.curse.is_turned()):
+		lines.append(unit.curse.describe())
+	if unit.complaint():
+		lines.append(unit.complaint())
 	if unit.mood != Unit.Mood.STEADY:
 		lines.append(Unit.MOOD_NAMES[unit.mood])
 	if unit.data.carries > 0 and unit.owner_id == Match.LOCAL_PLAYER:

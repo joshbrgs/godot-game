@@ -6,6 +6,7 @@ const VALLEY := "res://maps/skirmish.tscn"
 const SAVES_SHOWN := 7
 const DIFFICULTIES: PackedStringArray = ["Easy", "Normal", "Hard"]
 const NIGHTS: PackedStringArray = ["Peaceful", "Dangerous", "Deadly"]
+const CURSES: PackedStringArray = ["None", "Rare", "Common"]
 const LANDS: PackedStringArray = ["Rivers with fords", "Isles, for boats"]
 const SEEDS := 9999
 
@@ -19,6 +20,7 @@ var _opener: Button
 @onready var _difficulty: Stepper = %Difficulty
 @onready var _faction: Stepper = %Faction
 @onready var _nights: Stepper = %Nights
+@onready var _curses: Stepper = %Curses
 @onready var _seed: Stepper = %Seed
 
 
@@ -36,6 +38,8 @@ func _ready() -> void:
 	_difficulty.stepped.connect(func(i: int) -> void: _settings.difficulty = i as AiPlayer.Difficulty)
 	_nights.choices = NIGHTS
 	_nights.stepped.connect(func(i: int) -> void: _settings.nights = i as NightRaids.Danger)
+	_curses.choices = CURSES
+	_curses.stepped.connect(func(i: int) -> void: _settings.curses = i as CurseSystem.Spread)
 	for id in MatchSettings.FACTIONS:
 		_faction.choices.append(MatchSettings.load_faction(id).display_name)
 	_faction.stepped.connect(func(i: int) -> void:
@@ -85,6 +89,7 @@ func _refresh() -> void:
 	_opponents.select(_settings.opponents - 1)
 	_difficulty.select(_settings.difficulty)
 	_nights.select(_settings.nights)
+	_curses.select(_settings.curses)
 	_faction.select(MatchSettings.FACTIONS.find(_settings.faction))
 	%FactionText.text = MatchSettings.load_faction(_settings.faction).description
 	_seed.choices = PackedStringArray([str(_settings.map_seed)])

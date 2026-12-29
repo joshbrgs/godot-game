@@ -37,7 +37,12 @@ var digger: AiDigger
 var undertaker: AiUndertaker
 var diplomat: AiDiplomat
 ## Seconds since the match began.
+## How far it sends the bitten to a shrine.
+const HOSPITAL := 80.0
+
 var time := 0.0
+
+var _patients: Dictionary[int, bool] = {}
 
 var _next_think := 0.0
 ## It plans for the army and the economy in turns, to spread the work over time.
@@ -80,6 +85,7 @@ func _physics_process(delta: float) -> void:
 		settler.think()
 	_look_after_finds()
 	undertaker.fetch()
+	_tend_cursed()
 	_buy_gear()
 	if _economy_next:
 		economy.think()
@@ -108,6 +114,27 @@ func _look_after_finds() -> void:
 		if bearer:
 			submit(EquipCommand.new(player_id, bearer.entity_id, weapon.name))
 			return
+
+
+## Sends those with a fever to a shrine at home. It makes the best of those who turned all the same.
+func _tend_cursed() -> void:
+	for unit in units():
+		if unit.curse == null or unit.curse.is_embraced():
+			continue
+		if unit.curse.is_turned():
+			submit(CurseCommand.new(player_id, PackedInt32Array([unit.entity_id]), Curse.Choice.EMBRACE))
+			continue
+		var shrine := game.curses.shrine_near(unit, HOSPITAL)
+		var is_new := shrine != null and not _patients.has(unit.entity_id)
+		if is_new:
+			_patients[unit.entity_id] = true
+		if shrine and (is_new or unit.is_idle()) and shrine.distance_to(unit.global_position) > CurseSystem.SHRINE_REACH * 0.6:
+			submit(MoveCommand.new(player_id, PackedInt32Array([unit.entity_id]), shrine.approach_point(unit.global_position, 2.0)))
+
+
+## Bitten, and on the way to a shrine or at one. Nobody else gives them orders meanwhile.
+func is_patient(unit: Unit) -> bool:
+	return unit.curse != null and not unit.curse.is_turned() and _patients.has(unit.entity_id)
 
 
 ## Armour for its best squads, once there is so much money that nothing else goes without.

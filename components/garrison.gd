@@ -89,6 +89,8 @@ func promote(unit: Unit) -> void:
 	appoint(unit.squad.rank, unit.data, unit.squad.names[0])
 	lord.relic = unit.relic
 	lord.gear = unit.gear.duplicate()
+	if unit.curse:
+		lord.curse = unit.curse.save_state()
 	_game.entities.remove(unit.entity_id)
 	EventBus.notice.emit(_building.owner_id, "%s rules the %s" % [lord.name, _building.title()])
 

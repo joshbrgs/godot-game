@@ -14,6 +14,8 @@ extends Resource
 @export var effects: Array[TechEffect] = []
 ## Share of the price that destroying a building brings in.
 @export var plunder := 0.0
+## Whether they can catch a [Curse].
+@export var is_human := false
 
 ## Standard models and icons, and what it has instead.
 @export var models: Dictionary[Mesh, Mesh] = {}

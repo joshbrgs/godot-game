@@ -130,7 +130,7 @@ layout_mode = 2
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="Center/Page/Pages/Setup"]
 layout_mode = 2
@@ -140,7 +140,7 @@ horizontal_alignment = 1
 
 [node name="Faction" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 44)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 script = ExtResource("stepper")
 title = "Your people"
@@ -154,14 +154,14 @@ autowrap_mode = 2
 
 [node name="Size" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 44)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 script = ExtResource("stepper")
 title = "Map"
 
 [node name="Land" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 44)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 tooltip_text = "Between isles the rivers are wide and have no fords: nobody gets to the others without boats or bridges"
 script = ExtResource("stepper")
@@ -169,49 +169,56 @@ title = "Land"
 
 [node name="Opponents" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 44)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 script = ExtResource("stepper")
 title = "Opponents"
 
 [node name="Difficulty" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 44)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 script = ExtResource("stepper")
 title = "Difficulty"
 
 [node name="Nights" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 44)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 script = ExtResource("stepper")
 title = "Nights"
 
+[node name="Curses" type="Button" parent="Center/Page/Pages/Setup"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 40)
+layout_mode = 2
+script = ExtResource("stepper")
+title = "Curses"
+
 [node name="Seed" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 44)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 script = ExtResource("stepper")
 title = "Map number"
 
 [node name="Start" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 46)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Start"
 
 [node name="Valley" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 46)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Quick match in the valley"
 
 [node name="Back" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 46)
+custom_minimum_size = Vector2(520, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Back"

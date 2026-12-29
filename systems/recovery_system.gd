@@ -32,11 +32,11 @@ func _physics_process(delta: float) -> void:
 			unit.health.heal(unit.health.maximum * REST_RATE * seconds)
 
 
-## Whoever of the same side near [param healer] is worst off, or null.
+## Whoever of the same side near [param healer] is worst off, or null. Nobody tends those who have turned.
 func find_patient(healer: Unit, radius: float) -> Unit:
 	var best: Unit = null
 	for unit in _game.combat.units_near(healer.global_position, radius):
-		if (unit.owner_id == healer.owner_id and unit != healer and _is_hurt(unit) and not unit.data.is_machine()
+		if (unit.owner_id == healer.owner_id and unit != healer and _is_hurt(unit) and not unit.data.is_machine() and not (unit.curse and unit.curse.is_turned())
 				and (best == null or unit.health.fraction() < best.health.fraction())):
 			best = unit
 	return best

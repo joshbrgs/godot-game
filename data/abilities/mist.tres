@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/mist.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"mist"
+display_name = "Mist"
+description = "For 6 seconds they are mist: fast, and nobody sees them. The first blow out of it hits half as hard again."
+icon = ExtResource("icon")
+sound = &"spell"
+duration = 6.0
+cooldown = 60.0
+speed = 1.35
+impact = 1.5
+hides = true

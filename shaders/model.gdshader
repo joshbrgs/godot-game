@@ -23,6 +23,8 @@ instance uniform float fighting = 0.0;
 // See-through, for those of our own whom nobody else can see.
 instance uniform float hidden = 0.0;
 instance uniform float crouching = 0.0;
+// How little blood is left in them: pale skin, and darker colours.
+instance uniform float cursed = 0.0;
 
 varying vec2 world;
 // Windows, fires and eyes: whatever has the colour of embers shines in the dark.
@@ -73,6 +75,11 @@ void vertex() {
 	VERTEX = mix(VERTEX, vec3(VERTEX.x, VERTEX.y * 0.68, VERTEX.z - VERTEX.y * 0.16), crouching);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;
+	if (cursed > 0.0) {
+		float skin = 1.0 - smoothstep(0.08, 0.16, distance(COLOR.rgb, vec3(0.788, 0.604, 0.471)));
+		COLOR.rgb = mix(COLOR.rgb, vec3(0.74, 0.79, 0.83), skin * cursed * COLOR.a);
+		COLOR.rgb *= mix(1.0 - 0.4 * cursed, 1.0, COLOR.a);
+	}
 	linear = OUTPUT_IS_SRGB ? 1.0 : 2.2;
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_linear(COLOR.rgb);

@@ -134,6 +134,7 @@ func breach(keep: Building, attacker_id: int) -> void:
 	unit.squad.restore(1, maxf(lord.get("experience", 0.0), Squad.THRESHOLDS[lord.rank] * WORTH))
 	unit.relic = lord.get("relic", {})
 	unit.put_on(lord.get("gear", {}))
+	unit.set_curse(Curse.from_state(lord.get("curse", {})))
 	unit.refresh_stats()
 	unit.health.restore(unit.health.maximum * _fitness(lord))
 	unit.show_name(lord.name)
@@ -159,7 +160,7 @@ func _retreat(keep: Building, lord: Unit, stand: Stand) -> void:
 	var guards: Array[Unit] = []
 	for unit in _game.entities.units_of(keep.owner_id):
 		if (unit != lord and keep.distance_to(unit.global_position) < 2.0 and guards.size() < GUARDS and unit.led() == null
-				and unit.data.attack and Garrison.may_enter(unit.data)):
+				and unit.data.attack and unit.can_garrison()):
 			guards.append(unit)
 	stand.inside = true
 	stand.until = _game.time_played + HOLDS_OUT

@@ -362,6 +362,33 @@ you come along.
 `MapPlan` places the doors. `Delve` is the state of one, `DelveLayout` its chambers and passages, `DelveRoom` what is drawn, and
 `DelveSystem` who lives there and what they guard.
 
+## Curses
+
+Vampires and werewolves can pass on what they are: those that come at night, those in mines and temples, and soldiers who have turned.
+Only people of human blood catch it, the Empire and the Vikingr, and only squads of soldiers on foot. How often is up to **Curses** in the
+setup of a match: none, rare or common. The quick match in the valley has none.
+
+- **The fever.** Bitten squads are a little weaker for a day. Two hours next to a mender or at a shrine, and it is over. Otherwise they
+  turn, always at night.
+- **Vampires**: pale, with a red-lined cape and eyes that glow. At night they hit 30% harder and run 20% faster, and they heal from whom
+  they hit. In the sun they hit 25% weaker and are slower. They can turn into **mist** for a while, fast and unseen. They don't need
+  sleep but blood: kills quench their thirst, and so does cattle (food) under a roof or at a camp. When they go without for too long, a
+  villager disappears, or they bite the squad next to them.
+- **Werewolves**: fur, claws and yellow eyes. At night they become beasts, 60% tougher and 40% faster, with claws in place of any weapon
+  and without armour, shields or drills. They **howl** to spur the pack on. From Sergeant on they **change** when they like, by day as
+  well until it wears them out. At full moon, every fourth night, nobody has a choice.
+- **In person** you see the night with their eyes. G howls, changes or becomes mist; Q (D-pad right) turns a beast back.
+- **What to do about it** is up to you; select the squad or open the army screen:
+  - **Embrace it.** They take more care not to pass it on. But honourable lords think less of you each night, and so do other rulers.
+  - **Seek a cure.** Six hours at one of your shrines and 30 gold for each soldier. Or kill an elder, an ancient vampire or the elder
+    werewolf at the end of the worst mines: everyone of yours with its curse is free, unless they embraced it.
+- Either way menders don't tend those who have turned, nobody moves into homes near them, and named weapons, which hurt whatever the sun
+  burns, hurt vampires of yours as well.
+- Squads close to them can catch it, so keep them apart. Garrisons don't let in anybody with a fever, nor beasts.
+- The computer sends the bitten to its shrine, and embraces what it is too late for.
+
+`Curse` is what one squad has and what it does to them, `CurseSystem` how it spreads and ends.
+
 ## The court: lords, feasts and truces
 
 Open the **Court** with K, the cup at the top, or RB from the army on a gamepad.
@@ -682,6 +709,7 @@ Add `-- test_name` to run just some of them.
 - [x] Moods of lords, feasts, truces, and kingdoms that split off
 - [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Mines and temples in the mountains
+- [x] Vampirism and lycanthropy
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

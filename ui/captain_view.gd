@@ -3,6 +3,10 @@ extends Control
 ## What one sees over the world in first person: aim, health, arrows, and who to be next.
 
 const TINT := Color(0.95, 0.9, 0.7)
+## What the edge of the view looks like for those with a curse.
+const FEVER := Color("9ab05a")
+const BLOODY := Color("b01020")
+const BEASTLY := Color("e09a30")
 const HURT := Color("d8574a")
 const EXPERIENCE := Color("c9a2ff")
 ## How long what was just earned is shown.
@@ -100,11 +104,17 @@ func _process(delta: float) -> void:
 				parts.append("%d arrows" % unit.arrows)
 			if unit.squad.skill(kind) > 0:
 				parts.append("%s %d" % [Squad.CRAFTS[kind], unit.squad.skill(kind)])
+		if unit.curse:
+			parts.append(unit.curse.describe())
+		if unit.curse and unit.complaint():
+			parts.append(unit.complaint())
 		if unit.mood != Unit.Mood.STEADY:
 			parts.append(Unit.MOOD_NAMES[unit.mood])
 		_status.text = "    ".join(parts)
 		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   B: sneak   Y: ability   Back: let go" if controller.using_gamepad
 				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability   Enter: let go")
+		if unit.is_changed():
+			_keys.text = _keys.text.replace("other weapon", "change back").replace("ability", "howl")
 		if led and led.is_serving():
 			_keys.text = "Hold and let go: loose   Move: push it   Back: let go" if controller.using_gamepad else "Hold and let go: loose   W and S: push it   Enter: let go"
 			if captain.engine() == null:
@@ -141,6 +151,11 @@ func _draw() -> void:
 		var strength := _flash_left / FLASH_TIME * 0.5
 		for i in 6:
 			draw_rect(Rect2(Vector2.ZERO, size).grow(-i * 9.0), Color(HURT, strength * (1.0 - i / 6.0)), false, 9.0)
+	if unit.curse:
+		var tint := FEVER if not unit.curse.is_turned() else BLOODY if unit.curse.is_vampire() else BEASTLY
+		var strength := 0.16 if unit.curse.changed or (unit.curse.is_vampire() and not unit.curse.in_sun) else 0.07
+		for i in 10:
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-i * 14.0), Color(tint, strength * (1.0 - i / 10.0)), false, 14.0)
 	# The aim closes in as the weapon is drawn.
 	var gap := lerpf(9.0, 4.0, captain.drawn)
 	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:

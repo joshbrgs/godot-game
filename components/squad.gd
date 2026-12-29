@@ -60,6 +60,11 @@ var _horses: MultiMeshInstance3D
 ## Armour and shields, by slot, drawn over the bodies.
 var _gear: Dictionary[GearData.Slot, MultiMeshInstance3D] = {}
 var _riding := Unit.Horses.NONE
+## What a [Curse] adds to their looks, or null.
+var _marks: MultiMeshInstance3D
+## How much larger than usual they are in another shape.
+var _growth := 1.0
+var _is_beast := false
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -109,7 +114,37 @@ func show_gear(slot: GearData.Slot, piece: GearData) -> void:
 		_gear.erase(slot)
 	if piece:
 		_gear[slot] = _add_layer(piece.mesh)
+		_gear[slot].visible = not _is_beast
 		_line_up()
+
+
+## Pale skin, and [param marks] that everyone wears over the rest. Null for none.
+func show_curse(marks: Mesh, pallor: float) -> void:
+	if _marks:
+		_marks.queue_free()
+		_marks = null
+	if marks:
+		_marks = _add_layer(marks)
+		_marks.visible = not _is_beast
+		_line_up()
+	for layer in _layers():
+		layer.set_instance_shader_parameter(&"cursed", pallor)
+
+
+## Another body for everybody, so much larger, without anything they wear. Null for their own.
+func take_shape(body: Mesh, growth := 1.0) -> void:
+	_is_beast = body != null
+	_growth = growth if body else 1.0
+	multimesh.mesh = body if body else _data.body_mesh
+	for slot in _gear:
+		_gear[slot].visible = not _is_beast
+	if _marks:
+		_marks.visible = not _is_beast
+	_line_up()
+
+
+func height() -> float:
+	return multimesh.mesh.get_aabb().end.y * _data.soldier_scale * _growth
 
 
 ## Everyone to his place at once. Not where the multimesh says they are, which isn't known yet right after they were made.
@@ -139,6 +174,8 @@ func _add_layer(mesh: Mesh) -> MultiMeshInstance3D:
 func _layers() -> Array[MultiMeshInstance3D]:
 	var all: Array[MultiMeshInstance3D] = [self]
 	all.append_array(_gear.values())
+	if _marks:
+		all.append(_marks)
 	if _horses:
 		all.append(_horses)
 	return all
@@ -157,8 +194,11 @@ func lift() -> Vector3:
 ## Moves one of them there, with his horse.
 func _put(index: int, at: Vector3) -> void:
 	multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(index)), at))
-	for slot in _gear:
-		_gear[slot].multimesh.set_instance_transform(index, Transform3D(
+	var worn: Array = _gear.values()
+	if _marks:
+		worn.append(_marks)
+	for layer: MultiMeshInstance3D in worn:
+		layer.multimesh.set_instance_transform(index, Transform3D(
 				Basis.from_scale(Vector3(_data.gear_bulk, 1.0, _data.gear_bulk) * _size_of(index)), at + Vector3.UP * _data.gear_lift * _size_of(index)))
 	if _horses:
 		var seen := _size_of(index) if _riding == Unit.Horses.RIDDEN else _data.soldier_scale
@@ -183,7 +223,7 @@ func hide_first(value: bool) -> void:
 
 
 func _size_of(index: int) -> float:
-	return 0.001 if _headless and index == 0 else _data.soldier_scale
+	return 0.001 if _headless and index == 0 else _data.soldier_scale * _growth
 
 
 func crouch(value: bool) -> void:

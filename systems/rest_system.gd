@@ -15,6 +15,9 @@ const LIMITS: PackedFloat32Array = [0.0, 0.3, 0.7]
 const VIGOUR: PackedFloat32Array = [1.0, 0.92, 0.8]
 ## Hours of the match until someone fresh is worn out, until they have slept that off, and until the day alone has.
 const HOURS_AWAKE := 8.0
+## How long vampires go without blood, and beasts by day.
+const HOURS_THIRSTY := 30.0
+const HOURS_AS_BEAST := 3.0
 const HOURS_ASLEEP := 4.0
 const HOURS_OF_DAY := 14.0
 ## How far from a campfire there is room, in metres.
@@ -136,6 +139,17 @@ func _physics_process(delta: float) -> void:
 
 
 func _tire(unit: Unit, hours: float, night: bool) -> void:
+	if unit.curse and unit.curse.is_vampire():
+		# Thirst, rather. Cattle will do, wherever they find any.
+		var at_table := has_roof(unit.owner_id, unit.global_position) or camp_near(unit.owner_id, unit.global_position) != null
+		var drinks := at_table and unit.weariness > 0.0 and _feed(unit, hours)
+		unit.set_weariness(clampf(unit.weariness + (-hours / HOURS_ASLEEP if drinks else hours / HOURS_THIRSTY), 0.0, 1.0))
+		return
+	if unit.curse and unit.curse.is_werewolf():
+		if unit.curse.changed and not night:
+			unit.set_weariness(minf(unit.weariness + hours / HOURS_AS_BEAST, 1.0))
+		if unit.curse.changed or night:
+			return # The night is theirs.
 	if not night and unit.weariness <= 0.0:
 		return
 	var change := hours / HOURS_AWAKE if night else -hours / HOURS_OF_DAY

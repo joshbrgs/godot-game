@@ -40,7 +40,7 @@ func physics_update(delta: float) -> void:
 	if unit.sneaking and _target_id == 0:
 		return # Lets them pass, until told or found.
 	var on_wall := unit.game.combat.is_on_wall(unit.global_position)
-	var shoots := unit.data.attack != null and unit.data.attack.projectile_speed > 0.0
+	var shoots := unit.attacker.attack != null and unit.attacker.attack.projectile_speed > 0.0
 	if unit.stance == Unit.Stance.HOLD or (on_wall and shoots):
 		_hold(delta)
 		return

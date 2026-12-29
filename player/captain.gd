@@ -20,6 +20,8 @@ const GUIDE_GAP := 3.2
 const ROOM_LIGHT := Color("8a7560")
 const ROOM_BRIGHTNESS := 0.5
 const ROOM_VIEW := 60.0
+## How much brighter the night is for vampires and werewolves.
+const NIGHT_EYES := 1.2
 ## In mines and temples there is little but the torch that one carries.
 const DEEP_BRIGHTNESS := 0.13
 const TORCH := Color("ffc896")
@@ -66,6 +68,8 @@ const POSES: Dictionary[StringName, Array] = {
 		[Vector3(0.12, -0.18, -0.86), Vector3(-87, 5, 0)], [Vector3(0.26, -0.3, -0.42), Vector3(-30, 0, 48)]],
 	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.09, -0.1, -0.62), Vector3(0, -4, -16)],
 		[Vector3(-0.1, -0.11, -0.64), Vector3(-6, -4, -16)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
+	&"claws": [[Vector3(0.34, -0.34, -0.5), Vector3(24, 14, 10)], [Vector3(0.42, -0.08, -0.34), Vector3(62, 6, -20)],
+		[Vector3(-0.12, -0.34, -0.66), Vector3(-14, 34, 40)], [Vector3(0.16, -0.24, -0.44), Vector3(48, 40, 30)]],
 	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
 		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
 }
@@ -462,7 +466,7 @@ func _use_ability() -> void:
 	if unit() == null:
 		return
 	for ability in unit().abilities:
-		if unit().can_use(ability):
+		if unit().can_use(ability) and not (ability.changes and unit().is_changed()):
 			var ground: Variant = _game.terrain.intersect_ray(camera.global_position, -camera.global_basis.z)
 			var at: Vector3 = ground if ground != null else unit().global_position - camera.global_basis.z * ability.reach
 			_game.commands.submit(AbilityCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id]), ability.id, at))
@@ -526,6 +530,7 @@ func _process(delta: float) -> void:
 	_draw_weapon(body, delta)
 	_follow(delta)
 	_pose(body, delta)
+	_hand.set_instance_shader_parameter(&"cursed", unit().curse.pallor() if unit() and unit().curse else 0.0)
 	_show_mark()
 	if _room == null:
 		_match_weather()
@@ -688,6 +693,8 @@ func _match_weather() -> void:
 	var outside := _game.surroundings()
 	_surroundings.ambient_light_color = outside.ambient_light_color
 	_surroundings.ambient_light_energy = outside.ambient_light_energy * 1.35
+	if unit() and unit().curse and unit().curse.is_turned():
+		_surroundings.ambient_light_energy *= 1.0 + NIGHT_EYES * _game.day_night.darkness()
 	var dark := _game.day_night.darkness()
 	var low := 1.0 - absf(dark * 2.0 - 1.0)
 	var mist := DAY_MIST.lerp(NIGHT_MIST, dark).lerp(DUSK_MIST, low * 0.6)

@@ -77,6 +77,8 @@ var mood := Mood.STEADY
 var relic := {}
 ## What the whole squad wears: ids of [GearData] by slot. Change it with [method wear].
 var gear: Dictionary[GearData.Slot, StringName] = {}
+## Null for nearly everyone. Change it with [method set_curse].
+var curse: Curse
 ## What a caravan brings home; see [CargoSystem].
 var haul := {}
 ## Who is aboard, as they were saved when they got in. See [method take_aboard].
@@ -171,6 +173,56 @@ func known_ability(id: StringName) -> Ability:
 	return null
 
 
+## Both for a cure, with null, and for the first bite.
+func set_curse(value: Curse) -> void:
+	if curse and curse.changed and (value == null or not value.changed):
+		set_changed(false)
+	curse = value
+	squad.show_curse(Curse.LOOKS[curse.kind] if curse and curse.is_turned() else null, curse.pallor() if curse else 0.0)
+	if curse and curse.changed:
+		_take_shape(true)
+	refresh_stats()
+
+
+## Nobody lets in those with a fever, or beasts.
+func can_garrison() -> bool:
+	return Garrison.may_enter(data) and not is_changed() and (curse == null or curse.is_turned())
+
+
+func is_changed() -> bool:
+	return curse != null and curse.changed
+
+
+## Into beasts, or back.
+func set_changed(value: bool) -> void:
+	if curse == null or curse.changed == value:
+		return
+	if value and horses == Horses.RIDDEN:
+		set_horses(Horses.LED)
+	if active:
+		_end_ability()
+	set_sneaking(false)
+	curse.changed = value
+	_take_shape(value)
+	if led() == null:
+		stance = Stance.AGGRESSIVE if value else Stance.DEFENSIVE
+	refresh_stats()
+
+
+func _take_shape(is_beast: bool) -> void:
+	squad.take_shape(Curse.BEAST if is_beast else null, Curse.BEAST_SIZE)
+	attacker.attack = Curse.claws(data) if is_beast else data.attack
+	attacker.cooldown_left = maxf(attacker.cooldown_left, 0.5)
+
+
+## What it lacks: sleep, or blood. Empty if nothing.
+func complaint() -> String:
+	var fatigue := RestSystem.fatigue_of(weariness)
+	if fatigue == RestSystem.Fatigue.RESTED:
+		return ""
+	return ["", "Thirsty", "Parched"][fatigue] if curse and curse.is_vampire() else RestSystem.NAMES[fatigue]
+
+
 func can_use(ability: Ability) -> bool:
 	return not _waits.has(ability.id) and not health.is_dead()
 
@@ -204,7 +256,7 @@ func can_sneak() -> bool:
 
 
 func set_horses(value: Horses) -> void:
-	if value == horses:
+	if value == horses or (value == Horses.RIDDEN and is_changed()):
 		return
 	horses = value
 	if is_riding():
@@ -242,17 +294,24 @@ func put_on(pieces: Dictionary) -> void:
 
 
 func has_shield() -> bool:
-	return data.has_shield or gear.has(GearData.Slot.SHIELD)
+	return not is_changed() and (data.has_shield or gear.has(GearData.Slot.SHIELD))
 
 
 func has_helmet() -> bool:
-	return data.has_helmet or (gear.has(GearData.Slot.ARMOR) and worn(GearData.Slot.ARMOR).has_helmet)
+	return is_changed() or data.has_helmet or (gear.has(GearData.Slot.ARMOR) and worn(GearData.Slot.ARMOR).has_helmet)
+
+
+## From the feet to the top of the head.
+func figure_height() -> float:
+	return squad.height()
 
 
 ## Above its feet.
 func eye_height() -> float:
 	if is_riding():
 		return SADDLE_VIEW * data.soldier_scale
+	if is_changed():
+		return figure_height() * 0.86
 	return minf(data.body_mesh.get_aabb().end.y, 1.7) * data.soldier_scale * (0.62 if sneaking else 0.9)
 
 
@@ -286,6 +345,14 @@ func is_hidden() -> bool:
 
 ## [param point] is for those that are aimed; the nearest enemy, if left out.
 func use_ability(ability: Ability, point := Vector3.INF) -> void:
+	if ability.changes:
+		if is_changed() and game.curses.is_forced(self):
+			EventBus.notice.emit(owner_id, "Not before dawn")
+			return
+		_waits[ability.id] = ability.cooldown
+		set_changed(not is_changed())
+		game.combat.ability_used.emit(self, ability)
+		return
 	_waits[ability.id] = ability.cooldown / _multiplier(TechEffect.Stat.HASTE)
 	if ability.duration > 0.0:
 		active = ability
@@ -410,16 +477,19 @@ func averted(kind: AttackData.Kind) -> float:
 ## Call when the owner's research or the squad changes.
 func refresh_stats() -> void:
 	var vigour := RestSystem.VIGOUR[RestSystem.fatigue_of(weariness)]
-	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier())
+	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0))
 	if data.attack:
-		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
-		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic else 1.0)
+		attacker.reach = attacker.attack.reach * _multiplier(TechEffect.Stat.REACH)
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0)
 	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
 	health.armor = AttackData.Armor.CAVALRY if horses == Horses.RIDDEN else data.armor
 	abilities.clear()
-	if taught:
-		abilities.append(taught)
-	abilities.append_array(game.tomes.spells_of(owner_id, data))
+	if not is_changed():
+		if taught:
+			abilities.append(taught)
+		abilities.append_array(game.tomes.spells_of(owner_id, data))
+	if curse:
+		abilities.append_array(curse.abilities())
 	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0)
 	attacker.splash = active.splash if active else 0.0
 	for kind in ARMOR_STATS:
@@ -427,14 +497,16 @@ func refresh_stats() -> void:
 				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
 	_averts[AttackData.Kind.CRUSHING] = minf(data.averts.get(AttackData.Kind.CRUSHING, 0.0) + _gear_averts(AttackData.Kind.CRUSHING), MOST_AVERTED)
 	var burden := 1.0
-	for slot in gear:
+	for slot in gear if not is_changed() else {}:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
 func _gear_averts(kind: AttackData.Kind) -> float:
 	var total := 0.0
+	if is_changed():
+		return 0.0
 	for slot in gear:
 		total += worn(slot).averts.get(kind, 0.0)
 	return total
@@ -549,6 +621,7 @@ func save_state() -> Dictionary:
 		waits = _waits,
 		weariness = weariness,
 		relic = relic,
+		curse = curse.save_state() if curse else {},
 		gear = gear,
 		haul = haul,
 		age = _age,
@@ -573,6 +646,7 @@ func load_state(state: Dictionary) -> void:
 	weariness = state.get("weariness", 0.0)
 	relic = state.get("relic", {})
 	put_on(state.get("gear", {}))
+	set_curse(Curse.from_state(state.get("curse", {})))
 	set_haul(state.get("haul", {}))
 	refresh_stats()
 	active = known_ability(state.get("ability", &""))

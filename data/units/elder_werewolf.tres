@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/werewolf.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/werewolf.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 44.0
+cooldown = 0.8
+reach = 1.0
+multipliers = Dictionary[int, float]({})
+hit_sound = &"bite"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 600
+
+[resource]
+script = ExtResource("1")
+id = &"elder_werewolf"
+display_name = "Elder Werewolf"
+description = "The first of its pack. Kill it, and whoever was bitten by its kind is free again."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 8.5
+max_health = 1000.0
+armor = 0
+carries_curse = 2
+is_elder = true
+radius = 0.8
+soldiers = 1
+soldier_scale = 1.5
+body_mesh = ExtResource("model")
+attack = SubResource("attack")
+cost = SubResource("cost")

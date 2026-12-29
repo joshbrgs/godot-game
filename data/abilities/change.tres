@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/beast.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"change"
+display_name = "Change"
+description = "Into beasts, or back into people. By day it wears them out. Until they are sergeants they have no say in it at night, and nobody has at full moon."
+icon = ExtResource("icon")
+sound = &"growl"
+duration = 0.0
+cooldown = 6.0
+changes = true

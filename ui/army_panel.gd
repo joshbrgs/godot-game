@@ -12,6 +12,8 @@ const ICONS: Dictionary[AttackData.Kind, Texture2D] = {
 const SLOT_ICONS: Dictionary[GearData.Slot, Texture2D] = {
 	GearData.Slot.ARMOR: preload("res://art/icons/symbols/armor.svg"), GearData.Slot.SHIELD: preload("res://art/icons/symbols/shield.svg"),
 }
+const CURSE := preload("res://art/icons/symbols/curse.svg")
+const HEAL := preload("res://art/icons/symbols/heal.svg")
 const CREST := preload("res://art/icons/symbols/captain.svg")
 const FALLEN := preload("res://art/icons/symbols/fallen.svg")
 const CARAVAN := preload("res://art/icons/units/caravan.png")
@@ -27,6 +29,10 @@ var _name: Label
 var _facts: Label
 var _slots: Dictionary[GearData.Slot, Button] = {}
 var _go: Button
+## What to do about a curse.
+var _curse: Label
+var _embrace: Button
+var _cure: Button
 var _armoury: VBoxContainer
 var _smithy: VBoxContainer
 var _wagons: VBoxContainer
@@ -72,6 +78,14 @@ func _ready() -> void:
 		_slots[slot] = _row(middle, SLOT_ICONS.get(slot), "")
 		_slots[slot].pressed.connect(func() -> void:
 			game.commands.submit(EquipCommand.new(Match.LOCAL_PLAYER, _chosen_id, "", slot)))
+	_curse = _label(middle, "", &"Quiet")
+	_curse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_curse.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_curse.custom_minimum_size.x = 250.0
+	_embrace = _row(middle, CURSE, "Embrace the curse")
+	_embrace.pressed.connect(_decide.bind(Curse.Choice.EMBRACE))
+	_cure = _row(middle, HEAL, "Seek a cure")
+	_cure.pressed.connect(_decide.bind(Curse.Choice.CURE))
 	_go = _row(middle, null, "Go there")
 	_go.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_go.pressed.connect(func() -> void: _look_at(game.entities.get_unit(_chosen_id)))
@@ -153,13 +167,15 @@ func _refresh() -> void:
 	for unit in army:
 		var tile := _tiles[unit.entity_id]
 		tile.update(unit.squad.alive, unit.health.fraction())
-		tile.mark(CREST if unit == controller.captain.own() else ICONS.get(unit.relic.kind) if unit.relic else null)
+		tile.mark(CREST if unit == controller.captain.own() else CURSE if unit.curse else ICONS.get(unit.relic.kind) if unit.relic else null)
 		tile.self_modulate = CHOSEN if unit.entity_id == _chosen_id else Color.WHITE
 	_empty.visible = army.is_empty()
 	_show_chosen(chosen)
 
 
 func _show_chosen(unit: Unit) -> void:
+	for part: Control in [_curse, _embrace, _cure]:
+		part.visible = unit != null and unit.curse != null
 	for part: Control in [_portrait, _name, _facts, _go] + _slots.values():
 		part.visible = unit != null
 	if unit == null:
@@ -176,6 +192,12 @@ func _show_chosen(unit: Unit) -> void:
 	if unit.horses != Unit.Horses.NONE:
 		facts.append("horses")
 	_facts.text = "  ·  ".join(facts)
+	if unit.curse:
+		_curse.text = unit.curse.describe() + (". " + unit.complaint() if unit.complaint() else "")
+		_embrace.disabled = unit.curse.is_embraced()
+		_embrace.text = "Embraced" if _embrace.disabled else "Embrace the curse"
+		_cure.disabled = unit.curse.choice == Curse.Choice.CURE
+		_cure.text = "Free, near a mender or shrine" if not unit.curse.is_turned() else "At a shrine: %d gold" % game.curses.price(unit)
 	var home := game.cargo.is_at_armoury(unit)
 	_slots[GearData.Slot.WEAPON].icon = ICONS.get(unit.data.attack.kind)
 	for slot in _slots:
@@ -217,6 +239,10 @@ func _list_squads(army: Array[Unit]) -> void:
 		_tiles[unit.entity_id] = tile
 	if had_focus and _tiles.has(_chosen_id):
 		_tiles[_chosen_id].grab_focus()
+
+
+func _decide(choice: Curse.Choice) -> void:
+	game.commands.submit(CurseCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([_chosen_id]), choice))
 
 
 func _choose(id: int) -> void:

@@ -23,6 +23,7 @@ func _ready() -> void:
 	($Forest as Forest).woods = plan.woods
 	super()
 	night_raids.danger = settings.nights
+	curses.spread = settings.curses
 	economy.population_limit = MatchSettings.POPULATION_LIMITS[settings.size]
 	for player_id in founder_count():
 		if player_id != LOCAL_PLAYER:

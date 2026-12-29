@@ -27,6 +27,7 @@ applies_to = Array[StringName]([&"barracks"])
 [resource]
 script = ExtResource("1")
 id = &"empire"
+is_human = true
 display_name = "The Empire"
 description = "Heavy infantry and a full treasury. Legionaries replace Ironguards, Battlemages replace Stormcallers. Markets earn 15% more and heavy infantry has 10% more health, but the barracks trains 10% slower."
 units = Dictionary[StringName, ExtResource("3")]({&"ironguard": ExtResource("u0"), &"stormcaller": ExtResource("u1")})

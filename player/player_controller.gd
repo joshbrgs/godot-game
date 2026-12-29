@@ -607,7 +607,7 @@ func land() -> void:
 
 func _wants_in(building: Building, ids: PackedInt32Array) -> bool:
 	return (building.needs_lord() or building.garrison.capacity() > 0) and Array(ids).any(func(id: int) -> bool:
-		return Garrison.may_enter(game.entities.get_unit(id).data))
+		return game.entities.get_unit(id).can_garrison())
 
 
 func _set_rally() -> void:
@@ -707,6 +707,19 @@ func ride() -> void:
 		game.commands.submit(RideCommand.new(Match.LOCAL_PLAYER, unit.entity_id, up))
 
 
+## Selected squads with a curse.
+func cursed() -> Array[Unit]:
+	var found: Array[Unit] = []
+	for id in selection.unit_ids():
+		if game.entities.get_unit(id).curse:
+			found.append(game.entities.get_unit(id))
+	return found
+
+
+func decide_on_curse(choice: Curse.Choice) -> void:
+	game.commands.submit(CurseCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), choice))
+
+
 ## Of the first selected own unit; -1 without one.
 func current_stance() -> int:
 	var ids := selection.unit_ids()
@@ -759,7 +772,7 @@ func use_abilities(only: Ability = null) -> void:
 		return
 	var spells := ready.filter(func(a: Ability) -> bool: return a.is_spell())
 	for ability: Ability in ready:
-		if ability not in spells:
+		if ability not in spells and (only or not ability.changes or ready.size() == 1):
 			_use(ability)
 	if spells:
 		# Asking again while aiming goes on to the next.

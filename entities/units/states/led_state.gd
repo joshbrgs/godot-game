@@ -124,6 +124,9 @@ func is_guarding() -> bool:
 func swap() -> void:
 	if unit.data.is_crewed or post():
 		return
+	if unit.is_changed():
+		unit.use_ability(Curse.CHANGE)
+		return
 	second = not second
 	_guards = false
 	unit.attacker.cooldown_left = maxf(unit.attacker.cooldown_left, SWAP_TIME)
@@ -131,11 +134,13 @@ func swap() -> void:
 
 ## The weapon in hand.
 func weapon() -> StringName:
+	if unit.is_changed():
+		return &"claws"
 	return unit.data.second_weapon() if second else unit.data.weapon
 
 
 func attack_in_hand() -> AttackData:
-	return post().attacker.attack if post() else unit.data.second_attack() if second else unit.attacker.attack
+	return post().attacker.attack if post() else unit.data.second_attack() if second and not unit.is_changed() else unit.attacker.attack
 
 
 ## What it is that has to be ready again before the next blow.
@@ -240,7 +245,7 @@ func strike(yaw: float, pitch: float, power: float) -> void:
 		unit.game.combat.shoot(attack, unit, eyes + direction * 0.4, velocity_of(yaw, pitch, strength), harm * _mind().harm_by(unit, attack) * unit.take_surprise(null))
 		return
 	attacker.cooldown_left = attack.cooldown / attacker.rate * 0.6 / quick
-	var reach := attack.reach if second else attacker.reach
+	var reach := attack.reach if second and not unit.is_changed() else attacker.reach
 	reach += unit.data.radius + (1.1 if unit.is_riding() else 0.7)
 	var target := unit.game.combat.find_ahead(unit, eyes, direction, reach)
 	if target:
@@ -260,9 +265,9 @@ func _mind() -> CharacterSystem:
 ## With that weapon: a named one only helps with its own kind.
 func _skill_with(attack: AttackData) -> float:
 	var multiplier := unit.attacker.damage_multiplier
-	if second:
+	if second and not unit.is_changed():
 		multiplier *= unit.squad.skilled_with(attack.kind) / unit.squad.skilled_damage()
-	if unit.relic:
+	if unit.relic and not unit.is_changed():
 		multiplier /= 1.0 if unit.relic.kind == attack.kind else 1.0 + DigSystem.WEAPON_BONUS
 	return multiplier
 

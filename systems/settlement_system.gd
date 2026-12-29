@@ -54,7 +54,8 @@ func _physics_process(delta: float) -> void:
 		var before := building.villagers()
 		if _game.economy.account(building.owner_id).is_short:
 			building.residents = maxf(building.residents - delta * INTERVAL / MOVE_OUT_TIME, 0.0)
-		elif building.residents < building.room() and _game.time_played - building.last_hurt > FEAR:
+		elif building.residents < building.room() and _game.time_played - building.last_hurt > FEAR \
+				and not _game.curses.is_dreaded(building.owner_id, building.global_position):
 			building.residents += delta * INTERVAL / MOVE_IN_TIME * attraction(building)
 		building.residents = minf(building.residents, building.room())
 		changed = changed or building.villagers() != before

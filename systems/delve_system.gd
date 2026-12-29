@@ -40,6 +40,7 @@ const LESSON := 120.0
 @export var spiders: UnitData
 @export var mother: UnitData
 @export var werewolf: UnitData
+@export var elder: UnitData
 @export var wight: UnitData
 @export var vampire: UnitData
 @export var ancient: UnitData
@@ -89,7 +90,7 @@ func covers(area: Rect2) -> bool:
 
 
 func get_unit_data(id: StringName) -> UnitData:
-	for data: UnitData in [spiders, mother, werewolf, wight, vampire, ancient]:
+	for data: UnitData in [spiders, mother, werewolf, elder, wight, vampire, ancient]:
 		if data and data.id == id:
 			return data
 	return null
@@ -123,7 +124,7 @@ func dwellers(delve: Delve, chamber: int) -> Array[UnitData]:
 			who = [mother]
 			who.resize(delve.level)
 			for i in range(1, delve.level):
-				who[i] = werewolf
+				who[i] = werewolf if i == 1 else elder
 			return who
 		who = [vampire, wight, wight]
 		if delve.level > 1:

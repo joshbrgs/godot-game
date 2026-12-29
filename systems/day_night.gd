@@ -8,6 +8,7 @@ signal day_broke
 
 ## Seconds from one morning to the next.
 const DAY_LENGTH := 720.0
+const FULL_MOON := 4
 const FIRST_HOUR := 7.0
 const DUSK := 20.0
 const DAWN := 5.0
@@ -69,6 +70,11 @@ func night() -> int:
 
 func is_night() -> bool:
 	return hour() >= DUSK or hour() < DAWN
+
+
+## Every fourth night.
+func is_full_moon() -> bool:
+	return night() % FULL_MOON == 0
 
 
 ## From 0 by day to 1 in the night.

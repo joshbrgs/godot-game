@@ -30,6 +30,8 @@ enum Formation { RING, LINE, WEDGE, TRAIL }
 @export var hides := false
 ## A run-up doesn't help against them.
 @export var braces := false
+## Turns werewolves into beasts, or back; see [Curse].
+@export var changes := false
 
 @export_group("Spell")
 ## How far away it can be aimed. Zero for around the caster.

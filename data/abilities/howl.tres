@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/howl.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+id = &"howl"
+display_name = "Howl"
+description = "For 8 seconds the pack runs faster and strikes half as often again."
+icon = ExtResource("icon")
+sound = &"howl"
+duration = 8.0
+cooldown = 45.0
+speed = 1.2
+rate = 1.5

@@ -29,6 +29,7 @@ scene = ExtResource("2")
 speed = 8.5
 max_health = 300.0
 armor = 0
+carries_curse = 2
 radius = 0.8
 soldiers = 1
 soldier_scale = 1.15

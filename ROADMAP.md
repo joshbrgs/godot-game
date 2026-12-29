@@ -16,12 +16,10 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **Curses**: vampires and werewolves; see [below](#curses-vampirism-and-lycanthropy). A bite in a mine or a temple, or something dug up,
-   is a good way for one to begin.
-2. **Loot from battles and keeps**: see [below](#loot-from-battles-and-keeps).
-3. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
-4. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-5. **Moats**: see below.
+1. **Loot from battles and keeps**: see [below](#loot-from-battles-and-keeps).
+2. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
+3. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
+4. **Moats**: see below.
 
 ## Loot from battles and keeps
 
@@ -41,8 +39,14 @@ When your last keep is taken, the match is not over. Only you get away.
 - **Living off the land.** Chop wood with your own hands, and kill deer and boar for meat.
 - **Camps** are the only way to heal. They need wood and meat, and their smoke brings enemies: rest is a gamble each time.
 - Sneaking, woods, night and weather matter more than your sword.
-- **How it ends** is still to be decided: to last as long as one can, or a way back, such as reaching old friends, a
-  wagon and a place for a new keep.
+- **There is a way back**, and it is hard. You need old friends, a wagon and a place for a new keep. Each step is a risk:
+  - **Old friends**: lords who served you, taverns, other rulers. How they thought of you when you still had a court decides what they do.
+    Some help. Some want something first. Some smile, send for your hunters, and try to kill you in your sleep. You get hints (what is
+    said in taverns, who won't look at you), never certainty.
+  - **A wagon**: bought, stolen or taken in a fight. It is slow, keeps to open ground, and everyone sees it.
+  - **A place**: far from whoever took your keep. Founding it takes a while, and the smoke tells them where you are.
+  - Then you have a small keep, few people and the view from above again, and everyone knows that you are alive.
+- It ends for good when you die. How many days you lasted is remembered.
 - Needs first: trees that somebody in first person can fell, meat that one can carry, and an AI that searches for one person.
 
 ## Mines and temples, what is left
@@ -224,17 +228,13 @@ Any squad can be led in person, on foot or on horseback, with aimed blows, block
 - Helmets that can be knocked off, and found.
 - Choosing another soldier of the same squad after a fall, rather than only another squad.
 
-## Curses: vampirism and lycanthropy
+## Curses, what is left
 
-For the factions with human blood (Empire and Vikingr). This is next.
+Vampires and werewolves are in the game; see the [README](README.md#curses).
 
-- **Outbreaks.** Starts rarely, with a fight against a carrier, a cursed ruin or an enemy's plot. It
-  spreads from squad to squad that stay close together. How fast is a setting of the match, with "never" as one choice.
-- **What it does.** The cursed change race: other stats and new abilities. **Vampires** are strong at
-  night, drain health and weaken in daylight. **Werewolves** transform at night, or at will once
-  experienced: fast, savage and unable to hold a line.
-- **A choice, not only a punishment.** Players may embrace it, for power and a night-time army, or
-  cure it: quarantine the squad, have Menders treat it at a Shrine, or hunt down whoever started it.
-  Embracing it costs something too, such as folk who fear you and menders who refuse to help.
-- **Needs first:** stats that follow the day and night there already is; units that can
-  change what they are in the middle of a match; and factions.
+- **More ways for it to start**: a cursed ruin, a coffin in a dig, or a plot by an enemy who sends somebody ill.
+- **Hunters** who come for a realm that has embraced it, and villages that rise against it.
+- **Growing into it**: powers that come with age for old vampires and pack leaders, in the skill tree of the captain.
+- Feeding in person, and a bite that ends a fight from behind.
+- Riders and workers, and curses for the other peoples.
+- A moon in the sky that shows how long it is until it is full.

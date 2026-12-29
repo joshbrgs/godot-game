@@ -59,6 +59,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var tomes: TomeSystem = $TomeSystem
 @onready var digs: DigSystem = $DigSystem
 @onready var delves: DelveSystem = $DelveSystem
+@onready var curses: CurseSystem = $CurseSystem
 @onready var cargo: CargoSystem = $CargoSystem
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
 @onready var characters: CharacterSystem = $CharacterSystem
@@ -133,6 +134,7 @@ func _ready() -> void:
 	($VillageLife as VillageLife).setup(self)
 	($Fields as Fields).setup(self)
 	night_raids.setup(self)
+	curses.setup(self)
 	commands.setup(self)
 	autosave.setup(self)
 	alarm.setup(self, $CameraRig)
@@ -200,7 +202,7 @@ func own_unit(unit: UnitData, player_id: int) -> UnitData:
 
 ## What others make of whoever walks around in person for that player, on top of everything else.
 func charm_of(player_id: int) -> float:
-	return characters.charm(player_id)
+	return characters.charm(player_id) - curses.disgrace(player_id)
 
 
 func icon_for(standard: Texture2D, player_id: int) -> Texture2D:

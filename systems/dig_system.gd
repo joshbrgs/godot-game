@@ -221,7 +221,7 @@ func get_unit_data(id: StringName) -> UnitData:
 
 ## What someone with such a weapon does to [param target], on top of the usual.
 static func bane(attacker: Unit, target: Unit, kind: AttackData.Kind) -> float:
-	return BANE if attacker.relic and attacker.relic.kind == kind and target.data.burns_in_daylight else 1.0
+	return BANE if attacker.relic and attacker.relic.kind == kind and (target.data.burns_in_daylight or (target.curse and target.curse.is_vampire())) else 1.0
 
 
 func save_state() -> Dictionary:

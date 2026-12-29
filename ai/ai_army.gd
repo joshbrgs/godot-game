@@ -73,7 +73,7 @@ func think() -> void:
 	if _ai.home() == null:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
-		return u.data.attack != null and not (u.order and u.order.state == &"Garrison"))
+		return u.data.attack != null and not _ai.is_patient(u) and not (u.order and u.order.state == &"Garrison"))
 	_ai.scout.think(soldiers)
 	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0))
 	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
@@ -148,6 +148,8 @@ func _is_useful(unit: Unit, ability: Ability, enemies: Array[Unit]) -> bool:
 	var nearest := enemies.reduce(func(a: Unit, b: Unit) -> Unit:
 		return a if AiPlayer.flat_distance(a.global_position, unit.global_position) < AiPlayer.flat_distance(b.global_position, unit.global_position) else b) as Unit
 	var distance := AiPlayer.flat_distance(nearest.global_position, unit.global_position)
+	if ability.changes:
+		return not unit.is_changed() and distance < CHARGE_FROM * 2.0
 	if ability.hides:
 		return distance > CHARGE_FROM and unit.order != null and unit.order.state != &"Move"
 	if ability.impact > 1.0:
@@ -227,10 +229,10 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 			continue
 		var choices: Array[Unit] = []
 		if building.needs_lord():
-			choices = reserve.filter(func(u: Unit) -> bool: return Garrison.may_enter(u.data) and u.data.attack)
+			choices = reserve.filter(func(u: Unit) -> bool: return u.can_garrison() and u.data.attack)
 		elif (building.garrison.has_room() and building.garrison.size() < GUARDS and reserve.size() > MIN_RESERVE
 				and building.data.build_radius > 0.0 and building != _ai.home()):
-			choices = reserve.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.projectile_speed > 0.0 and Garrison.may_enter(u.data))
+			choices = reserve.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.projectile_speed > 0.0 and u.can_garrison())
 		if choices:
 			var at := building.global_position
 			choices.sort_custom(func(a: Unit, b: Unit) -> bool:

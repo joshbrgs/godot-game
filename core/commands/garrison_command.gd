@@ -20,7 +20,7 @@ func execute(game: Match) -> void:
 	var building := game.entities.get_building(building_id)
 	if building == null or building.owner_id != player_id or building.breached:
 		return
-	var units := own_units(game, unit_ids).filter(func(u: Unit) -> bool: return Garrison.may_enter(u.data))
+	var units := own_units(game, unit_ids).filter(func(u: Unit) -> bool: return u.can_garrison())
 	if building.needs_lord():
 		# The most experienced one rules; the others stay outside.
 		units = units.filter(func(u: Unit) -> bool: return u.data.attack != null)

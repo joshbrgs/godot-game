@@ -104,9 +104,11 @@ func _initialize() -> void:
 		_save("interiors/delve_%s" % id, call("_delve_" + id))
 	for id: String in ["horse", "stag", "wolf"]:
 		_save("mounts/%s" % id, call("_ridden_" + id, Kit.new()))
+	for id: String in ["vampire", "werewolf"]:
+		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow"]:
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws"]:
 		_save("hands/%s" % id, call("_held_" + id))
 	quit()
 
@@ -316,6 +318,51 @@ func _room_inn() -> Kit:
 		kit.box(Vector3(1.3, 0.1, 0.24), Vector3(3.2 * side, 1.95, 6.9), DARK_WOOD)
 	kit.box(Vector3(0.1, 1.5, 1.9), Vector3(-7.9, 1.5, 1.6), Kit.team(1.0))
 	_room_door(kit, 7.0, 1.7, 2.6)
+	return kit
+
+
+# What a curse adds to everyone's looks, over what they wear. For somebody like _person. ------------------------------
+
+func _cursed_vampire() -> Kit:
+	var kit := Kit.new()
+	var cape := Color("24161d")
+	var lining := Color("7d1d28")
+	kit.box(Vector3(0.6, 1.12, 0.05), Vector3(0, 0.14, 0.32), cape, Vector3(-9, 0, 0))
+	kit.box(Vector3(0.5, 1.0, 0.02), Vector3(0, 0.18, 0.285), lining, Vector3(-9, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		# A collar that stands up, eyes and teeth.
+		kit.box(Vector3(0.22, 0.34, 0.04), Vector3(0.2 * side, 1.16, 0.17), lining, Vector3(0, 26 * side, -10 * side))
+		kit.box(Vector3(0.055, 0.04, 0.03), Vector3(0.062 * side, 1.405, -0.15), Color("ff3a2a"))
+		kit.cone(0.014, 0.05, Vector3(0.035 * side, 1.31, -0.145), WHITE, Vector3(180, 0, 0), 4)
+	return kit
+
+
+func _cursed_werewolf() -> Kit:
+	var kit := Kit.new()
+	var coat := Color("4a4038")
+	kit.cylinder(0.24, 0.4, 0.26, Vector3(0, 1.08, 0.03), coat, Vector3.ZERO, 8)
+	for i in 7:
+		kit.cone(0.07, 0.2, Vector3(0, 1.1, 0.34).rotated(Vector3.UP, TAU * i / 7.0), coat.lightened(0.08), Vector3(150, rad_to_deg(TAU * i / 7.0), 0), 4)
+	kit.box(Vector3(0.3, 0.2, 0.12), Vector3(0, 1.36, 0.12), coat)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.05, 0.04, 0.03), Vector3(0.062 * side, 1.405, -0.15), EMBER)
+		kit.box(Vector3(0.06, 0.16, 0.1), Vector3(0.13 * side, 1.24, -0.06), coat)
+		kit.cone(0.045, 0.14, Vector3(0.13 * side, 1.47, 0.03), coat.darkened(0.2), Vector3(0, 0, -14 * side), 4)
+	return kit
+
+
+## A paw, seen from behind.
+func _held_claws() -> Kit:
+	var kit := Kit.new()
+	var coat := Color("4a4038")
+	kit.cylinder(0.055, 0.075, 0.42, Vector3(0, -0.06, 0.42), coat, Vector3(-90, 0, 0), 7)
+	kit.box(Vector3(0.13, 0.07, 0.13), Vector3(0, -0.095, -0.02), coat.lightened(0.05))
+	for i in 5:
+		kit.cone(0.045, 0.1, Vector3(0.05 * (i % 3 - 1), -0.02 - 0.03 * (i % 2), 0.12 + 0.07 * i), coat.lightened(0.1), Vector3(60, 0, 20 * (i % 3 - 1)), 4)
+	for i in 4:
+		var x := -0.05 + 0.034 * i
+		kit.box(Vector3(0.026, 0.035, 0.08), Vector3(x, -0.08, -0.11), coat.darkened(0.15))
+		kit.cone(0.013, 0.09, Vector3(x, -0.06, -0.145), WHITE.darkened(0.1), Vector3(-105, 0, 0), 4)
 	return kit
 
 

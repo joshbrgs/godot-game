@@ -42,6 +42,7 @@ applies_to = Array[StringName]([&"archer"])
 [resource]
 script = ExtResource("1")
 id = &"vikingr"
+is_human = true
 display_name = "The Vikingr"
 description = "Raiders from the cold coasts. Shieldmaidens replace Swordsmen, Berserkers replace Ironguards, and Longships replace Ferries. The army is 8% faster and carries off 30% of the price of every building it destroys, but archers do 10% less damage."
 units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2")})
