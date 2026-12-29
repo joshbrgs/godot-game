@@ -2,9 +2,14 @@ class_name Unit
 extends CharacterBody3D
 ## Thin shell: components do the work, states decide what to do, orders say why.
 
+enum Mood { STEADY, SHAKEN, HEARTENED }
 ## What an idle unit does about enemies: hunt them down, see them off, or stay put.
 enum Stance { AGGRESSIVE, DEFENSIVE, HOLD }
 
+## By [enum Mood].
+const MOOD_NAMES: PackedStringArray = ["", "Shaken by an effigy", "Heartened"]
+const MOOD_DAMAGE: PackedFloat32Array = [1.0, 0.8, 1.1]
+const MOOD_SPEED: PackedFloat32Array = [1.0, 0.85, 1.0]
 ## No armour averts more than this.
 const MOST_AVERTED := 0.8
 ## A charge needs this long a run-up, in metres, to hit as hard as it can.
@@ -64,6 +69,8 @@ var active: Ability
 var ability_left := 0.0
 ## How badly it needs sleep, from 0 to 1. See [RestSystem].
 var weariness := 0.0
+## See [BurialSystem]; set with [method set_mood].
+var mood := Mood.STEADY
 ## A weapon with a name, which the leader carries: its name and [enum AttackData.Kind]. Empty for nearly everyone.
 ## See [DigSystem].
 var relic := {}
@@ -399,7 +406,7 @@ func refresh_stats() -> void:
 	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier())
 	if data.attack:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
-		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * (1.0 + DigSystem.WEAPON_BONUS if relic else 1.0)
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic else 1.0)
 	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
 	health.armor = AttackData.Armor.CAVALRY if horses == Horses.RIDDEN else data.armor
 	abilities.clear()
@@ -415,7 +422,7 @@ func refresh_stats() -> void:
 	var burden := 1.0
 	for slot in gear:
 		burden *= worn(slot).pace
-	mover.speed = burden * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -430,6 +437,12 @@ func set_weariness(value: float) -> void:
 	var before := RestSystem.fatigue_of(weariness)
 	weariness = value
 	if RestSystem.fatigue_of(weariness) != before:
+		refresh_stats()
+
+
+func set_mood(value: Mood) -> void:
+	if value != mood:
+		mood = value
 		refresh_stats()
 
 

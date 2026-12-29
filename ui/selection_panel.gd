@@ -180,6 +180,8 @@ func _show_unit(unit: Unit) -> void:
 		lines.append("Loaded with %s" % CargoSystem.describe(unit.haul))
 	if unit.weariness >= RestSystem.LIMITS[1]:
 		lines.append(RestSystem.NAMES[RestSystem.fatigue_of(unit.weariness)])
+	if unit.mood != Unit.Mood.STEADY:
+		lines.append(Unit.MOOD_NAMES[unit.mood])
 	if unit.data.carries > 0 and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("%d of %d aboard%s" % [unit.passengers.size(), unit.data.carries, ": " + unit.describe_passengers() if unit.passengers else ""])
 	if unit.data.fish_rate > 0.0 and unit.owner_id == Match.LOCAL_PLAYER:
@@ -229,6 +231,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 			_show_work("Digging, layer %d" % (site.depth + 1), site.progress)
 		_info.show()
 		return []
+	if building.data.is_cemetery or building.data.is_effigy:
+		_info.text = game.burials.describe(building) + "\n" + _more(building.data.description)
 	if building.awaits > 0:
 		_info.text = "%d of %d caravans are here.\n%s" % [building.founders - building.awaits, building.founders, _info.text]
 	elif not building.is_complete():

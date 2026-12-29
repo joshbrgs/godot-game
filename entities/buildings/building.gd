@@ -123,7 +123,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var base := BoxMesh.new()
 	base.size = Vector3(footprint.size.x, FOUNDATION_DEPTH, footprint.size.y)
 	_foundation.mesh = base
-	_foundation.visible = not (data.is_road or data.is_bridge or data.is_stairs or data.is_camp)
+	_foundation.visible = not (data.is_road or data.is_bridge or data.is_stairs or data.is_for_soldiers() or data.is_cemetery)
 	_fitting.material_override = _body.material_override
 	_foundation.position.y = 0.1 - FOUNDATION_DEPTH / 2
 	var box := BoxShape3D.new()

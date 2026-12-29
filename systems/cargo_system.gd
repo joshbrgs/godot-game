@@ -3,7 +3,7 @@ extends Node
 ## What caravans carry, and the armoury of each player. Finds are only worth something once a wagon has reached one of
 ## its owner's keeps. A loaded wagon that is beaten isn't destroyed: it changes hands, with everything on it.
 ##
-## A load is plain data: gold, ore and weapons with a name; see [DigSystem] for those. Armour and shields for a squad are
+## A load is plain data: gold, ore, weapons with a name, and the fallen; see [DigSystem] and [BurialSystem] for those. Armour and shields for a squad are
 ## kept along with the weapons; see [GearData].
 
 signal delivered(player_id: int, haul: Dictionary)
@@ -83,6 +83,8 @@ static func describe(haul: Dictionary) -> String:
 			parts.append("%d %s" % [haul[kind], kind])
 	for weapon: Dictionary in haul.get("weapons", []):
 		parts.append(weapon.name)
+	for dead: Dictionary in haul.get("fallen", []):
+		parts.append(Fallen.title_of(dead))
 	return ", ".join(parts)
 
 
@@ -117,7 +119,11 @@ func unload(wagon: Unit) -> void:
 	account.gold += haul.get("gold", 0.0)
 	account.ore += haul.get("ore", 0.0)
 	armoury(wagon.owner_id).append_array(haul.get("weapons", []))
-	EventBus.notice.emit(wagon.owner_id, "A wagon is home with %s" % describe(haul))
+	if haul.get("fallen", []):
+		_game.burials.bury(wagon.owner_id, haul.fallen, wagon.global_position)
+		haul.erase("fallen")
+	if describe(haul):
+		EventBus.notice.emit(wagon.owner_id, "A wagon is home with %s" % describe(haul))
 	delivered.emit(wagon.owner_id, haul)
 
 
@@ -175,7 +181,10 @@ func _keeps(player_id: int) -> Array[Building]:
 
 ## Whoever beat it takes it along.
 func _change_hands(wagon: Unit) -> void:
-	if wagon.haul.is_empty():
+	for dead: Dictionary in wagon.haul.get("fallen", []):
+		_game.burials.lay_down(dead, wagon.global_position)
+	wagon.haul.erase("fallen")
+	if describe(wagon.haul).is_empty():
 		return
 	var health := _game.entities.get_health(wagon.last_attacker)
 	var taker := health.owner_id if health else _game.neutral

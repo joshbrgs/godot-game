@@ -17,11 +17,9 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 ## Next
 
 1. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-2. **Armour and shields**: see below.
-3. **Burials and effigies**: see below.
-4. **Feasts and truces**: see below. Lords need a mind of their own first.
-5. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
-6. **Moats**: see below.
+2. **Feasts and truces**: see below. Lords need a mind of their own first.
+3. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
+4. **Moats**: see below.
 
 ## Equipment, what is left
 
@@ -56,19 +54,12 @@ See the [README](README.md#dig-sites) for how they work now.
 - Sounds of their own for shovels, seals and what is behind them.
 - Diggers who are seen at work.
 
-## Burials and effigies
+## Burials and effigies, what is left
 
-The dead matter, above all those who earned a rank.
-
-- **The fallen stay on the field.** When a captain, a lord or a squad of high rank dies, a body with a name is left there for a while.
-- **Win, and bring them home.** A caravan carries them back for burial. The first grave starts a small **cemetery** at a keep or
-  village, which grows with every name in it.
-- A cemetery is worth having: soldiers trained nearby start with a little experience, and lords think well of those who bury
-  their dead. Neglected, or full on a bad night, it can give up a wight.
-- **Lose, and the enemy may make an effigy of them.** Your soldiers close to it lose heart: slower, and weaker in a fight, until it
-  is **torn down**. The enemy has to keep it standing, so it is worth a raid.
-- It works both ways: you can raise effigies of theirs as well. Lords who are honourable will hold that against you.
-- Your own dead, taken back from an effigy, can still be buried, and those who bring them home take heart.
+- In person: take up the dead yourself, or raise an effigy.
+- A cemetery that is neglected, or full on a bad night, can give up a wight.
+- Lords think well of those who bury their dead, and honourable ones hold effigies against you. Needs lords with opinions; see below.
+- A second cemetery in a village.
 
 ## Feasts and truces
 

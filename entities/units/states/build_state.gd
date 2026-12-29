@@ -37,7 +37,7 @@ func physics_update(delta: float) -> void:
 			else:
 				unit.finish_order()
 		elif not _repairing:
-			building.add_work((1.0 if building.data.is_camp else unit.build_speed()) * delta)
+			building.add_work((1.0 if building.data.is_for_soldiers() else unit.build_speed()) * delta)
 		elif not building.repair(unit.build_speed() * delta):
 			EventBus.notice.emit(unit.owner_id, "Not enough resources to repair")
 			unit.finish_order()

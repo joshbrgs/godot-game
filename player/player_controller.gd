@@ -242,7 +242,15 @@ func builders_for(data: BuildingData) -> PackedInt32Array:
 ## evening.
 func placeable() -> Array[BuildingData]:
 	return game.buildings.filter(func(data: BuildingData) -> bool:
-		return not builders_for(data).is_empty() and (not data.is_camp or game.rest.is_evening()))
+		return (not builders_for(data).is_empty() and (not data.is_camp or game.rest.is_evening())
+				and (not data.is_effigy or _is_near_fallen_enemy())))
+
+
+func _is_near_fallen_enemy() -> bool:
+	for id in selection.unit_ids():
+		if game.burials.enemy_near(game.entities.get_unit(id).global_position, Match.LOCAL_PLAYER, BurialSystem.RAISING):
+			return true
+	return false
 
 
 func begin_placement(data: BuildingData) -> void:

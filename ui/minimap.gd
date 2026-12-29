@@ -77,6 +77,9 @@ func _draw_dots() -> void:
 	for site in game.digs.sites:
 		if site.model and site.model.visible:
 			_dot(site.position, 4.0, Color("c9b6ff") if site.phase != DigSite.Phase.DONE else Color("7d7690"))
+	for fallen in game.burials.lying:
+		if fallen.model.visible:
+			_cross(fallen.position, game.get_player_color(fallen.owner_id).lightened(0.5))
 	var fiend := game.digs.fiend
 	if fiend.tracked_within() > 0.0:
 		_dots.draw_arc(_map_at(fiend.tracked_to()), fiend.tracked_within() / game.terrain.size * size.x, 0.0, TAU, 32, Color(0.95, 0.2, 0.25), 1.5)
@@ -108,6 +111,12 @@ func _draw_alarm() -> void:
 	if since < ALARM_TIME:
 		var at := _map_at(game.alarm.place)
 		_dots.draw_arc(at, lerpf(22.0, 5.0, fmod(since, 1.0)), 0.0, TAU, 20, Color(1.0, 0.35, 0.25), 2.0)
+
+
+func _cross(at: Vector3, color: Color) -> void:
+	for part: Array in [[4.0, Color.BLACK], [1.8, color]]:
+		_dots.draw_line(_map_at(at) + Vector2(0, -4), _map_at(at) + Vector2(0, 5), part[1], part[0])
+		_dots.draw_line(_map_at(at) + Vector2(-3, -1.5), _map_at(at) + Vector2(3, -1.5), part[1], part[0])
 
 
 func _dot(at: Vector3, width: float, color: Color) -> void:

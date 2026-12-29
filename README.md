@@ -311,6 +311,20 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
 
 `CargoSystem` moves the goods, `EquipCommand` hands them out, and `ArmyPanel` shows it all.
 
+## Burials and effigies
+
+When a squad of Sergeants or better falls, or a lord, or a squad that you lead in person, a **body with a name** stays on the field for a day and a half
+(a cross on the minimap, and listed in the army screen).
+
+- **Bring them home.** Send a wagon there. Once no enemies are about, it takes them up, looks for others nearby, and drives to the closest keep.
+  The first grave starts a **cemetery** there. If the wagon is beaten on the way, they lie there again.
+- Those who are near at a burial **take heart**: 10% more damage for a quarter of a day.
+- Soldiers trained within 45 m of a cemetery **start with experience**, up to 80% of the way to their first rank. It is lost with the cemetery.
+- **Effigies.** Soldiers can raise one next to a fallen enemy (60 wood). The enemy's soldiers within 22 m of it are **shaken**: 20% less damage and 15% slower.
+  Tear it down, and your soldiers there take heart, and the body can still be brought home.
+
+The AI does all of this too. `BurialSystem` keeps the dead, the graves and the effigies, and `AiUndertaker` looks after them for the AI.
+
 ## Villages, lords and garrisons
 
 - **Houses** fill with villagers (`SettlementSystem`), as long as there is enough to eat. Villagers bring in gold and make room for
@@ -587,6 +601,7 @@ Add `-- test_name` to run just some of them.
 - [x] Deep woods in first person
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
+- [x] The fallen, cemeteries and effigies
 - [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Models, icons, a title screen, a new HUD, settings
 

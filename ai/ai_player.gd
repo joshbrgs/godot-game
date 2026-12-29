@@ -34,6 +34,7 @@ var spells: AiSpells
 var navy: AiNavy
 var settler: AiSettler
 var digger: AiDigger
+var undertaker: AiUndertaker
 ## Seconds since the match began.
 var time := 0.0
 
@@ -56,6 +57,7 @@ func _ready() -> void:
 	navy = AiNavy.new(self)
 	settler = AiSettler.new(self)
 	digger = AiDigger.new(self)
+	undertaker = AiUndertaker.new(self)
 	EventBus.match_ended.connect(func(_winner: int) -> void: set_physics_process(false))
 
 
@@ -75,6 +77,7 @@ func _physics_process(delta: float) -> void:
 	if home() == null:
 		settler.think()
 	_look_after_finds()
+	undertaker.fetch()
 	_buy_gear()
 	if _economy_next:
 		economy.think()

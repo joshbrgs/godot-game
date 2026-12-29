@@ -1,6 +1,7 @@
 class_name ArmyPanel
 extends Control
-## Everyone who fights for the player and what they carry, the armoury, and the loaded wagons on the road.
+## Everyone who fights for the player and what they carry, the armoury, the loaded wagons on the road, and the dead that
+## wait for one.
 ## Pick a squad on the left, then something on the right to hand it over, or to have it made.
 
 const TILE := 62.0
@@ -12,6 +13,7 @@ const SLOT_ICONS: Dictionary[GearData.Slot, Texture2D] = {
 	GearData.Slot.ARMOR: preload("res://art/icons/symbols/armor.svg"), GearData.Slot.SHIELD: preload("res://art/icons/symbols/shield.svg"),
 }
 const CREST := preload("res://art/icons/symbols/captain.svg")
+const FALLEN := preload("res://art/icons/symbols/fallen.svg")
 const CARAVAN := preload("res://art/icons/units/caravan.png")
 const CHOSEN := Color("ffd97a")
 
@@ -167,8 +169,9 @@ func _refresh() -> void:
 		_chosen_id = army[0].entity_id if army else 0
 	var chosen := game.entities.get_unit(_chosen_id)
 	var wares := game.cargo.wares(Match.LOCAL_PLAYER)
+	var dead := game.burials.lying.filter(func(f: Fallen) -> bool: return f.owner_id == Match.LOCAL_PLAYER)
 	var now := [army.map(func(u: Unit) -> int: return u.entity_id), store.map(func(w: Dictionary) -> String: return w.name),
-			wagons.map(func(u: Unit) -> int: return u.entity_id), wares]
+			wagons.map(func(u: Unit) -> int: return u.entity_id), wares, dead]
 	if now != _made_for:
 		if _made_for.is_empty() or now[0] != _made_for[0]:
 			_list_squads(army)
@@ -176,7 +179,7 @@ func _refresh() -> void:
 			_list_wares(wares)
 		_made_for = now
 		_list_armoury(store)
-		_list_wagons(wagons)
+		_list_wagons(wagons, dead)
 	for unit in army:
 		var tile := _tiles[unit.entity_id]
 		tile.update(unit.squad.alive, unit.health.fraction())
@@ -285,7 +288,7 @@ func _list_wares(wares: Array[GearData]) -> void:
 		_label(_smithy, "Only in a keep", &"Quiet")
 
 
-func _list_wagons(wagons: Array[Unit]) -> void:
+func _list_wagons(wagons: Array[Unit], dead: Array[Fallen]) -> void:
 	_clear(_wagons)
 	for wagon in wagons:
 		var row := _row(_wagons, CARAVAN, CargoSystem.describe(wagon.haul))
@@ -293,7 +296,13 @@ func _list_wagons(wagons: Array[Unit]) -> void:
 		row.pressed.connect(func() -> void:
 			if is_instance_valid(wagon):
 				_look_at(wagon))
-	if wagons.is_empty():
+	for fallen: Fallen in dead.slice(0, 2):
+		var row := _row(_wagons, FALLEN, fallen.title())
+		row.tooltip_text = "Still lies where they fell. Send a wagon there"
+		row.pressed.connect(func() -> void:
+			toggle()
+			controller.rig.look_at_point(fallen.position))
+	if wagons.is_empty() and dead.is_empty():
 		_label(_wagons, "No loaded wagons", &"Quiet")
 
 

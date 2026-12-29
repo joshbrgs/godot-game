@@ -88,6 +88,11 @@
 [ext_resource type="Resource" path="res://data/camps/shrine_camp.tres" id="94"]
 [ext_resource type="Script" path="res://systems/autosave.gd" id="85"]
 [ext_resource type="Resource" path="res://data/buildings/dig_camp.tres" id="b_dig"]
+[ext_resource type="Resource" path="res://data/buildings/cemetery.tres" id="b_cemetery"]
+[ext_resource type="Resource" path="res://data/buildings/effigy.tres" id="b_effigy"]
+[ext_resource type="Script" path="res://systems/burial_system.gd" id="burials"]
+[ext_resource type="ArrayMesh" path="res://art/models/nature/fallen.res" id="fallen"]
+[ext_resource type="ArrayMesh" path="res://art/models/nature/gravestone.res" id="gravestone"]
 [ext_resource type="Script" path="res://systems/dig_system.gd" id="digs"]
 [ext_resource type="Script" path="res://systems/cargo_system.gd" id="cargo"]
 [ext_resource type="Resource" path="res://data/units/barrow_king.tres" id="barrow_king"]
@@ -186,7 +191,7 @@ caravan = ExtResource("u_caravan")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs"), ExtResource("b_camp"), ExtResource("b_dig")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs"), ExtResource("b_camp"), ExtResource("b_dig"), ExtResource("b_effigy"), ExtResource("b_cemetery")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -277,6 +282,11 @@ pit = ExtResource("dig_pit")
 
 [node name="CargoSystem" type="Node" parent="."]
 script = ExtResource("cargo")
+
+[node name="BurialSystem" type="Node3D" parent="."]
+script = ExtResource("burials")
+body = ExtResource("fallen")
+stone = ExtResource("gravestone")
 
 [node name="SpellEffects" type="Node3D" parent="."]
 script = ExtResource("h2")

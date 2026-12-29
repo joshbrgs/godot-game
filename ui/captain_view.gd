@@ -74,6 +74,8 @@ func _process(delta: float) -> void:
 				parts.append("%d arrows" % unit.arrows)
 			if unit.squad.skill(kind) > 0:
 				parts.append("%s %d" % [Squad.CRAFTS[kind], unit.squad.skill(kind)])
+		if unit.mood != Unit.Mood.STEADY:
+			parts.append(Unit.MOOD_NAMES[unit.mood])
 		_status.text = "    ".join(parts)
 		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   B: sneak   Y: ability   Back: let go" if controller.using_gamepad
 				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability   Enter: let go")

@@ -85,7 +85,7 @@ func think() -> void:
 	_guard_walls(reserve, posts)
 	reserve = reserve.filter(func(u: Unit) -> bool: return not _guards.has(u.entity_id))
 
-	reserve = _ai.digger.think(reserve)
+	reserve = _ai.undertaker.think(_ai.digger.think(reserve))
 
 	var threat: Variant = _find_threat()
 	under_attack = threat != null
@@ -426,7 +426,7 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	var best: BuildingSighting = null
 	var best_score := -INF
 	for building in _ai.intel.buildings():
-		if building.owner_id == _ai.game.neutral or building.data.is_line():
+		if building.owner_id == _ai.game.neutral or building.data.is_line() or building.data.is_effigy or building.data.is_cemetery:
 			continue
 		var score := 10.0
 		if building.data.is_base:

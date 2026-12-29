@@ -33,6 +33,9 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var caravans := 0
 ## A fire to sleep around, which soldiers can light. Gone in the morning.
 @export var is_camp := false
+## Made of a fallen enemy by soldiers, and a place for one's own. See [BurialSystem].
+@export var is_effigy := false
+@export var is_cemetery := false
 ## A camp of diggers. Never on land that a keep covers; see [DigSystem].
 @export var is_dig := false
 ## Has beds for those who spend the night in this village.
@@ -97,6 +100,11 @@ func model(tier: int, gate := false) -> Mesh:
 ## Whether what it brings in depends on where it stands.
 func earns() -> bool:
 	return income > 0.0 or spending > 0.0
+
+
+## Whether any soldiers can put it up, all equally fast.
+func is_for_soldiers() -> bool:
+	return is_camp or is_effigy
 
 
 ## Whether one can stand guard on top.

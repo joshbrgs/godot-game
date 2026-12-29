@@ -56,6 +56,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var tomes: TomeSystem = $TomeSystem
 @onready var digs: DigSystem = $DigSystem
 @onready var cargo: CargoSystem = $CargoSystem
+@onready var burials: BurialSystem = $BurialSystem
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
@@ -106,6 +107,7 @@ func _ready() -> void:
 	tomes.setup(self, player_count + 1)
 	digs.setup(self)
 	cargo.setup(self)
+	burials.setup(self)
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
 	fog.setup(self, player_count + 1)
@@ -174,6 +176,7 @@ func save_state() -> Dictionary:
 		tomes = tomes.save_state(),
 		digs = digs.save_state(),
 		cargo = cargo.save_state(),
+		burials = burials.save_state(),
 		own_squad = ($PlayerController as PlayerController).captain.own_id,
 		economy = economy.save_state(),
 		forest = forest.save_state(),
@@ -202,6 +205,7 @@ func _load_pending() -> bool:
 	tomes.load_state(state.tomes)
 	digs.load_state(state.digs)
 	cargo.load_state(state.cargo)
+	burials.load_state(state.get("burials", {}))
 	($PlayerController as PlayerController).captain.own_id = state.own_squad
 	economy.load_state(state.economy)
 	forest.load_state(state.forest)

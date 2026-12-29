@@ -139,6 +139,8 @@ func _options() -> Array[Option]:
 			_add_walls(options)
 		if _roads.is_wanted():
 			_add_road(options)
+		if _ai.undertaker.needs_wagon():
+			_add_wagon(options, 0.72)
 	if _free_worker(Vector3.ZERO) and _projects.size() < MAX_SITES_UNDER_CONSTRUCTION:
 		_add_buildings(options)
 	# Without a mine or mill, saving for something that needs more would block everything.
@@ -382,7 +384,6 @@ func _add_building(options: Array[Option], score: float, id: StringName, place: 
 ## some comes first.
 func _add_settlement(options: Array[Option], score: float, id: StringName, place: Callable) -> void:
 	var data := _ai.game.get_building_data(id)
-	var caravan := _ai.game.caravan
 	var option := Option.new(score, Cost.new(), Callable())
 	option.place = place.bind(data)
 	var missing := 0
@@ -394,13 +395,25 @@ func _add_settlement(options: Array[Option], score: float, id: StringName, place
 	if missing == 0 and free >= data.caravans:
 		option.buy = func(cell: Vector2i) -> void: _ai.settler.found(data, cell)
 	else:
-		var economy := _ai.game.economy
-		var schools := _ai.buildings().filter(func(b: Building) -> bool:
-			return b.is_complete() and b.trainable().has(caravan) and b.producer.queue().is_empty() and not b.upgrader.is_upgrading())
-		if schools.is_empty() or economy.population_cap(_ai.player_id) - economy.population(_ai.player_id) < caravan.population:
-			return
-		option.cost = caravan.cost
+		_add_wagon(options, score, option.place)
+		return
+	options.append(option)
+
+
+## [param place] says whether there is still something that it is for.
+func _add_wagon(options: Array[Option], score: float, place := Callable()) -> void:
+	var caravan := _ai.game.caravan
+	var economy := _ai.game.economy
+	var schools := _ai.buildings().filter(func(b: Building) -> bool:
+		return b.is_complete() and b.trainable().has(caravan) and b.producer.queue().is_empty() and not b.upgrader.is_upgrading())
+	if schools.is_empty() or economy.population_cap(_ai.player_id) - economy.population(_ai.player_id) < caravan.population:
+		return
+	var option := Option.new(score, caravan.cost, Callable())
+	if place.is_valid():
+		option.place = place
 		option.buy = func(_cell: Vector2i) -> void: _train(schools[0], caravan)
+	else:
+		option.buy = func() -> void: _train(schools[0], caravan)
 	options.append(option)
 
 
@@ -439,6 +452,10 @@ func _place_at_water(data: BuildingData) -> Variant:
 ## Somewhere for an army to sleep.
 func find_camp(data: BuildingData, center: Vector3) -> Variant:
 	return _placer.find_open_cell(data, center, AiArmy.CAMP_SITE)
+
+
+func find_open_cell(data: BuildingData, center: Vector3, radius: float) -> Variant:
+	return _placer.find_open_cell(data, center, radius)
 
 
 func is_dangerous(point: Vector3) -> bool:
@@ -504,7 +521,7 @@ func _review_projects() -> void:
 		if _avoid[place] < _ai.time:
 			_avoid.erase(place)
 	for building in _ai.buildings():
-		if not building.is_complete() and not building.data.is_line() and not building.data.is_camp and not _projects.has(building.entity_id):
+		if not building.is_complete() and not building.data.is_line() and not building.data.is_for_soldiers() and not _projects.has(building.entity_id):
 			var project := Project.new()
 			project.position = building.global_position
 			project.deadline = (_ai.time + PROJECT_TIMEOUT
@@ -527,7 +544,7 @@ func _staff_building_sites() -> void:
 		if site.awaits > 0:
 			_ai.settler.hurry(site)
 			continue
-		if site.is_complete() or site.data.is_line() or site.data.is_camp or _has_builder(site):
+		if site.is_complete() or site.data.is_line() or site.data.is_for_soldiers() or _has_builder(site):
 			continue
 		var worker := _free_worker(site.global_position)
 		if worker:

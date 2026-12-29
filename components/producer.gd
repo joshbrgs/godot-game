@@ -106,6 +106,7 @@ func _spawn(data: UnitData) -> void:
 		return
 	var door := _game.navigation.closest_point(_building.approach_point(rally, data.radius + 0.5))
 	var unit := _game.entities.spawn_unit(data, _building.owner_id, door)
+	_game.burials.inspire(unit, _building)
 	var source: Variant = _game.economy.gatherable_at(_building.owner_id, rally) if data.can_gather() else null
 	if source != null:
 		unit.issue_order(UnitOrder.gather(source, rally))
