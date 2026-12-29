@@ -9,12 +9,13 @@
 script = ExtResource("1")
 id = &"old_mine"
 display_name = "Old Mine"
-description = "Still has gold for whoever holds it."
+description = "Still has ore for whoever holds it."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 2)
 height = 2.2
 capturable = true
-income = 3.0
-income_kind = 0
+income = 1.2
+income_kind = 2
+takes_helpers = true
 models = Array[Mesh]([ExtResource("old_mine_0")])

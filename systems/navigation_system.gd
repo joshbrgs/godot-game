@@ -165,6 +165,11 @@ func set_obstacle(id: int, area: Rect2) -> void:
 	_update_passages_near(area)
 
 
+## The ground itself changed: a bridge was finished, or fell.
+func refresh_ground(area: Rect2) -> void:
+	_mark_dirty(area)
+
+
 func remove_obstacle(id: int) -> void:
 	if _obstacles.has(id):
 		var area := _obstacles[id]

@@ -6,7 +6,8 @@ func start_match() -> void:
 	var account := game.economy.account(0)
 	account.gold = 10000.0
 	account.wood = 10000.0
-	account.essence = 10000.0
+	account.ore = 10000.0
+	account.food = 10000.0
 
 
 func test_upgrade_unlocks_units() -> void:
@@ -60,7 +61,7 @@ func test_upgrade_pauses_training_and_can_be_cancelled() -> void:
 	game.commands.submit(CancelTrainingCommand.new(0, keep.entity_id))
 	await _ticks(2)
 	_check(not keep.upgrader.is_upgrading() and keep.producer.queue().size() == 1, "cancels the upgrade first")
-	_check(game.economy.account(0).gold >= gold + 300.0, "for a full refund")
+	_check(game.economy.account(0).gold >= gold + 250.0, "for a full refund")
 
 
 func test_training_counts_for_the_whole_army() -> void:

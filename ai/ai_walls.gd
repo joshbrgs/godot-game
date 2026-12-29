@@ -115,8 +115,7 @@ func _is_free(cell: Vector2i) -> bool:
 	if game.placement.check(game.get_building_data(&"wall"), cell, 0, _ai.player_id) != PlacementSystem.Result.OK:
 		return false
 	var at := game.placement.cells_to_world(Rect2i(cell, Vector2i.ONE)).get_center()
-	return not game.economy.sites().any(func(site: ResourceSite) -> bool:
-		return Vector2(site.position.x, site.position.z).distance_to(at) < AiPlacer.SITE_CLEARANCE)
+	return not game.economy.is_near_deposit(at, AiPlacer.SITE_CLEARANCE)
 
 
 func _is_straight(stretch: Array[Vector2i], next: Vector2i) -> bool:

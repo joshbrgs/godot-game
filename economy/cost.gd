@@ -3,21 +3,23 @@ extends Resource
 
 @export var gold := 0
 @export var wood := 0
-@export var essence := 0
+@export var ore := 0
+@export var food := 0
 
 
 ## A rough single number, for comparing prices.
 func total() -> int:
-	return gold + wood + essence
+	return gold + wood + ore + food
+
+
+func amount(kind: Account.Kind) -> int:
+	return [gold, wood, ore, food][kind]
 
 
 ## The price of [param count] of these.
 func describe(count := 1) -> String:
 	var parts := PackedStringArray()
-	if gold > 0:
-		parts.append("%d gold" % (gold * count))
-	if wood > 0:
-		parts.append("%d wood" % (wood * count))
-	if essence > 0:
-		parts.append("%d essence" % (essence * count))
+	for part: Array in [[gold, "gold"], [wood, "wood"], [ore, "ore"], [food, "food"]]:
+		if part[0] > 0:
+			parts.append("%d %s" % [part[0] * count, part[1]])
 	return ", ".join(parts) if parts else "free"

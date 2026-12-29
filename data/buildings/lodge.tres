@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/lodge_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/lodge_1.res" id="m0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 20
+wood = 70
+
+[resource]
+script = ExtResource("1")
+id = &"lodge"
+display_name = "Hunting Lodge"
+description = "Brings in deer and boar from the woods around it, as long as trees are standing there."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 3.5
+max_health = 300.0
+build_time = 7.0
+max_unevenness = 1.2
+stands_alone = true
+income = 1.5
+income_kind = 3
+source = 3
+cost = SubResource("cost")
+models = Array[Mesh]([ExtResource("m0")])

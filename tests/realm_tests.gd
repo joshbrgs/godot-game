@@ -19,28 +19,27 @@ func test_maps_are_fair_and_connected() -> void:
 		_check(plan.starts.size() == setup.y + 1, "a start for everyone")
 		var from := _beside(plan.starts[0])
 		var goals: Array[Vector3] = []
-		goals.assign(Array(plan.starts).map(_beside) + Array(plan.gold) + Array(plan.ley) + Array(plan.fords))
+		goals.assign(Array(plan.starts).map(_beside) + Array(plan.ore) + Array(plan.fords))
 		for goal in goals:
 			var path := game.navigation.find_path(from, goal)
 			_check(path.size() > 0 and _flat_distance(path[-1], goal) < 2.0, "%s: %s can be reached" % [setup, goal])
 		for start in plan.starts:
-			var veins := Array(plan.gold).filter(func(v: Vector3) -> bool: return _flat_distance(v, start) < Match.HOME_RADIUS)
-			var lines := Array(plan.ley).filter(func(v: Vector3) -> bool: return _flat_distance(v, start) < Match.HOME_RADIUS)
-			_check(veins.size() == 2 and lines.size() == 1, "%s: equal resources at home" % setup)
-		var market := game.get_building_data(&"market")
-		for site in game.economy.sites():
-			game.fog.explore(0, site.position, 10.0)
+			var deposits := Array(plan.ore).filter(func(v: Vector3) -> bool: return _flat_distance(v, start) < Match.HOME_RADIUS)
+			_check(deposits.size() == 3, "%s: equal resources at home" % setup)
+		var mine := game.get_building_data(&"mine")
+		for site in game.economy.deposits:
+			game.fog.explore(0, site, 10.0)
 		game.fog.update_all()
-		for site in game.economy.sites():
-			var cell := game.placement.cells_at(market, site.position, 0).position
-			_check(game.placement.check(market, cell, 0, 0) in [PlacementSystem.Result.OK, PlacementSystem.Result.TOO_FAR], "%s: room on %s" % [setup, site.position])
+		for site in game.economy.deposits:
+			var cell := game.placement.cells_at(mine, site, 0).position
+			_check(game.placement.check(mine, cell, 0, 0) in [PlacementSystem.Result.OK, PlacementSystem.Result.TOO_FAR], "%s: room on %s" % [setup, site])
 		await super.end_match()
 
 
 func test_same_seed_same_map() -> void:
 	var first := MapPlan.new(256, 2, 9)
 	var second := MapPlan.new(256, 2, 9)
-	_check(first.heights == second.heights and first.gold == second.gold, "identical")
+	_check(first.heights == second.heights and first.ore == second.ore, "identical")
 	_check(MapPlan.new(256, 2, 10).heights != first.heights, "another seed differs")
 
 
@@ -114,3 +113,69 @@ func _start_realm(size: int, opponents: int, map_seed: int) -> void:
 
 func _beside(keep: Vector3) -> Vector3:
 	return keep + Vector3(0, 0, 8)
+
+
+func test_bridges_open_a_way_and_can_fall() -> void:
+	await _start_realm(256, 1, 1)
+	# A straight piece of river, away from the fords.
+	var data := game.get_building_data(&"bridge")
+	var from: Variant = null
+	var to: Variant = null
+	for z in range(-60, 60):
+		for x in range(-60, 40):
+			if from != null or not _is_dry(Vector2i(x, z)):
+				continue
+			for width in range(6, 14):
+				var wet := range(1, width).filter(func(i: int) -> bool: return game.terrain.height_at((x + i) * 2 + 1, z * 2 + 1) < Terrain.WADING_LEVEL).size()
+				if _is_dry(Vector2i(x + width, z)) and wet > 3 and wet == range(1, width).filter(func(i: int) -> bool: return game.terrain.height_at((x + i) * 2 + 1, z * 2 + 3) < Terrain.WADING_LEVEL).size():
+					from = Vector2i(x, z)
+					to = Vector2i(x + width, z)
+					break
+	_check(from != null, "a place for a bridge")
+	var west := Vector3(from.x * 2 - 1, 0, from.y * 2 + 2)
+	var east := Vector3(to.x * 2 + 3, 0, to.y * 2 + 2)
+	for at: Vector3 in [west, east]:
+		game.fog.explore(0, at, 30.0)
+	game.fog.update_all()
+	var length := func() -> float:
+		var path := game.navigation.find_path(game.navigation.closest_point(west), game.navigation.closest_point(east))
+		var total := _flat_distance(path[-1], east)
+		for i in path.size() - 1:
+			total += path[i].distance_to(path[i + 1])
+		return total
+	var before: float = length.call()
+	_check(game.placement.check(data, from, 0, 0) == PlacementSystem.Result.LAND, "not on land")
+	var account := game.economy.account(0)
+	account.gold = 2000.0
+	account.wood = 2000.0
+	account.ore = 2000.0
+	var builder := game.entities.spawn_unit(game.worker, 0, game.navigation.closest_point(west))
+	game.commands.submit(BuildWallCommand.new(0, PackedInt32Array([builder.entity_id]), &"bridge", from, to))
+	await _ticks(3)
+	var pieces := game.entities.all_buildings().filter(func(b: Building) -> bool: return b.data.is_bridge)
+	_check(pieces.size() >= 10 and account.wood < 2000.0 - 30 * pieces.size() + 1.0, "it costs a lot (%d pieces)" % pieces.size())
+	await _until(func() -> bool: return pieces.all(func(b: Building) -> bool: return b.is_complete()), 260.0)
+	_check(pieces.all(func(b: Building) -> bool: return b.is_complete()), "one worker gets it done")
+	await _navmesh_settled()
+	var after: float = length.call()
+	_check(after < before * 0.7 and after < 50.0, "a short way over (%d m instead of %d)" % [after, before])
+	var walker := game.entities.spawn_unit(game.soldier, 0, game.navigation.closest_point(west))
+	walker.issue_order(UnitOrder.move(east))
+	await _until(walker.is_idle, 30.0)
+	_check(_flat_distance(walker.global_position, east) < 3.0, "and soldiers take it")
+	var middle: Building = pieces[pieces.size() / 2]
+	var x := middle.global_position.x
+	walker.global_position = middle.global_position
+	middle.health.take_damage(10000.0, 0)
+	await _navmesh_settled()
+	_check(not is_instance_valid(walker) or walker.health.is_dead(), "whoever stands on it falls")
+	for piece: Variant in pieces:
+		if is_instance_valid(piece) and absf(piece.global_position.x - x) < 1.0:
+			game.entities.remove(piece.entity_id)
+	await _navmesh_settled()
+	_check(length.call() > before * 0.9, "and the way is cut (%d m)" % length.call())
+
+
+func _is_dry(cell: Vector2i) -> bool:
+	return game.placement.check_cell(cell, 0) != PlacementSystem.Result.WATER and game.placement.check_cell(cell + Vector2i.DOWN, 0) != PlacementSystem.Result.WATER \
+			and game.terrain.height_range(Rect2(Vector2(cell) * 2.0, Vector2(2, 4))).x > Terrain.WATER_LEVEL

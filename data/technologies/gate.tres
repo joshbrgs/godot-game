@@ -8,7 +8,6 @@
 script = ExtResource("20")
 gold = 0
 wood = 40
-essence = 0
 
 [resource]
 script = ExtResource("1")

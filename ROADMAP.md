@@ -5,38 +5,35 @@ and the ideas behind it.
 
 ## Next
 
-1. **Food.** See below. Comes early, because it changes what everything else costs.
-2. **Walls to stand on.** Two cells thick, with a walkway and stairs. Archers on top reach further and
+1. **Walls to stand on.** Two cells thick, with a walkway and stairs. Archers on top reach further and
    are harder to hit; siege towers let troops onto the walkway instead of over the wall. Then boiling
-   oil, moats and stronger gates. Needs paths on two levels.
-3. **More upgrades.** Separate armour against blades, arrows and magic. Unit abilities: shield wall,
+   oil, moats and stronger gates. Needs paths on two levels. See below.
+2. **More upgrades.** Separate armour against blades, arrows and magic. Unit abilities: shield wall,
    volley, cavalry charge.
-4. **Factions**, two first to get the system right, then the rest. See below.
-5. **Heroes**: experience, a skill tree, equipment.
-6. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
-7. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
-8. **First person**, as the hero or any soldier on foot.
-9. **Curses**: vampires and werewolves, with day and night.
+3. **Factions**, two first to get the system right, then the rest. See below.
+4. **Heroes**: experience, a skill tree, equipment.
+5. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
+6. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
+7. **First person**, as the hero or any soldier on foot.
+8. **Curses**: vampires and werewolves.
 
-Bridges could follow roads, so that fords aren't the only way across a river.
+## Walls to stand on
 
-## Food
+Pieces that go on a walkway or replace a section, like the towers do now:
 
-A fourth resource. Each source suits another kind of land, so where a player settles matters:
+- **Archer post**: a wooden shield roof for a squad of archers, who reach further and are hard to hit.
+- **Cauldron** over a gate: boiling oil on whoever is at the foot of the wall, refilled with wood.
+- **Catapult platform**: a siege engine that belongs to the wall, with a crew from the garrison.
+- **Arrow stores**, where archers and players in first person refill.
 
-| Source | How | Good | Bad |
-|---|---|---|---|
-| Wheat | A mill with fields around it, worked by workers | Steady, never runs out | Needs open, level ground; fields burn easily |
-| Fish | A fishing hut on the shore of a lake or river; boats later | Little work | Shores are few and contested |
-| Meat | Workers hunt deer and boar that roam the map | A lot at once, from the start | Herds shrink and must be left some to recover; boars fight back |
+## Land and trade, later
 
-- **What it is for.** Training soldiers costs food instead of part of the gold. To begin with there is
-  no upkeep: a shortage then only slows training, and nobody loses an army to a wheat field.
-  Upkeep could become a setting for very long matches.
-- **Trade.** A market swaps food for gold at a poor rate, so that a map without a lake is still fair.
-- **Needs:** a fourth number in the HUD, costs and saves; animals that flee, roam and breed; mills,
-  fields and huts with models; and an AI that settles for food as it does for gold. `MapPlan` has to
-  give every slice of land the same herds and shores.
+- **Fish** from huts on the shore, and boats. A few places, much contested.
+- **Wild deer and boar** that roam and flee, for workers to hunt. Meat comes from hunting lodges for now.
+- **Lesser villages** that recruit the kind of troops at home in that land, whatever your faction, and
+  sellswords of other factions now and then.
+- **Trade** at a market: swap what you have too much of, at a poor rate.
+- **Caravans** between your villages and markets, which pay by distance and need protecting.
 
 ## Factions
 
@@ -78,7 +75,7 @@ best at, at least two units nobody else has, and its own hero.
 
 - A keep at zero health no longer collapses. It is **breached**: it stops shooting, training and
   earning, and its gate stands open.
-- Inside waits its lord, tougher with each tier of the keep and different for each faction. Up to a few
+- Inside waits its lord, the squad that was promoted to it, tougher with each tier of the keep and different for each faction. Up to a few
   squads, or a hero, are sent in to fight them. If the lord falls, so does the keep, and the
   attacker chooses between razing it and taking it over. If the attackers fall or give up, the defender can
   repair the keep and close the breach.
@@ -90,11 +87,13 @@ best at, at least two units nobody else has, and its own hero.
 ## First person
 
 - Take over the hero **or any soldier on foot**, at any time, and let go again. Mount & Blade style: aimed
-  blows and blocks, bows drawn and led by hand. Riders and siege crews can follow later.
+  blows and blocks, bows drawn and led by hand. 
 - While in someone's boots there is no building and no managing from afar; squads keep their orders, and those
   nearby follow simple calls such as follow, hold and charge.
 - Taking over a soldier leads their whole squad. If they fall, the view passes to the next in the
   squad, and back above the map after the last one.
+- **Two weapons** at a time, such as a bow and a sword. **Arrows run out** and are refilled at walls and in keeps.
+- **Mount** horses, and **man siege engines** and what stands on walls: aim a ballista, load a catapult.
 - It is a mode of its own: another camera and controls, combat by hits instead of by numbers,
   and models and ground that hold up from close by. The world keeps running at the same speed, so nothing in the simulation has to
   change for everybody else.
@@ -112,5 +111,5 @@ For the factions with human blood (Empire and Vikingr), later than everything ab
 - **A choice, not only a punishment.** Players may embrace it, for power and a night-time army, or
   cure it: quarantine the squad, have Menders treat it at a Shrine, or hunt down whoever started it.
   Embracing it costs something too, such as folk who fear you and menders who refuse to help.
-- **Needs first:** a day and night cycle that changes light, sight and these stats; units that can
+- **Needs first:** stats that follow the day and night there already is; units that can
   change what they are in the middle of a match; and factions.

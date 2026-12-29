@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://economy/camp_data.gd" id="1"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/buildings/tavern.tres" id="3"]
+[ext_resource type="Resource" path="res://data/buildings/wayside_tavern.tres" id="3"]
 [ext_resource type="Resource" path="res://data/units/troll.tres" id="4"]
 [ext_resource type="Resource" path="res://data/units/bandit.tres" id="5"]
 [ext_resource type="Resource" path="res://data/units/wolf.tres" id="6"]

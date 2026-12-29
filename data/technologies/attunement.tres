@@ -8,18 +8,17 @@
 script = ExtResource("3")
 gold = 80
 wood = 80
-essence = 0
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")
-stat = 8
+stat = 9
 amount = 0.25
 
 [resource]
 script = ExtResource("1")
 id = &"attunement"
 display_name = "Attunement"
-description = "Income +25%"
+description = "Casters are trained 25% faster"
 building = &"shrine"
 tier = 1
 shared = false

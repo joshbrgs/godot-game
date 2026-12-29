@@ -16,14 +16,12 @@
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
 gold = 300
-wood = 200
-essence = 0
+wood = 250
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
-gold = 300
-wood = 0
-essence = 0
+gold = 250
+ore = 100
 
 [sub_resource type="Resource" id="tier_2"]
 script = ExtResource("40")
@@ -38,9 +36,8 @@ build_radius = 8.0
 
 [sub_resource type="Resource" id="tier_cost_3"]
 script = ExtResource("20")
-gold = 600
-wood = 0
-essence = 0
+gold = 450
+ore = 250
 
 [sub_resource type="Resource" id="tier_3"]
 script = ExtResource("40")

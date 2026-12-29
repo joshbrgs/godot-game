@@ -1,7 +1,7 @@
 class_name SettlementSystem
 extends Node
-## Villagers move into finished homes by themselves. They pay taxes, and each one makes room for
-## another unit in the army. They come sooner where there is something to come for, and not at all
+## Villagers move into finished homes by themselves. They spend gold at markets and taverns, and each
+## one makes room for another unit in the army. They need food and firewood, and leave without. They come sooner where there is something to come for, and not at all
 ## to places that were attacked just now. A home that loses health loses people.
 
 const INTERVAL := 15
@@ -9,12 +9,15 @@ const INTERVAL := 15
 const MOVE_IN_TIME := 16.0
 ## How much sooner they come for each of these nearby.
 const ATTRACTION := 0.35
-const DRAWS: Array[StringName] = [&"market", &"shrine", &"tavern", &"watchtower", &"village", &"barracks"]
+const DRAWS: Array[StringName] = [&"market", &"shrine", &"tavern", &"watchtower", &"village", &"mill", &"mine"]
 const NEARBY := 32.0
 ## Seconds after an attack before anyone dares to move in.
 const FEAR := 30.0
-## Gold per second that one villager pays.
-const TAX := 0.12
+## What one villager uses up per second.
+const FOOD := 0.03
+const FIREWOOD := 0.008
+## Seconds for one villager to leave a home when there is nothing to eat or burn.
+const MOVE_OUT_TIME := 25.0
 
 var _game: Match
 
@@ -49,7 +52,9 @@ func _physics_process(delta: float) -> void:
 		if building.data.villagers == 0 or not building.is_complete():
 			continue
 		var before := building.villagers()
-		if building.residents < building.room() and _game.time_played - building.last_hurt > FEAR:
+		if _game.economy.account(building.owner_id).is_short:
+			building.residents = maxf(building.residents - delta * INTERVAL / MOVE_OUT_TIME, 0.0)
+		elif building.residents < building.room() and _game.time_played - building.last_hurt > FEAR:
 			building.residents += delta * INTERVAL / MOVE_IN_TIME * attraction(building)
 		building.residents = minf(building.residents, building.room())
 		changed = changed or building.villagers() != before

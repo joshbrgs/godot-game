@@ -28,13 +28,14 @@ trying things out; F2 sends an enemy wave.
 | Menu (pauses) | Esc with nothing selected, F10 | Start |
 | Upgrades | T or the button | Press right stick |
 | Repair (with a worker) | Right-click a damaged building | X |
+| Post a unit in a keep, village or tower | Right-click the building | X |
 | Next idle worker | `.` or the button | |
 | Stance / patrol to the pointer | V / P, or the buttons | D-pad up / LT + D-pad up |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
 
-Hold and drag to draw a wall; double-click a section to select everything connected to it.
+Hold and drag to draw a wall, road or bridge; double-click a section to select everything connected to it.
 The same list is in the game, under Controls in the main menu and the pause menu.
 
 ## Layout
@@ -43,7 +44,7 @@ The same list is in the game, under Controls in the main menu and the pause menu
     components/  reusable parts: Mover, Health, Attacker, Producer, Selectable
     ai/          computer opponent: spending, placement, army
     fog/         fog of war: vision grids, remembered buildings, ground shader
-    economy/     accounts, costs, income, resource sites
+    economy/     accounts, costs, income, ore deposits, gathering
     entities/    units and buildings, with their data classes
     progression/ building tiers, upgrade trees, research
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
@@ -67,21 +68,21 @@ The same list is in the game, under Controls in the main menu and the pause menu
 
 `MapPlan` generates a map from a size, a number of players and a seed. Every player gets the same
 slice of land around the centre: home resources, expansions, forests and small lakes. Only the
-hills differ. Rivers run between the slices from a lake in the middle, and armies cross them at
+hills differ. Sizes go from 256 m, for an evening, to 2 km, meant for weeks of play across saves. Rivers run between the slices from a lake in the middle, and armies cross them at
 fords. `realm_tests` checks that everything can be reached for several sizes and seeds.
 
 The small valley (`maps/skirmish.tscn`, `maps/sandbox.tscn`) is laid out by hand.
 
 What keeps large maps fast: the ground, trees and navmesh are split into blocks; units on long
 trips share the middle of their route (`NavigationSystem.find_path()`); and a new building only
-re-routes units whose way it affects.
+re-routes units whose way it affects. Camps nobody is near are asleep (`Slumber`).
 
 ## Land and camps
 
-Keeps and storehouses can be built anywhere. Everything else has to be within reach of a finished
-keep (`build_radius`), and each keep upgrade widens that. Posts mark the border while placing.
+Keeps, villages and lumber yards can be built anywhere. Everything else has to be within reach of a finished
+keep or village (`build_radius`), and each upgrade of those widens that. Posts mark the border while placing.
 
-Neutral camps (`data/camps/`) guard an Old Mine (gold), a Forgotten Shrine (essence) or a Wayside
+Neutral camps (`data/camps/`) guard an Old Mine (ore), a Forgotten Shrine (Menders) or a Wayside
 Tavern (homes and Sellswords for hire). Beat the guards, then keep fighting units next to the
 building for 8 seconds to take it (`CaptureSystem`). These buildings can't be destroyed, and enemies
 can take them back. Camps further from the players' starts are stronger. Neutrals are simply one
@@ -102,7 +103,30 @@ Everyone moves 25% faster on the dirt roads that come with a generated map, and 
 that players build. Pick the Road with a worker, then hold and drag like for a wall. Roads cost 2 wood
 and 1 gold a cell, can go anywhere you have explored, and serve enemies just as well. Units make a
 detour over a road if that is quicker. Buildings can go on top of roads, which removes them there.
-`RoadSystem` keeps them and finds the way; the AI links its keeps and far-off markets with them (`AiRoads`).
+Where a road climbs, it is drawn as a flight of steps. `RoadSystem` keeps them and finds the way; the AI links its keeps and far-off buildings with them (`AiRoads`).
+
+## Bridges
+
+Pick the Bridge with a worker and drag from one bank to the other, in a straight line. It is built in
+pieces from the bank outwards, and every 2 m costs 12 gold, 30 wood and 4 ore and takes a while. Anyone can
+use it, and anyone can knock it down: a gap closes the way, and whoever stands on that piece over deep
+water is lost.
+
+## Day and night
+
+A day lasts 12 minutes. At night, packs of wolves, trolls, wights, werewolves and vampires come out of the dark and
+head for the nearest homes. They get stronger with each night and leave at dawn (`NightRaids`).
+
+## Villages, lords and garrisons
+
+- **Houses** fill with villagers (`SettlementSystem`), as long as there is enough to eat. Villagers bring in gold and make room for
+  more troops, and leave when food runs out or their home is attacked.
+- A **Village** is a small centre away from the keep, with its own reach for buildings around it. It trains
+  Militia, and Sellswords once it has a Town Hall.
+- Every keep after the first needs a **lord**: a squad that has earned a rank and is sent to live there. Without
+  one the keep doesn't train, earn or widen your land.
+- Keeps, villages and towers take in a **garrison**, which shoots or fights from inside and comes out when
+  told to, or when the building falls (`Garrison`).
 
 ## Walls and sieges
 
@@ -139,12 +163,19 @@ the affected ones are re-baked, on a background thread. See `systems/navigation_
 
 ## Economy
 
-- **Wood** comes from trees, which workers chop. **Gold** comes from veins, mined by hand, by a
-  market, or both: a market earns by itself, and its owner's workers can keep mining around it.
-  **Essence** comes from shrines.
-- Workers carry loads to the nearest keep, market or storehouse, so build those close by.
-- Markets and shrines work on any ground, but earn 3x on a gold vein or ley line. Off a site,
-  buildings of the same kind within 16 m share one income, so packing them together doesn't pay.
+| | From | For |
+|---|---|---|
+| Gold | Markets and taverns, by how many villagers live within 32 m | Everything, above all troops |
+| Wood | Workers chopping trees, faster near a lumber yard | Buildings, archers, siege engines |
+| Ore | Mines, by what lies under them | Armour, towers, better buildings |
+| Food | Mills (wheat, on open ground) and hunting lodges (meat, among trees) | Troops, and everyone who lives here |
+
+- Nothing on the map shows where the ore is. While you place a mine, mill or lodge, a number above it says what it
+  would bring in there, and the panel says how good a spot that is. Neighbours share what there is.
+- Workers can lend a hand at mines and mills, up to four at each. They carry loads to the nearest keep,
+  village, market or lumber yard, so build those close by.
+- Villagers, villages and taverns use up food and firewood all the time. When either runs out, taverns close
+  and people move away. The top bar shows the balance.
 - Each player can have 8 workers (`EconomySystem.WORKER_LIMIT`).
 
 Trees are data in `Forest`, not nodes. They take up build cells but don't block movement; groves
@@ -156,14 +187,17 @@ the valley and 80 to 120 on generated maps, by size.
 
 ## Upgrades
 
-Buildings are upgraded with gold, one tier at a time; training there pauses meanwhile.
+Buildings are upgraded with gold and ore, one tier at a time; training there pauses meanwhile.
 
 | Building | Tier 2 | Tier 3 |
 |---|---|---|
 | Keep | Stronghold: +2 workers, +10 population | Citadel: the same again |
 | Barracks | War Hall: Rider, Ironguard | Siege Works: Siege Ram, Catapult, Siege Tower (needs a Stronghold) |
 | Market | Trading Hall: +50% income | |
-| Shrine | Sanctum: Stormcaller, +50% income (needs a Stronghold) | |
+| Mine | Deep Mine: +50% ore | |
+| Mill | Great Mill: +50% wheat | |
+| Tavern | Inn: +50% gold | |
+| Shrine | Sanctum: Stormcaller (needs a Stronghold) | |
 | Watchtower | Bastion: +75% health (needs a Stronghold) | |
 | Palisade | Stone Wall: 3x health, resists all but siege | Fortified Wall: 6x health (needs a Stronghold) |
 
@@ -241,13 +275,16 @@ Add `-- test_name` to run just some of them.
 - [x] Fog of war
 - [x] Wood, manual gathering, worker limit
 - [x] Building tiers, an upgrade tree for every kind of building
-- [x] Generated maps up to 1 km across with rivers and lakes, minimap, menus
+- [x] Generated maps with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units
 - [x] Repairs, healing, stances and patrols
 - [x] Roads that make travel quicker
+- [x] Day and night, raids after dark
+- [x] Villages, garrisons, lords of keeps, maps up to 2 km
+- [x] Gold, wood, ore and food; upkeep; bridges
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

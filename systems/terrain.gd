@@ -10,6 +10,8 @@ const BLOCK := 32
 const WATER_LEVEL := -0.45
 ## Ground lower than this is under deep water, which can't be walked through.
 const WADING_LEVEL := -1.0
+## How high the planks of a bridge are.
+const DECK_LEVEL := -0.1
 
 enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP }
 
@@ -38,6 +40,8 @@ var _quads: int
 var _heights := PackedFloat32Array()
 var _roads := PackedFloat32Array()
 var _has_water := false
+## Cells that a bridge covers.
+var _decks: Dictionary[Vector2i, bool] = {}
 ## One pixel for each cell that the local player knows to be paved.
 var _paved: Image
 var _paved_texture: ImageTexture
@@ -65,7 +69,22 @@ func bounds() -> Rect2:
 	return Rect2(-size / 2.0, -size / 2.0, size, size)
 
 
+## Where one can walk or land: the ground, or a bridge over it.
 func height_at(x: float, z: float) -> float:
+	var height := ground_height_at(x, z)
+	if _decks and _decks.has(Vector2i(floori(x / SPACING), floori(z / SPACING))):
+		return maxf(height, DECK_LEVEL)
+	return height
+
+
+func set_deck(cell: Vector2i, there: bool) -> void:
+	if there:
+		_decks[cell] = true
+	else:
+		_decks.erase(cell)
+
+
+func ground_height_at(x: float, z: float) -> float:
 	var gx := clampf((x + size / 2.0) / SPACING, 0.0, _quads)
 	var gz := clampf((z + size / 2.0) / SPACING, 0.0, _quads)
 	var ix := mini(int(gx), _quads - 1)
@@ -144,6 +163,11 @@ func get_faces(area: Rect2, walkable_only := false) -> PackedVector3Array:
 			var b := _vertex(ix + 1, iz)
 			var c := _vertex(ix + 1, iz + 1)
 			var d := _vertex(ix, iz + 1)
+			if _decks and _decks.has(Vector2i(ix, iz) - Vector2i.ONE * (_quads / 2)):
+				a.y = maxf(a.y, DECK_LEVEL)
+				b.y = maxf(b.y, DECK_LEVEL)
+				c.y = maxf(c.y, DECK_LEVEL)
+				d.y = maxf(d.y, DECK_LEVEL)
 			if walkable_only and minf(minf(a.y, b.y), minf(c.y, d.y)) < WADING_LEVEL:
 				continue
 			faces.append_array([a, b, c, a, c, d])

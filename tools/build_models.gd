@@ -25,7 +25,9 @@ const THATCH := Color("9c8350")
 const SLATE := Color("475262")
 const SNOW := Color("e4ebf0")
 const HOLLOW := Color("1d1a18")
-const ESSENCE := Color("b48cff")
+const CRYSTAL := Color("b48cff")
+const ORE := Color("8fa3b3")
+const WHEAT := Color("cfa84a")
 const FROST := Color("8fd6ff")
 const HEALING := Color("8fe08a")
 const EMBER := Color("ffb347")
@@ -44,13 +46,16 @@ func _initialize() -> void:
 		_save("buildings/house_%d" % tier, _house(tier))
 		_save("buildings/village_%d" % tier, _village(tier))
 		_save("buildings/market_%d" % tier, _market(tier))
+		_save("buildings/mine_%d" % tier, _mine(tier))
+		_save("buildings/mill_%d" % tier, _mill(tier))
+		_save("buildings/tavern_%d" % tier, _tavern(tier))
 		_save("buildings/shrine_%d" % tier, _shrine(tier))
 		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
-	for id: String in ["road", "storehouse", "tavern", "old_mine", "forgotten_shrine"]:
+	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge"]:
 		_save("buildings/%s_1" % id, call("_" + id))
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower"]:
 		_save("buildings/%s" % id, call("_" + id))
-	for id: String in ["pine", "rock", "tuft", "gold_vein", "ley_line"]:
+	for id: String in ["pine", "rock", "tuft"]:
 		_save("nature/%s" % id, call("_" + id))
 	quit()
 
@@ -489,7 +494,7 @@ func _stones(kit: Kit, count: int, fallen: bool, color: Color) -> void:
 		var broken := fallen and i % 3 == 1
 		kit.box(Vector3(0.55, 1.0 if broken else 2.5, 0.34), at, color.darkened(0.06 * (i % 3)), Vector3(4 if not fallen else 4 * (i % 3), angle, 0))
 		if not broken:
-			kit.box(Vector3(0.2, 0.7, 0.36), at + Vector3.UP * 0.9, ESSENCE if not fallen else color.darkened(0.35), Vector3(4, angle, 0))
+			kit.box(Vector3(0.2, 0.7, 0.36), at + Vector3.UP * 0.9, CRYSTAL if not fallen else color.darkened(0.35), Vector3(4, angle, 0))
 
 
 func _shrine(tier: int) -> Kit:
@@ -503,8 +508,8 @@ func _shrine(tier: int) -> Kit:
 		for i in 6:
 			var at := Vector3(0, 2.55, 1.45).rotated(Vector3.UP, TAU * (i + 0.5) / 6.0)
 			kit.box(Vector3(1.5, 0.28, 0.4), at, PALE_STONE.lightened(0.1), Vector3(0, 60.0 * (i + 0.5), 0))
-	kit.cylinder(0.42, 0.05, 1.5, Vector3.UP * lift, ESSENCE, Vector3.ZERO, 5)
-	kit.cone(0.42, 1.6, Vector3.UP * (lift + 1.5), ESSENCE.lightened(0.25), Vector3.ZERO, 5)
+	kit.cylinder(0.42, 0.05, 1.5, Vector3.UP * lift, CRYSTAL, Vector3.ZERO, 5)
+	kit.cone(0.42, 1.6, Vector3.UP * (lift + 1.5), CRYSTAL.lightened(0.25), Vector3.ZERO, 5)
 	for side: float in [-1.0, 1.0]:
 		_banner(kit, Vector3(1.6 * side, 0, 1.6), 2.4, 0.7)
 	return kit
@@ -531,7 +536,7 @@ func _road() -> Kit:
 	return kit
 
 
-func _storehouse() -> Kit:
+func _lumber_yard() -> Kit:
 	var kit := Kit.new()
 	kit.box(Vector3(3.6, 0.15, 1.7), Vector3.ZERO, DARK_WOOD)
 	for x: float in [-1.7, -0.1]:
@@ -600,8 +605,11 @@ func _village(tier: int) -> Kit:
 	return kit
 
 
-func _tavern() -> Kit:
+func _tavern(tier: int) -> Kit:
 	var kit := Kit.new()
+	if tier == 2: # Another floor.
+		_hall(kit, Vector3(2.4, 1.3, 2.2), Vector3(-0.7, 2.9, 0.6), WHITE.darkened(0.1), SLATE, 1.2)
+		_window(kit, Vector3(-0.7, 3.4, 1.72))
 	kit.box(Vector3(5.6, 0.25, 5.6), Vector3.ZERO, DARK_STONE)
 	_hall(kit, Vector3(3.3, 2.0, 4.8), Vector3(-0.7, 0.2, 0), WHITE.darkened(0.15), THATCH, 1.9)
 	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(1.2, 0, 0.6)))
@@ -629,10 +637,84 @@ func _old_mine() -> Kit:
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(0.07, 0.07, 1.2), Vector3(-0.4 + 0.25 * side, 0, 1.4), IRON)
 	kit.box(Vector3(0.75, 0.45, 0.6), Vector3(1.4, 0.2, 1.2), DARK_WOOD, Vector3(0, 25, 0))
-	kit.ball(0.3, Vector3(1.4, 0.45, 1.2), GOLD, 0.7)
+	kit.ball(0.3, Vector3(1.4, 0.45, 1.2), ORE, 0.7)
 	for i in 4:
-		kit.cone(0.16, 0.5, Vector3(-1.6 + 0.9 * i, 0.9 + 0.3 * (i % 2), 0.3 - 0.2 * i), GOLD, Vector3(25, 40 * i, 20), 4)
+		kit.cone(0.16, 0.5, Vector3(-1.6 + 0.9 * i, 0.9 + 0.3 * (i % 2), 0.3 - 0.2 * i), ORE, Vector3(25, 40 * i, 20), 4)
 	_banner(kit, Vector3(2.5, 0, 1.4), 2.4, 0.7)
+	return kit
+
+
+## A shaft into a heap of rock, with a wheel over it.
+func _mine(tier: int) -> Kit:
+	var kit := Kit.new()
+	kit.ball(1.5, Vector3(-0.2, -0.6, -0.7), DARK_STONE, 0.95)
+	kit.ball(0.9, Vector3(1.1, -0.3, -0.9), STONE, 0.8)
+	kit.box(Vector3(1.3, 1.25, 0.7), Vector3(-0.3, 0, 0.35), DARK_STONE)
+	_door(kit, Vector3(-0.3, 0, 0.7), 0.85, 1.05)
+	kit.box(Vector3(1.4, 0.18, 0.25), Vector3(-0.3, 1.2, 0.72), WOOD)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.06, 0.06, 1.1), Vector3(-0.3 + 0.2 * side, 0, 1.3), IRON)
+		kit.box(Vector3(0.12, 2.6 if tier == 1 else 3.6, 0.12), Vector3(-0.3 + 0.55 * side, 0.2, -0.3), DARK_WOOD, Vector3(0, 0, 7 * side))
+	kit.box(Vector3(1.0, 0.14, 0.14), Vector3(-0.3, 2.7 if tier == 1 else 3.7, -0.3), DARK_WOOD)
+	kit.cylinder(0.42, 0.42, 0.1, Vector3(-0.3, 2.4 if tier == 1 else 3.4, -0.24), LIGHT_WOOD, Vector3(90, 0, 0), 8)
+	kit.box(Vector3(0.6, 0.4, 0.5), Vector3(1.05, 0.15, 1.1), DARK_WOOD, Vector3(0, 25, 0))
+	kit.ball(0.27, Vector3(1.05, 0.5, 1.1), ORE, 0.7)
+	for i in 3:
+		kit.cone(0.14, 0.45, Vector3(-1.3 + 0.75 * i, 0.55 + 0.25 * (i % 2), -0.1 - 0.2 * i), ORE.lightened(0.15), Vector3(25, 40 * i, 20), 4)
+	if tier == 2:
+		kit.box(Vector3(1.1, 1.0, 1.0), Vector3(-1.2, 0, 1.1), WOOD)
+		kit.box(Vector3(1.3, 0.14, 1.2), Vector3(-1.2, 1.0, 1.1), SLATE)
+	_banner(kit, Vector3(1.65, 0, -0.2), 2.3, 0.6)
+	return kit
+
+
+## A windmill between sheaves.
+func _mill(tier: int) -> Kit:
+	var kit := Kit.new()
+	var height := 3.6 if tier == 1 else 4.6
+	kit.cylinder(1.0, 1.35, height, Vector3(0, 0, -0.2), WHITE.darkened(0.12) if tier == 1 else PALE_STONE, Vector3.ZERO, 8)
+	kit.cone(1.25, 1.3, Vector3(0, height, -0.2), THATCH if tier == 1 else SLATE, Vector3.ZERO, 8)
+	_door(kit, Vector3(0, 0, 1.12), 0.7, 1.15)
+	_window(kit, Vector3(0, height * 0.55, 0.98))
+	var hub := Vector3(0, height * 0.88, 1.15)
+	kit.box(Vector3(0.2, 0.2, 0.6), hub - Vector3(0, 0.1, 0.2), DARK_WOOD)
+	for i in 4:
+		var angle := 45.0 + 90.0 * i
+		var out := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(angle))
+		kit.box(Vector3(0.09, 2.1, 0.07), hub + Vector3(0, 0, 0.08), DARK_WOOD, Vector3(0, 0, angle))
+		kit.box(Vector3(0.5, 1.5, 0.04), hub + out * 0.55 + Vector3(0, 0, 0.1), Kit.team(1.25) if i % 2 == 0 else WHITE, Vector3(0, 0, angle))
+	for i in 5:
+		var at := Vector3(-1.5 + 0.75 * i, 0, 1.6 if i % 2 == 0 else 1.45)
+		if absf(at.x) > 0.5:
+			kit.cone(0.26, 0.85, at, WHEAT.darkened(0.08 * (i % 2)), Vector3(4, 30 * i, 0), 6)
+	return kit
+
+
+## A log cabin with hides and antlers.
+func _lodge() -> Kit:
+	var kit := Kit.new()
+	_hall(kit, Vector3(2.5, 1.4, 2.3), Vector3(-0.3, 0, -0.2), WOOD, THATCH.darkened(0.25), 1.5)
+	for i in 4:
+		kit.box(Vector3(2.62, 0.1, 2.42), Vector3(-0.3, 0.15 + 0.35 * i, -0.2), DARK_WOOD)
+	_door(kit, Vector3(-0.3, 0, 1.02), 0.7, 1.1)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.6, 0.07), Vector3(-0.3 + 0.12 * side, 1.7, 1.05), WHITE, Vector3(0, 0, -35 * side))
+		kit.box(Vector3(0.08, 1.5, 0.08), Vector3(1.4, 0, 0.4 + 0.65 * side), DARK_WOOD)
+	kit.box(Vector3(0.08, 0.08, 1.5), Vector3(1.4, 1.4, 0.4), DARK_WOOD)
+	kit.box(Vector3(0.05, 0.9, 0.9), Vector3(1.4, 0.45, 0.4), FUR)
+	kit.cylinder(0.3, 0.3, 0.35, Vector3(1.2, 0, 1.45), LIGHT_WOOD)
+	_banner(kit, Vector3(-1.65, 0, 1.5), 2.4, 0.6)
+	return kit
+
+
+## One piece. The planks are at the origin's height and the posts go down into the water.
+func _bridge() -> Kit:
+	var kit := Kit.new()
+	for i in 4:
+		kit.box(Vector3(0.46, 0.14, 2.0), Vector3(-0.75 + 0.5 * i, -0.14, 0), LIGHT_WOOD.darkened(0.07 * (i % 3)))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(2.0, 0.22, 0.2), Vector3(0, -0.36, 0.7 * side), DARK_WOOD)
+		kit.box(Vector3(0.24, 3.0, 0.24), Vector3(0, -3.2, 0.7 * side), DARK_WOOD)
 	return kit
 
 
@@ -769,20 +851,3 @@ func _tuft() -> Kit:
 		var lean := Vector3(18, 90 * i + 20, 0)
 		kit.cone(0.07, 0.42 + 0.08 * (i % 2), Vector3(0, 0, 0.1).rotated(Vector3.UP, TAU * i / 4.0), Color("6f7d45"), lean, 3)
 	return kit
-
-
-## One cluster of crystals; see [ResourceSite].
-func _vein(crystal: Color, stone: Color, tall: float) -> Kit:
-	var kit := Kit.new()
-	kit.ball(0.5, Vector3(0.1, -0.3, 0), stone, 0.8)
-	kit.cone(0.28, tall, Vector3(0, -0.05, 0), crystal, Vector3(10, 0, 8), 5)
-	kit.cone(0.18, tall * 0.65, Vector3(0.32, -0.05, 0.15), crystal.lightened(0.2), Vector3(-12, 0, -26), 4)
-	return kit.cone(0.15, tall * 0.5, Vector3(-0.25, -0.05, 0.25), crystal.darkened(0.1), Vector3(24, 0, 20), 4)
-
-
-func _gold_vein() -> Kit:
-	return _vein(Color("f0bd35"), DARK_STONE, 1.1)
-
-
-func _ley_line() -> Kit:
-	return _vein(Color("9a6cf5"), SLATE, 1.7)

@@ -12,6 +12,8 @@ uniform vec3 dirt_color : source_color = vec3(0.47, 0.41, 0.31);
 uniform vec3 stone_color : source_color = vec3(0.52, 0.51, 0.48);
 
 varying vec2 world;
+varying float height;
+varying float steep;
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1130));
@@ -30,7 +32,10 @@ void vertex() {
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_linear(COLOR.rgb);
 	}
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world = at.xz;
+	height = at.y;
+	steep = 1.0 - NORMAL.y;
 }
 
 void fragment() {
@@ -52,6 +57,11 @@ void fragment() {
 		vec2 inside = abs(fract(stone) - 0.5);
 		float joint = smoothstep(0.36, 0.48, max(inside.x, inside.y));
 		vec3 cobbles = stone_color * mix(0.78, 1.15, hash(floor(stone))) * mix(1.0, 0.55, joint);
+		// Steps where it climbs: a bright edge above a dark riser.
+		float step_at = fract(height * 4.0);
+		float flight = smoothstep(0.012, 0.03, steep);
+		vec3 treads = stone_color * mix(0.6, 1.05, smoothstep(0.16, 0.26, step_at)) * mix(1.0, 1.15, smoothstep(0.82, 0.92, step_at));
+		cobbles = mix(cobbles, treads * mix(0.9, 1.08, hash(floor(world * 0.8))), flight);
 		color = mix(color, cobbles, smoothstep(0.3, 0.5, road + ragged * 0.5));
 	}
 	ALBEDO = color * light;

@@ -16,13 +16,11 @@
 script = ExtResource("20")
 gold = 50
 wood = 100
-essence = 0
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
 gold = 200
 wood = 0
-essence = 0
 
 [sub_resource type="Resource" id="tier_2"]
 script = ExtResource("40")
@@ -32,7 +30,6 @@ icon = ExtResource("icon_2")
 time = 25.0
 base_tier = 2
 health_bonus = 0.3
-income_bonus = 0.5
 trains = Array[ExtResource("30")]([ExtResource("50")])
 
 [resource]
@@ -40,7 +37,7 @@ script = ExtResource("1")
 id = &"shrine"
 is_rural = true
 display_name = "Shrine"
-description = "Gathers essence, and three times as much on a ley line. Trains casters."
+description = "Trains casters. Villagers like to live near one."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 2)
@@ -49,8 +46,6 @@ max_health = 400.0
 build_time = 10.0
 max_unevenness = 1.0
 cost = SubResource("cost")
-income = 0.2
 trains = Array[ExtResource("30")]([ExtResource("51")])
-income_kind = 1
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
 models = Array[Mesh]([ExtResource("shrine_0"), ExtResource("shrine_1")])

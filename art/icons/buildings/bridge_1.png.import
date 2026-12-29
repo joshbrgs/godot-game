@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkjpolxqm8j53"
-path="res://.godot/imported/storehouse_1.png-a0bf2730e62837ca8654f07f6942cb88.ctex"
+uid="uid://dbe7itxtkbitf"
+path="res://.godot/imported/bridge_1.png-071de2c91ab8d0be799936e439ec7c34.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/buildings/storehouse_1.png"
-dest_files=["res://.godot/imported/storehouse_1.png-a0bf2730e62837ca8654f07f6942cb88.ctex"]
+source_file="res://art/icons/buildings/bridge_1.png"
+dest_files=["res://.godot/imported/bridge_1.png-071de2c91ab8d0be799936e439ec7c34.ctex"]
 
 [params]
 

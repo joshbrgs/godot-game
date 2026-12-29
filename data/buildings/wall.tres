@@ -18,19 +18,16 @@
 script = ExtResource("20")
 gold = 0
 wood = 6
-essence = 0
 
 [sub_resource type="Resource" id="cost_2"]
 script = ExtResource("20")
 gold = 12
 wood = 0
-essence = 0
 
 [sub_resource type="Resource" id="cost_3"]
 script = ExtResource("20")
 gold = 25
 wood = 0
-essence = 0
 
 [sub_resource type="Resource" id="tier_2"]
 script = ExtResource("40")

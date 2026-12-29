@@ -107,10 +107,15 @@ func _show_building(building: Building) -> Array[UnitData]:
 	_title.text = building.title() if seen else building.data.display_name
 	_info.text = building.data.description
 	if seen and building.data.villagers > 0 and building.is_complete():
-		_info.text = "%d of %d villagers, %s gold a second" % [building.villagers(), building.room(), String.num(building.villagers() * SettlementSystem.TAX, 1)]
-		if building.villagers() < building.room() and game.time_played - building.last_hurt < SettlementSystem.FEAR:
+		_info.text = "%d of %d villagers" % [building.villagers(), building.room()]
+		if game.economy.account(building.owner_id).is_short:
+			_info.text += "\nThey are leaving: there is no food or firewood"
+		elif building.villagers() < building.room() and game.time_played - building.last_hurt < SettlementSystem.FEAR:
 			_info.text += "\nNobody dares to move in after the attack"
 	var own := building.owner_id == Match.LOCAL_PLAYER
+	if seen and own and building.is_complete() and building.data.earns():
+		_info.text = "+%.1f %s a second%s\n" % [game.economy.income_at(building.data, building.footprint, building.owner_id, building.entity_id) * building.income_multiplier(),
+				Account.NAMES[building.data.income_kind], "" if game.economy.is_open(building) else ", but closed: no food or firewood"] + _info.text
 	if seen and own:
 		_info.text = _garrison_lines(building) + _info.text
 	if building.data.capturable:
@@ -151,13 +156,15 @@ func _show_placement(data: BuildingData) -> void:
 		var sections := controller.ghost.good_sections(game, Match.LOCAL_PLAYER)
 		_info.text = ("%d sections, %s" % [sections, data.cost.describe(sections)]
 				if controller.ghost.is_drawing() else data.description)
-	elif data.income > 0.0:
+	elif data.earns():
 		var area := game.placement.cells_to_world(controller.ghost.cells)
-		var site := game.economy.site_in(data, area)
-		_info.text = "+%.1f %s a second on %s\n%s" % [
-			game.economy.income_at(data, area, Match.LOCAL_PLAYER),
-			"gold" if data.income_kind == ResourceSite.Kind.GOLD else "essence",
-			ResourceSite.NAMES[site.kind] if site else "open ground", data.description]
+		_info.text = "+%.1f %s a second here%s\n%s" % [
+			game.economy.income_at(data, area, Match.LOCAL_PLAYER), Account.NAMES[data.income_kind],
+			_quality(game.economy.richness_at(data, area)) if data.source != BuildingData.Source.NOTHING else "", data.description]
+
+
+static func _quality(richness: float) -> String:
+	return ": %s" % ("a rich spot" if richness > 0.75 else "a fair spot" if richness > 0.4 else "a poor spot")
 
 
 func _show_group(items: Array[Selectable]) -> void:

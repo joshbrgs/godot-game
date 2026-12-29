@@ -1,6 +1,9 @@
 class_name BuildingData
 extends Resource
 
+## What the yield of a place depends on.
+enum Source { NOTHING, ORE, FIELDS, WOODS }
+
 @export var id: StringName
 @export var display_name: String
 @export_multiline var description := ""
@@ -28,6 +31,8 @@ extends Resource
 @export var is_wall := false
 ## A stretch of road: drawn in lines too, and handed to [RoadSystem] once it is finished.
 @export var is_road := false
+## A piece of a bridge: drawn in lines, two abreast, only over water.
+@export var is_bridge := false
 ## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
 @export var capturable := false
 ## Whether workers can bring resources here.
@@ -40,9 +45,19 @@ extends Resource
 @export var housing := 0
 ## What it can be upgraded to, in order.
 @export var upgrades: Array[BuildingTier] = []
-@export var income_kind := ResourceSite.Kind.GOLD
-## Per second on open ground; see [EconomySystem] for sites and crowding.
+@export var income_kind := Account.Kind.GOLD
+## Per second in the best place; see [EconomySystem] for crowding.
 @export var income := 0.0
+@export var source := Source.NOTHING
+## Gold per second that each villager living nearby leaves here.
+@export var spending := 0.0
+## Used up per second. Without supplies it stays closed.
+@export var food_upkeep := 0.0
+@export var wood_upkeep := 0.0
+## Whether workers can lend a hand, and carry away more of what it makes.
+@export var takes_helpers := false
+## Trees nearby are chopped faster.
+@export var speeds_chopping := false
 ## Seconds of work for one builder with a build power of 1.
 @export var build_time := 10.0
 @export var max_health := 500.0
@@ -62,9 +77,14 @@ func model(tier: int, gate := false) -> Mesh:
 	return choices[clampi(tier, 1, choices.size()) - 1]
 
 
+## Whether what it brings in depends on where it stands.
+func earns() -> bool:
+	return income > 0.0 or spending > 0.0
+
+
 ## Whether it is drawn in lines.
 func is_line() -> bool:
-	return is_wall or is_road
+	return is_wall or is_road or is_bridge
 
 
 func rotated_size(turns: int) -> Vector2i:

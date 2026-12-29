@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mine_1.png" id="icon"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mine_2.png" id="icon_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mine_1.res" id="m0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mine_2.res" id="m1"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 40
+wood = 90
+
+[sub_resource type="Resource" id="cost_2"]
+script = ExtResource("20")
+gold = 120
+wood = 80
+ore = 40
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("cost_2")
+display_name = "Deep Mine"
+icon = ExtResource("icon_2")
+time = 20.0
+health_bonus = 0.3
+income_bonus = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"mine"
+display_name = "Mine"
+description = "Digs up ore. How much is down there differs from place to place: watch the number while you look for a spot. Workers can lend a hand."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 3.0
+max_health = 450.0
+build_time = 10.0
+max_unevenness = 1.2
+is_rural = true
+income = 0.9
+income_kind = 2
+source = 1
+takes_helpers = true
+cost = SubResource("cost")
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("m0"), ExtResource("m1")])

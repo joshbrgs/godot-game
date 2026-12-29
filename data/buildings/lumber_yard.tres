@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
-[ext_resource type="Texture2D" path="res://art/icons/buildings/storehouse_1.png" id="icon"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/storehouse_1.res" id="storehouse_0"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/lumber_yard_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/lumber_yard_1.res" id="lumber_yard_0"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -12,9 +12,9 @@ wood = 60
 
 [resource]
 script = ExtResource("1")
-id = &"storehouse"
-display_name = "Storehouse"
-description = "A place to bring wood and gold, close to where it is found."
+id = &"lumber_yard"
+display_name = "Lumber Yard"
+description = "Trees around it are chopped half again as fast, and everything can be brought here."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 1)
@@ -23,6 +23,7 @@ max_health = 350.0
 build_time = 5.0
 max_unevenness = 1.2
 is_drop_off = true
+speeds_chopping = true
 stands_alone = true
 cost = SubResource("cost")
-models = Array[Mesh]([ExtResource("storehouse_0")])
+models = Array[Mesh]([ExtResource("lumber_yard_0")])

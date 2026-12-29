@@ -11,7 +11,8 @@ func start_match() -> void:
 		var account := game.economy.account(player_id)
 		account.gold = 10000.0
 		account.wood = 10000.0
-		account.essence = 10000.0
+		account.ore = 10000.0
+		account.food = 10000.0
 
 
 func test_lines_have_no_diagonal_gaps() -> void:

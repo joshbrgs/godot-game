@@ -3,18 +3,19 @@
 [ext_resource type="Texture2D" path="res://art/icons/buildings/forgotten_shrine_1.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/forgotten_shrine_1.res" id="forgotten_shrine_0"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
+[ext_resource type="Resource" path="res://data/units/mender.tres" id="51"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"forgotten_shrine"
 display_name = "Forgotten Shrine"
-description = "Still hums with essence for whoever holds it."
+description = "Menders still gather here, and follow whoever holds it."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 2)
 height = 5.5
 capturable = true
-income = 0.6
-income_kind = 1
+trains = Array[ExtResource("30")]([ExtResource("51")])
 models = Array[Mesh]([ExtResource("forgotten_shrine_0")])

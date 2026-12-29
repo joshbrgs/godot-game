@@ -8,20 +8,19 @@
 script = ExtResource("3")
 gold = 100
 wood = 75
-essence = 0
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")
 stat = 2
 amount = 0.2
-applies_to = Array[StringName]([&"keep", &"barracks", &"market", &"shrine", &"watchtower", &"storehouse", &"wall"])
+applies_to = Array[StringName]([&"keep", &"barracks", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall"])
 
 [resource]
 script = ExtResource("1")
 id = &"masonry"
 display_name = "Masonry"
 description = "Health of all buildings +20%"
-building = &"storehouse"
+building = &"lumber_yard"
 tier = 1
 shared = true
 cost = SubResource("cost")

@@ -10,7 +10,7 @@
 script = ExtResource("20")
 gold = 125
 wood = 75
-essence = 20
+ore = 40
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("4")

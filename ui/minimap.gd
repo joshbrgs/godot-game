@@ -69,9 +69,6 @@ func _map_at(point: Vector3) -> Vector2:
 
 
 func _draw_dots() -> void:
-	for site in game.economy.sites():
-		if site.visible:
-			_dot(site.position, 1.5, ResourceSite.COLORS[site.kind])
 	for building in game.entities.all_buildings():
 		if building.visible:
 			_dot(building.global_position, 5.0 if building.data.is_base else 3.0, game.get_player_color(building.owner_id))

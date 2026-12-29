@@ -16,7 +16,7 @@ var owner_id: int
 var order: UnitOrder
 ## What a worker is carrying.
 var cargo := 0.0
-var cargo_kind := ResourceSite.Kind.WOOD
+var cargo_kind := Account.Kind.WOOD
 
 var stance := Stance.DEFENSIVE
 ## Match time at which it last took damage.
@@ -106,16 +106,18 @@ func build_speed() -> float:
 	return data.build_power * _multiplier(TechEffect.Stat.BUILD_SPEED)
 
 
-func gather_speed(kind: ResourceSite.Kind) -> float:
-	return data.gather_rate * _multiplier(TechEffect.Stat.GATHER_WOOD
-			if kind == ResourceSite.Kind.WOOD else TechEffect.Stat.GATHER_GOLD)
+func gather_speed(kind: Account.Kind) -> float:
+	match kind:
+		Account.Kind.WOOD: return data.gather_rate * _multiplier(TechEffect.Stat.GATHER_WOOD)
+		Account.Kind.ORE: return data.gather_rate * _multiplier(TechEffect.Stat.GATHER_ORE)
+	return data.gather_rate
 
 
 func cargo_room() -> float:
 	return data.carry_capacity * _multiplier(TechEffect.Stat.CARRY) - cargo
 
 
-func set_cargo(kind: ResourceSite.Kind, amount: float) -> void:
+func set_cargo(kind: Account.Kind, amount: float) -> void:
 	if amount > 0.0 and (cargo <= 0.0 or cargo_kind != kind):
 		_cargo_mesh.material_override = game.get_cargo_material(kind)
 	cargo_kind = kind

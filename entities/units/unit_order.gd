@@ -5,7 +5,7 @@ extends RefCounted
 var state: StringName
 var position: Vector3
 var target_id: int
-var kind: ResourceSite.Kind
+var kind: Account.Kind
 ## Goes back to the end of the queue when done.
 var repeats := false
 
@@ -55,7 +55,7 @@ static func build(building_id: int) -> UnitOrder:
 
 
 ## Gather from the free source nearest to [param near], then carry on with others around it.
-static func gather(what: ResourceSite.Kind, near: Vector3) -> UnitOrder:
+static func gather(what: Account.Kind, near: Vector3) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Gather"
 	order.kind = what

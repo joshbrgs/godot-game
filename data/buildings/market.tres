@@ -13,13 +13,11 @@
 script = ExtResource("20")
 gold = 75
 wood = 75
-essence = 0
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
 gold = 150
 wood = 0
-essence = 0
 
 [sub_resource type="Resource" id="tier_2"]
 script = ExtResource("40")
@@ -35,7 +33,7 @@ script = ExtResource("1")
 id = &"market"
 is_rural = true
 display_name = "Market"
-description = "Earns gold, and three times as much on a gold vein."
+description = "Sells to travellers, and to every villager who lives nearby. Two markets close together share their trade."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 2)
@@ -45,7 +43,8 @@ build_time = 8.0
 max_unevenness = 1.0
 cost = SubResource("cost")
 is_drop_off = true
-income = 1.0
+income = 2.0
+spending = 0.1
 income_kind = 0
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
 models = Array[Mesh]([ExtResource("market_0"), ExtResource("market_1")])

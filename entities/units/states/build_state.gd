@@ -2,6 +2,8 @@ extends UnitState
 ## Walk to a building site and work on it until it is complete, or repair a finished building.
 
 const REACH := 2.5
+## The next piece of a bridge is worked on from the last one.
+const BRIDGE_REACH := 6.0
 
 var _target_id: int
 var _repairing := false
@@ -23,7 +25,7 @@ func physics_update(delta: float) -> void:
 		return
 	# Distance is zero inside the footprint: step out first instead of building on ourselves.
 	var distance := building.distance_to(unit.global_position)
-	if distance > 0.0 and distance <= REACH:
+	if distance > 0.0 and distance <= (BRIDGE_REACH if building.data.is_bridge else REACH):
 		unit.mover.stop()
 		unit.mover.face(building.global_position, delta)
 		if not _repairing:

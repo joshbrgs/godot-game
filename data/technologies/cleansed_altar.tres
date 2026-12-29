@@ -8,18 +8,17 @@
 script = ExtResource("3")
 gold = 150
 wood = 50
-essence = 0
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")
-stat = 8
+stat = 9
 amount = 0.3
 
 [resource]
 script = ExtResource("1")
 id = &"cleansed_altar"
 display_name = "Cleansed Altar"
-description = "Income +30%"
+description = "Menders arrive 30% faster"
 building = &"forgotten_shrine"
 tier = 1
 shared = false

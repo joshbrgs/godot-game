@@ -1,6 +1,6 @@
 class_name BuildWallCommand
 extends Command
-## Reserves sections of wall or road along a line, wherever there is room and money for them, and
+## Reserves sections of wall, road or bridge along a line, wherever there is room and money for them, and
 ## sends the given units to construct them.
 
 var unit_ids: PackedInt32Array
@@ -27,7 +27,7 @@ func execute(game: Match) -> void:
 		return
 	var sites: Array[int] = []
 	var problem := PlacementSystem.Result.OK
-	for cell in PlacementSystem.line(from, to):
+	for cell in PlacementSystem.sections(data, from, to):
 		var result := game.placement.check(data, cell, 0, player_id)
 		if result != PlacementSystem.Result.OK:
 			problem = result
@@ -37,8 +37,25 @@ func execute(game: Match) -> void:
 		sites.append(game.entities.spawn_building(data, player_id, cell, 0).entity_id)
 	if sites.is_empty() and problem != PlacementSystem.Result.OK:
 		EventBus.notice.emit(player_id, PlacementSystem.describe(problem))
+	if data.is_bridge:
+		_build_from_the_bank(game, builders, sites)
+		return
 	# Everyone goes along the whole line, but starts at a different part of it.
 	for i in builders.size():
 		var start := sites.size() * i / builders.size()
 		for j in sites.size():
 			builders[i].issue_order(UnitOrder.build(sites[(start + j) % sites.size()]), queued or j > 0)
+
+
+## Later sections can only be reached over earlier ones, so everyone begins on their own side.
+func _build_from_the_bank(game: Match, builders: Array[Unit], sites: Array[int]) -> void:
+	if sites.is_empty():
+		return
+	var first := game.entities.get_building(sites[0])
+	var last := game.entities.get_building(sites[-1])
+	for builder in builders:
+		var order := sites.duplicate()
+		if last.distance_to(builder.global_position) < first.distance_to(builder.global_position):
+			order.reverse()
+		for j in order.size():
+			builder.issue_order(UnitOrder.build(order[j]), queued or j > 0)

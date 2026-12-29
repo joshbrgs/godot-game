@@ -2,9 +2,11 @@ class_name AiPlacer
 extends RefCounted
 ## Finds places to build. All results are cells for an unrotated building, or null.
 
-## Keep other buildings this far from a resource site, so as not to waste it.
+## Keep other buildings this far from ore, so as not to waste it.
 const SITE_CLEARANCE := 6.0
 const DANGER_RADIUS := 16.0
+## Metres further out that the best yield is worth, compared to none.
+const YIELD_WEIGHT := 24.0
 ## How many of the best candidates to test for a walkable route.
 const ROUTE_CHECKS := 4
 
@@ -15,48 +17,49 @@ func _init(ai: AiPlayer) -> void:
 	_ai = ai
 
 
-## A free, safe resource site that we have explored.
+## The best place for a mine on ground that we have explored. A person finds those by moving the
+## mine around and watching the number.
 ## [param avoided] takes a point and says whether to stay away from it.
-func find_site_cell(data: BuildingData, avoided: Callable) -> Variant:
+func find_mine_cell(data: BuildingData, avoided: Callable) -> Variant:
 	var home := _ai.home().global_position
 	var enemy := _ai.intel.enemy_home()
 	var candidates: Array[Vector2i] = []
 	var scores: Dictionary[Vector2i, float] = {}
-	for site in _ai.game.economy.sites():
-		if not _ai.game.fog.is_explored(_ai.player_id, site.position):
+	for deposit in _ai.game.economy.deposits:
+		var at := deposit * Vector3(1, 0, 1)
+		if not _ai.game.fog.is_explored(_ai.player_id, at):
 			continue # We don't know about it yet.
-		var cell := _cell_at(data, site.position)
-		if site.kind != data.income_kind or avoided.call(site.position) or not _is_free(data, cell):
+		var cell := _cell_at(data, at)
+		if avoided.call(at) or not _is_free(data, cell) or is_dangerous(at):
 			continue
-		if is_dangerous(site.position):
-			continue
-		var distance := AiPlayer.flat_distance(home, site.position)
-		if enemy and AiPlayer.flat_distance(enemy.position, site.position) < distance:
+		var distance := AiPlayer.flat_distance(home, at)
+		if enemy and AiPlayer.flat_distance(enemy.position, at) < distance:
 			continue # A foothold there would draw the whole army into their base.
 		candidates.append(cell)
-		scores[cell] = -distance
+		scores[cell] = deposit.y * 30.0 - distance
 	return _best_with_route(data, candidates, scores)
 
 
-## Room for a keep next to resources that none of ours covers yet.
+## Room for a keep or village next to ore that none of ours covers yet.
 func find_expansion_cell(data: BuildingData, avoided: Callable) -> Variant:
 	var game := _ai.game
 	var home := _ai.home().global_position
 	var enemy := _ai.intel.enemy_home()
-	var open := game.economy.sites().filter(func(site: ResourceSite) -> bool:
-		return (game.fog.is_explored(_ai.player_id, site.position)
-				and game.placement.building_id_at(site.position) == 0
-				and not game.placement.is_in_reach(Vector2(site.position.x, site.position.z), _ai.player_id, true)
-				and not avoided.call(site.position) and not is_dangerous(site.position)
-				and (enemy == null or AiPlayer.flat_distance(enemy.position, site.position)
-						> AiPlayer.flat_distance(home, site.position))))
-	var worth := func(site: ResourceSite) -> float:
-		var others := open.filter(func(o: ResourceSite) -> bool:
-			return AiPlayer.flat_distance(o.position, site.position) < data.build_radius - 10.0)
-		return others.size() * 40.0 - AiPlayer.flat_distance(home, site.position)
-	open.sort_custom(func(a: ResourceSite, b: ResourceSite) -> bool: return worth.call(a) > worth.call(b))
-	for site: ResourceSite in open.slice(0, 2):
-		var cell: Variant = find_cell_near(data, site.position, avoided)
+	var open: Array[Vector3] = []
+	for deposit in game.economy.deposits:
+		var at := deposit * Vector3(1, 0, 1)
+		if (game.fog.is_explored(_ai.player_id, at) and game.placement.building_id_at(at) == 0
+				and not game.placement.is_in_reach(Vector2(at.x, at.z), _ai.player_id, true)
+				and not avoided.call(at) and not is_dangerous(at)
+				and (enemy == null or AiPlayer.flat_distance(enemy.position, at) > AiPlayer.flat_distance(home, at))):
+			open.append(at)
+	var worth := func(at: Vector3) -> float:
+		var others := open.filter(func(o: Vector3) -> bool:
+			return AiPlayer.flat_distance(o, at) < data.build_radius - 10.0)
+		return others.size() * 40.0 - AiPlayer.flat_distance(home, at)
+	open.sort_custom(func(a: Vector3, b: Vector3) -> bool: return worth.call(a) > worth.call(b))
+	for at: Vector3 in open.slice(0, 2):
+		var cell: Variant = find_cell_near(data, at, avoided)
 		if cell != null:
 			return cell
 	return null
@@ -80,6 +83,8 @@ func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable) -> V
 			var facing := direction.dot(to_enemy) * (4.0 if data.attack else -2.0)
 			candidates.append(cell)
 			scores[cell] = facing - ring * 2.0
+			if data.source != BuildingData.Source.NOTHING:
+				scores[cell] += YIELD_WEIGHT * _ai.game.economy.richness_at(data, _ai.game.placement.cells_to_world(Rect2i(cell, data.size)))
 	return _best_with_route(data, candidates, scores)
 
 
@@ -116,11 +121,7 @@ func _has_room_around(data: BuildingData, cell: Vector2i) -> bool:
 
 
 func _is_near_site(point: Vector3) -> bool:
-	for site in _ai.game.economy.sites():
-		if (AiPlayer.flat_distance(site.position, point) < SITE_CLEARANCE
-				and _ai.game.fog.is_explored(_ai.player_id, site.position)):
-			return true
-	return false
+	return _ai.game.economy.is_near_deposit(Vector2(point.x, point.z), SITE_CLEARANCE)
 
 
 func is_dangerous(point: Vector3) -> bool:

@@ -7,7 +7,8 @@ const PICTURE := 50.0
 const UPGRADE_MARK := preload("res://art/icons/symbols/upgrades.svg")
 const GOLD_COLOR := Color("ffd75e")
 const WOOD_COLOR := Color("cc8e5c")
-const ESSENCE_COLOR := Color("c6a5ff")
+const ORE_COLOR := Color("b4c6d6")
+const FOOD_COLOR := Color("b9d977")
 const HIGHLIGHT := Color("ffd97a")
 
 ## [BuildingData], [UnitData], [BuildingTier] or [Technology].
@@ -53,7 +54,7 @@ func _draw_price(faded: Color) -> void:
 	var font := get_theme_font(&"font")
 	var font_size := get_theme_font_size(&"font_size")
 	var amounts: Array[Array] = []
-	for part: Array in [[cost.gold, GOLD_COLOR], [cost.wood, WOOD_COLOR], [cost.essence, ESSENCE_COLOR]]:
+	for part: Array in [[cost.gold, GOLD_COLOR], [cost.wood, WOOD_COLOR], [cost.ore, ORE_COLOR], [cost.food, FOOD_COLOR]]:
 		if part[0] > 0:
 			amounts.append([str(part[0]), part[1]])
 	const GAP := 6.0

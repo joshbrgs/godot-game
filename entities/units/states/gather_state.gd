@@ -58,7 +58,7 @@ func _go() -> void:
 func _work(delta: float) -> void:
 	unit.mover.face(_spot.center, delta)
 	var room := unit.cargo_room()
-	unit.set_cargo(_order.kind, unit.cargo + _spot.take(minf(unit.gather_speed(_order.kind) * delta, room)))
+	unit.set_cargo(_order.kind, unit.cargo + _spot.take(minf(unit.gather_speed(_order.kind) * _spot.pace * delta, room)))
 	if not _spot.is_valid():
 		_leave_spot()
 		_continue()
@@ -98,7 +98,7 @@ func _continue() -> void:
 func _start_delivery() -> void:
 	var building := unit.game.economy.nearest_drop_off(unit.owner_id, unit.global_position)
 	if building == null:
-		_give_up("Build a keep or storehouse to bring this to")
+		_give_up("Build a keep or lumber yard to bring this to")
 		return
 	_drop_off_id = building.entity_id
 	_phase = Phase.DELIVERING

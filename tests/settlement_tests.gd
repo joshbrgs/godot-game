@@ -2,15 +2,18 @@ extends MatchTest
 ## Villages, and the people who move into them.
 
 
+func start_match() -> void:
+	await super()
+	game.economy.account(0).food = 5000.0
+
+
 func test_houses_fill_and_pay() -> void:
 	var house := _finished_house(Vector3(10, 0, 4))
 	var cap := game.economy.population_cap(0)
-	var income := game.economy.account(0).gold_income
 	_check(house.villagers() == 0 and house.housing() == 0, "empty at first")
 	await _until(func() -> bool: return house.villagers() == house.data.villagers, 100.0)
 	_check(house.villagers() == house.data.villagers, "people move in")
 	_check(game.economy.population_cap(0) == cap + house.data.villagers, "making room for troops")
-	_check(is_equal_approx(game.economy.account(0).gold_income, income + house.data.villagers * SettlementSystem.TAX), "and paying taxes")
 	house.health.take_damage(house.health.maximum * 0.6, 0)
 	await _ticks(20)
 	_check(house.villagers() == 2, "most flee when it burns: %d" % house.villagers())

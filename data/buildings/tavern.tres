@@ -1,22 +1,53 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
 [ext_resource type="Texture2D" path="res://art/icons/buildings/tavern_1.png" id="icon"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/tavern_1.res" id="tavern_0"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/tavern_2.png" id="icon_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/tavern_1.res" id="m0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/tavern_2.res" id="m1"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
 [ext_resource type="Resource" path="res://data/units/sellsword.tres" id="31"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 80
+wood = 110
+
+[sub_resource type="Resource" id="cost_2"]
+script = ExtResource("20")
+gold = 150
+wood = 80
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("cost_2")
+display_name = "Inn"
+icon = ExtResource("icon_2")
+time = 20.0
+health_bonus = 0.3
+income_bonus = 0.5
+trains = Array[ExtResource("30")]([ExtResource("31")])
 
 [resource]
 script = ExtResource("1")
 id = &"tavern"
-display_name = "Wayside Tavern"
-description = "Hires out sellswords to whoever holds it."
+display_name = "Tavern"
+description = "Villagers nearby leave more gold here than at a market, but it needs food and firewood to stay open."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 3)
 height = 3.5
-capturable = true
-housing = 5
-trains = Array[ExtResource("30")]([ExtResource("31")])
-models = Array[Mesh]([ExtResource("tavern_0")])
+max_health = 450.0
+build_time = 10.0
+max_unevenness = 1.2
+is_rural = true
+income = 0.0
+spending = 0.18
+food_upkeep = 0.25
+wood_upkeep = 0.1
+cost = SubResource("cost")
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("m0"), ExtResource("m1")])

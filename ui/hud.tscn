@@ -9,7 +9,8 @@
 [ext_resource type="Script" path="res://ui/selection_panel.gd" id="selection"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/gold.svg" id="gold"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/wood.svg" id="wood"]
-[ext_resource type="Texture2D" path="res://art/icons/symbols/essence.svg" id="essence"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/ore.svg" id="ore"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/food.svg" id="food"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/worker.svg" id="worker"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/population.svg" id="population"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/clock.svg" id="clock"]
@@ -121,28 +122,55 @@ stretch_mode = 5
 
 [node name="Wood" type="Label" parent="Top/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(74, 0)
+custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 
-[node name="EssenceIcon" type="TextureRect" parent="Top/Row"]
+[node name="WoodIncome" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+theme_type_variation = &"Quiet"
+
+[node name="OreIcon" type="TextureRect" parent="Top/Row"]
 custom_minimum_size = Vector2(26, 26)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-texture = ExtResource("essence")
+texture = ExtResource("ore")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Essence" type="Label" parent="Top/Row"]
+[node name="Ore" type="Label" parent="Top/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 
-[node name="EssenceIncome" type="Label" parent="Top/Row"]
+[node name="OreIncome" type="Label" parent="Top/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(44, 0)
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+theme_type_variation = &"Quiet"
+
+[node name="FoodIcon" type="TextureRect" parent="Top/Row"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("food")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Food" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="FoodIncome" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
 theme_type_variation = &"Quiet"
 

@@ -52,7 +52,7 @@ func test_everything_survives() -> void:
 func test_gathering_goes_on() -> void:
 	var tree: Vector2i = game.forest.nearest(0, Vector3(0, 0, 22), 60.0)
 	var at := game.forest.position_of(tree)
-	game.commands.submit(GatherCommand.new(0, _ids(&"worker"), ResourceSite.Kind.WOOD, at))
+	game.commands.submit(GatherCommand.new(0, _ids(&"worker"), Account.Kind.WOOD, at))
 	var wood := game.economy.account(0).wood
 	await _until(func() -> bool: return game.economy.account(0).wood > wood, 60.0)
 	var trees := game.forest.count()

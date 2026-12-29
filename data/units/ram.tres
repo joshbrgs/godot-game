@@ -17,9 +17,9 @@ multipliers = Dictionary[int, float]({0: 0.1, 1: 0.1, 2: 0.1, 4: 0.1})
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
-gold = 120
-wood = 150
-essence = 0
+gold = 50
+wood = 180
+ore = 40
 
 [resource]
 script = ExtResource("1")

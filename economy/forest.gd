@@ -6,7 +6,7 @@ extends Node3D
 
 const WOOD_PER_TREE := 120.0
 const DENSITY := 0.55
-## Trees keep this far from resource sites, to leave room for a building.
+## Trees keep this far from ore, to leave room for a mine.
 const SITE_CLEARANCE := 6.0
 const MAX_UNEVENNESS := 1.6
 ## Side of a block, in cells.
@@ -79,6 +79,15 @@ func count() -> int:
 	return _wood.size()
 
 
+## How many trees are left around a spot on the ground plane.
+func count_near(point: Vector2, radius: float) -> int:
+	var total := 0
+	for key in _blocks_in(Rect2(point, Vector2.ZERO).grow(radius)):
+		for cell in _blocks[key].indices:
+			total += int(_wood.has(cell) and ((Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL).distance_to(point) < radius)
+	return total
+
+
 func position_of(cell: Vector2i) -> Vector3:
 	var center := (Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL
 	return Vector3(center.x, _game.terrain.height_at(center.x, center.y), center.y)
@@ -143,7 +152,7 @@ func refresh(viewed: Array[Rect2]) -> void:
 func save_state() -> Dictionary:
 	var remembered: Array[Vector2i] = []
 	for cell in _looks:
-		if not _wood.has(cell):
+		if not _wood.has(cell) and _looks[cell] != Look.HIDDEN:
 			remembered.append(cell)
 	return {wood = _wood, remembered = remembered}
 
@@ -217,7 +226,7 @@ func _can_grow(cell: Vector2i) -> bool:
 	var heights := _game.terrain.height_range(area)
 	if heights.y - heights.x > MAX_UNEVENNESS or heights.x < Terrain.WATER_LEVEL:
 		return false
-	return not _game.economy.is_near_site(area.get_center(), SITE_CLEARANCE)
+	return not _game.economy.is_near_deposit(area.get_center(), SITE_CLEARANCE)
 
 
 func _draw_tree(cell: Vector2i, look: Look) -> void:

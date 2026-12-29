@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Resources along the top; the map, the selection and what can be made along the bottom.
 
 const NOTICE_TIME := 2.5
+const LOSS := Color("ff9d85")
 
 @export var game: Match
 @export var controller: PlayerController
@@ -49,10 +50,13 @@ func _process(delta: float) -> void:
 func _update_top() -> void:
 	var account := game.economy.account(Match.LOCAL_PLAYER)
 	%Gold.text = "%d" % account.gold
-	%GoldIncome.text = "+%.1f" % account.gold_income if account.gold_income > 0.0 else ""
+	_show_change(%GoldIncome, account.gold_income)
 	%Wood.text = "%d" % account.wood
-	%Essence.text = "%d" % account.essence
-	%EssenceIncome.text = "+%.1f" % account.essence_income if account.essence_income > 0.0 else ""
+	_show_change(%WoodIncome, -account.wood_upkeep)
+	%Ore.text = "%d" % account.ore
+	_show_change(%OreIncome, account.ore_income)
+	%Food.text = "%d" % account.food
+	_show_change(%FoodIncome, account.food_income - account.food_upkeep)
 	%Workers.text = "%d / %d" % [
 		game.economy.worker_count(Match.LOCAL_PLAYER), game.economy.worker_limit(Match.LOCAL_PLAYER)]
 	%Population.text = "%d / %d" % [
@@ -61,6 +65,11 @@ func _update_top() -> void:
 	var idle := controller.idle_workers().size()
 	%IdleButton.visible = idle > 0
 	%IdleButton.text = "%d idle" % idle
+
+
+func _show_change(label: Label, per_second: float) -> void:
+	label.text = "%+.1f" % per_second if absf(per_second) >= 0.05 else ""
+	label.self_modulate = LOSS if per_second < -0.05 else Color.WHITE
 
 
 func _on_selection_changed(_selected: Array[Selectable]) -> void:

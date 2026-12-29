@@ -25,8 +25,8 @@ const AREA_PER_LAKE := 26000.0
 
 var size: int
 var starts: Array[Vector3] = []
-var gold := PackedVector3Array()
-var ley := PackedVector3Array()
+## Ore in the ground. x and z are the middle, y is how much, up to 1.
+var ore := PackedVector3Array()
 ## Neutral camps. x and z are the middle, y is the level from 1 to 3.
 var camps := PackedVector3Array()
 ## What each of them holds; see [member Match.camps].
@@ -68,7 +68,7 @@ func _init(p_size: int, players: int, map_seed: int) -> void:
 	_add_rivers(first + _slice() / 2)
 	_add_lakes()
 	_add_home_resources(first)
-	_add_sites()
+	_add_deposits()
 	_add_camps()
 	_add_groves()
 	_shape_ground(map_seed)
@@ -156,20 +156,20 @@ func _add_home_resources(first: float) -> void:
 	for i in _players:
 		var angle := first + _slice() * i
 		var home := Vector2(starts[i].x, starts[i].z)
-		_add_site(gold, home + Vector2(2, 13).rotated(angle))
-		_add_site(gold, home + Vector2(-26, 8).rotated(angle))
-		_add_site(ley, home + Vector2(-14, -24).rotated(angle))
+		_add_deposit(1.0, home + Vector2(2, 13).rotated(angle))
+		_add_deposit(1.0, home + Vector2(-26, 8).rotated(angle))
+		_add_deposit(0.8, home + Vector2(-14, -24).rotated(angle))
 		_add_grove(home + Vector2(18, -12).rotated(angle), 7.0)
 		_add_grove(home + Vector2(20, 22).rotated(angle), 6.0)
 
 
-func _add_sites() -> void:
+func _add_deposits() -> void:
 	for n in roundi(size * size / AREA_PER_SITE / _players) - 3:
-		var list := ley if n % 3 == 2 else gold
+		var richness := [1.0, 0.75, 0.5][n % 3] as float
 		_place_in_slices(_players, func(at: Vector2) -> bool:
 			return (_is_inside(at, 10.0) and _shore_at(at) > 9.0 and not _is_near_start(at, 36.0)
-					and _distance_to(gold, at) > SITE_SPACING and _distance_to(ley, at) > SITE_SPACING),
-		func(at: Vector2, _angle: float) -> void: _add_site(list, at))
+					and _distance_to(ore, at) > SITE_SPACING),
+		func(at: Vector2, _angle: float) -> void: _add_deposit(richness, at))
 
 
 ## A mine, a tavern and a shrine in turns. Further from home they are better guarded.
@@ -177,8 +177,8 @@ func _add_camps() -> void:
 	for n in maxi(roundi(size * size / AREA_PER_CAMP / _players), 1):
 		_place_in_slices(_players, func(at: Vector2) -> bool:
 			return (_is_inside(at, 16.0) and _shore_at(at) > 14.0 and not _is_near_start(at, 58.0)
-					and _road_at(at) == 0.0 and _distance_to(gold, at) > SITE_SPACING
-					and _distance_to(ley, at) > SITE_SPACING and _distance_to(camps, at) > CAMP_SPACING),
+					and _road_at(at) == 0.0 and _distance_to(ore, at) > SITE_SPACING
+					and _distance_to(camps, at) > CAMP_SPACING),
 		func(at: Vector2, _angle: float) -> void:
 			_cut_pass(at)
 			_flatten(at, 10.0, 18.0)
@@ -193,8 +193,7 @@ func _add_groves() -> void:
 		_place_in_slices(_players, func(at: Vector2) -> bool:
 			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.5 and not _is_near_start(at, 30.0)
 					and _road_at(at) == 0.0 and _distance_to(groves, at) > radius + 8.0
-					and _distance_to(gold, at) > radius + 3.0 and _distance_to(camps, at) > radius + 11.0
-					and _distance_to(ley, at) > radius + 3.0),
+					and _distance_to(ore, at) > radius + 3.0 and _distance_to(camps, at) > radius + 11.0),
 		func(at: Vector2, _angle: float) -> void: _add_grove(at, radius))
 
 
@@ -211,16 +210,16 @@ func _place_in_slices(needed: int, suits: Callable, place: Callable) -> void:
 		return
 
 
-func _add_site(list: PackedVector3Array, at: Vector2) -> void:
+func _add_deposit(richness: float, at: Vector2) -> void:
 	_cut_pass(at)
-	list.append(Vector3(_even(at.x), 0, _even(at.y)))
+	ore.append(Vector3(_even(at.x), richness, _even(at.y)))
 	_flatten(at, 6.0, 14.0)
 
 
 ## Opens a way through the hills to the nearest place that already has one, so that no
 ## site is ever shut in by cliffs.
 func _cut_pass(at: Vector2) -> void:
-	var places := Array(starts) + Array(gold) + Array(ley)
+	var places := Array(starts) + Array(ore)
 	places.sort_custom(func(a: Vector3, b: Vector3) -> bool:
 		return Vector2(a.x, a.z).distance_squared_to(at) < Vector2(b.x, b.z).distance_squared_to(at))
 	for place: Vector3 in places:

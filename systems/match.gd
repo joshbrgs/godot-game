@@ -3,7 +3,7 @@ extends Node3D
 ## Composition root: owns the systems and hands them their dependencies.
 
 const LOCAL_PLAYER := 0
-## Players know the land this close to their first keep: two gold veins and a ley line each.
+## Players know the land this close to their first keep: three deposits of ore each.
 const HOME_RADIUS := 42.0
 const NEUTRAL_COLOR := Color("a89f8c")
 const PLAYER_COLORS: Array[Color] = [
@@ -34,7 +34,7 @@ var time_played := 0.0
 var save_name := str(int(Time.get_unix_time_from_system()))
 
 var _player_materials: Array[ShaderMaterial] = []
-var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
+var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 
 @onready var terrain: Terrain = $Terrain
 @onready var scenery: Scenery = $Scenery
@@ -63,9 +63,9 @@ func _ready() -> void:
 		material.shader = preload("res://shaders/model.gdshader")
 		material.set_shader_parameter(&"team_color", color)
 		_player_materials.append(material)
-	for kind in ResourceSite.COLORS:
+	for kind in Account.COLORS:
 		_cargo_materials[kind] = StandardMaterial3D.new()
-		_cargo_materials[kind].albedo_color = ResourceSite.COLORS[kind]
+		_cargo_materials[kind].albedo_color = Account.COLORS[kind]
 	day_night.setup(self, $Sun, $WorldEnvironment)
 	Settings.follow($Sun, $WorldEnvironment)
 	terrain.setup(plan)
@@ -200,7 +200,7 @@ func get_player_color(player_id: int) -> Color:
 
 
 ## For the load a worker carries.
-func get_cargo_material(kind: ResourceSite.Kind) -> StandardMaterial3D:
+func get_cargo_material(kind: Account.Kind) -> StandardMaterial3D:
 	return _cargo_materials[kind]
 
 

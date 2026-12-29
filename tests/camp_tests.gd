@@ -8,7 +8,7 @@ func test_buildings_stay_near_keeps() -> void:
 	var market := game.get_building_data(&"market")
 	var far := game.placement.cells_at(market, Vector3(-18, 0, -16), 0).position # 42 m from the keep.
 	_check(game.placement.check(market, far, 0, 0) == PlacementSystem.Result.TOO_FAR, "too far from the keep")
-	_check(game.placement.check(game.get_building_data(&"storehouse"), far, 0, 0) == PlacementSystem.Result.OK, "but storehouses go anywhere")
+	_check(game.placement.check(game.get_building_data(&"lumber_yard"), far, 0, 0) == PlacementSystem.Result.OK, "but lumber yards go anywhere")
 	_check(game.placement.check(game.get_building_data(&"keep"), far, 0, 0) == PlacementSystem.Result.OK, "and so do keeps")
 	var keep := game.placement.keeps_of(0)[0]
 	keep.upgrader.finish_tier()
@@ -22,7 +22,7 @@ func test_buildings_stay_near_keeps() -> void:
 
 func test_camp_is_captured_and_retaken() -> void:
 	await _clear()
-	var camp := _camp(&"tavern")
+	var camp := _camp(&"wayside_tavern")
 	game._place_camp(camp, CAMP, 1)
 	var tavern := _tavern()
 	_check(tavern.owner_id == game.neutral, "starts neutral")
@@ -66,12 +66,12 @@ func test_order_on_a_camp_goes_and_takes_it() -> void:
 	var taken := func() -> bool: return game.entities.all_buildings()[0].owner_id == 0
 	await _until(taken, 60.0)
 	_check(taken.call(), "guards beaten and mine taken")
-	_check(is_equal_approx(game.economy.account(0).gold_income, 4.0), "it pays (%s)" % game.economy.account(0).gold_income)
+	_check(is_equal_approx(game.economy.account(0).ore_income, 1.2), "it pays (%s)" % game.economy.account(0).ore_income)
 
 
 func test_loser_remembers_what_was_taken() -> void:
 	game.fog.enabled = true
-	game._place_finished(&"tavern", 0, Vector3(0, 0, -20))
+	game._place_finished(&"wayside_tavern", 0, Vector3(0, 0, -20))
 	var tavern := _tavern()
 	game.fog.update_all()
 	game.entities.change_owner(tavern, 1)
@@ -99,7 +99,7 @@ func _camp(building_id: StringName) -> CampData:
 
 
 func _tavern() -> Building:
-	return _find(&"tavern")
+	return _find(&"wayside_tavern")
 
 
 func _mine() -> Building:

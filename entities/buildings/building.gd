@@ -27,6 +27,8 @@ var footprint: Rect2
 
 ## Villagers living here. Part of one is on the way.
 var residents := 0.0
+## How good its place is for what it earns, from 0 to 1. Found out once it is finished.
+var richness := 1.0
 ## Match time at which it last took damage.
 var last_hurt := -INF
 
@@ -64,7 +66,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	cells = p_cells
 	footprint = game.placement.cells_to_world(cells)
 	var center := footprint.get_center()
-	global_position = Vector3(center.x, game.terrain.height_range(footprint).y, center.y)
+	global_position = Vector3(center.x, Terrain.DECK_LEVEL if data.is_bridge else game.terrain.height_range(footprint).y, center.y)
 
 	# Sections of wall join up.
 	var margin := 0.0 if data.is_line() else MARGIN
@@ -76,7 +78,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var base := BoxMesh.new()
 	base.size = Vector3(footprint.size.x, FOUNDATION_DEPTH, footprint.size.y)
 	_foundation.mesh = base
-	_foundation.visible = not data.is_road
+	_foundation.visible = not (data.is_road or data.is_bridge)
 	_fitting.material_override = _body.material_override
 	_foundation.position.y = 0.1 - FOUNDATION_DEPTH / 2
 	var box := BoxShape3D.new()
@@ -231,6 +233,7 @@ func add_work(seconds: float) -> void:
 	if not was_started:
 		construction_started.emit()
 	if is_complete():
+		richness = _economy.richness_at(data, footprint)
 		set_physics_process(attacker.attack != null)
 		completed.emit()
 		if needs_lord():
@@ -296,6 +299,7 @@ func save_state() -> Dictionary:
 		turns = 0 if cells.size == data.rotated_size(0) else 1,
 		work = _work,
 		residents = residents,
+		richness = richness,
 		garrison = garrison.save_state(),
 		health = health.current,
 		cooldown = attacker.cooldown_left,
@@ -317,6 +321,8 @@ func load_state(state: Dictionary) -> void:
 	producer.load_state(state.producer)
 	health.restore(state.health)
 	residents = state.residents
+	richness = state.richness
+	_economy.refresh_income()
 	attacker.cooldown_left = state.cooldown
 	if not _in_view:
 		# As the local player last saw it.

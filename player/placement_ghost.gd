@@ -23,6 +23,7 @@ var _border_of := PackedVector3Array()
 @onready var _box: MeshInstance3D = $Box
 @onready var _tiles: MultiMeshInstance3D = $Tiles
 @onready var _border: MultiMeshInstance3D = $Border
+@onready var _yield: Label3D = $Yield
 
 
 func start(p_data: BuildingData) -> void:
@@ -61,10 +62,10 @@ func good_sections(game: Match, player_id: int) -> int:
 
 
 func update(game: Match, point: Vector3, player_id: int) -> void:
-	cells = game.placement.cells_at(data, game.economy.snap(data, point, player_id), turns)
+	cells = game.placement.cells_at(data, point, turns)
 	result = game.placement.check(data, cells.position, turns, player_id)
 	if data.is_line():
-		line = PlacementSystem.line(_line_from if is_drawing() else cells.position, cells.position)
+		line = PlacementSystem.sections(data, _line_from if is_drawing() else cells.position, cells.position)
 		if good_sections(game, player_id) > 0:
 			result = PlacementSystem.Result.OK
 	var area := game.placement.cells_to_world(cells)
@@ -83,6 +84,16 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 	else:
 		_update_tiles(game, area, player_id)
 	_update_border(game, player_id)
+	_update_yield(game, area, player_id)
+
+
+## What it would earn here, right where the player is looking.
+func _update_yield(game: Match, area: Rect2, player_id: int) -> void:
+	_yield.visible = data.earns() and result == PlacementSystem.Result.OK
+	if _yield.visible:
+		_yield.text = "+%.1f %s" % [game.economy.income_at(data, area, player_id), Account.NAMES[data.income_kind]]
+		_yield.modulate = Account.COLORS[data.income_kind].lightened(0.35)
+		_yield.position.y = data.height + 2.0
 
 
 ## Marks the edge of the land that the player's keeps cover.
@@ -120,7 +131,7 @@ func _update_line(game: Match, player_id: int) -> void:
 	for i in line.size():
 		var bad := game.placement.check(data, line[i], 0, player_id) != PlacementSystem.Result.OK
 		var at := (Vector2(line[i]) + Vector2.ONE / 2.0) * PlacementSystem.CELL
-		var ground := Vector3(at.x, game.terrain.height_at(at.x, at.y) + 0.15, at.y)
+		var ground := Vector3(at.x, maxf(game.terrain.height_at(at.x, at.y), Terrain.WATER_LEVEL) + 0.15, at.y)
 		tiles.set_instance_transform(i, Transform3D(Basis.IDENTITY, ground - global_position))
 		tiles.set_instance_color(i, BAD if bad else GOOD)
 

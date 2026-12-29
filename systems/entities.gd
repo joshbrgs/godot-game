@@ -47,6 +47,9 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	if data.is_road:
 		building.completed.connect(_finish_road.bind(building))
 		return building
+	if data.is_bridge:
+		building.completed.connect(_open_bridge.bind(building))
+		return building
 	building.construction_started.connect(func() -> void:
 		_game.navigation.set_obstacle(building.entity_id, building.footprint)
 		_game.roads.remove(building.cells))
@@ -71,6 +74,8 @@ func remove(id: int) -> void:
 		_game.navigation.remove_obstacle(id)
 		_game.fog.on_building_removed(building)
 		building.queue_free()
+		if building.data.is_bridge and building.is_complete():
+			_drop_bridge(building)
 		_game.economy.refresh_income()
 
 
@@ -180,6 +185,21 @@ func resume_orders(state: Dictionary) -> void:
 func _finish_road(building: Building) -> void:
 	_game.roads.pave(building.cells.position)
 	remove(building.entity_id)
+
+
+func _open_bridge(building: Building) -> void:
+	_game.terrain.set_deck(building.cells.position, true)
+	_game.navigation.refresh_ground(building.footprint)
+
+
+## Whoever stood on it is lost, unless the water is shallow.
+func _drop_bridge(building: Building) -> void:
+	_game.terrain.set_deck(building.cells.position, false)
+	_game.navigation.refresh_ground(building.footprint)
+	for unit in awake_units():
+		var at := unit.global_position
+		if building.footprint.has_point(Vector2(at.x, at.z)) and _game.terrain.height_at(at.x, at.z) < Terrain.WADING_LEVEL:
+			unit.health.take_damage(INF, 0)
 
 
 func _take_id() -> int:

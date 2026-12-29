@@ -6,9 +6,7 @@
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("3")
-gold = 150
-wood = 0
-essence = 40
+gold = 190
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")

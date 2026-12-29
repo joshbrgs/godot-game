@@ -189,8 +189,6 @@ func _present(vision: PlayerVision) -> void:
 		_show_unit(unit)
 	for building in _game.entities.all_buildings():
 		_show_building(building)
-	for site in _game.economy.sites():
-		site.visible = is_explored(Match.LOCAL_PLAYER, site.position)
 	_game.forest.refresh(vision.viewed if enabled else ([] as Array[Rect2]))
 	for id: int in _ghosts.keys():
 		if not vision.known.has(id):

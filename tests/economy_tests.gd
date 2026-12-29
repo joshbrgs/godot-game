@@ -1,46 +1,77 @@
 extends MatchTest
 
 
-func test_every_site_is_reachable_and_buildable() -> void:
-	for site in game.economy.sites():
-		var data := game.get_building_data(
-				&"market" if site.kind == ResourceSite.Kind.GOLD else &"shrine")
-		var cells := game.placement.cells_at(data, site.position, 0)
-		_check(game.placement.check(data, cells.position, 0, 0) in [PlacementSystem.Result.OK, PlacementSystem.Result.TOO_FAR], "%s buildable" % site.name)
-		_check(game.economy.site_in(data, game.placement.cells_to_world(cells)) == site, "%s covered" % site.name)
-		var ground := site.position
+func test_every_deposit_is_reachable_and_buildable() -> void:
+	var mine := game.get_building_data(&"mine")
+	for deposit in game.economy.deposits:
+		var cells := game.placement.cells_at(mine, deposit, 0)
+		_check(game.placement.check(mine, cells.position, 0, 0) in [PlacementSystem.Result.OK, PlacementSystem.Result.TOO_FAR], "%s buildable" % deposit)
+		_check(game.economy.richness_at(mine, game.placement.cells_to_world(cells)) > 0.95, "%s rich" % deposit)
+		var ground := deposit
 		ground.y = game.terrain.height_at(ground.x, ground.z)
 		var path := NavigationServer3D.map_get_path(game.navigation.map, Vector3(0, 0, 8), ground, true)
-		_check(path[-1].distance_to(ground) < 1.0, "%s reachable" % site.name)
+		_check(path[-1].distance_to(ground) < 1.0, "%s reachable" % deposit)
 
 
-func test_income_on_site_open_ground_and_crowded() -> void:
+func test_mines_depend_on_the_ground() -> void:
+	var data := game.get_building_data(&"mine")
+	var at := func(x: float) -> float:
+		return game.economy.income_at(data, game.placement.cells_to_world(game.placement.cells_at(data, Vector3(x, 0, 20), 0)), 0)
+	_check(at.call(-12.0) > at.call(-20.0) and at.call(-20.0) > at.call(-30.0) and at.call(-30.0) > 0.0, "less and less away from the ore")
 	var account := _account()
-	_check(account.gold_income == EconomySystem.BASIC_INCOME, "only basic income to begin with")
-	_market(Vector3(-12, 0, 20))
-	_check(is_equal_approx(account.gold_income, 4.0), "gold vein adds 3 (%s)" % account.gold_income)
-	var first := _market(Vector3(8, 0, 0))
-	_check(is_equal_approx(account.gold_income, 5.0), "open ground adds 1 (%s)" % account.gold_income)
-	_market(Vector3(14, 0, 2))
-	_market(Vector3(2, 0, 2))
-	_check(is_equal_approx(account.gold_income, 5.0), "crowding adds nothing (%s)" % account.gold_income)
-	game.entities.remove(first.entity_id)
-	_check(is_equal_approx(account.gold_income, 5.0), "neighbours take over the land (%s)" % account.gold_income)
-	var before := account.gold
+	_check(account.ore_income == 0.0, "no ore to begin with")
+	var promised: float = at.call(-12.0)
+	_finished(&"mine", Vector3(-12, 0, 20))
+	_check(is_equal_approx(account.ore_income, promised), "it earns what was shown (%s)" % account.ore_income)
+	_finished(&"mine", Vector3(-16, 0, 20))
+	_check(account.ore_income < promised * 1.05, "a second one next to it shares the ore (%s)" % account.ore_income)
+	_check(account.gold_income == EconomySystem.BASIC_INCOME, "and nobody mines gold")
+
+
+func test_mills_want_space_and_lodges_want_woods() -> void:
+	var mill := game.get_building_data(&"mill")
+	var lodge := game.get_building_data(&"lodge")
+	var open := Rect2(-2, 6, 4, 4)
+	var woods := Rect2(4, 39, 4, 4)
+	_check(game.economy.richness_at(mill, open) > game.economy.richness_at(mill, woods), "wheat needs open ground")
+	_check(game.economy.richness_at(lodge, open) < 0.1 and game.economy.richness_at(lodge, woods) > 0.3, "deer need trees")
+	_finished(&"mill", Vector3(0, 0, 8))
+	_check(_account().food_income > 0.5, "wheat (%s)" % _account().food_income)
+
+
+func test_villagers_spend_and_eat() -> void:
+	var account := _account()
+	_finished(&"market", Vector3(0, 0, 24))
+	var alone := account.gold_income
+	_check(alone > EconomySystem.BASIC_INCOME, "a market sells to travellers")
+	_add_homes()
+	game.economy.refresh_income()
+	_check(is_equal_approx(account.gold_income, alone + 10 * 0.1), "and to villagers (%s)" % account.gold_income)
+	var tavern := _finished(&"tavern", Vector3(-20, 0, 26))
+	_check(is_equal_approx(account.gold_income, alone + 10 * 0.28), "who also drink (%s)" % account.gold_income)
+	_check(is_equal_approx(account.food_upkeep, 10 * SettlementSystem.FOOD + tavern.data.food_upkeep) and account.wood_upkeep > 0.0, "food and firewood are used up")
+	var food := account.food
 	await _ticks(60)
-	_check(absf(account.gold - before - 10.0) < 0.5, "two seconds earn 10 (%s)" % (account.gold - before))
-	_check(game.economy.account(1).gold_income == EconomySystem.BASIC_INCOME, "the enemy earns nothing from ours")
+	_check(account.food < food, "from the stores")
+	account.food = 0.0
+	await _until(func() -> bool: return account.is_short, 25.0)
+	_check(account.is_short and not game.economy.is_open(tavern), "without any, the tavern closes")
+	_check(is_equal_approx(account.gold_income, alone + game.settlements.villagers(0) * 0.1), "and earns nothing")
+	await _ticks(60 * 30)
+	_check(game.settlements.villagers(0) < 9, "people leave (%d)" % game.settlements.villagers(0))
+	account.food = 100.0
+	await _ticks(2)
+	_check(game.economy.is_open(tavern), "until there is food again")
 
 
-func test_unfinished_market_and_wrong_site_pay_nothing_extra() -> void:
+func test_unfinished_buildings_earn_nothing() -> void:
 	var market := game.get_building_data(&"market")
-	var cells := game.placement.cells_at(market, Vector3(-12, 0, 20), 0)
-	var building := game.entities.spawn_building(market, 0, cells.position, 0)
+	var building := game.entities.spawn_building(market, 0, game.placement.cells_at(market, Vector3(8, 0, 0), 0).position, 0)
 	building.add_work(market.build_time * 0.9)
-	_check(_account().gold_income == EconomySystem.BASIC_INCOME, "unfinished earns nothing")
-	var shrine := game.get_building_data(&"shrine")
-	_check(is_equal_approx(game.economy.income_at(shrine, building.footprint, 0), shrine.income),
-			"a shrine on a gold vein counts as open ground")
+	game.economy.refresh_income()
+	_check(_account().gold_income == EconomySystem.BASIC_INCOME, "not yet")
+	building.add_work(market.build_time)
+	_check(_account().gold_income == EconomySystem.BASIC_INCOME + market.income, "now it does")
 
 
 func test_building_costs_and_refunds() -> void:
@@ -71,13 +102,14 @@ func test_training_spawns_at_rally_point() -> void:
 	barracks.upgrader.finish_tier() # Riders need a War Hall.
 	account.gold = 1000
 	account.wood = 1000
-	account.essence = 100
+	account.ore = 100
+	account.food = 500
 	var before := game.entities.all_units()
 	game.commands.submit(RallyCommand.new(0, barracks.entity_id, Vector3(-6, 0, -4)))
 	for type: StringName in [&"soldier", &"archer", &"rider"]:
 		game.commands.submit(TrainCommand.new(0, barracks.entity_id, type))
 	await _ticks(2)
-	_check(absf(account.gold - 770.0) < 0.5 and absf(account.essence - 85.0) < 0.5, "paid up front")
+	_check(absf(account.gold - 905.0) < 0.5 and absf(account.ore - 60.0) < 0.5 and absf(account.food - 395.0) < 0.5, "paid up front")
 	await _until(func() -> bool: return barracks.producer.queue().is_empty(), 40.0)
 	await _ticks(150)
 	var trained := game.entities.all_units().filter(func(u: Unit) -> bool: return u not in before)
@@ -91,7 +123,8 @@ func test_training_limits() -> void:
 	var account := _account()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
 	account.gold = 10000
-	account.essence = 1000
+	account.ore = 10000
+	account.food = 10000
 	var cap := game.economy.population_cap(0)
 	_check(cap == 30, "a keep and two houses make room for 30 (%d)" % cap)
 	var before := game.economy.population(0)
@@ -102,12 +135,12 @@ func test_training_limits() -> void:
 	await _ticks(2)
 	var queued := barracks.producer.queue().size()
 	_check(before + queued == mini(cap, before + Producer.MAX_QUEUE), "stops at cap or full queue (%d + %d)" % [before, queued])
-	_check(absf(account.gold - (10000 - 60 * queued)) < 0.5, "pays only for what is queued")
+	_check(absf(account.gold - (10000 - 15 * queued)) < 0.5, "pays only for what is queued")
 	_check(game.economy.account(1).gold >= game.economy.starting_gold, "enemy cannot use our barracks")
 	game.commands.submit(CancelTrainingCommand.new(0, barracks.entity_id))
 	await _ticks(2)
 	_check(barracks.producer.queue().size() == queued - 1, "cancel removes one")
-	_check(absf(account.gold - (10000 - 60 * (queued - 1))) < 0.5, "and refunds it")
+	_check(absf(account.gold - (10000 - 15 * (queued - 1))) < 0.5, "and refunds it")
 
 
 func test_big_units_never_exceed_population() -> void:
@@ -115,7 +148,8 @@ func test_big_units_never_exceed_population() -> void:
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
 	barracks.upgrader.finish_tier()
 	_account().gold = 10000
-	_account().essence = 1000
+	_account().ore = 1000
+	_account().food = 1000
 	while game.economy.population(0) < game.economy.population_cap(0) - 1:
 		game.entities.spawn_unit(game.get("soldier"), 0, Vector3(0, 0, -10))
 	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"rider"))

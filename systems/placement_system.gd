@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND }
 
 ## Sections of wall or road in one order.
 const MAX_LINE := 40
@@ -26,6 +26,7 @@ static func describe(result: Result) -> String:
 		Result.ENEMY_UNITS: return "Enemy units are in the way"
 		Result.TOO_FAR: return "Too far from a finished keep or village"
 		Result.ROAD: return "There is a paved road here already"
+		Result.LAND: return "Bridges go over water: drag from one bank to the other"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -57,6 +58,20 @@ static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
+## The cells of anything that is drawn in lines. Bridges are straight and two cells wide.
+static func sections(data: BuildingData, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	if not data.is_bridge:
+		return line(from, to)
+	var along := Vector2i.RIGHT if absi(to.x - from.x) >= absi(to.y - from.y) else Vector2i.DOWN
+	var way := (to - from) * along
+	var direction := along * (1 if way.x + way.y >= 0 else -1)
+	var cells: Array[Vector2i] = []
+	for i in mini(absi(way.x + way.y) + 1, MAX_LINE):
+		cells.append(from + direction * i)
+		cells.append(from + direction * i + Vector2i(along.y, along.x))
+	return cells
+
+
 func cells_to_world(cells: Rect2i) -> Rect2:
 	return Rect2(Vector2(cells.position) * CELL, Vector2(cells.size) * CELL)
 
@@ -66,6 +81,8 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
 			var result := check_cell(Vector2i(x, y), player_id)
+			if data.is_bridge and result in [Result.OK, Result.TREES, Result.WATER]:
+				result = Result.OK if result == Result.WATER else Result.LAND
 			if result != Result.OK:
 				return result
 	if data.is_road and _game.roads.road_in(cell) == RoadSystem.Kind.PAVED:
@@ -76,7 +93,7 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 		if unit.owner_id != player_id and _game.fog.can_see(player_id, unit.global_position) and area.has_point(Vector2(unit.global_position.x, unit.global_position.z)):
 			return Result.ENEMY_UNITS
 	var heights := _game.terrain.height_range(area)
-	if heights.y - heights.x > data.max_unevenness:
+	if not data.is_bridge and heights.y - heights.x > data.max_unevenness:
 		return Result.TOO_STEEP
 	if not data.stands_alone and not is_in_reach(area.get_center(), player_id, data.is_rural):
 		return Result.TOO_FAR
@@ -118,6 +135,15 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL:
 		return Result.WATER
 	return Result.TREES if _game.forest.has_tree(cell) else Result.OK
+
+
+## Whether wheat could grow there.
+func is_open_field(cell: Vector2i) -> bool:
+	var area := cells_to_world(Rect2i(cell, Vector2i.ONE))
+	if not _game.terrain.bounds().encloses(area) or _occupied.has(cell) or _game.forest.has_tree(cell):
+		return false
+	var heights := _game.terrain.height_range(area)
+	return heights.x > Terrain.WATER_LEVEL and heights.y - heights.x < 1.2 and heights.y < Terrain.SNOW_FROM
 
 
 ## Id of the building standing there, or 0.

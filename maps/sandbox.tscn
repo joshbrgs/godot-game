@@ -2,80 +2,12 @@
 
 [ext_resource type="PackedScene" path="res://maps/match.tscn" id="1"]
 [ext_resource type="Script" path="res://maps/sandbox.gd" id="2"]
-[ext_resource type="Script" path="res://economy/resource_site.gd" id="22"]
 
 [node name="Sandbox" instance=ExtResource("1")]
 script = ExtResource("2")
 
-[node name="GoldHome" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 20)
-script = ExtResource("22")
-kind = 0
-
-[node name="GoldSouthForward" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -8)
-script = ExtResource("22")
-kind = 0
-
-[node name="GoldNorthForward" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -16)
-script = ExtResource("22")
-kind = 0
-
-[node name="GoldEast" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, 20)
-script = ExtResource("22")
-kind = 0
-
-[node name="GoldNorth" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -32)
-script = ExtResource("22")
-kind = 0
-
-[node name="GoldNorthEast" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -48)
-script = ExtResource("22")
-kind = 0
-
-[node name="GoldFarNorth" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -48)
-script = ExtResource("22")
-kind = 0
-
-[node name="GoldSouthEast" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 44)
-script = ExtResource("22")
-kind = 0
-
-[node name="LeyHomeSouth" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 36)
-script = ExtResource("22")
-kind = 1
-
-[node name="LeyHomeNorth" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -34)
-script = ExtResource("22")
-kind = 1
-
-[node name="LeyCentre" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -8)
-script = ExtResource("22")
-kind = 1
-
-[node name="LeyWest" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 0)
-script = ExtResource("22")
-kind = 1
-
-[node name="LeyEast" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, 4)
-script = ExtResource("22")
-kind = 1
-
-[node name="LeyNorth" type="Node3D" parent="EconomySystem"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -56)
-script = ExtResource("22")
-kind = 1
+[node name="EconomySystem" parent="."]
+deposits = PackedVector3Array(-12, 1, 20, 8, 1, -8, -8, 1, -16, 34, 1, 20, -20, 1, -32, 8, 1, -48, 40, 1, -48, 28, 1, 44, -8, 1, 36, -4, 1, -34, -18, 1, -8, -52, 1, 0, 52, 1, 4, 24, 1, -56)
 
 [node name="Forest" parent="."]
 groves = PackedVector3Array(6, 7, 41, -28, 6, 10, 28, 5, 8, -30, 6, -24, -4, 6, -54, -12, 5, -24, 24, 6, -40, -52, 6, -16, -40, 6, 8, -8, 7, 50, 54, 6, 28, 52, 6, -30)

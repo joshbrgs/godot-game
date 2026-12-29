@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/bridge_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/bridge_1.res" id="m0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 12
+wood = 30
+ore = 4
+
+[resource]
+script = ExtResource("1")
+id = &"bridge"
+display_name = "Bridge"
+description = "Hold and drag from one bank to the other. Slow and costly to build, and whoever stands on it when it is destroyed is lost."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(1, 1)
+height = 0.5
+max_health = 300.0
+build_time = 8.0
+max_unevenness = 20.0
+vision = 4.0
+stands_alone = true
+is_bridge = true
+cost = SubResource("cost")
+models = Array[Mesh]([ExtResource("m0")])

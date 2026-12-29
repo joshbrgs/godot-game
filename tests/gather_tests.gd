@@ -1,14 +1,14 @@
 extends MatchTest
 
 const GROVE := Vector3(6, 0, 41)
-const HOME_VEIN := Vector3(-12, 0, 20)
+const HOME_ORE := Vector3(-12, 0, 20)
 
 
 func test_workers_chop_and_deliver() -> void:
 	var account := game.economy.account(0)
 	var wood := account.wood
 	var trees := game.forest.count()
-	_gather(ResourceSite.Kind.WOOD, GROVE)
+	_gather(Account.Kind.WOOD, GROVE)
 	await _until(func() -> bool: return account.wood >= wood + 60.0, 60.0)
 	_check(account.wood >= wood + 60.0, "wood arrives (%d)" % (account.wood - wood))
 	await _until(func() -> bool: return game.forest.count() < trees, 180.0)
@@ -17,48 +17,51 @@ func test_workers_chop_and_deliver() -> void:
 	_check(not _any_idle(), "and they move on to the next tree")
 
 
-func test_workers_mine_with_and_without_a_market() -> void:
+func test_workers_help_at_a_mine() -> void:
 	var account := game.economy.account(0)
-	var gold := account.gold
-	_gather(ResourceSite.Kind.GOLD, HOME_VEIN)
-	await _until(func() -> bool: return account.gold >= gold + 60.0, 40.0)
-	_check(account.gold >= gold + 60.0, "gold arrives (%d)" % (account.gold - gold))
-	var market := _finished(&"market", 0, HOME_VEIN)
-	await _until(func() -> bool: return false, 15.0)
-	_check(not _any_idle(), "they carry on around our own market")
-	game.entities.remove(market.entity_id)
-	_finished(&"market", 1, HOME_VEIN)
+	_check(game.economy.gatherable_at(0, HOME_ORE) == null, "nothing to dig without a mine")
+	var mine := _finished(&"mine", 0, HOME_ORE)
+	_check(game.economy.gatherable_at(0, HOME_ORE) == Account.Kind.ORE, "but at one")
+	var ore := account.ore
+	_gather(Account.Kind.ORE, HOME_ORE)
+	await _ticks(20 * 30)
+	_check(account.ore > ore + account.ore_income * 20.0 + 15.0, "they bring more than it digs by itself (%d)" % (account.ore - ore))
+	_check(not _any_idle(), "and carry on")
+	game.entities.remove(mine.entity_id)
+	_finished(&"mine", 1, HOME_ORE)
 	await _until(_any_idle, 20.0)
-	_check(_any_idle(), "but not around an enemy's")
+	_check(_any_idle(), "but not at an enemy's")
 
 
-func test_vein_has_limited_room() -> void:
+func test_mine_has_limited_room() -> void:
+	_finished(&"mine", 0, HOME_ORE)
 	for i in 3:
 		game.entities.spawn_unit(game.get("worker"), 0, Vector3(i * 2, 0, 8))
-	_gather(ResourceSite.Kind.GOLD, HOME_VEIN)
+	_gather(Account.Kind.ORE, HOME_ORE)
 	await _ticks(10)
 	var mining := _workers().filter(func(u: Unit) -> bool: return not u.is_idle())
-	_check(mining.size() == ResourceSite.MAX_MINERS, "four at a time (%d)" % mining.size())
+	_check(mining.size() == GatherSpot.MAX_HELPERS, "four at a time (%d)" % mining.size())
 
 
-func test_storehouse_shortens_the_trip() -> void:
+func test_lumber_yard_shortens_the_trip() -> void:
 	var worker := game.entities.get_unit(_ids(&"worker")[0])
 	var far := Vector3(-40, 0, 8)
 	var keep := game.economy.nearest_drop_off(0, far)
-	_finished(&"storehouse", 0, Vector3(-32, 0, 10))
+	_finished(&"lumber_yard", 0, Vector3(-32, 0, 10))
 	var near := game.economy.nearest_drop_off(0, far)
-	_check(near != keep and near.data.id == &"storehouse", "the storehouse is nearer")
+	_check(near != keep and near.data.id == &"lumber_yard", "the lumber yard is nearer")
+	_check(game.economy.chopping_pace(0, far) > 1.0 and game.economy.chopping_pace(1, far) == 1.0, "and trees fall faster")
 	var wood := game.economy.account(0).wood
-	game.commands.submit(GatherCommand.new(0, PackedInt32Array([worker.entity_id]), ResourceSite.Kind.WOOD, far))
+	game.commands.submit(GatherCommand.new(0, PackedInt32Array([worker.entity_id]), Account.Kind.WOOD, far))
 	await _until(func() -> bool: return game.economy.account(0).wood > wood, 40.0)
 	_check(near.distance_to(worker.global_position) < 4.0, "delivered there")
 
 
 func test_gathering_resumes_after_building() -> void:
 	var ids := PackedInt32Array([_ids(&"worker")[0]])
-	game.commands.submit(GatherCommand.new(0, ids, ResourceSite.Kind.WOOD, GROVE))
+	game.commands.submit(GatherCommand.new(0, ids, Account.Kind.WOOD, GROVE))
 	await _ticks(30)
-	game.commands.submit(BuildCommand.new(0, ids, &"storehouse", Vector2i(-6, 4)))
+	game.commands.submit(BuildCommand.new(0, ids, &"lumber_yard", Vector2i(-6, 4)))
 	await _ticks(3)
 	var worker := game.entities.get_unit(ids[0])
 	_check(worker.order.state == &"Build", "goes to build")
@@ -111,7 +114,7 @@ func test_units_can_climb_slopes() -> void:
 	_check(_flat_distance(unit.global_position, Vector3(8, 0, -45)) < 1.0, "over the ridge in time")
 
 
-func _gather(kind: ResourceSite.Kind, near: Vector3) -> void:
+func _gather(kind: Account.Kind, near: Vector3) -> void:
 	game.commands.submit(GatherCommand.new(0, _ids(&"worker"), kind, near))
 
 

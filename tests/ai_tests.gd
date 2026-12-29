@@ -20,13 +20,14 @@ func start_match() -> void:
 func test_ai_builds_an_economy_and_army() -> void:
 	var ai := _ai()
 	await _until(func() -> bool: return false, 3 * MINUTE)
-	_check(ai.account().gold_income >= 7.0, "at least two markets on veins (%s/s)" % ai.account().gold_income)
+	_check(ai.account().gold_income >= 5.0, "markets with customers (%s/s)" % ai.account().gold_income)
+	_check(ai.account().ore_income > 0.7, "a mine in a good place (%s/s)" % ai.account().ore_income)
 	_check(game.economy.worker_count(1) >= 6, "most of its workers (%d)" % game.economy.worker_count(1))
 	var chopping := ai.units().filter(func(u: Unit) -> bool:
-		return u.order and u.order.state == &"Gather" and u.order.kind == ResourceSite.Kind.WOOD)
+		return u.order and u.order.state == &"Gather" and u.order.kind == Account.Kind.WOOD)
 	_check(chopping.size() > 0, "somebody is chopping wood")
-	_check(ai.account().essence_income > 0.0, "has a shrine")
-	_check(ai.account().gold >= 0.0 and ai.account().essence >= 0.0, "never in debt")
+	_check(ai.account().food_income > ai.account().food_upkeep and not ai.account().is_short, "enough to eat")
+	_check(ai.account().gold >= 0.0 and ai.account().ore >= 0.0, "never in debt")
 	_check(AiPlayer.strength(ai.units()) > 500.0, "army worth %d" % AiPlayer.strength(ai.units()))
 
 
@@ -61,8 +62,8 @@ func test_ai_recovers_from_losing_its_workers_and_market() -> void:
 	for building in ai.buildings():
 		if building.data.income > 0.0:
 			game.entities.remove(building.entity_id)
-	await _until(func() -> bool: return ai.account().gold_income >= 4.0, 4 * MINUTE)
-	_check(ai.account().gold_income >= 4.0, "rebuilds (%s/s)" % ai.account().gold_income)
+	await _until(func() -> bool: return ai.account().gold_income >= 3.0, 4 * MINUTE)
+	_check(ai.account().gold_income >= 3.0, "rebuilds (%s/s)" % ai.account().gold_income)
 
 
 func test_two_ais_finish_a_match() -> void:

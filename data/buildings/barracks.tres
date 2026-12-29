@@ -23,13 +23,11 @@
 script = ExtResource("20")
 gold = 100
 wood = 100
-essence = 0
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
 gold = 200
 wood = 0
-essence = 0
 
 [sub_resource type="Resource" id="tier_2"]
 script = ExtResource("40")
@@ -44,7 +42,6 @@ trains = Array[ExtResource("30")]([ExtResource("50"), ExtResource("51")])
 script = ExtResource("20")
 gold = 350
 wood = 0
-essence = 0
 
 [sub_resource type="Resource" id="tier_3"]
 script = ExtResource("40")

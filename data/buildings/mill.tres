@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mill_1.png" id="icon"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mill_2.png" id="icon_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mill_1.res" id="m0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mill_2.res" id="m1"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 40
+wood = 80
+
+[sub_resource type="Resource" id="cost_2"]
+script = ExtResource("20")
+gold = 100
+wood = 100
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("cost_2")
+display_name = "Great Mill"
+icon = ExtResource("icon_2")
+time = 20.0
+health_bonus = 0.3
+income_bonus = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"mill"
+display_name = "Mill"
+description = "Grows wheat on the open ground around it, so give it space. Workers can lend a hand."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 7.0
+max_health = 350.0
+build_time = 9.0
+max_unevenness = 1.2
+is_rural = true
+income = 2.0
+income_kind = 3
+source = 2
+takes_helpers = true
+cost = SubResource("cost")
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("m0"), ExtResource("m1")])

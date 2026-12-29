@@ -7,10 +7,7 @@ func _ready() -> void:
 	var settings := MatchSettings.current
 	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed)
 	player_count = plan.starts.size()
-	for at in plan.gold:
-		_add_site(ResourceSite.Kind.GOLD, at)
-	for at in plan.ley:
-		_add_site(ResourceSite.Kind.ESSENCE, at)
+	($EconomySystem as EconomySystem).deposits = plan.ore
 	($Forest as Forest).groves = plan.groves
 	super()
 	night_raids.danger = settings.nights
@@ -37,10 +34,3 @@ func describe() -> String:
 	var settings := MatchSettings.current
 	return "%s, %d opponent%s" % [str(MatchSettings.SIZES.find_key(settings.size)).get_slice(" (", 0),
 			settings.opponents, "" if settings.opponents == 1 else "s"]
-
-
-func _add_site(kind: ResourceSite.Kind, at: Vector3) -> void:
-	var site := ResourceSite.new()
-	site.kind = kind
-	site.position = at
-	$EconomySystem.add_child(site)
