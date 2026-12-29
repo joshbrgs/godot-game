@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://data/technologies/crossbow_tower.tres" id="t32"]
 [ext_resource type="Resource" path="res://data/technologies/ballista_tower.tres" id="t33"]
 [ext_resource type="Resource" path="res://data/buildings/wall.tres" id="wall"]
+[ext_resource type="Resource" path="res://data/buildings/road.tres" id="road"]
+[ext_resource type="Script" path="res://systems/road_system.gd" id="roads"]
 [ext_resource type="Resource" path="res://data/technologies/broad_axes.tres" id="t0"]
 [ext_resource type="Resource" path="res://data/technologies/deep_mining.tres" id="t1"]
 [ext_resource type="Resource" path="res://data/technologies/thick_walls.tres" id="t2"]
@@ -109,7 +111,7 @@ worker = ExtResource("13")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26"), ExtResource("wall")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("20"), ExtResource("26"), ExtResource("road"), ExtResource("wall")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -131,6 +133,9 @@ script = ExtResource("scenery")
 
 [node name="NavigationSystem" type="Node3D" parent="."]
 script = ExtResource("3")
+
+[node name="RoadSystem" type="Node" parent="."]
+script = ExtResource("roads")
 
 [node name="PlacementSystem" type="Node" parent="."]
 script = ExtResource("4")

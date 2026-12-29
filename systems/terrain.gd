@@ -21,6 +21,7 @@ const COLORS: Dictionary[Ground, Color] = {
 	Ground.SAND: Color("8b8468"),
 	Ground.DEEP: Color("33454a"),
 }
+const PAVED_COLOR := Color("9a968c")
 ## Between these heights grass gives way to snow.
 const SNOW_FROM := 3.6
 const SNOW_LINE := 5.6
@@ -37,6 +38,9 @@ var _quads: int
 var _heights := PackedFloat32Array()
 var _roads := PackedFloat32Array()
 var _has_water := false
+## One pixel for each cell that the local player knows to be paved.
+var _paved: Image
+var _paved_texture: ImageTexture
 
 
 ## Without a plan, makes the small valley that sandboxes and tests use.
@@ -49,6 +53,7 @@ func setup(plan: MapPlan = null) -> void:
 	if plan == null:
 		_generate_valley()
 	material.shader = preload("res://shaders/terrain.gdshader")
+	_prepare_roads()
 	water_material.shader = preload("res://shaders/water.gdshader")
 	_has_water = Array(_heights).min() < WATER_LEVEL
 	_add_blocks()
@@ -87,6 +92,20 @@ func height_range(area: Rect2) -> Vector2:
 			var height := _vertex(ix, iz).y
 			result = Vector2(minf(result.x, height), maxf(result.y, height))
 	return result
+
+
+## How strong the map's own road is there, from 0 to 1.
+func dirt_at(cell: Vector2i) -> float:
+	if _roads.is_empty():
+		return 0.0
+	var at := (cell.y + _quads / 2) * (_quads + 1) + cell.x + _quads / 2
+	return (_roads[at] + _roads[at + 1] + _roads[at + _quads + 1] + _roads[at + _quads + 2]) / 4.0
+
+
+func show_paved(cell: Vector2i, paved: bool) -> void:
+	var at := cell + Vector2i.ONE * (_quads / 2)
+	_paved.set_pixel(at.x, at.y, Color.WHITE if paved else Color.BLACK)
+	_paved_texture.update(_paved)
 
 
 func is_water(x: float, z: float) -> bool:
@@ -151,7 +170,10 @@ func color_at(x: float, z: float) -> Color:
 	if is_water(x, z):
 		return Color("35607f") if height_at(x, z) < WADING_LEVEL else Color("6f93a0")
 	var quad := _quads_in(Rect2(x, z, 0.01, 0.01)).position
-	return _tint(quad.x, quad.y, _normal(quad.x, quad.y))
+	if _paved.get_pixel(quad.x, quad.y).r > 0.5:
+		return PAVED_COLOR
+	var color := _tint(quad.x, quad.y, _normal(quad.x, quad.y))
+	return color.lerp(COLORS[Ground.ROAD], _roads[quad.y * (_quads + 1) + quad.x]) if _roads else color
 
 
 func _quads_in(area: Rect2) -> Rect2i:
@@ -178,8 +200,20 @@ func _tint(ix: int, iz: int, normal: Vector3) -> Color:
 		return COLORS[Ground.SAND]
 	if normal.y < 0.88:
 		return COLORS[Ground.ROCK]
-	var color := COLORS[Ground.GRASS].lerp(COLORS[Ground.SNOW], smoothstep(SNOW_FROM, SNOW_LINE, height))
-	return color.lerp(COLORS[Ground.ROAD], _roads[iz * (_quads + 1) + ix]) if _roads else color
+	return COLORS[Ground.GRASS].lerp(COLORS[Ground.SNOW], smoothstep(SNOW_FROM, SNOW_LINE, height))
+
+
+## Roads are drawn by the shader from two small pictures, so building one needs no new meshes.
+func _prepare_roads() -> void:
+	material.set_shader_parameter(&"cells", float(_quads))
+	material.set_shader_parameter(&"cell_size", float(SPACING))
+	_paved = Image.create_empty(_quads, _quads, false, Image.FORMAT_L8)
+	_paved_texture = ImageTexture.create_from_image(_paved)
+	material.set_shader_parameter(&"paved", _paved_texture)
+	if _roads:
+		var dirt := Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RF, _roads.to_byte_array())
+		dirt.convert(Image.FORMAT_L8)
+		material.set_shader_parameter(&"dirt", ImageTexture.create_from_image(dirt))
 
 
 func _add_blocks() -> void:

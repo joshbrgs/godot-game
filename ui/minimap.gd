@@ -10,6 +10,7 @@ var game: Match
 var controller: PlayerController
 
 var _until_redraw := 0.0
+var _image: Image
 
 @onready var _dots: Control = $Dots
 
@@ -18,14 +19,20 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	game = p_game
 	controller = p_controller
 	var pixels := mini(game.terrain.size / Terrain.SPACING, RESOLUTION)
-	var image := Image.create_empty(pixels, pixels, false, Image.FORMAT_RGB8)
-	var step := float(game.terrain.size) / pixels
+	_image = Image.create_empty(pixels, pixels, false, Image.FORMAT_RGB8)
 	for y in pixels:
 		for x in pixels:
-			image.set_pixel(x, y, game.terrain.color_at(
-					(x + 0.5) * step - game.terrain.size / 2.0, (y + 0.5) * step - game.terrain.size / 2.0))
-	texture = ImageTexture.create_from_image(image)
+			_paint(Vector2i(x, y))
+	texture = ImageTexture.create_from_image(_image)
+	game.roads.shown.connect(func(cell: Vector2i) -> void:
+		_paint(Vector2i(((Vector2(cell) + Vector2.ONE * 0.5) * Terrain.SPACING / game.terrain.size + Vector2.ONE * 0.5) * _image.get_width()))
+		(texture as ImageTexture).update(_image))
 	_dots.draw.connect(_draw_dots)
+
+
+func _paint(pixel: Vector2i) -> void:
+	var at := (Vector2(pixel) + Vector2.ONE * 0.5) / _image.get_width() * game.terrain.size - Vector2.ONE * game.terrain.size / 2.0
+	_image.set_pixelv(pixel, game.terrain.color_at(at.x, at.y))
 
 
 func _process(delta: float) -> void:

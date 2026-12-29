@@ -44,7 +44,7 @@ func _initialize() -> void:
 		_save("buildings/market_%d" % tier, _market(tier))
 		_save("buildings/shrine_%d" % tier, _shrine(tier))
 		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
-	for id: String in ["storehouse", "tavern", "old_mine", "forgotten_shrine"]:
+	for id: String in ["road", "storehouse", "tavern", "old_mine", "forgotten_shrine"]:
 		_save("buildings/%s_1" % id, call("_" + id))
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower"]:
 		_save("buildings/%s" % id, call("_" + id))
@@ -459,6 +459,17 @@ func _forgotten_shrine() -> Kit:
 	kit.cylinder(0.5, 0.7, 0.8, Vector3.UP * 0.25, Color("6c7466"), Vector3.ZERO, 6)
 	kit.cone(0.4, 1.9, Vector3.UP * 1.0, Color("7a62ad"), Vector3(7, 0, 9), 5)
 	kit.box(Vector3(1.0, 0.06, 0.7), Vector3(0, 0.27, 1.0), Kit.team(1.0))
+	return kit
+
+
+## Only seen while it is being built, and on its button.
+func _road() -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(2.0, 0.08, 2.0), Vector3.ZERO, DARK_STONE)
+	for x in 4:
+		for z in 4:
+			var shade := STONE.lightened(0.05 * ((x * 3 + z * 5) % 4))
+			kit.box(Vector3(0.42, 0.14, 0.42), Vector3(-0.75 + 0.5 * x, 0, -0.75 + 0.5 * z), shade, Vector3(0, 7 * ((x + z * 2) % 3) - 7, 0))
 	return kit
 
 

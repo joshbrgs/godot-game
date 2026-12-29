@@ -314,7 +314,7 @@ func _handle_aim(event: InputEvent) -> bool:
 
 func _handle_placement(event: InputEvent) -> bool:
 	if event.is_action_pressed(&"select"):
-		if ghost.data.is_wall:
+		if ghost.data.is_line():
 			_update_ghost()
 			ghost.begin_line()
 		else:

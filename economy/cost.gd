@@ -11,12 +11,13 @@ func total() -> int:
 	return gold + wood + essence
 
 
-func describe() -> String:
+## The price of [param count] of these.
+func describe(count := 1) -> String:
 	var parts := PackedStringArray()
 	if gold > 0:
-		parts.append("%d gold" % gold)
+		parts.append("%d gold" % (gold * count))
 	if wood > 0:
-		parts.append("%d wood" % wood)
+		parts.append("%d wood" % (wood * count))
 	if essence > 0:
-		parts.append("%d essence" % essence)
+		parts.append("%d essence" % (essence * count))
 	return ", ".join(parts) if parts else "free"

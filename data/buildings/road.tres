@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/road_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/road_1.res" id="road_0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 1
+wood = 2
+
+[resource]
+script = ExtResource("1")
+id = &"road"
+display_name = "Road"
+description = "Hold and drag to draw it, anywhere you have explored. Everyone travels half again as fast on it, enemies too."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(1, 1)
+height = 0.3
+max_health = 60.0
+build_time = 1.0
+vision = 3.0
+max_unevenness = 1.5
+stands_alone = true
+is_road = true
+cost = SubResource("cost")
+models = Array[Mesh]([ExtResource("road_0")])

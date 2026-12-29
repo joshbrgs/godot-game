@@ -74,7 +74,7 @@ func find_building(owner_id: int, from: Vector3, radius: float, ignored: Diction
 	for building in _buildings_near(from, radius):
 		if building.owner_id == owner_id or ignored.has(building.entity_id):
 			continue
-		if building.data.is_wall and not walls and building.attacker.attack == null:
+		if building.data.is_line() and not walls and building.attacker.attack == null:
 			continue
 		var distance := building.distance_to(from)
 		if distance <= best_distance:

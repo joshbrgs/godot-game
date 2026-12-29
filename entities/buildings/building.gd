@@ -61,7 +61,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	global_position = Vector3(center.x, game.terrain.height_range(footprint).y, center.y)
 
 	# Sections of wall join up.
-	var margin := 0.0 if data.is_wall else MARGIN
+	var margin := 0.0 if data.is_line() else MARGIN
 	var size := Vector3(footprint.size.x - margin * 2, data.height, footprint.size.y - margin * 2)
 	if cells.size != data.size:
 		_body.rotation.y = PI / 2.0
@@ -70,6 +70,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var base := BoxMesh.new()
 	base.size = Vector3(footprint.size.x, FOUNDATION_DEPTH, footprint.size.y)
 	_foundation.mesh = base
+	_foundation.visible = not data.is_road
 	_fitting.material_override = _body.material_override
 	_foundation.position.y = 0.1 - FOUNDATION_DEPTH / 2
 	var box := BoxShape3D.new()

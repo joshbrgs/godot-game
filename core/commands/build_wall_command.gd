@@ -1,6 +1,6 @@
 class_name BuildWallCommand
 extends Command
-## Reserves sections of wall along a line, wherever there is room and money for them, and
+## Reserves sections of wall or road along a line, wherever there is room and money for them, and
 ## sends the given units to construct them.
 
 var unit_ids: PackedInt32Array
@@ -23,7 +23,7 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_building_id: String
 func execute(game: Match) -> void:
 	var builders := own_units(game, unit_ids).filter(func(u: Unit) -> bool: return u.data.can_build())
 	var data := game.get_building_data(building_id)
-	if builders.is_empty() or data == null or not data.is_wall:
+	if builders.is_empty() or data == null or not data.is_line():
 		return
 	var sites: Array[int] = []
 	var problem := PlacementSystem.Result.OK

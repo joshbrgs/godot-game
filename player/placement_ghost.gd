@@ -63,7 +63,7 @@ func good_sections(game: Match, player_id: int) -> int:
 func update(game: Match, point: Vector3, player_id: int) -> void:
 	cells = game.placement.cells_at(data, game.economy.snap(data, point, player_id), turns)
 	result = game.placement.check(data, cells.position, turns, player_id)
-	if data.is_wall:
+	if data.is_line():
 		line = PlacementSystem.line(_line_from if is_drawing() else cells.position, cells.position)
 		if good_sections(game, player_id) > 0:
 			result = PlacementSystem.Result.OK
@@ -78,7 +78,7 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 	_box.rotation.y = 0.0 if turns % 2 == 0 else PI / 2.0
 	var material: StandardMaterial3D = _box.material_override
 	material.albedo_color = GOOD if result == PlacementSystem.Result.OK else BAD
-	if data.is_wall:
+	if data.is_line():
 		_update_line(game, player_id)
 	else:
 		_update_tiles(game, area, player_id)

@@ -2,9 +2,9 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD }
 
-## Sections of wall in one order.
+## Sections of wall or road in one order.
 const MAX_LINE := 40
 const CELL := float(Terrain.SPACING)
 
@@ -25,6 +25,7 @@ static func describe(result: Result) -> String:
 		Result.TREES: return "Trees are in the way: chop them first"
 		Result.ENEMY_UNITS: return "Enemy units are in the way"
 		Result.TOO_FAR: return "Too far from a finished keep"
+		Result.ROAD: return "There is a paved road here already"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -36,7 +37,7 @@ func cells_at(data: BuildingData, point: Vector3, turns: int) -> Rect2i:
 	return Rect2i(Vector2i(corner.round()), size)
 
 
-## Cells of a wall from one to the other. Each shares an edge with the next, so that nothing
+## Cells of a wall or road from one to the other. Each shares an edge with the next, so that nothing
 ## slips through diagonally.
 static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = [from]
@@ -67,6 +68,8 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 			var result := check_cell(Vector2i(x, y), player_id)
 			if result != Result.OK:
 				return result
+	if data.is_road and _game.roads.road_in(cell) == RoadSystem.Kind.PAVED:
+		return Result.ROAD
 	var area := cells_to_world(cells)
 	for unit in _game.entities.all_units():
 		# Hidden enemies must not be given away; they get shoved aside once work starts.

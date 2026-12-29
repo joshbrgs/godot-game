@@ -39,6 +39,7 @@ var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 @onready var terrain: Terrain = $Terrain
 @onready var scenery: Scenery = $Scenery
 @onready var navigation: NavigationSystem = $NavigationSystem
+@onready var roads: RoadSystem = $RoadSystem
 @onready var placement: PlacementSystem = $PlacementSystem
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
@@ -65,7 +66,8 @@ func _ready() -> void:
 	Settings.follow($Sun, $WorldEnvironment)
 	terrain.setup(plan)
 	scenery.setup(terrain)
-	navigation.setup(terrain)
+	navigation.setup(terrain, roads)
+	roads.setup(self)
 	placement.setup(self)
 	entities.setup(self)
 	combat.setup(self)
@@ -101,6 +103,7 @@ func save_state() -> Dictionary:
 		research = research.save_state(),
 		economy = economy.save_state(),
 		forest = forest.save_state(),
+		roads = roads.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
 		ais = ais,
@@ -122,6 +125,7 @@ func _load_pending() -> bool:
 	economy.load_state(state.economy)
 	forest.load_state(state.forest)
 	fog.load_state(state.fog)
+	roads.load_state(state.roads)
 	entities.load_state(state.entities)
 	fog.update_all()
 	entities.resume_orders(state.entities) # Needs everything else to be in place.

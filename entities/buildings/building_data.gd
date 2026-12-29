@@ -25,6 +25,8 @@ extends Resource
 @export var stands_alone := false
 ## A section of wall: drawn in lines, and only attacked when in the way.
 @export var is_wall := false
+## A stretch of road: drawn in lines too, and handed to [RoadSystem] once it is finished.
+@export var is_road := false
 ## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
 @export var capturable := false
 ## Whether workers can bring resources here.
@@ -51,6 +53,11 @@ extends Resource
 func model(tier: int, gate := false) -> Mesh:
 	var choices := gate_models if gate else models
 	return choices[clampi(tier, 1, choices.size()) - 1]
+
+
+## Whether it is drawn in lines.
+func is_line() -> bool:
+	return is_wall or is_road
 
 
 func rotated_size(turns: int) -> Vector2i:

@@ -24,7 +24,7 @@ class Option:
 	var score: float
 	var cost: Cost
 	var buy: Callable
-	## For buildings: returns a cell, or null if there is nowhere to put it.
+	## For buildings and roads: returns a cell or cells, or null if there is nowhere to put it.
 	var place := Callable()
 	var cell: Variant = null
 
@@ -53,6 +53,7 @@ const MAX_WANTED_ARMY := 1600.0
 var _ai: AiPlayer
 var _placer: AiPlacer
 var _walls: AiWalls
+var _roads: AiRoads
 ## The best purchase that we can't afford yet.
 var _saving_for: Cost
 var _projects: Dictionary[int, Project] = {}
@@ -64,6 +65,7 @@ func _init(ai: AiPlayer) -> void:
 	_ai = ai
 	_placer = AiPlacer.new(ai)
 	_walls = AiWalls.new(ai)
+	_roads = AiRoads.new(ai, _placer)
 
 
 func save_state() -> Dictionary:
@@ -87,7 +89,7 @@ func think() -> void:
 		return
 	_review_projects()
 	_staff_building_sites()
-	_staff_walls()
+	_staff_lines()
 	_repair_something()
 	_assign_gatherers()
 	var options := _options()
@@ -127,6 +129,8 @@ func _options() -> Array[Option]:
 		_add_research(options)
 		if _walls.is_wanted():
 			_add_walls(options)
+		if _roads.is_wanted():
+			_add_road(options)
 	if _free_worker(Vector3.ZERO) and _projects.size() < MAX_SITES_UNDER_CONSTRUCTION:
 		_add_buildings(options)
 	# Without essence income, saving for something that needs more would block everything.
@@ -218,21 +222,37 @@ func _add_walls(options: Array[Option]) -> void:
 	var data := _ai.game.get_building_data(&"wall")
 	var stretch := _walls.next_stretch()
 	if stretch:
-		var cost := Cost.new()
-		cost.wood = data.cost.wood * stretch.size()
-		options.append(Option.new(0.59, cost, _build_wall.bind(data, stretch)))
+		options.append(Option.new(0.59, _line_cost(data, stretch.size()), _build_line.bind(data, stretch)))
 
 
-func _build_wall(data: BuildingData, stretch: Array[Vector2i]) -> void:
+## Cheap next to what else it could buy, so it needn't wait until nothing else is wanted.
+func _add_road(options: Array[Option]) -> void:
+	var data := _ai.game.get_building_data(&"road")
+	var option := Option.new(0.6, _line_cost(data, AiRoads.MAX_STRETCH), Callable())
+	option.place = func() -> Variant:
+		var stretch := _roads.next_stretch()
+		return stretch if stretch else null
+	option.buy = func(stretch: Array[Vector2i]) -> void: _build_line(data, stretch)
+	options.append(option)
+
+
+func _line_cost(data: BuildingData, count: int) -> Cost:
+	var cost := Cost.new()
+	cost.gold = data.cost.gold * count
+	cost.wood = data.cost.wood * count
+	return cost
+
+
+func _build_line(data: BuildingData, stretch: Array[Vector2i]) -> void:
 	var at := (Vector2(stretch[0]) + Vector2.ONE / 2.0) * PlacementSystem.CELL
 	var worker := _free_worker(Vector3(at.x, 0, at.y))
 	if worker:
 		_ai.submit(BuildWallCommand.new(_ai.player_id, PackedInt32Array([worker.entity_id]), data.id, stretch[0], stretch[-1]))
 
 
-## One worker for all of it, if the one who was at it is gone.
-func _staff_walls() -> void:
-	var sites := _walls.unfinished()
+## One worker for all of a wall or road, if the one who was at it is gone.
+func _staff_lines() -> void:
+	var sites := _walls.unfinished() + _roads.unfinished()
 	if sites.is_empty() or sites.any(_has_builder):
 		return
 	var worker := _free_worker(sites[0].global_position)
@@ -354,7 +374,7 @@ func _review_projects() -> void:
 		if _avoid[place] < _ai.time:
 			_avoid.erase(place)
 	for building in _ai.buildings():
-		if not building.is_complete() and not building.data.is_wall and not _projects.has(building.entity_id):
+		if not building.is_complete() and not building.data.is_line() and not _projects.has(building.entity_id):
 			var project := Project.new()
 			project.position = building.global_position
 			project.deadline = (_ai.time + PROJECT_TIMEOUT
@@ -374,7 +394,7 @@ func _review_projects() -> void:
 ## Every unfinished building gets a worker.
 func _staff_building_sites() -> void:
 	for site in _ai.buildings():
-		if site.is_complete() or site.data.is_wall or _has_builder(site):
+		if site.is_complete() or site.data.is_line() or _has_builder(site):
 			continue
 		var worker := _free_worker(site.global_position)
 		if worker:

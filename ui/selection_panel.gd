@@ -118,10 +118,10 @@ func _show_placement(data: BuildingData) -> void:
 	_portrait.texture = data.icon
 	_title.text = data.display_name
 	_info.text = data.description
-	if data.is_wall:
+	if data.is_line():
 		var sections := controller.ghost.good_sections(game, Match.LOCAL_PLAYER)
-		_info.text = ("%d sections, %d wood" % [sections, sections * data.cost.wood]
-				if controller.ghost.is_drawing() else "Hold and drag to draw a wall")
+		_info.text = ("%d sections, %s" % [sections, data.cost.describe(sections)]
+				if controller.ghost.is_drawing() else data.description)
 	elif data.income > 0.0:
 		var area := game.placement.cells_to_world(controller.ghost.cells)
 		var site := game.economy.site_in(data, area)

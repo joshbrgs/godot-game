@@ -96,6 +96,14 @@ more player without a keep (`Match.neutral`).
 - **Stances** say what idle units do: aggressive ones chase far, defensive ones return after a short
   chase, and those holding position don't take a step.
 
+## Roads
+
+Everyone moves 25% faster on the dirt roads that come with a generated map, and 50% faster on roads
+that players build. Pick the Road with a worker, then hold and drag like for a wall. Roads cost 2 wood
+and 1 gold a cell, can go anywhere you have explored, and serve enemies just as well. Units make a
+detour over a road if that is quicker. Buildings can go on top of roads, which removes them there.
+`RoadSystem` keeps them and finds the way; the AI links its keeps and far-off markets with them (`AiRoads`).
+
 ## Walls and sieges
 
 Pick the Palisade with a worker, then hold and drag to draw a wall. Walls can stand anywhere. Every
@@ -239,6 +247,7 @@ Add `-- test_name` to run just some of them.
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units
 - [x] Repairs, healing, stances and patrols
+- [x] Roads that make travel quicker
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

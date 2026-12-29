@@ -24,6 +24,7 @@ const WAYPOINT_PASS_DISTANCE := 1.5
 const RETRY_DISTANCE := 4.0
 const MAX_RETRIES := 8
 
+## On open ground.
 var speed := 5.0
 var terrain: Terrain
 var navigation: NavigationSystem
@@ -42,6 +43,8 @@ var _retries := 0
 var _heading := Vector3.ZERO
 var _off_navmesh := true
 var _stuck_timer := 0.0
+## What the ground under it does to its speed.
+var _pace := 1.0
 var _closest := INF
 
 
@@ -103,6 +106,7 @@ func face(point: Vector3, delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not _navmesh_ready():
 		return
+	_pace = navigation.pace_at(_body.global_position) if _moving else 1.0
 	if _moving and not _path_pending:
 		_heading = _follow_path(delta)
 	# While waiting for a path, keep going the way we were.
@@ -126,7 +130,7 @@ func _follow_path(delta: float) -> Vector3:
 		_retries += 1
 		_reset_stuck()
 		_request_path()
-	return to_waypoint.normalized() * minf(speed, remaining / delta)
+	return to_waypoint.normalized() * minf(speed * _pace, remaining / delta)
 
 
 func _has_reached(index: int) -> bool:
@@ -192,7 +196,7 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	var on_mesh := navigation.clamp_to_navmesh(wanted, player_id)
 	on_mesh.y = from.y
 	# A unit caught under a new building is far off the mesh: walk it out rather than teleport.
-	var next := from.move_toward(on_mesh, speed * delta)
+	var next := from.move_toward(on_mesh, speed * _pace * delta)
 	_off_navmesh = not next.is_equal_approx(on_mesh)
 	next.y = terrain.height_at(next.x, next.z) + navigation.lift_at(next, player_id)
 	_body.global_position = next

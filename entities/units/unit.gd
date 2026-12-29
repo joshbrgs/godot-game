@@ -72,7 +72,7 @@ func refresh_stats() -> void:
 		attacker.reach = data.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier()
 	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED)
-	mover.max_speed = mover.speed
+	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
 func issue_order(new_order: UnitOrder, queued := false) -> void:

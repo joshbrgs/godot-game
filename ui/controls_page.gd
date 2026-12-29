@@ -15,7 +15,7 @@ const CONTROLS: Array[Array] = [
 	["Add to selection / queue orders", "Hold Shift", "Hold LT"],
 	["Build, train or upgrade", "The buttons, or B and [ ]", "Y, D-pad left and right"],
 	["Rotate a building", "R", "D-pad up"],
-	["Draw a wall", "Hold and drag", "Hold A and move"],
+	["Draw a wall or road", "Hold and drag", "Hold A and move"],
 	["All of one kind / a whole wall", "Double-click", "A twice"],
 	["Whole army / everyone on screen", "Tab / Space", "LB / RB"],
 	["Idle worker", ". or the button", "-"],

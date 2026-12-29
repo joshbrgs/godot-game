@@ -179,7 +179,7 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	var best: BuildingSighting = null
 	var best_score := -INF
 	for building in _ai.intel.buildings():
-		if building.owner_id == _ai.game.neutral or building.data.is_wall:
+		if building.owner_id == _ai.game.neutral or building.data.is_line():
 			continue
 		var score := 10.0
 		if building.data.is_base:

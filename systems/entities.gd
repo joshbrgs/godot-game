@@ -39,8 +39,12 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	_game.fog.on_building_spawned(building)
 	_game.scenery.clear(building.cells)
 	_game.placement.reserve(building.cells, building.entity_id)
-	building.construction_started.connect(
-			_game.navigation.set_obstacle.bind(building.entity_id, building.footprint))
+	if data.is_road:
+		building.completed.connect(_finish_road.bind(building))
+		return building
+	building.construction_started.connect(func() -> void:
+		_game.navigation.set_obstacle(building.entity_id, building.footprint)
+		_game.roads.remove(building.cells))
 	building.completed.connect(_game.economy.refresh_income)
 	return building
 
@@ -130,6 +134,12 @@ func load_building(state: Dictionary) -> void:
 func resume_orders(state: Dictionary) -> void:
 	for each: Dictionary in state.units:
 		_units[each.id].resume_orders(each)
+
+
+## From here on it is part of the ground.
+func _finish_road(building: Building) -> void:
+	_game.roads.pave(building.cells.position)
+	remove(building.entity_id)
 
 
 func _take_id() -> int:

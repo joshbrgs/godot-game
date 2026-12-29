@@ -7,7 +7,7 @@ func test_everything_has_a_look() -> void:
 			&"mender", &"ram", &"catapult", &"siege_tower", &"bandit", &"wight", &"wolf", &"troll"]:
 		var unit := game.get_unit_data(id)
 		_check(unit != null and unit.body_mesh != null and unit.icon != null and unit.description != "", "%s has a look" % id)
-	for id: StringName in [&"keep", &"barracks", &"watchtower", &"market", &"shrine", &"storehouse", &"wall",
+	for id: StringName in [&"keep", &"barracks", &"watchtower", &"market", &"shrine", &"storehouse", &"road", &"wall",
 			&"tavern", &"old_mine", &"forgotten_shrine"]:
 		var building := game.get_building_data(id)
 		_check(building.models.size() == building.upgrades.size() + 1, "%s has a model for each tier" % id)

@@ -59,7 +59,12 @@ class Trunk:
 ## background update overlap the next match's setup and leave the map stuck.
 var map: RID
 
+## How much further than the straight line the way to or from a road may be.
+const ROAD_DETOUR := 1.25
+const ROAD_SLACK := 6.0
+
 var _terrain: Terrain
+var _roads: RoadSystem
 var _path_queue: Array[Mover] = []
 var _regions: Dictionary[Vector2i, NavigationRegion3D] = {}
 var _obstacles: Dictionary[int, Rect2] = {}
@@ -76,8 +81,9 @@ var _time := 0.0
 
 
 ## Bakes the whole map before returning, so units never see a partial navmesh.
-func setup(terrain: Terrain) -> void:
+func setup(terrain: Terrain, roads: RoadSystem = null) -> void:
 	_terrain = terrain
+	_roads = roads
 	map = create_map()
 	# Apply the first update in one go; see _on_map_changed().
 	NavigationServer3D.map_set_use_async_iterations(map, false)
@@ -128,11 +134,19 @@ func cancel_path(mover: Mover) -> void:
 ## gates of [param player_id].
 func find_path(from: Vector3, to: Vector3, player_id := NOBODY) -> PackedVector3Array:
 	var layers := _layers_of(player_id)
+	var by_road := _path_by_road(from, to, layers) if _roads else PackedVector3Array()
+	if by_road:
+		return by_road
 	if _flat_distance(from, to) > LONG_DISTANCE:
 		var path := _path_along_trunk(from, to, _get_trunk(from, to, layers), layers)
 		if path:
 			return path
 	return _search(from, to, layers)
+
+
+## What to multiply a unit's speed by there.
+func pace_at(point: Vector3) -> float:
+	return _roads.pace_at(point) if _roads else 1.0
 
 
 ## Whether the map changed near [param path] just now, from point [param start] on.
@@ -442,6 +456,28 @@ func _get_trunk(from: Vector3, to: Vector3, layers: int) -> PackedVector3Array:
 		trunk.path = result.path
 		_trunks[key] = trunk
 	return trunk.path
+
+
+## Empty if no road is quicker, or if the way to it is blocked.
+func _path_by_road(from: Vector3, to: Vector3, layers: int) -> PackedVector3Array:
+	if not _roads.is_route_known(from, to):
+		_spent += TRUNK_COST
+	var route := _roads.route(from, to)
+	if route.is_empty():
+		return route
+	_spent += 1
+	var path := _search(from, route[0], layers)
+	var rest := _search(route[-1], to, layers)
+	if not (_leads_straight(path, from, route[0]) and _leads_straight(rest, route[-1], to)):
+		return PackedVector3Array()
+	path.append_array(route.slice(1))
+	path.append_array(rest.slice(1))
+	return path
+
+
+static func _leads_straight(path: PackedVector3Array, from: Vector3, to: Vector3) -> bool:
+	return (not path.is_empty() and _flat_distance(path[-1], to) < 1.0
+			and _length(path) < _flat_distance(from, to) * ROAD_DETOUR + ROAD_SLACK)
 
 
 ## Empty if the trunk is no use from here.
