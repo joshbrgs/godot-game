@@ -31,12 +31,16 @@ func _ready() -> void:
 	EventBus.match_ended.connect(_on_match_ended)
 	%UpgradesButton.pressed.connect(%UpgradePanel.toggle)
 	%ArmyButton.pressed.connect(%ArmyPanel.toggle)
+	%CourtButton.pressed.connect(%CourtPanel.toggle)
 	%MenuButton.pressed.connect(%PauseMenu.open)
 	%SleepButton.pressed.connect(func() -> void: game.rest.sleep())
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
-	game.ready.connect(%ArmyPanel.setup.bind(game, controller))
+	var pages: Array[BookPage] = [%ArmyPanel, %CourtPanel]
+	for page in pages:
+		page.bind_to(pages)
+		game.ready.connect(page.setup.bind(game, controller))
 	game.ready.connect(%Minimap.setup.bind(game, controller))
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))

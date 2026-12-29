@@ -179,7 +179,7 @@ func _has_tavern(center: Building) -> bool:
 
 func _is_disturbed() -> bool:
 	for unit in _game.entities.awake_units():
-		if unit.owner_id == Match.LOCAL_PLAYER or unit.data.attack == null or not _game.fog.can_see_unit(Match.LOCAL_PLAYER, unit):
+		if not _game.diplomacy.are_enemies(unit.owner_id, Match.LOCAL_PLAYER) or unit.data.attack == null or not _game.fog.can_see_unit(Match.LOCAL_PLAYER, unit):
 			continue
 		if _game.combat.units_near(unit.global_position, ALARM_RADIUS).any(func(u: Unit) -> bool: return u.owner_id == Match.LOCAL_PLAYER):
 			return true

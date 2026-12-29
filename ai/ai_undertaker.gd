@@ -3,7 +3,7 @@ extends RefCounted
 ## Looks after the dead: sends wagons for its own, has effigies made of others, and those of its own torn down.
 
 ## Never goes further from the keep than this for any of it.
-const FAR := 120.0
+const FAR := 220.0
 ## An effigy is worth a trip up to here.
 const HOME_LAND := 60.0
 ## No more of them at a time, and not next to each other.
@@ -100,6 +100,6 @@ func _effigy_to_wreck() -> BuildingSighting:
 			continue
 		var effigy := _ai.game.entities.get_building(sighting.entity_id)
 		var fallen := _ai.game.burials.likeness(effigy) if effigy else null
-		if fallen and fallen.owner_id == _ai.player_id:
+		if fallen and fallen.owner_id == _ai.player_id and _ai.intel.is_hostile(sighting.owner_id):
 			return sighting
 	return null

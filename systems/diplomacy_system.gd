@@ -1,0 +1,254 @@
+class_name DiplomacySystem
+extends Node
+## Truces between players. Everybody else is an enemy, and those who hold land in the wild always are.
+##
+## Whoever has been met can be offered one, with gold on top or against gold. Breaking one is allowed, but everybody
+## remembers it.
+
+signal changed
+
+const INTERVAL := 30
+const LONGEST := 2
+## Seconds that an offer stands, and until the same one can be asked again after a refusal.
+const PATIENCE := 90.0
+const SULKING := 60.0
+## Before the next truce with the same ones there is war for at least this long. In the end only one kingdom is left.
+const RESPITE := DayNight.DAY_LENGTH
+## They are told so long before one ends.
+const WARNING := DayNight.DAY_LENGTH / 8.0
+
+
+class Offer:
+	var from: int
+	var to: int
+	var days: int
+	## Paid by whoever offers; below zero they ask for it.
+	var gold: int
+	var until: float
+
+
+var offers: Array[Offer] = []
+
+var _game: Match
+## When each truce ends, by both players, the lower number first.
+var _truces: Dictionary[Vector2i, float] = {}
+## By who has met whom.
+var _met: Dictionary[Vector2i, bool] = {}
+## How many truces each has broken.
+var _broken: Dictionary[int, int] = {}
+## When they will listen again, by who offers and to whom.
+var _refused: Dictionary[Vector2i, float] = {}
+## When the last truce ended, by both players.
+var _ended: Dictionary[Vector2i, float] = {}
+## Of kingdoms that split off.
+var _names: Dictionary[int, String] = {}
+var _warned: Dictionary[Vector2i, bool] = {}
+
+
+func setup(game: Match) -> void:
+	_game = game
+
+
+func are_enemies(a: int, b: int) -> bool:
+	return a != b and (_truces.is_empty() or not _truces.has(_pair(a, b)))
+
+
+## Seconds left of the truce between them. Zero without one.
+func truce_left(a: int, b: int) -> float:
+	return maxf(_truces.get(_pair(a, b), 0.0) - _game.time_played, 0.0)
+
+
+func has_met(a: int, b: int) -> bool:
+	return _met.has(_pair(a, b))
+
+
+func truces_broken_by(player_id: int) -> int:
+	return _broken.get(player_id, 0)
+
+
+## The other players who are still in it, as far as [param player_id] has met them.
+func known_rivals(player_id: int) -> Array[int]:
+	var found: Array[int] = []
+	for other in _game.player_count:
+		if other != player_id and has_met(player_id, other) and is_alive(other):
+			found.append(other)
+	return found
+
+
+static func at_start(text: String) -> String:
+	return text.left(1).to_upper() + text.substr(1)
+
+
+func is_alive(player_id: int) -> bool:
+	return not _game.entities.units_of(player_id).is_empty() or _game.entities.all_buildings().any(
+			func(b: Building) -> bool: return b.owner_id == player_id)
+
+
+## Whether that seat is or was somebody's.
+func is_taken(player_id: int) -> bool:
+	return player_id < _game.founder_count() or _names.has(player_id)
+
+
+## A new kingdom, which everybody knows whom [param from] knows.
+func introduce(player_id: int, from: int, called: String) -> void:
+	_names[player_id] = called
+	_met[_pair(player_id, from)] = true
+	for other in _game.player_count:
+		if other != player_id and has_met(from, other):
+			_met[_pair(player_id, other)] = true
+	changed.emit()
+
+
+## What that player is called, in the middle of a sentence.
+func name_of(player_id: int) -> String:
+	if _names.has(player_id):
+		return _names[player_id]
+	var faction := _game.faction_of(player_id)
+	return faction.display_name.replace("The ", "the ") if faction else "Player %d" % (player_id + 1)
+
+
+func offer_between(from: int, to: int) -> Offer:
+	for offer in offers:
+		if offer.from == from and offer.to == to:
+			return offer
+	return null
+
+
+## Why that can't be offered now, or an empty string.
+func trouble(from: int, to: int, gold: int) -> String:
+	if to < 0 or to >= _game.player_count or from == to or not has_met(from, to) or not is_alive(to):
+		return "Nobody to talk to"
+	if not are_enemies(from, to):
+		return "There is a truce already"
+	if _game.time_played < _ended.get(_pair(from, to), -INF) + RESPITE:
+		return "Too soon after the last truce"
+	if offer_between(from, to):
+		return "They are thinking about it"
+	if _refused.get(Vector2i(from, to), 0.0) > _game.time_played:
+		return "They won't hear of it again so soon"
+	if gold > _game.economy.account(from).gold:
+		return "You don't have that much gold"
+	return ""
+
+
+func propose(from: int, to: int, days: int, gold: int) -> void:
+	var reason := trouble(from, to, gold)
+	if reason:
+		EventBus.notice.emit(from, reason)
+		return
+	var other := offer_between(to, from)
+	if other: # They were asking for the same.
+		offers.erase(other)
+	var offer := Offer.new()
+	offer.from = from
+	offer.to = to
+	offer.days = clampi(days, 1, LONGEST)
+	offer.gold = gold
+	offer.until = _game.time_played + PATIENCE
+	offers.append(offer)
+	EventBus.notice.emit(to, at_start("%s ask for a truce. See the Court (K)" % name_of(from)))
+	changed.emit()
+
+
+## [param player_id] answers what [param from] offered.
+func answer(player_id: int, from: int, accepts: bool) -> void:
+	var offer := offer_between(from, player_id)
+	if offer == null:
+		return
+	offers.erase(offer)
+	var payer := from if offer.gold >= 0 else player_id
+	var account := _game.economy.account(payer)
+	if accepts and account.gold < absi(offer.gold):
+		EventBus.notice.emit(player_id, "There isn't enough gold for that any more")
+		accepts = false
+	if not accepts:
+		_refused[Vector2i(from, player_id)] = _game.time_played + SULKING
+		EventBus.notice.emit(from, at_start("%s want no truce" % name_of(player_id)))
+		changed.emit()
+		return
+	account.gold -= absi(offer.gold)
+	_game.economy.account(player_id if payer == from else from).gold += absi(offer.gold)
+	_truces[_pair(from, player_id)] = _game.time_played + offer.days * DayNight.DAY_LENGTH
+	for each: Array in [[from, player_id], [player_id, from]]:
+		EventBus.notice.emit(each[0], "Truce with %s, for %s" % [name_of(each[1]), describe_days(offer.days)])
+	changed.emit()
+
+
+func break_truce(player_id: int, other: int) -> void:
+	if are_enemies(player_id, other) or player_id == other:
+		return
+	_truces.erase(_pair(player_id, other))
+	_ended[_pair(player_id, other)] = _game.time_played
+	_broken[player_id] = truces_broken_by(player_id) + 1
+	_game.court.stir(player_id, -8.0, "You broke your word", CourtSystem.Nature.HONOURABLE)
+	for each in _game.player_count:
+		if each != player_id:
+			EventBus.notice.emit(each, at_start("%s broke their truce with %s" % [name_of(player_id), "you" if each == other else name_of(other)]))
+	EventBus.notice.emit(player_id, "The truce with %s is broken" % name_of(other))
+	changed.emit()
+
+
+static func describe_days(days: float) -> String:
+	if days < 1.0:
+		return "%d hours" % maxi(ceili(days * 24.0), 1)
+	return "1 day" if roundi(days) == 1 else "%d days" % roundi(days)
+
+
+func save_state() -> Dictionary:
+	return {truces = _truces, met = _met, broken = _broken, refused = _refused, ended = _ended, names = _names,
+		offers = offers.map(func(o: Offer) -> Array: return [o.from, o.to, o.days, o.gold, o.until])}
+
+
+## Empty for matches from before there were truces.
+func load_state(state: Dictionary) -> void:
+	_truces.assign(state.get("truces", {}))
+	_met.assign(state.get("met", {}))
+	_broken.assign(state.get("broken", {}))
+	_refused.assign(state.get("refused", {}))
+	_ended.assign(state.get("ended", {}))
+	_names.assign(state.get("names", {}))
+	for each: Array in state.get("offers", []):
+		var offer := Offer.new()
+		offer.from = each[0]
+		offer.to = each[1]
+		offer.days = each[2]
+		offer.gold = each[3]
+		offer.until = each[4]
+		offers.append(offer)
+
+
+func _physics_process(_delta: float) -> void:
+	if Engine.get_physics_frames() % INTERVAL != 0:
+		return
+	_meet()
+	for pair: Vector2i in _truces.keys():
+		if _truces[pair] - _game.time_played <= WARNING and not _warned.has(pair):
+			_warned[pair] = true
+			for each: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
+				EventBus.notice.emit(each[0], "The truce with %s ends in %s" % [name_of(each[1]), describe_days(truce_left(pair.x, pair.y) / DayNight.DAY_LENGTH)])
+		if _truces[pair] <= _game.time_played:
+			_truces.erase(pair)
+			_warned.erase(pair)
+			_ended[pair] = _game.time_played
+			for each: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
+				EventBus.notice.emit(each[0], "The truce with %s is over" % name_of(each[1]))
+			changed.emit()
+	for offer: Offer in offers.duplicate():
+		if offer.until <= _game.time_played:
+			answer(offer.to, offer.from, false)
+
+
+## Whoever has seen a building or soldiers of the others can send somebody over.
+func _meet() -> void:
+	for player_id in _game.player_count:
+		for sighting in _game.fog.known_buildings(player_id):
+			if sighting.owner_id != _game.neutral and sighting.owner_id != player_id:
+				_met[_pair(player_id, sighting.owner_id)] = true
+		for other in _game.player_count:
+			if other != player_id and not has_met(player_id, other) and _game.entities.units_of(other).any(
+					func(u: Unit) -> bool: return _game.fog.can_see_unit(player_id, u)):
+				_met[_pair(player_id, other)] = true
+
+
+static func _pair(a: int, b: int) -> Vector2i:
+	return Vector2i(mini(a, b), maxi(a, b))

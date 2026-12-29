@@ -86,7 +86,7 @@ func reaches_boats() -> bool:
 
 ## False for blades when the other one is on a boat, or up on a rampart, or the other way round.
 func can_touch(target: Health) -> bool:
-	if attack == null:
+	if attack == null or not _combat.are_enemies(_owner_id, target.owner_id):
 		return false
 	var unit := target.entity as Unit
 	if unit and unit.data.is_boat and not reaches_boats():

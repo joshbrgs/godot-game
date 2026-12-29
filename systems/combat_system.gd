@@ -81,6 +81,10 @@ func setup(game: Match) -> void:
 			Vector3(game.terrain.size, 60, game.terrain.size))
 
 
+func are_enemies(a: int, b: int) -> bool:
+	return _game.diplomacy.are_enemies(a, b)
+
+
 ## Nearest enemy within [param radius]. Units come before buildings, since they fight back. Leaves out boats
 ## unless [param boats] is set.
 func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}, boats := true) -> Health:
@@ -88,7 +92,7 @@ func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionar
 	var best_distance := radius
 	for id in _grid.query(from, radius):
 		var unit := _game.entities.get_unit(id)
-		if unit == null or unit.owner_id == owner_id or unit.is_hidden() or ignored.has(id) or (unit.data.is_boat and not boats):
+		if unit == null or not are_enemies(unit.owner_id, owner_id) or unit.is_hidden() or ignored.has(id) or (unit.data.is_boat and not boats):
 			continue
 		var distance := unit.health.distance_to(from)
 		if distance <= best_distance and not (unit.sneaking and not is_noticed(unit, owner_id)):
@@ -127,7 +131,7 @@ func find_building(owner_id: int, from: Vector3, radius: float, ignored: Diction
 	var best: Health = null
 	var best_distance := radius
 	for building in _buildings_near(from, radius):
-		if building.owner_id == owner_id or ignored.has(building.entity_id):
+		if not are_enemies(building.owner_id, owner_id) or ignored.has(building.entity_id):
 			continue
 		if (building.data.is_line() or building.data.is_stairs) and not walls and building.attacker.attack == null:
 			continue
@@ -236,7 +240,7 @@ func high_ground(point: Vector3) -> float:
 func find_below(owner_id: int, from: Vector3, radius: float, height: float) -> Health:
 	var best: Health = null
 	for unit in units_near(from, radius):
-		if unit.owner_id != owner_id and not unit.is_hidden() and is_noticed(unit, owner_id) and unit.global_position.y < from.y + height / 3.0 and unit.health.distance_to(from) <= radius:
+		if are_enemies(unit.owner_id, owner_id) and not unit.is_hidden() and is_noticed(unit, owner_id) and unit.global_position.y < from.y + height / 3.0 and unit.health.distance_to(from) <= radius:
 			if best == null or unit.health.distance_to(from) < best.distance_to(from):
 				best = unit.health
 	return best
@@ -281,7 +285,7 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float) 
 	var best: Health = null
 	var best_distance := reach
 	for unit in units_near(eyes, reach + 2.0):
-		if unit.owner_id == captain.owner_id or unit.data.is_boat:
+		if not are_enemies(unit.owner_id, captain.owner_id) or unit.data.is_boat:
 			continue
 		for i in unit.squad.alive:
 			var offset := unit.global_transform * unit.squad.place_of(i) - eyes
@@ -295,7 +299,7 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float) 
 		for step in 4:
 			var at := eyes + forward * reach * (step + 1) / 4.0
 			for building in _buildings_near(at, 0.1):
-				if building.owner_id != captain.owner_id and building.distance_to(at) <= 0.1:
+				if are_enemies(building.owner_id, captain.owner_id) and building.distance_to(at) <= 0.1:
 					return building.health
 	if best:
 		captain_hit.emit(captain, best, false)
@@ -312,7 +316,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 	var first := 2.0
 	var height := 0.0
 	for unit in units_near((before + after) / 2.0, path.length() / 2.0 + 3.0):
-		if unit.owner_id == projectile.owner_id:
+		if not are_enemies(unit.owner_id, projectile.owner_id):
 			continue
 		var tall := unit.data.body_mesh.get_aabb().end.y * unit.data.soldier_scale + unit.squad.lift().y
 		var girth := maxf(GIRTH, unit.data.radius if unit.squad.size == 1 else 0.0)
@@ -343,7 +347,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		_splash(projectile)
 		return true
 	for building in _buildings_near(after, 0.1):
-		if (building.owner_id != projectile.owner_id and building.distance_to(after) <= 0.1
+		if (are_enemies(building.owner_id, projectile.owner_id) and building.distance_to(after) <= 0.1
 				and after.y < building.global_position.y + building.data.height):
 			projectile.target_id = building.entity_id
 			hit(projectile.attack, projectile.attacker_id, building.health, projectile.multiplier)
@@ -370,7 +374,7 @@ func cast(caster: Unit, ability: Ability, at: Vector3) -> void:
 		for building in _buildings_near(at, ability.radius):
 			targets[building.health] = true
 		for target in targets:
-			if target.owner_id != caster.owner_id and target.distance_to(at) <= ability.radius:
+			if are_enemies(target.owner_id, caster.owner_id) and target.distance_to(at) <= ability.radius:
 				hit(ability.strike, caster.entity_id, target, power)
 	if ability.heal > 0.0:
 		for unit in units_near(at, ability.radius):
@@ -410,7 +414,7 @@ func _splash(projectile: Projectile) -> void:
 		for building in _buildings_near(projectile.to, radius):
 			targets[building.health] = true
 	for target in targets:
-		if (target.owner_id != projectile.owner_id and target.entity_id != projectile.target_id
+		if (are_enemies(target.owner_id, projectile.owner_id) and target.entity_id != projectile.target_id
 				and target.distance_to(projectile.to) <= radius
 				and not (projectile.attack.pours and is_on_wall(target.entity.global_position))):
 			hit(projectile.attack, projectile.attacker_id, target, projectile.multiplier * 0.5)

@@ -311,6 +311,26 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
 
 `CargoSystem` moves the goods, `EquipCommand` hands them out, and `ArmyPanel` shows it all.
 
+## The court: lords, feasts and truces
+
+Open the **Court** with K, the cup at the top, or RB from the army on a gamepad.
+
+- Every lord has a **mood**. They mind land that is lost, hunger, dead who are left to the crows, and broken words; land that is won,
+  burials and feasts please them. Each has a **nature**: the honourable, the proud and the jovial care more about different things.
+- **Content** lords do more for their keep than their talents say. **Bitter** ones do nothing beyond their duty.
+- Whoever is fed up for half a day is lost, unless it is your last keep. A lord of **honour** (honourable, a sergeant or above, or once
+  content with you) **starts a kingdom of his own** with his keep, its garrison and the land around it, and is at war with you. The
+  others go over to the nearest rival.
+- **A feast** costs food and gold and takes a quarter of a day. All lords who aren't under attack come, and their own keeps are weaker
+  until they are back. Enemies at the gate end it early. A second one within two days impresses nobody, and nobody feasts while people starve.
+- **Truces** last a day or two. Offer gold, or ask for some. The computer weighs who looks stronger, whether it is under attack, how
+  many rivals there are, and how often you broke your word. Breaking one is allowed, and everybody remembers it, your lords included.
+- Truces only buy time. There is war for at least a day after each, the last two kingdoms hardly ever agree to one, and **only the last
+  kingdom standing wins**, those that split off included.
+
+`DiplomacySystem` knows who is at war; ask its `are_enemies()` rather than comparing owners. `CourtSystem` keeps the moods and the
+feasts, and `AiDiplomat` handles both for the AI. `Match.found_kingdom()` seats a new kingdom; each generated map has room for two.
+
 ## Burials and effigies
 
 When a squad of Sergeants or better falls, or a lord, or a squad that you lead in person, a **body with a name** stays on the field for a day and a half
@@ -605,6 +625,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] Moods of lords, feasts, truces, and kingdoms that split off
 - [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Models, icons, a title screen, a new HUD, settings
 

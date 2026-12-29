@@ -15,7 +15,8 @@ const REST := 0.02
 ## What is left of their health when they have to flee.
 const FLIGHT := 0.6
 const SEARCH_INTERVAL := 10
-## What a lord can be good at. Each rank gives a point in all of them, and one more goes to the lord's own talent.
+## What a lord can be good at. Each rank gives a point in all of them, and one more goes to the lord's own
+## talent. See [CourtSystem] for what his mood does.
 enum Talent { DEFENCE, TRAINING, STEWARDSHIP }
 ## What each point adds to the health of the keep, how fast it trains, and what it earns.
 const LORD_BONUS := 0.08
@@ -108,7 +109,9 @@ func appoint(rank: int, from: UnitData = null, called := "") -> void:
 
 ## How good the lord is at something. Zero without one.
 func points(talent: Talent) -> int:
-	return lord.get("rank", 0) + int(lord.get("talent", -1) == talent)
+	if lord.is_empty() or _game.court.is_idle(lord):
+		return 0
+	return lord.get("rank", 0) + int(lord.get("talent", -1) == talent) + _game.court.zeal(lord)
 
 
 ## Takes a unit in.

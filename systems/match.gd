@@ -8,9 +8,12 @@ const HOME_RADIUS := 42.0
 const NEUTRAL_COLOR := Color("a89f8c")
 const PLAYER_COLORS: Array[Color] = [
 	Color("4a7fd0"), Color("c2483f"), Color("d9a13b"), Color("8f5bc4"), Color("3fa796"), Color("d76fa3"),
+	Color("7fb04a"), Color("dfe3ea"), Color("4d5a75"),
 ]
 
 @export var player_count := 2
+## Room for lords who start kingdoms of their own; see [CourtSystem]. Counts towards [member player_count] once set up.
+var rebel_seats := 0
 @export var buildings: Array[BuildingData]
 ## What neutrals can hold, in the order of [member MapPlan.camp_kinds].
 @export var camps: Array[CampData]
@@ -56,6 +59,8 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var tomes: TomeSystem = $TomeSystem
 @onready var digs: DigSystem = $DigSystem
 @onready var cargo: CargoSystem = $CargoSystem
+@onready var diplomacy: DiplomacySystem = $DiplomacySystem
+@onready var court: CourtSystem = $CourtSystem
 @onready var burials: BurialSystem = $BurialSystem
 @onready var fog: FogSystem = $FogSystem
 @onready var victory: VictorySystem = $VictorySystem
@@ -74,6 +79,9 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 func _ready() -> void:
 	for id in MatchSettings.FACTIONS:
 		factions.append(MatchSettings.load_faction(id))
+	if MatchSave.pending:
+		rebel_seats = MatchSave.pending.get("rebel_seats", 0)
+	player_count += rebel_seats
 	# Saves made before there were factions have none.
 	var chosen: Array = MatchSave.pending.get("factions", []) if MatchSave.pending else _choose_factions()
 	for player_id in player_count + 1:
@@ -83,12 +91,8 @@ func _ready() -> void:
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://shaders/model.gdshader")
 		material.set_shader_parameter(&"team_color", color)
-		var faction := faction_of(_player_materials.size())
-		if faction:
-			material.set_shader_parameter(&"wood_tint", faction.wood)
-			material.set_shader_parameter(&"stone_tint", faction.stone)
-			material.set_shader_parameter(&"thatch_tint", faction.thatch)
 		_player_materials.append(material)
+		_tint(_player_materials.size() - 1)
 	for kind in Account.COLORS:
 		_cargo_materials[kind] = StandardMaterial3D.new()
 		_cargo_materials[kind].albedo_color = Account.COLORS[kind]
@@ -107,6 +111,8 @@ func _ready() -> void:
 	tomes.setup(self, player_count + 1)
 	digs.setup(self)
 	cargo.setup(self)
+	diplomacy.setup(self)
+	court.setup(self)
 	burials.setup(self)
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
@@ -136,6 +142,45 @@ func _choose_factions() -> Array[StringName]:
 	return []
 
 
+## How they build.
+func _tint(player_id: int) -> void:
+	var faction := faction_of(player_id)
+	if faction:
+		_player_materials[player_id].set_shader_parameter(&"wood_tint", faction.wood)
+		_player_materials[player_id].set_shader_parameter(&"stone_tint", faction.stone)
+		_player_materials[player_id].set_shader_parameter(&"thatch_tint", faction.thatch)
+
+
+## Those who were there from the beginning.
+func founder_count() -> int:
+	return player_count - rebel_seats
+
+
+## The seat for a new kingdom that splits off from [param from], of the same people and with all they know.
+## -1 if there is no room for another one.
+func found_kingdom(from: int) -> int:
+	for player_id in range(founder_count(), player_count):
+		if diplomacy.is_taken(player_id):
+			continue
+		_faction_of[player_id] = faction_of(from)
+		_tint(player_id)
+		research.inherit(from, player_id)
+		tomes.inherit(from, player_id)
+		fog.inherit(from, player_id)
+		_add_ai(player_id)
+		return player_id
+	return -1
+
+
+func _add_ai(player_id: int) -> AiPlayer:
+	var ai := AiPlayer.new()
+	ai.name = "AiPlayer%d" % player_id
+	ai.player_id = player_id
+	ai.difficulty = MatchSettings.current.difficulty
+	add_child(ai)
+	return ai
+
+
 ## Null for neutrals and whoever else has nothing of their own.
 func faction_of(player_id: int) -> Faction:
 	return _faction_of[player_id]
@@ -145,6 +190,11 @@ func faction_of(player_id: int) -> Faction:
 func own_unit(unit: UnitData, player_id: int) -> UnitData:
 	var faction := faction_of(player_id)
 	return faction.own(unit) if faction else unit
+
+
+## What others make of whoever walks around in person for that player, on top of everything else.
+func charm_of(_player_id: int) -> float:
+	return 0.0
 
 
 func icon_for(standard: Texture2D, player_id: int) -> Texture2D:
@@ -171,12 +221,15 @@ func save_state() -> Dictionary:
 	return {
 		time_played = time_played,
 		save_name = save_name,
+		rebel_seats = rebel_seats,
 		factions = _faction_of.map(func(f: Faction) -> StringName: return f.id if f else &""),
 		research = research.save_state(),
 		tomes = tomes.save_state(),
 		digs = digs.save_state(),
 		cargo = cargo.save_state(),
 		burials = burials.save_state(),
+		diplomacy = diplomacy.save_state(),
+		court = court.save_state(),
 		own_squad = ($PlayerController as PlayerController).captain.own_id,
 		economy = economy.save_state(),
 		forest = forest.save_state(),
@@ -206,6 +259,8 @@ func _load_pending() -> bool:
 	digs.load_state(state.digs)
 	cargo.load_state(state.cargo)
 	burials.load_state(state.get("burials", {}))
+	diplomacy.load_state(state.get("diplomacy", {}))
+	court.load_state(state.get("court", {}))
 	($PlayerController as PlayerController).captain.own_id = state.own_squad
 	economy.load_state(state.economy)
 	forest.load_state(state.forest)
@@ -216,6 +271,9 @@ func _load_pending() -> bool:
 	night_raids.load_state(state.night_raids)
 	fog.update_all()
 	entities.resume_orders(state.entities) # Needs everything else to be in place.
+	for player_id in range(founder_count(), player_count):
+		if state.ais.has(player_id):
+			_add_ai(player_id)
 	for ai in ai_players():
 		if state.ais.has(ai.player_id):
 			ai.load_state(state.ais[ai.player_id])

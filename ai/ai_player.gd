@@ -35,6 +35,7 @@ var navy: AiNavy
 var settler: AiSettler
 var digger: AiDigger
 var undertaker: AiUndertaker
+var diplomat: AiDiplomat
 ## Seconds since the match began.
 var time := 0.0
 
@@ -58,6 +59,7 @@ func _ready() -> void:
 	settler = AiSettler.new(self)
 	digger = AiDigger.new(self)
 	undertaker = AiUndertaker.new(self)
+	diplomat = AiDiplomat.new(self)
 	EventBus.match_ended.connect(func(_winner: int) -> void: set_physics_process(false))
 
 
@@ -81,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	_buy_gear()
 	if _economy_next:
 		economy.think()
+		diplomat.think()
 	else:
 		intel.update()
 		army.think()
@@ -141,6 +144,7 @@ func save_state() -> Dictionary:
 		army = army.save_state(),
 		navy = navy.save_state(),
 		digger = digger.save_state(),
+		diplomat = diplomat.save_state(),
 	}
 
 
@@ -154,6 +158,7 @@ func load_state(state: Dictionary) -> void:
 	economy.load_state(state.economy)
 	army.load_state(state.army)
 	navy.load_state(state.get("navy", {}))
+	diplomat.load_state(state.get("diplomat", {}))
 
 
 func submit(command: Command) -> void:

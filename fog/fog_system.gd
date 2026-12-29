@@ -45,6 +45,11 @@ func explore(player_id: int, center: Vector3, radius: float) -> void:
 	_visions[player_id].explore(center, radius)
 
 
+## [param to] knows the land as well as [param from].
+func inherit(from: int, to: int) -> void:
+	_visions[to].load_state(_visions[from].save_state(), _game)
+
+
 func can_see(player_id: int, point: Vector3) -> bool:
 	var vision := _visions[player_id]
 	return not enabled or vision.is_visible(vision.cell_of(point))
@@ -156,6 +161,8 @@ func _update(player_id: int) -> void:
 		return # They don't plan, so nobody asks what they see.
 	var vision := _visions[player_id]
 	if enabled:
+		if player_id != Match.LOCAL_PLAYER and not _game.diplomacy.is_taken(player_id):
+			return # Nobody plays there.
 		vision.update(_viewers(vision, player_id))
 	for building in _game.entities.all_buildings():
 		if building.owner_id != player_id and not vision.known.has(building.entity_id) \

@@ -17,6 +17,9 @@ func execute(game: Match) -> void:
 	var target := game.entities.get_health(target_id)
 	if target == null or target.owner_id == player_id or not game.fog.is_known(player_id, target):
 		return
+	if not game.diplomacy.are_enemies(player_id, target.owner_id):
+		EventBus.notice.emit(player_id, "There is a truce with %s. Break it first, at the Court (K)" % game.diplomacy.name_of(target.owner_id))
+		return
 	var building := target.entity as Building
 	for unit in own_units(game, unit_ids):
 		if building and (building.data.capturable or building.breached):

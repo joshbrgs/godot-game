@@ -107,6 +107,7 @@ func breach(keep: Building, attacker_id: int) -> void:
 	var lord := keep.garrison.lord
 	var attacker := _game.entities.get_health(attacker_id)
 	var towards := attacker.entity.global_position if attacker else keep.global_position + Vector3.BACK * 20.0
+	_game.court.call_home(keep)
 	keep.set_breached(true)
 	keep.garrison.release()
 	var data := kind(StringName("%s%d_%s" % [PREFIX, keep.upgrader.tier, _calling(keep)]))
@@ -160,7 +161,7 @@ func _physics_process(delta: float) -> void:
 			_stands.erase(id)
 			_fall(keep, stand.victor)
 		elif Engine.get_physics_frames() % INTERVAL == 0:
-			var enemies := _enemies_at(keep)
+			var enemies := enemies_at(keep)
 			stand.quiet = 0.0 if enemies else stand.quiet + delta * INTERVAL
 			if stand.quiet >= QUIET:
 				_stands.erase(id)
@@ -213,7 +214,7 @@ func _on_unit_lost(unit: Unit) -> void:
 	var killer := _game.entities.get_health(unit.last_attacker)
 	var victor := killer.owner_id if killer else -1
 	if victor < 0 or victor == unit.owner_id:
-		var enemies := _enemies_at(keep)
+		var enemies := enemies_at(keep)
 		enemies.sort_custom(func(a: Unit, b: Unit) -> bool:
 			return (a.global_position.distance_squared_to(unit.global_position)
 					< b.global_position.distance_squared_to(unit.global_position)))
@@ -221,9 +222,10 @@ func _on_unit_lost(unit: Unit) -> void:
 	_stands[keep.entity_id].victor = victor
 
 
-func _enemies_at(keep: Building) -> Array[Unit]:
+## Those who fight this close to its walls.
+func enemies_at(keep: Building) -> Array[Unit]:
 	return _game.combat.units_near(keep.global_position, RADIUS + keep.footprint.size.length() / 2.0).filter(func(u: Unit) -> bool:
-		return u.owner_id != keep.owner_id and u.data.attack != null and keep.distance_to(u.global_position) <= RADIUS)
+		return _game.diplomacy.are_enemies(u.owner_id, keep.owner_id) and u.data.attack != null and keep.distance_to(u.global_position) <= RADIUS)
 
 
 ## Share of their health that they have got back since the last time.

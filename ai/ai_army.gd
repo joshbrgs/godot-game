@@ -126,7 +126,7 @@ func use_abilities(units: Array[Unit]) -> void:
 		if ready.is_empty():
 			continue
 		var enemies := game.combat.units_near(unit.global_position, FIGHT_RADIUS).filter(func(u: Unit) -> bool:
-			return u.owner_id != _ai.player_id and u.data.attack != null and game.fog.can_see_unit(_ai.player_id, u))
+			return _ai.intel.is_hostile(u.owner_id) and u.data.attack != null and game.fog.can_see_unit(_ai.player_id, u))
 		if enemies.is_empty():
 			continue
 		for ability: Ability in ready:
@@ -258,7 +258,7 @@ func load_state(state: Dictionary) -> void:
 
 
 func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
-	if _ai.time < _ai.attack_time():
+	if _ai.time < _ai.attack_time() or not _is_at_war():
 		return false
 	var economy := _ai.game.economy
 	if _ai.game.water.is_split() and not _ai.navy.can_cross():
@@ -266,6 +266,12 @@ func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
 	var population := economy.population(_ai.player_id)
 	var wanted := _ai.first_attack_strength + _waves * _ai.attack_growth
 	return AiPlayer.strength(reserve) >= wanted or population >= economy.population_limit - 2
+
+
+## With anybody at all.
+func _is_at_war() -> bool:
+	return range(_ai.game.player_count).any(func(other: int) -> bool:
+		return other != _ai.player_id and _ai.intel.is_hostile(other) and _ai.game.diplomacy.is_alive(other))
 
 
 func _launch(units: Array[Unit]) -> void:
@@ -305,7 +311,7 @@ func _pick_camp(reserve: Array[Unit]) -> BuildingSighting:
 		if not _ai.game.water.is_same_land(home, building.position):
 			continue
 		# Others may take a dig camp from each other, too.
-		var is_free := building.owner_id == _ai.game.neutral or building.data.is_dig
+		var is_free := building.owner_id == _ai.game.neutral or (building.data.is_dig and _ai.intel.is_hostile(building.owner_id))
 		if (not is_free or distance >= best_distance
 				or _ai.intel.strength_near(building.position, SKIRMISH_RADIUS) * RAID_ODDS > ours):
 			continue
@@ -335,6 +341,11 @@ func _advance(force: Array[Unit]) -> void:
 	var target := _ai.game.fog.recall_building(_ai.player_id, _target_id)
 	if _raid_until > 0.0 and (target == null or _ai.time > _raid_until):
 		_disband() # It is ours, or somebody else's.
+		return
+	if target and not _ai.intel.is_hostile(target.owner_id):
+		target = null
+	if _raid_until == 0.0 and not _is_at_war():
+		_disband() # Peace, for now.
 		return
 	if target == null:
 		target = _pick_target(center, ours)
@@ -426,7 +437,7 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	var best: BuildingSighting = null
 	var best_score := -INF
 	for building in _ai.intel.buildings():
-		if building.owner_id == _ai.game.neutral or building.data.is_line() or building.data.is_effigy or building.data.is_cemetery:
+		if building.owner_id == _ai.game.neutral or not _ai.intel.is_hostile(building.owner_id) or building.data.is_line() or building.data.is_effigy or building.data.is_cemetery:
 			continue
 		var score := 10.0
 		if building.data.is_base:
@@ -446,7 +457,7 @@ func _find_threat() -> Variant:
 	var best: Variant = null
 	var best_distance := DEFEND_RADIUS
 	var buildings := _ai.buildings()
-	for enemy in _ai.intel.visible_units():
+	for enemy in _ai.intel.visible_units(true):
 		if enemy.data.attack == null:
 			continue
 		for building in buildings:

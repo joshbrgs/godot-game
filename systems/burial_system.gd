@@ -67,7 +67,7 @@ func enemy_near(point: Vector3, player_id: int, reach: float) -> Fallen:
 	var best: Fallen = null
 	for fallen in lying:
 		var gap := _gap(fallen.position, point)
-		if fallen.owner_id != player_id and gap <= reach and _game.fog.is_explored(player_id, fallen.position):
+		if _game.diplomacy.are_enemies(fallen.owner_id, player_id) and gap <= reach and _game.fog.is_explored(player_id, fallen.position):
 			best = fallen
 			reach = gap
 	return best
@@ -112,7 +112,8 @@ func bury(player_id: int, dead: Array, at: Vector3) -> void:
 	_set_stones(cemetery)
 	for unit in _game.entities.units_of(player_id):
 		if cemetery.distance_to(unit.global_position) <= MOURNERS:
-			_hearten(unit)
+			hearten(unit)
+	_game.court.stir(player_id, minf(4.0 * dead.size(), 8.0), "The dead were buried", CourtSystem.Nature.HONOURABLE)
 	EventBus.notice.emit(player_id, "%s %s at rest. Those who were there take heart" % [
 			", ".join(dead.map(Fallen.title_of)), "is" if dead.size() == 1 else "are"])
 
@@ -153,6 +154,7 @@ func _physics_process(_delta: float) -> void:
 	for fallen: Fallen in lying.duplicate():
 		if _game.time_played - fallen.since > LIES:
 			_take_away(fallen)
+			_game.court.stir(fallen.owner_id, -4.0, "%s was left to the crows" % fallen.name, CourtSystem.Nature.HONOURABLE)
 		else:
 			fallen.model.visible = fallen.owner_id == Match.LOCAL_PLAYER or _game.fog.can_see(Match.LOCAL_PLAYER, fallen.position)
 	for id: int in _graves.keys():
@@ -191,7 +193,7 @@ func _collect(player_id: int) -> void:
 
 func is_dangerous(player_id: int, at: Vector3) -> bool:
 	return _game.combat.units_near(at, DANGER).any(func(u: Unit) -> bool:
-		return u.owner_id != player_id and u.data.attack != null and _game.fog.can_see_unit(player_id, u))
+		return _game.diplomacy.are_enemies(u.owner_id, player_id) and u.data.attack != null and _game.fog.can_see_unit(player_id, u))
 
 
 func _own_near(player_id: int, at: Vector3, reach: float) -> Array[Fallen]:
@@ -220,6 +222,7 @@ func _on_building_added(building: Building) -> void:
 		if fallen:
 			_take_away(fallen)
 			_effigies[building.entity_id] = fallen
+			_game.court.stir(building.owner_id, -8.0, "You raised an effigy", CourtSystem.Nature.HONOURABLE, true)
 	if building.data.is_cemetery:
 		_set_stones.call_deferred(building)
 
@@ -231,11 +234,11 @@ func _tear_down(id: int) -> void:
 	lay_down(fallen.save_state(), fallen.position)
 	for unit in _game.combat.units_near(fallen.position, DREAD):
 		if unit.owner_id == fallen.owner_id:
-			_hearten(unit)
+			hearten(unit)
 	EventBus.notice.emit(fallen.owner_id, "The effigy of %s is down. A wagon can bring them home" % fallen.title())
 
 
-func _hearten(unit: Unit) -> void:
+func hearten(unit: Unit) -> void:
 	_hearts[unit.entity_id] = _game.time_played + HEART
 
 

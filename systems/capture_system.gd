@@ -61,7 +61,7 @@ func _claimant(building: Building) -> int:
 	for unit in _game.combat.units_near(building.global_position, RADIUS + building.footprint.size.length() / 2):
 		if unit.data.attack == null or building.distance_to(unit.global_position) > RADIUS:
 			continue
-		if unit.owner_id == building.owner_id or (found >= 0 and unit.owner_id != found):
+		if not _game.diplomacy.are_enemies(unit.owner_id, building.owner_id) or (found >= 0 and unit.owner_id != found):
 			return -1
 		found = unit.owner_id
 	return -1 if found == _game.neutral else found

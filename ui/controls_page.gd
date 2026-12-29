@@ -28,6 +28,7 @@ const CONTROLS: Array[Array] = [
 	["Control groups", "Ctrl+0-9 sets, 0-9 selects", "-"],
 	["Upgrades", "T", "Press right stick"],
 	["Army, armoury and wagons", "I", "LT + press right stick"],
+	["Court: lords, feasts and truces", "K", "RB from the army"],
 	["Explain what is selected", "N, or click its panel", "LT + press left stick"],
 	["Go to a keep", "H, or the minimap", "Press left stick"],
 	["Demolish", "Delete", "Back"],

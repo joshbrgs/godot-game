@@ -2,27 +2,26 @@ class_name Realm
 extends Match
 ## A match on a generated map, as set up in [MatchSettings].
 
+const REBEL_SEATS := 2
+
 
 func _ready() -> void:
 	var settings := MatchSettings.current
 	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles)
 	player_count = plan.starts.size()
+	rebel_seats = REBEL_SEATS
 	($EconomySystem as EconomySystem).deposits = plan.ore
 	($Forest as Forest).groves = plan.groves
 	($Forest as Forest).woods = plan.woods
 	super()
 	night_raids.danger = settings.nights
 	economy.population_limit = MatchSettings.POPULATION_LIMITS[settings.size]
-	for player_id in player_count:
+	for player_id in founder_count():
 		if player_id != LOCAL_PLAYER:
-			var ai := AiPlayer.new()
-			ai.name = "AiPlayer%d" % player_id
-			ai.player_id = player_id
-			ai.difficulty = settings.difficulty
-			add_child(ai)
+			_add_ai(player_id)
 	if _load_pending():
 		return
-	for player_id in player_count:
+	for player_id in founder_count():
 		var keep := plan.starts[player_id]
 		_start_journey(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
 	for i in plan.camps.size():
@@ -36,7 +35,7 @@ func _ready() -> void:
 
 
 func _choose_factions() -> Array[StringName]:
-	return MatchSettings.current.draw_factions(player_count)
+	return MatchSettings.current.draw_factions(founder_count())
 
 
 func describe() -> String:

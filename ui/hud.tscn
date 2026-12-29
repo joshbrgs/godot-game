@@ -18,6 +18,8 @@
 [ext_resource type="Texture2D" path="res://art/icons/symbols/menu.svg" id="menu"]
 
 [ext_resource type="Script" path="res://ui/army_panel.gd" id="army_panel"]
+[ext_resource type="Script" path="res://ui/court_panel.gd" id="court_panel"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/court.svg" id="court"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/army.svg" id="army"]
 [ext_resource type="Script" path="res://ui/captain_view.gd" id="captain_view"]
 [ext_resource type="Script" path="res://ui/roster.gd" id="roster"]
@@ -264,6 +266,19 @@ custom_minimum_size = Vector2(40, 30)
 tooltip_text = "Who carries what, the armoury and wagons (I)"
 icon_alignment = 1
 icon = ExtResource("army")
+expand_icon = true
+
+[node name="CourtButton" type="Button" parent="Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"Tile"
+theme_override_font_sizes/font_size = 16
+custom_minimum_size = Vector2(40, 30)
+tooltip_text = "Your lords, feasts and truces (K)"
+icon_alignment = 1
+icon = ExtResource("court")
 expand_icon = true
 
 [node name="UpgradesButton" type="Button" parent="Top/Row"]
@@ -658,6 +673,14 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("army_panel")
+
+[node name="CourtPanel" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("court_panel")
 
 [node name="PauseMenu" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true

@@ -70,6 +70,7 @@ func test_two_ais_finish_a_match() -> void:
 	var other := AiPlayer.new()
 	other.player_id = 0
 	game.add_child(other)
+	game.diplomacy._ended[Vector2i(0, 1)] = INF # A truce would only make it longer; see the court tests.
 	await _until(func() -> bool: return _winner != -99, 25 * MINUTE)
 	print("  player %d won after %.1f minutes" % [_winner, other.time / MINUTE])
 	_check(_winner >= 0, "someone wins")

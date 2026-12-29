@@ -29,6 +29,13 @@ func setup(game: Match, player_count: int) -> void:
 			_add_effects(_players[i], faction.effects)
 
 
+## Teaches [param to] whatever [param from] knows.
+func inherit(from: int, to: int) -> void:
+	_add_effects(_players[to], _game.faction_of(to).effects if _game.faction_of(to) else ([] as Array[TechEffect]))
+	for id in _players[from].done:
+		_gain(_players[to], get_technology(id))
+
+
 func get_technology(id: StringName) -> Technology:
 	for technology in technologies:
 		if technology.id == id:

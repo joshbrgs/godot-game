@@ -325,7 +325,7 @@ func _ride(delta: float) -> void:
 func _trample(ahead: Vector3) -> void:
 	var front := unit.global_position + ahead * unit.data.radius
 	for other in unit.game.combat.units_near(front, 2.5):
-		if other.owner_id == unit.owner_id or absf(other.global_position.y - unit.global_position.y) > Attacker.ARMS_LENGTH:
+		if not unit.game.diplomacy.are_enemies(other.owner_id, unit.owner_id) or absf(other.global_position.y - unit.global_position.y) > Attacker.ARMS_LENGTH:
 			continue
 		if ((other.global_position - front) * Vector3(1, 0, 1)).length() > other.data.radius + 0.6:
 			continue

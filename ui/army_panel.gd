@@ -1,5 +1,5 @@
 class_name ArmyPanel
-extends Control
+extends BookPage
 ## Everyone who fights for the player and what they carry, the armoury, the loaded wagons on the road, and the dead that
 ## wait for one.
 ## Pick a squad on the left, then something on the right to hand it over, or to have it made.
@@ -15,10 +15,6 @@ const SLOT_ICONS: Dictionary[GearData.Slot, Texture2D] = {
 const CREST := preload("res://art/icons/symbols/captain.svg")
 const FALLEN := preload("res://art/icons/symbols/fallen.svg")
 const CARAVAN := preload("res://art/icons/units/caravan.png")
-const CHOSEN := Color("ffd97a")
-
-var game: Match
-var controller: PlayerController
 
 var _chosen_id := 0
 var _tiles: Dictionary[int, PictureTile] = {}
@@ -37,31 +33,19 @@ var _wagons: VBoxContainer
 var _hint: Label
 
 
+func _init() -> void:
+	title = "Army"
+	action = &"army"
+
+
 func setup(p_game: Match, p_controller: PlayerController) -> void:
-	game = p_game
-	controller = p_controller
+	super(p_game, p_controller)
 	controller.army_requested.connect(toggle)
 
 
 func _ready() -> void:
-	hide()
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.45)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var page := PanelContainer.new()
-	page.theme_type_variation = &"Page"
-	center.add_child(page)
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override(&"separation", 34)
-	page.add_child(columns)
-
-	var left := _column(columns, "Army", ACROSS * (TILE + 8.0) + 14.0)
+	super()
+	var left := _column(_columns, "Army", ACROSS * (TILE + 8.0) + 14.0)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
@@ -74,7 +58,7 @@ func _ready() -> void:
 	scroll.add_child(_squads)
 	_empty = _label(left, "Nobody yet", &"Quiet")
 
-	var middle := _column(columns, "Equipped", 250.0)
+	var middle := _column(_columns, "Equipped", 250.0)
 	_portrait = TextureRect.new()
 	_portrait.custom_minimum_size = Vector2(150, 150)
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -92,7 +76,7 @@ func _ready() -> void:
 	_go.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_go.pressed.connect(func() -> void: _look_at(game.entities.get_unit(_chosen_id)))
 
-	var right := _column(columns, "Armoury", 330.0)
+	var right := _column(_columns, "Armoury", 330.0)
 	var shelves := ScrollContainer.new()
 	shelves.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	shelves.follow_focus = true
@@ -112,40 +96,26 @@ func _ready() -> void:
 	_hint = _label(right, "", &"Quiet")
 
 
-func toggle() -> void:
-	if visible:
-		hide()
-		controller.menu_open = false
-	elif not controller.menu_open:
-		show()
-		controller.menu_open = true
-		_made_for = []
-		var selected := controller.selection.unit_ids()
-		_chosen_id = controller.captain.unit_id if controller.captain.unit() else selected[0] if selected.size() == 1 else _chosen_id
-		_refresh()
-		if controller.using_gamepad and _tiles.has(_chosen_id):
-			_tiles[_chosen_id].grab_focus()
+func _opened() -> void:
+	_made_for = []
+	var selected := controller.selection.unit_ids()
+	_chosen_id = controller.captain.unit_id if controller.captain.unit() else selected[0] if selected.size() == 1 else _chosen_id
 
 
+func _grab_first() -> void:
+	if _tiles.has(_chosen_id):
+		_tiles[_chosen_id].grab_focus()
+	else:
+		super()
+
+
+## With the trigger, the button that opens the upgrades opens this.
 func _unhandled_input(event: InputEvent) -> void:
-	var with_trigger := event is InputEventJoypadButton and Input.is_action_pressed(&"queue") and event.is_action_pressed(&"skills")
-	if (event.is_action_pressed(&"army") or with_trigger or (visible and (event.is_action_pressed(&"cancel")
-			or event.is_action_pressed(&"skills") or event.is_action_pressed(&"pause")))):
+	if not visible and event is InputEventJoypadButton and Input.is_action_pressed(&"queue") and event.is_action_pressed(&"skills"):
 		toggle()
 		get_viewport().set_input_as_handled()
-
-
-## A click beside the page closes it.
-func _gui_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button and button.pressed:
-		toggle()
-		accept_event()
-
-
-func _process(_delta: float) -> void:
-	if visible:
-		_refresh()
+	else:
+		super(event)
 
 
 ## Those who can be handed something, one's own squad first, then the most seasoned.
@@ -313,39 +283,3 @@ func _look_at(unit: Unit) -> void:
 	if not controller.captain.is_active():
 		controller.rig.look_at_point(unit.global_position)
 		controller.selection.replace([unit.selectable])
-
-
-func _column(parent: Container, title: String, width: float) -> VBoxContainer:
-	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = width
-	column.add_theme_constant_override(&"separation", 10)
-	parent.add_child(column)
-	_label(column, title, &"Heading").add_theme_font_size_override(&"font_size", 20)
-	return column
-
-
-func _label(parent: Container, text: String, kind: StringName) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.theme_type_variation = kind
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(label)
-	return label
-
-
-func _row(parent: Container, picture: Texture2D, text: String) -> Button:
-	var row := Button.new()
-	row.text = text
-	row.icon = picture
-	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	row.add_theme_constant_override(&"icon_max_width", 26)
-	row.clip_text = true
-	row.custom_minimum_size.y = 42.0
-	parent.add_child(row)
-	return row
-
-
-func _clear(container: Container) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()

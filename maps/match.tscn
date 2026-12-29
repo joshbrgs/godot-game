@@ -91,6 +91,8 @@
 [ext_resource type="Resource" path="res://data/buildings/cemetery.tres" id="b_cemetery"]
 [ext_resource type="Resource" path="res://data/buildings/effigy.tres" id="b_effigy"]
 [ext_resource type="Script" path="res://systems/burial_system.gd" id="burials"]
+[ext_resource type="Script" path="res://systems/diplomacy_system.gd" id="diplomacy"]
+[ext_resource type="Script" path="res://systems/court_system.gd" id="court"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/fallen.res" id="fallen"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/gravestone.res" id="gravestone"]
 [ext_resource type="Script" path="res://systems/dig_system.gd" id="digs"]
@@ -285,6 +287,12 @@ pit = ExtResource("dig_pit")
 
 [node name="CargoSystem" type="Node" parent="."]
 script = ExtResource("cargo")
+
+[node name="DiplomacySystem" type="Node" parent="."]
+script = ExtResource("diplomacy")
+
+[node name="CourtSystem" type="Node" parent="."]
+script = ExtResource("court")
 
 [node name="BurialSystem" type="Node3D" parent="."]
 script = ExtResource("burials")

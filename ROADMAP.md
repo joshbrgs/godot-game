@@ -17,9 +17,8 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 ## Next
 
 1. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-2. **Feasts and truces**: see below. Lords need a mind of their own first.
-3. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
-4. **Moats**: see below.
+2. **Curses**: vampires and werewolves. Something dug up is a good way for one to begin.
+3. **Moats**: see below.
 
 ## Equipment, what is left
 
@@ -58,19 +57,15 @@ See the [README](README.md#dig-sites) for how they work now.
 
 - In person: take up the dead yourself, or raise an effigy.
 - A cemetery that is neglected, or full on a bad night, can give up a wight.
-- Lords think well of those who bury their dead, and honourable ones hold effigies against you. Needs lords with opinions; see below.
 - A second cemetery in a village.
 
-## Feasts and truces
+## Feasts and truces, what is left
 
-- **Lords have a mood.** They remember ground gained and lost, hunger, neglected dead and rivals who were favoured. A lord who
-  is content serves better; one who is bitter sends less, holds back his garrison, and in the end goes over to somebody else.
-- **Host a feast** at a keep to win them round. It takes much food and some gold, and the lords have to travel there, so their
-  own keeps are weaker for a night or two. A feast in the middle of a hungry winter does the opposite.
-- **Truces** for a few days: offer gold, prisoners or a border village, or ask for them. The computer weighs how the war goes and
-  how often you kept your word.
-- Breaking a truce is allowed, and remembered by everybody, your own lords included.
-- Later: tribute, exchanging prisoners, marriages between houses, and two weak kingdoms against a strong one.
+- Rivals who are favoured, and content lords who send soldiers of their own.
+- Truces for prisoners or a border village rather than gold.
+- Lords who can be talked back before they leave, and kingdoms that come back into the fold.
+- Tribute, exchanging prisoners, marriages between houses, and two weak kingdoms against a strong one. In the end there is still only
+  one left standing.
 
 ## Wall defences, what is left
 

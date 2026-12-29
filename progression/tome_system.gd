@@ -34,6 +34,10 @@ func setup(game: Match, player_count: int) -> void:
 		_known.append([])
 
 
+func inherit(from: int, to: int) -> void:
+	_known[to].assign(_known[from])
+
+
 func spell(id: StringName) -> Ability:
 	for each in spells:
 		if each.id == id:
