@@ -5,13 +5,12 @@ and the ideas behind it.
 
 ## Next
 
-1. **The other factions**: dwarves, orcs, goblins and the Riven, each with a hero. The Empire, the Vikingr and the Elves are playable. See below.
-2. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
-3. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
-4. **First person**, as the hero or any soldier on foot.
-5. **Textures for people**: see below. Can come in between, since nothing else depends on it.
-6. **Curses**: vampires and werewolves.
-7. **Moats**: see below.
+1. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
+2. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
+3. **First person**, as the hero or any soldier on foot.
+4. **Textures for people**: see below. Can come in between, since nothing else depends on it.
+5. **Curses**: vampires and werewolves.
+6. **Moats**: see below.
 
 ## Wall defences, what is left
 
@@ -42,9 +41,12 @@ detail for first person.
 Names are our own, so nothing here borrows from The Elder Scrolls. Each has one kind of unit it is
 best at, at least two units nobody else has, and its own hero.
 
-The Empire, the Vikingr and the Elves are in the game, with their heroes. Still missing for them:
-barracks, walls and other buildings of their own shape rather than just their own colours, fighting styles
-for the computer that suit each, and boats for the Vikingr once there are any.
+All seven are in the game, with their heroes; see the [README](README.md#factions). Still missing:
+
+- **Workers, archers and other shared units** that look like their own people. For now even the Riven have human farmhands.
+- Barracks, walls and other buildings of their own shape rather than just their own colours.
+- Fighting styles for the computer that suit each: goblins that raid, dwarves that sit behind walls.
+- Boats for the Vikingr once there are any.
 
 | Faction | Best at | Own units | Hero |
 |---|---|---|---|
@@ -52,17 +54,16 @@ for the computer that suit each, and boats for the Vikingr once there are any.
 | Dwarves | Siege, walls | Hammerguard, Steam Cannon | Runesmith |
 | Empire | Heavy infantry | Legionary, Battlemage | Mounted knight |
 | Vikingr | Raids, boats | Berserker, Shieldmaiden | Warlock |
-| Goblins | Cheap swarms | Sapper, Wolf Rider | Stealth assassin |
+| Goblins | Cheap swarms | Runts, Sapper, Wolf Rider | Stealth assassin |
 | Orcs | Melee | Ravager, War Troll | Warrior |
 | The Riven (demons) | Magic | Summoned Fiend, Soul Reaver | Wizard |
 
 ## Heroes
 
-Knights, warlocks and master archers are in the game: random names, levels, skill trees, spells, equipment from keeps, markets
+Every faction has one: random names, levels, skill trees, spells, equipment from keeps, markets
 and taverns, and treasure in camps. See the [README](README.md#heroes). Still to come:
 
-- **Classes** for the other factions: a dwarven runesmith, an orc warrior, a stealth assassin for the goblins, who needs a way to
-  go unseen, and a wizard for the Riven.
+- Towers and dogs that notice a hidden assassin.
 - **Mounts** as a fourth piece of equipment, along with riding in first person.
 - **Taverns** with rumours and companions to hire. For now they only sell something rare.
 - The computer should pull a badly hurt hero out of a fight.

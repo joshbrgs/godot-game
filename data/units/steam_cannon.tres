@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/steam_cannon.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/steam_cannon.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 108.0
+kind = 3
+cooldown = 4.4
+reach = 19.5
+projectile_speed = 32.0
+projectile_scale = 2.2
+splash = 2.4
+siege = true
+launch_sound = &"crash"
+hit_sound = &"crash"
+multipliers = Dictionary[int, float]({0: 0.5, 1: 0.5, 2: 0.5, 4: 0.5})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 110
+wood = 80
+ore = 180
+
+[resource]
+script = ExtResource("e5")
+id = &"steam_cannon"
+display_name = "Steam Cannon"
+description = "Fires sooner and harder than any catapult, from a little closer. Ignores units."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 2.7
+max_health = 215.0
+armor = 4
+averts = Dictionary[int, float]({1: 0.3})
+radius = 0.9
+train_time = 25.0
+population = 3
+stands_for = &"catapult"

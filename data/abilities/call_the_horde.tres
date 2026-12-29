@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/horde.svg" id="e0"]
+[ext_resource type="Resource" path="res://data/units/horde.tres" id="e1"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e2"]
+
+
+[resource]
+script = ExtResource("e2")
+id = &"call_the_horde"
+display_name = "Call of the Horde"
+description = "Three bands come running, and fight for 40 seconds."
+icon = ExtResource("e0")
+sound = &"horn"
+cooldown = 110.0
+duration = 0.0
+color = Color(1.000, 0.478, 0.408, 1)
+summons = ExtResource("e1")
+radius = 3.5
+summon_count = 3

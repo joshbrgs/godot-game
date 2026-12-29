@@ -23,7 +23,7 @@ func test_factions_are_sound() -> void:
 			_check(game.get_unit_data(id) != null and game.get_unit_data(unit.id) == unit, "%s is known" % unit.id)
 			_check(unit.icon != null and unit.body_mesh != null and unit.description != "", "%s has a look" % unit.id)
 			_check(game.get_unit_data(unit.line()).stands_for.is_empty(), "%s counts as something standard" % unit.id)
-			_check(unit.sight >= unit.attack.reach and unit.vision > unit.sight, "%s sees what it shoots at" % unit.id)
+			_check((unit.is_machine() or unit.sight >= unit.attack.reach) and unit.vision > unit.sight, "%s sees what it shoots at" % unit.id)
 		for standard in faction.models:
 			var own := faction.models[standard].get_aabb().size
 			var size := standard.get_aabb().size
@@ -88,6 +88,65 @@ func test_upgrades_of_others_are_closed() -> void:
 	game.commands.submit(ResearchCommand.new(0, barracks.entity_id, &"bear_shirts"))
 	await _ticks(3)
 	_check(not barracks.upgrader.is_working(), "and orders don't get around that")
+
+
+func test_upgrades_of_the_newer_factions() -> void:
+	await _with(&"orcs")
+	game.research.complete(0, game.research.get_technology(&"blood_oath"))
+	_check(_unit(&"ravager", 0, Vector3.ZERO).known_ability(&"blood_oath") != null, "Ravagers swear")
+	_check(_unit(&"ravager", 0, Vector3(5, 0, 0)).averted(AttackData.Kind.MAGIC) < 0.0, "and fear magic")
+	await _with(&"goblins")
+	var sapper := _unit(&"sapper", 0, Vector3.ZERO)
+	game.research.complete(0, game.research.get_technology(&"bigger_kegs"))
+	_check(is_equal_approx(sapper.attacker.damage_multiplier, 1.25), "bigger kegs, bigger holes")
+	_check(_barracks().train_speed() > 1.15, "Goblins are quick to join")
+	await _with(&"riven")
+	await _clear()
+	game.research.complete(0, game.research.get_technology(&"binding_circles"))
+	var fiend := _unit(&"fiend", 0, Vector3.ZERO)
+	var victim := _unit(&"worker", 1, Vector3(0, 0, 2.5))
+	await _ticks(4)
+	var before := victim.health.fraction()
+	fiend.use_ability(fiend.known_ability(&"hellfire"))
+	_check(victim.health.fraction() < before, "Fiends burn what is near")
+	await _with(&"dwarves")
+	var cannon := _unit(&"steam_cannon", 0, Vector3.ZERO)
+	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.12), "Dwarves know their engines")
+	game.research.complete(0, game.research.get_technology(&"black_powder"))
+	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.32) and cannon.attacker.reach > cannon.data.attack.reach, "and powder helps")
+
+
+func test_trolls_and_sappers_bring_down_buildings() -> void:
+	for attacker: Array in [[&"orcs", &"war_troll"], [&"goblins", &"sapper"], [&"dwarves", &"steam_cannon"]]:
+		await _with(attacker[0])
+		await _clear()
+		var data := game.get_building_data(&"house")
+		var house := game.entities.spawn_building(data, 1, Vector2i.ZERO, 0)
+		house.add_work(data.build_time)
+		var id := house.entity_id
+		var unit := _unit(attacker[1], 0, Vector3(0, 0, 14))
+		game.commands.submit(AttackCommand.new(0, PackedInt32Array([unit.entity_id]), id))
+		await _until(func() -> bool: return game.entities.get_building(id) == null, 60.0)
+		_check(game.entities.get_building(id) == null, "%s: down it goes" % attacker[1])
+
+
+func test_ai_brings_something_against_buildings() -> void:
+	await _with(&"orcs")
+	var ai := game.ai_players()[0]
+	ai.set_physics_process(false)
+	for i in 10:
+		_unit(&"ravager", 1, ai.home().approach_point(Vector3.ZERO, 3.0))
+	var troll := game.get_unit_data(&"war_troll")
+	var choices: Array[UnitData] = [troll, game.soldier]
+	_check(ai.economy._best_unit(choices) == troll, "a troll for the gate")
+	for i in 3:
+		_unit(&"war_troll", 1, ai.home().approach_point(Vector3.ZERO, 3.0))
+	_check(ai.economy._best_unit(choices) != troll, "but not an army of them")
+
+
+func test_words_are_replaced_once() -> void:
+	var elves := MatchSettings.load_faction(&"elves")
+	_check(elves.wording("Riders and one Rider") == "Stag Riders and one Stag Rider", elves.wording("Riders and one Rider"))
 
 
 func test_vikingr_plunder() -> void:
@@ -164,12 +223,16 @@ func _unit(type_id: StringName, player: int, at: Vector3) -> Unit:
 
 
 func test_own_units_keep_their_roles() -> void:
-	# Player, unit, and who it has to beat.
-	for fight: Array in [[&"vikingr", &"shieldmaiden", &"rider"], [&"elves", &"glade_warden", &"soldier"], [&"elves", &"stag_rider", &"archer"]]:
+	# Player, unit, who it has to beat, and how many more there are of the cheap ones.
+	for fight: Array in [[&"vikingr", &"shieldmaiden", &"rider"], [&"elves", &"glade_warden", &"soldier"], [&"elves", &"stag_rider", &"archer"],
+			[&"goblins", &"wolf_rider", &"archer"], [&"goblins", &"runt", &"rider", 2], [&"orcs", &"ravager", &"soldier"],
+			[&"riven", &"soul_reaver", &"ironguard"]]:
 		await _with(fight[0])
 		await _clear()
 		var ids: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
 		for i in 16:
+			for extra in (fight[3] - 1 if fight.size() > 3 and i % 2 == 0 else 0):
+				ids[0].append(_unit(fight[1], 0, Vector3((i / 2 - 3.5) * 2.0, 0, 10 + extra * 2)).entity_id)
 			var at := Vector3((i / 2 - 3.5) * 2.0, 0, 8 if i % 2 == 0 else -8)
 			ids[i % 2].append(_unit(fight[1 + i % 2], i % 2, at).entity_id)
 		game.commands.submit(MoveCommand.new(0, ids[0], Vector3(0, 0, -8), false, true))

@@ -46,6 +46,10 @@ func icon(standard: Texture2D) -> Texture2D:
 
 
 func wording(text: String) -> String:
-	for word in words:
-		text = text.replace(word, words[word])
+	# In two steps, or "Riders" would become "Stag Riders" and then "Stag Stag Riders".
+	var standard := words.keys()
+	for i in standard.size():
+		text = text.replace(standard[i], "{%d}" % i)
+	for i in standard.size():
+		text = text.replace("{%d}" % i, words[standard[i]])
 	return text

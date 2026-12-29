@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Resource" path="res://data/units/ravager.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/units/war_troll.tres" id="e1"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="e3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_keep_1.res" id="e4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="e5"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/orcs_keep_1.png" id="e6"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_2.res" id="e7"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_keep_2.res" id="e8"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_2.png" id="e9"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/orcs_keep_2.png" id="e10"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_3.res" id="e11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_keep_3.res" id="e12"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_3.png" id="e13"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/orcs_keep_3.png" id="e14"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="e15"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_house_1.res" id="e16"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="e17"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/orcs_house_1.png" id="e18"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_2.res" id="e19"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_house_2.res" id="e20"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="e21"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/orcs_house_2.png" id="e22"]
+[ext_resource type="Resource" path="res://data/units/warchief.tres" id="e23"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e24"]
+[ext_resource type="Script" path="res://progression/faction.gd" id="e25"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e24")
+stat = 0
+amount = 0.08
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e24")
+stat = 13
+amount = -0.1
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e24")
+stat = 8
+amount = -0.12
+applies_to = Array[StringName]([&"market"])
+
+[resource]
+script = ExtResource("e25")
+id = &"orcs"
+display_name = "The Orcs"
+description = "Clans who settle everything by hand. Ravagers replace Ironguards, War Trolls replace Siege Rams. Whoever fights up close does 8% more damage, but magic hurts the army 10% more and markets earn 12% less."
+hero = ExtResource("e23")
+units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"ram": ExtResource("e1")})
+effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20")})
+icons = Dictionary[Texture2D, Texture2D]({ExtResource("e5"): ExtResource("e6"), ExtResource("e9"): ExtResource("e10"), ExtResource("e13"): ExtResource("e14"), ExtResource("e17"): ExtResource("e18"), ExtResource("e21"): ExtResource("e22")})
+wood = Color(0.78, 0.66, 0.58, 1)
+stone = Color(0.88, 0.78, 0.7, 1)
+thatch = Color(0.86, 0.66, 0.5, 1)
+first_names = PackedStringArray("Grash", "Urga", "Morg", "Shaka", "Throg", "Bolga", "Karg", "Ghora", "Druk", "Yazga", "Nargol", "Mura", "Hagruk", "Ulka")
+bynames = PackedStringArray("Skullsplitter", "the Loud", "Ironjaw", "Bonechewer", "of the Red Tusk", "Three-Scars", "the Impatient", "Trollfriend", "Wallbreaker", "Blackhand", "the Fair")
+words = Dictionary[String, String]({"Ironguards": "Ravagers", "Ironguard": "Ravager", "Siege Rams": "War Trolls", "Siege Ram": "War Troll"})

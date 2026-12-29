@@ -1,0 +1,133 @@
+[gd_resource type="Resource" script_class="HeroClass" format=3]
+
+[ext_resource type="Resource" path="res://data/abilities/bloodlust.tres" id="e0"]
+[ext_resource type="Script" path="res://progression/hero_skill.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+[ext_resource type="Resource" path="res://data/abilities/whirlwind.tres" id="e3"]
+[ext_resource type="Script" path="res://progression/hero_branch.gd" id="e4"]
+[ext_resource type="Resource" path="res://data/abilities/call_the_horde.tres" id="e5"]
+[ext_resource type="Resource" path="res://data/abilities/skull_leap.tres" id="e6"]
+[ext_resource type="Resource" path="res://data/abilities/skullsplitter.tres" id="e7"]
+[ext_resource type="Script" path="res://progression/hero_class.gd" id="e8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+id = &"bloodlust"
+display_name = "Bloodlust"
+description = "Faster in everything for a while"
+ability = ExtResource("e0")
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 2
+amount = 0.2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e2")
+stat = 17
+amount = 0.008
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e1")
+id = &"thick_hide"
+display_name = "Thick Hide"
+description = "20% more health, and 0.8% of it back each second"
+effects = Array[ExtResource("e2")]([SubResource("s2"), SubResource("s3")])
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("e1")
+id = &"whirlwind"
+display_name = "Whirlwind"
+description = "Cuts all enemies around"
+ability = ExtResource("e3")
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("e4")
+display_name = "Fury"
+skills = Array[ExtResource("e1")]([SubResource("s1"), SubResource("s4"), SubResource("s5")])
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("e2")
+stat = 3
+amount = 0.1
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("e1")
+id = &"war_drums"
+display_name = "War Drums"
+description = "Everyone nearby moves 10% faster"
+aura = Array[ExtResource("e2")]([SubResource("s7")])
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("e2")
+stat = 14
+amount = 0.12
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("e1")
+id = &"no_way_back"
+display_name = "No Way Back"
+description = "Everyone nearby strikes 12% more often"
+aura = Array[ExtResource("e2")]([SubResource("s9")])
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("e1")
+id = &"call_the_horde"
+display_name = "Call of the Horde"
+description = "Calls three bands for a while"
+ability = ExtResource("e5")
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("e4")
+display_name = "Warlord"
+skills = Array[ExtResource("e1")]([SubResource("s8"), SubResource("s10"), SubResource("s11")])
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("e1")
+id = &"skull_leap"
+display_name = "Leap"
+description = "Jumps on a spot you choose and hurts all there"
+ability = ExtResource("e6")
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("e2")
+stat = 0
+amount = 0.15
+
+[sub_resource type="Resource" id="s15"]
+script = ExtResource("e2")
+stat = 3
+amount = 0.08
+
+[sub_resource type="Resource" id="s16"]
+script = ExtResource("e1")
+id = &"headhunter"
+display_name = "Headhunter"
+description = "15% more damage and 8% faster"
+effects = Array[ExtResource("e2")]([SubResource("s14"), SubResource("s15")])
+
+[sub_resource type="Resource" id="s17"]
+script = ExtResource("e1")
+id = &"skullsplitter"
+display_name = "Skullsplitter"
+description = "Five times as hard after a run-up"
+ability = ExtResource("e7")
+
+[sub_resource type="Resource" id="s18"]
+script = ExtResource("e4")
+display_name = "Skulls"
+skills = Array[ExtResource("e1")]([SubResource("s13"), SubResource("s16"), SubResource("s17")])
+
+[sub_resource type="Resource" id="s19"]
+script = ExtResource("e2")
+stat = 0
+amount = 0.1
+applies_to = Array[StringName]([&"soldier", &"ironguard", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("e8")
+id = &"warchief"
+display_name = "Warchief"
+branches = Array[ExtResource("e4")]([SubResource("s6"), SubResource("s12"), SubResource("s18")])
+aura = Array[ExtResource("e2")]([SubResource("s19")])
+aura_text = "Infantry on foot nearby does 10% more damage"

@@ -14,7 +14,9 @@ const SIZES: Dictionary[String, int] = {
 const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 1024: 200, 1536: 240, 2048: 240}
 const MAX_OPPONENTS := 5
 ## Files in data/factions, in the order of the menu.
-const FACTIONS: Array[StringName] = [&"empire", &"vikingr", &"elves"]
+const FACTIONS: Array[StringName] = [
+	&"empire", &"vikingr", &"elves", &"dwarves", &"orcs", &"goblins", &"riven",
+]
 
 ## Used by the next match that starts.
 static var current := MatchSettings.new()

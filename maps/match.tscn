@@ -26,6 +26,22 @@
 [ext_resource type="Resource" path="res://data/technologies/arcane_wards.tres" id="f0"]
 [ext_resource type="Resource" path="res://data/technologies/bear_shirts.tres" id="f1"]
 [ext_resource type="Resource" path="res://data/technologies/silverwood_bows.tres" id="f2"]
+[ext_resource type="Resource" path="res://data/technologies/black_powder.tres" id="f3"]
+[ext_resource type="Resource" path="res://data/technologies/blood_oath.tres" id="f4"]
+[ext_resource type="Resource" path="res://data/technologies/bigger_kegs.tres" id="f5"]
+[ext_resource type="Resource" path="res://data/technologies/binding_circles.tres" id="f6"]
+[ext_resource type="Resource" path="res://data/items/journeyman_s_hammer.tres" id="hi20"]
+[ext_resource type="Resource" path="res://data/items/oathforged_hammer.tres" id="hi21"]
+[ext_resource type="Resource" path="res://data/items/heart_of_the_mountain.tres" id="hi22"]
+[ext_resource type="Resource" path="res://data/items/notched_cleaver.tres" id="hi23"]
+[ext_resource type="Resource" path="res://data/items/bonebreaker_axe.tres" id="hi24"]
+[ext_resource type="Resource" path="res://data/items/the_last_argument.tres" id="hi25"]
+[ext_resource type="Resource" path="res://data/items/pair_of_shivs.tres" id="hi26"]
+[ext_resource type="Resource" path="res://data/items/blackglass_daggers.tres" id="hi27"]
+[ext_resource type="Resource" path="res://data/items/whispering_fang.tres" id="hi28"]
+[ext_resource type="Resource" path="res://data/items/charred_rod.tres" id="hi29"]
+[ext_resource type="Resource" path="res://data/items/rift_iron_staff.tres" id="hi30"]
+[ext_resource type="Resource" path="res://data/items/eye_of_the_riven.tres" id="hi31"]
 [ext_resource type="Resource" path="res://data/technologies/padded_coats.tres" id="a0"]
 [ext_resource type="Resource" path="res://data/technologies/shield_drill.tres" id="a1"]
 [ext_resource type="Resource" path="res://data/technologies/riveted_rings.tres" id="a2"]
@@ -236,11 +252,11 @@ script = ExtResource("25")
 
 [node name="ResearchSystem" type="Node" parent="."]
 script = ExtResource("60")
-technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33"), ExtResource("t34"), ExtResource("t35"), ExtResource("t36"), ExtResource("t37"), ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("f0"), ExtResource("f1"), ExtResource("f2")])
+technologies = Array[ExtResource("61")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25"), ExtResource("t26"), ExtResource("t27"), ExtResource("t28"), ExtResource("t29"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33"), ExtResource("t34"), ExtResource("t35"), ExtResource("t36"), ExtResource("t37"), ExtResource("a0"), ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("f0"), ExtResource("f1"), ExtResource("f2"), ExtResource("f3"), ExtResource("f4"), ExtResource("f5"), ExtResource("f6")])
 
 [node name="HeroSystem" type="Node" parent="."]
 script = ExtResource("h0")
-items = Array[ExtResource("h1")]([ExtResource("hi0"), ExtResource("hi1"), ExtResource("hi2"), ExtResource("hi3"), ExtResource("hi4"), ExtResource("hi5"), ExtResource("hi6"), ExtResource("hi7"), ExtResource("hi8"), ExtResource("hi9"), ExtResource("hi10"), ExtResource("hi11"), ExtResource("hi12"), ExtResource("hi13"), ExtResource("hi14"), ExtResource("hi15"), ExtResource("hi16"), ExtResource("hi17"), ExtResource("hi18"), ExtResource("hi19")])
+items = Array[ExtResource("h1")]([ExtResource("hi0"), ExtResource("hi1"), ExtResource("hi2"), ExtResource("hi3"), ExtResource("hi4"), ExtResource("hi5"), ExtResource("hi6"), ExtResource("hi7"), ExtResource("hi8"), ExtResource("hi9"), ExtResource("hi10"), ExtResource("hi11"), ExtResource("hi12"), ExtResource("hi13"), ExtResource("hi14"), ExtResource("hi15"), ExtResource("hi16"), ExtResource("hi17"), ExtResource("hi18"), ExtResource("hi19"), ExtResource("hi20"), ExtResource("hi21"), ExtResource("hi22"), ExtResource("hi23"), ExtResource("hi24"), ExtResource("hi25"), ExtResource("hi26"), ExtResource("hi27"), ExtResource("hi28"), ExtResource("hi29"), ExtResource("hi30"), ExtResource("hi31")])
 
 [node name="SpellEffects" type="Node3D" parent="."]
 script = ExtResource("h2")

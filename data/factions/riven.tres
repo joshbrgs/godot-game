@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Resource" path="res://data/units/fiend.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/units/soul_reaver.tres" id="e1"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="e3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/riven_keep_1.res" id="e4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="e5"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/riven_keep_1.png" id="e6"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_2.res" id="e7"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/riven_keep_2.res" id="e8"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_2.png" id="e9"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/riven_keep_2.png" id="e10"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_3.res" id="e11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/riven_keep_3.res" id="e12"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_3.png" id="e13"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/riven_keep_3.png" id="e14"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="e15"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/riven_house_1.res" id="e16"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="e17"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/riven_house_1.png" id="e18"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_2.res" id="e19"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/riven_house_2.res" id="e20"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="e21"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/riven_house_2.png" id="e22"]
+[ext_resource type="Resource" path="res://data/units/wizard.tres" id="e23"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e24"]
+[ext_resource type="Script" path="res://progression/faction.gd" id="e25"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e24")
+stat = 0
+amount = 0.12
+applies_to = Array[StringName]([&"stormcaller"])
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e24")
+stat = 13
+amount = 0.1
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e24")
+stat = 4
+amount = -0.15
+applies_to = Array[StringName]([&"worker"])
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e24")
+stat = 12
+amount = -0.05
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("e25")
+id = &"riven"
+display_name = "The Riven"
+description = "They came through when the world tore, and mean to stay. Fiends replace Ironguards, Soul Reavers replace Stormcallers. Casters do 12% more damage and magic hurts the army 10% less, but workers fell trees 15% slower and arrows hurt the army 5% more."
+hero = ExtResource("e23")
+units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"stormcaller": ExtResource("e1")})
+effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20")})
+icons = Dictionary[Texture2D, Texture2D]({ExtResource("e5"): ExtResource("e6"), ExtResource("e9"): ExtResource("e10"), ExtResource("e13"): ExtResource("e14"), ExtResource("e17"): ExtResource("e18"), ExtResource("e21"): ExtResource("e22")})
+wood = Color(0.62, 0.5, 0.58, 1)
+stone = Color(0.6, 0.52, 0.62, 1)
+thatch = Color(0.6, 0.44, 0.52, 1)
+first_names = PackedStringArray("Azhul", "Veshka", "Morrath", "Ixia", "Sathrel", "Nyxara", "Kaevoth", "Lilun", "Zerath", "Ophira", "Drazhan", "Myrr", "Tzaleth", "Vhorn")
+bynames = PackedStringArray("the Unbound", "Ashborn", "of the Ninth Door", "Soulthirst", "the Hollow", "Emberveil", "Who Waits", "the Unnamed", "Riftwalker", "of the Last Dream", "Nightmaw")
+words = Dictionary[String, String]({"Ironguards": "Fiends", "Ironguard": "Fiend", "Stormcallers": "Soul Reavers", "Stormcaller": "Soul Reaver"})

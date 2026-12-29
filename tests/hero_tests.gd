@@ -179,6 +179,56 @@ func test_healing_and_frenzy() -> void:
 	_check(warlock.mover.speed > speed * 1.15 and warlock.attacker.rate > 1.5, "faster for a while")
 
 
+func test_assassins_go_unseen() -> void:
+	await _with(&"goblins")
+	await _clear()
+	var knife := _hero(&"assassin", [&"vanish", &"soft_boots", &"shadowstep"])
+	var guard := _unit(&"soldier", 1, Vector3(0, 0, -5))
+	game.fog.update_all()
+	await _ticks(4)
+	_check(game.combat.find_target(1, guard.global_position, 10.0) == knife.health, "seen at first")
+	_cast(knife, &"vanish")
+	await _ticks(2)
+	_check(knife.is_hidden() and game.combat.find_target(1, guard.global_position, 10.0) == null, "then not")
+	_check(not game.fog.is_known(1, knife.health) and game.fog.is_known(0, knife.health), "except by friends")
+	game.commands.submit(AttackCommand.new(1, PackedInt32Array([guard.entity_id]), knife.entity_id))
+	await _ticks(20)
+	_check(knife.health.fraction() == 1.0 and knife.is_hidden(), "nobody can touch them")
+	guard.health.set_maximum(5000.0)
+	var before := guard.health.current
+	game.commands.submit(AttackCommand.new(0, PackedInt32Array([knife.entity_id]), guard.entity_id))
+	await _until(func() -> bool: return not knife.is_hidden(), 5.0)
+	_check(not knife.is_hidden() and before - guard.health.current > knife.data.attack.damage * 4.0, "until the first blow, which counts")
+	knife._waits.clear()
+	_cast(knife, &"vanish")
+	await _ticks(2)
+	knife.health.take_damage(1.0, guard.entity_id)
+	_check(not knife.is_hidden(), "a scratch gives them away")
+
+
+func test_leaping() -> void:
+	await _with(&"orcs")
+	await _clear()
+	var chief := _hero(&"warchief", [&"skull_leap"])
+	var victim := _target(1, Vector3(0, 0, -9))
+	await _ticks(4)
+	_cast(chief, &"skull_leap", victim.global_position)
+	await _ticks(2)
+	_check(_flat_distance(chief.global_position, Vector3(0, 0, -9)) < 2.0, "there at once")
+	_check(victim.health.fraction() < 1.0, "with a bang")
+	await _with(&"riven")
+	await _clear()
+	var wizard := _hero(&"wizard", [&"open_rift", &"blink", &"fireball"])
+	_cast(wizard, &"blink", Vector3(60, 0, 0))
+	await _ticks(2)
+	_check(absf(_flat_distance(wizard.global_position, Vector3.ZERO) - 16.0) < 1.5, "as far as it reaches")
+	victim = _target(1, wizard.global_position + Vector3(0, 0, -10))
+	await _ticks(4)
+	_cast(wizard, &"fireball", victim.global_position)
+	await _until(func() -> bool: return victim.health.fraction() < 1.0, 3.0)
+	_check(victim.health.fraction() < 1.0, "fire flies")
+
+
 func test_heroes_go_shopping() -> void:
 	await _with(&"empire")
 	var keep := _keep()

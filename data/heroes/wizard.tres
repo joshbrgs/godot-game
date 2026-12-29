@@ -1,0 +1,134 @@
+[gd_resource type="Resource" script_class="HeroClass" format=3]
+
+[ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="e0"]
+[ext_resource type="Script" path="res://progression/hero_skill.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e2"]
+[ext_resource type="Resource" path="res://data/abilities/rain_of_fire.tres" id="e3"]
+[ext_resource type="Script" path="res://progression/hero_branch.gd" id="e4"]
+[ext_resource type="Resource" path="res://data/abilities/open_rift.tres" id="e5"]
+[ext_resource type="Resource" path="res://data/abilities/blink.tres" id="e6"]
+[ext_resource type="Resource" path="res://data/abilities/great_rift.tres" id="e7"]
+[ext_resource type="Resource" path="res://data/abilities/soul_drain.tres" id="e8"]
+[ext_resource type="Script" path="res://progression/hero_class.gd" id="e9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+id = &"fireball"
+display_name = "Fireball"
+description = "Fire on a spot you choose"
+ability = ExtResource("e0")
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e2")
+stat = 16
+amount = 0.25
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e2")
+stat = 15
+amount = 0.18
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e1")
+id = &"kindled"
+display_name = "Kindled"
+description = "Spells are 25% stronger and ready 15% sooner"
+effects = Array[ExtResource("e2")]([SubResource("s2"), SubResource("s3")])
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("e1")
+id = &"rain_of_fire"
+display_name = "Rain of Fire"
+description = "Burning stones on a spot you choose"
+ability = ExtResource("e3")
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("e4")
+display_name = "Flame"
+skills = Array[ExtResource("e1")]([SubResource("s1"), SubResource("s4"), SubResource("s5")])
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("e1")
+id = &"open_rift"
+display_name = "Open Rift"
+description = "Calls two packs of imps for a while"
+ability = ExtResource("e5")
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("e1")
+id = &"blink"
+display_name = "Blink"
+description = "Suddenly somewhere else"
+ability = ExtResource("e6")
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("e1")
+id = &"great_rift"
+display_name = "Great Rift"
+description = "Calls something large for a while"
+ability = ExtResource("e7")
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("e4")
+display_name = "Rift"
+skills = Array[ExtResource("e1")]([SubResource("s7"), SubResource("s8"), SubResource("s9")])
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("e1")
+id = &"soul_drain"
+display_name = "Soul Drain"
+description = "Hurts all around and heals the hero"
+ability = ExtResource("e8")
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("e2")
+stat = 2
+amount = 0.2
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("e2")
+stat = 17
+amount = 0.008
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("e1")
+id = &"dark_pact"
+display_name = "Dark Pact"
+description = "20% more health, and 0.8% of it back each second"
+effects = Array[ExtResource("e2")]([SubResource("s12"), SubResource("s13")])
+
+[sub_resource type="Resource" id="s15"]
+script = ExtResource("e2")
+stat = 0
+amount = 0.1
+
+[sub_resource type="Resource" id="s16"]
+script = ExtResource("e2")
+stat = 13
+amount = 0.15
+
+[sub_resource type="Resource" id="s17"]
+script = ExtResource("e1")
+id = &"dread"
+display_name = "Dread"
+description = "Everyone nearby does 10% more damage and takes 15% less from magic"
+aura = Array[ExtResource("e2")]([SubResource("s15"), SubResource("s16")])
+
+[sub_resource type="Resource" id="s18"]
+script = ExtResource("e4")
+display_name = "Soul"
+skills = Array[ExtResource("e1")]([SubResource("s11"), SubResource("s14"), SubResource("s17")])
+
+[sub_resource type="Resource" id="s19"]
+script = ExtResource("e2")
+stat = 0
+amount = 0.1
+applies_to = Array[StringName]([&"ironguard", &"stormcaller"])
+
+[resource]
+script = ExtResource("e9")
+id = &"wizard"
+display_name = "Riftcaller"
+branches = Array[ExtResource("e4")]([SubResource("s6"), SubResource("s10"), SubResource("s18")])
+aura = Array[ExtResource("e2")]([SubResource("s19")])
+aura_text = "Fiends and Soul Reavers nearby do 10% more damage"

@@ -122,7 +122,11 @@ func _exit_tree() -> void:
 
 func _fade(player: AudioStreamPlayer, wanted: float, step: float) -> void:
 	var now := move_toward(db_to_linear(player.volume_db) if player.volume_db > SILENCE else 0.0, wanted, step)
-	player.volume_db = maxf(linear_to_db(now), SILENCE)
+	# Only when it changes: with each change the engine frees what its sound thread may still be reading, two
+	# frames later. That has crashed tests, whose frames are very short.
+	var volume := maxf(linear_to_db(now), SILENCE)
+	if not is_equal_approx(volume, player.volume_db):
+		player.volume_db = volume
 	if now > 0.0 and not player.playing:
 		player.play()
 	elif now <= 0.0 and player.playing:

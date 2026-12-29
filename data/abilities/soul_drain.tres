@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/harvest.svg" id="e0"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+damage = 26.0
+kind = 2
+hit_sound = &"spell"
+launch_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 0.1})
+drain = 0.5
+
+[resource]
+script = ExtResource("e2")
+id = &"soul_drain"
+display_name = "Soul Drain"
+description = "Hurts every enemy within 6 metres, and half of it heals the hero."
+icon = ExtResource("e0")
+sound = &"spell"
+cooldown = 36.0
+duration = 0.0
+color = Color(1.000, 0.478, 0.408, 1)
+strike = SubResource("s1")
+radius = 6.0

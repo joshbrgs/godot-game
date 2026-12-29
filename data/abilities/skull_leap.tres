@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/leap.svg" id="e0"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+damage = 34.0
+kind = 3
+hit_sound = &"club"
+launch_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 0.6})
+
+[resource]
+script = ExtResource("e2")
+id = &"skull_leap"
+display_name = "Leap"
+description = "Jumps up to 11 metres, over walls too, and hurts all enemies within 3.5 metres of the landing."
+icon = ExtResource("e0")
+sound = &"charge"
+cooldown = 26.0
+duration = 0.0
+color = Color(1.000, 0.478, 0.408, 1)
+strike = SubResource("s1")
+reach = 11.0
+radius = 3.5
+leaps = true

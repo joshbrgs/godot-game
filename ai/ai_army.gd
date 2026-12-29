@@ -105,7 +105,7 @@ func use_abilities(units: Array[Unit]) -> void:
 		if ready.is_empty():
 			continue
 		var enemies := game.combat.units_near(unit.global_position, FIGHT_RADIUS).filter(func(u: Unit) -> bool:
-			return u.owner_id != _ai.player_id and u.data.attack != null and game.fog.can_see(_ai.player_id, u.global_position))
+			return u.owner_id != _ai.player_id and u.data.attack != null and game.fog.can_see_unit(_ai.player_id, u))
 		if enemies.is_empty():
 			continue
 		for ability: Ability in ready:
@@ -127,6 +127,8 @@ func _is_useful(unit: Unit, ability: Ability, enemies: Array[Unit]) -> bool:
 	var nearest := enemies.reduce(func(a: Unit, b: Unit) -> Unit:
 		return a if AiPlayer.flat_distance(a.global_position, unit.global_position) < AiPlayer.flat_distance(b.global_position, unit.global_position) else b) as Unit
 	var distance := AiPlayer.flat_distance(nearest.global_position, unit.global_position)
+	if ability.hides:
+		return distance > CHARGE_FROM and unit.order != null and unit.order.state != &"Move"
 	if ability.impact > 1.0:
 		var braced := nearest.active != null and nearest.active.braces
 		return distance > CHARGE_FROM and distance < CHARGE_TO and not braced and unit.order != null and unit.order.state != &"Move"

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/ravager.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/ravager.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 15.0
+cooldown = 1.0
+reach = 0.8
+multipliers = Dictionary[int, float]({3: 0.8})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 80
+
+[resource]
+script = ExtResource("e5")
+id = &"horde"
+display_name = "The Horde"
+description = "Came for the fight, and leave after it."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 5.8
+max_health = 140.0
+armor = 0
+radius = 0.85
+soldiers = 5
+soldier_scale = 0.68
+lifetime = 40.0
+population = 0

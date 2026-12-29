@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/ravager.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/ravager.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 19.5
+cooldown = 1.2
+reach = 0.8
+multipliers = Dictionary[int, float]({1: 1.1, 4: 1.15, 3: 0.9})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 45
+ore = 40
+food = 45
+
+[resource]
+script = ExtResource("e5")
+id = &"ravager"
+display_name = "Ravager"
+description = "Heavy infantry that hits first and thinks later. Little shields them from arrows."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 5.0
+max_health = 198.0
+armor = 4
+averts = Dictionary[int, float]({1: 0.05})
+radius = 0.85
+soldiers = 4
+soldier_scale = 0.72
+train_time = 13.0
+population = 2
+stands_for = &"ironguard"

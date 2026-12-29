@@ -29,6 +29,7 @@ var _data: UnitData
 var _health: Health
 var _walking := false
 var _fighting := false
+var _hidden := false
 ## Health of one soldier.
 var _toughness := 1.0
 var _forming: Tween
@@ -72,6 +73,13 @@ func animate(walking: bool, fighting: bool) -> void:
 	if fighting != _fighting:
 		_fighting = fighting
 		set_instance_shader_parameter(&"fighting", float(fighting))
+
+
+## See-through while in hiding, for their owner.
+func show_hidden(hidden: bool) -> void:
+	if hidden != _hidden:
+		_hidden = hidden
+		set_instance_shader_parameter(&"hidden", float(hidden))
 
 
 ## Sets what one soldier can take, without healing or hurting anyone.

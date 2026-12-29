@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/stone_guardian.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/stone_guardian.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 33.0
+kind = 3
+cooldown = 1.8
+reach = 1.2
+hit_sound = &"club"
+multipliers = Dictionary[int, float]({3: 1.2})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 110
+
+[resource]
+script = ExtResource("e5")
+id = &"stone_guardian"
+display_name = "Stone Guardian"
+description = "A rune, a rock, and a grudge."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 4.2
+max_health = 310.0
+armor = 4
+averts = Dictionary[int, float]({1: 0.35, 0: 0.15})
+radius = 0.9
+soldiers = 1
+lifetime = 45.0
+population = 0

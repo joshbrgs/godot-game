@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/hammer.svg" id="e0"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+damage = 42.0
+kind = 3
+hit_sound = &"crash"
+launch_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 1.8, 4: 1.3})
+
+[resource]
+script = ExtResource("e2")
+id = &"hammer_blow"
+display_name = "Hammer Blow"
+description = "Hurts every enemy within 4.5 metres, and buildings most of all."
+icon = ExtResource("e0")
+sound = &"crash"
+cooldown = 22.0
+duration = 0.0
+color = Color(1.000, 0.851, 0.478, 1)
+strike = SubResource("s1")
+radius = 4.5

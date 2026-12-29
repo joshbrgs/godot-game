@@ -48,6 +48,11 @@ func can_see(player_id: int, point: Vector3) -> bool:
 	return not enabled or vision.is_visible(vision.cell_of(point))
 
 
+## False for those who hide, too.
+func can_see_unit(player_id: int, unit: Unit) -> bool:
+	return unit.owner_id == player_id or not unit.is_hidden() and can_see(player_id, unit.global_position)
+
+
 func is_explored(player_id: int, point: Vector3) -> bool:
 	var vision := _visions[player_id]
 	return not enabled or vision.is_explored(vision.cell_of(point))
@@ -70,7 +75,7 @@ func is_known(player_id: int, target: Health) -> bool:
 	var building := target.entity as Building
 	if building:
 		return _visions[player_id].known.has(target.entity_id) or can_see_area(player_id, building.footprint)
-	return can_see(player_id, target.entity.global_position)
+	return can_see_unit(player_id, target.entity as Unit)
 
 
 func remember(player_id: int, building: Building) -> void:
@@ -198,7 +203,8 @@ func _present(vision: PlayerVision) -> void:
 
 
 func _show_unit(unit: Unit) -> void:
-	unit.visible = unit.owner_id == Match.LOCAL_PLAYER or can_see(Match.LOCAL_PLAYER, unit.global_position)
+	unit.visible = can_see_unit(Match.LOCAL_PLAYER, unit)
+	unit.squad.show_hidden(unit.is_hidden())
 
 
 func _show_building(building: Building) -> void:

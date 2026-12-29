@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/fire.svg" id="e0"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+damage = 46.0
+kind = 3
+hit_sound = &"crash"
+launch_sound = &"catapult"
+multipliers = Dictionary[int, float]({3: 1.8})
+projectile_speed = 14.0
+splash = 2.8
+projectile_scale = 1.6
+
+[resource]
+script = ExtResource("e2")
+id = &"fire_pots"
+display_name = "Fire Pots"
+description = "Eight pots of burning pitch rain on a spot up to 13 metres away. Good against buildings."
+icon = ExtResource("e0")
+sound = &"volley"
+cooldown = 70.0
+duration = 0.0
+color = Color(1.000, 0.604, 0.290, 1)
+strike = SubResource("s1")
+shots = 8
+reach = 13.0
+radius = 5.0

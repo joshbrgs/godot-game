@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://economy/cost.gd" id="e0"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/technology.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e0")
+gold = 110
+wood = 140
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e1")
+stat = 0
+amount = 0.25
+applies_to = Array[StringName]([&"ram"])
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e1")
+stat = 3
+amount = 0.1
+applies_to = Array[StringName]([&"ram"])
+
+[resource]
+script = ExtResource("e2")
+id = &"bigger_kegs"
+display_name = "Bigger Kegs"
+description = "Sapper damage +25%, and they carry them 10% faster"
+building = &"barracks"
+faction = &"goblins"
+tier = 3
+shared = true
+cost = SubResource("s1")
+time = 30.0
+effects = Array[ExtResource("e1")]([SubResource("s2"), SubResource("s3")])

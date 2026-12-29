@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="Faction" format=3]
+
+[ext_resource type="Resource" path="res://data/units/hammerguard.tres" id="e0"]
+[ext_resource type="Resource" path="res://data/units/steam_cannon.tres" id="e1"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="e3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/dwarves_keep_1.res" id="e4"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="e5"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/dwarves_keep_1.png" id="e6"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_2.res" id="e7"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/dwarves_keep_2.res" id="e8"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_2.png" id="e9"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/dwarves_keep_2.png" id="e10"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_3.res" id="e11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/dwarves_keep_3.res" id="e12"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_3.png" id="e13"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/dwarves_keep_3.png" id="e14"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="e15"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/dwarves_house_1.res" id="e16"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="e17"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/dwarves_house_1.png" id="e18"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_2.res" id="e19"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/dwarves_house_2.res" id="e20"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="e21"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/dwarves_house_2.png" id="e22"]
+[ext_resource type="Resource" path="res://data/units/runesmith.tres" id="e23"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e24"]
+[ext_resource type="Script" path="res://progression/faction.gd" id="e25"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e24")
+stat = 2
+amount = 0.2
+applies_to = Array[StringName]([&"wall", &"rampart", &"watchtower"])
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e24")
+stat = 0
+amount = 0.12
+applies_to = Array[StringName]([&"catapult", &"ram", &"siege_tower"])
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e24")
+stat = 5
+amount = 0.15
+applies_to = Array[StringName]([&"worker"])
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e24")
+stat = 3
+amount = -0.06
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("e25")
+id = &"dwarves"
+display_name = "The Dwarves"
+description = "Builders and engineers from under the mountains. Hammerguards replace Ironguards, Steam Cannons replace Catapults. Walls have 20% more health, siege engines do 12% more damage and miners dig 15% faster, but the army is 6% slower."
+hero = ExtResource("e23")
+units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"catapult": ExtResource("e1")})
+effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20")})
+icons = Dictionary[Texture2D, Texture2D]({ExtResource("e5"): ExtResource("e6"), ExtResource("e9"): ExtResource("e10"), ExtResource("e13"): ExtResource("e14"), ExtResource("e17"): ExtResource("e18"), ExtResource("e21"): ExtResource("e22")})
+wood = Color(0.86, 0.8, 0.76, 1)
+stone = Color(0.86, 0.84, 0.86, 1)
+thatch = Color(0.8, 0.72, 0.68, 1)
+first_names = PackedStringArray("Borin", "Dagna", "Thrain", "Hilda", "Grimnar", "Brenna", "Durgan", "Oda", "Korgrim", "Marta", "Balgrim", "Thora", "Falk", "Gudrid")
+bynames = PackedStringArray("Ironbeard", "Deepdelver", "Stoneheart", "the Stubborn", "Coalbraid", "Anvilborn", "Goldcounter", "of the Long Stair", "Hammerfall", "the Patient", "Rockbiter")
+words = Dictionary[String, String]({"Ironguards": "Hammerguards", "Ironguard": "Hammerguard", "Catapults": "Steam Cannons", "Catapult": "Steam Cannon"})

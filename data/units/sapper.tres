@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/sapper.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/sapper.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 62.0
+kind = 3
+cooldown = 3.0
+reach = 2.8
+projectile_speed = 10.0
+projectile_scale = 1.8
+splash = 2.0
+siege = true
+launch_sound = &"volley"
+hit_sound = &"crash"
+multipliers = Dictionary[int, float]({0: 0.3, 1: 0.3, 2: 0.3, 4: 0.3})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 50
+wood = 80
+ore = 40
+
+[resource]
+script = ExtResource("e5")
+id = &"sapper"
+display_name = "Sapper"
+description = "Carries kegs of powder to walls and buildings, faster than any ram rolls. Easily stopped. Ignores units."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 4.9
+max_health = 150.0
+armor = 0
+radius = 0.8
+soldiers = 3
+soldier_scale = 0.62
+train_time = 14.0
+population = 2
+stands_for = &"ram"

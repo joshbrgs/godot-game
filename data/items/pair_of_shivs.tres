@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="HeroItem" format=3]
+
+[ext_resource type="Script" path="res://economy/cost.gd" id="e0"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/hero_item.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e0")
+gold = 150
+ore = 30
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e1")
+stat = 0
+amount = 0.12
+
+[resource]
+script = ExtResource("e2")
+id = &"pair_of_shivs"
+display_name = "Pair of Shivs"
+description = "12% more damage"
+slot = 0
+shop = 0
+tier = 1
+cost = SubResource("s1")
+effects = Array[ExtResource("e1")]([SubResource("s2")])
+classes = Array[StringName]([&"assassin"])

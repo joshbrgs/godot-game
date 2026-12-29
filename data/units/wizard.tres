@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/wizard.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/wizard.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Resource" path="res://data/heroes/wizard.tres" id="e5"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e6"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 42.0
+kind = 2
+cooldown = 1.8
+reach = 9.0
+projectile_speed = 17.0
+launch_sound = &"spell"
+hit_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 0.5, 4: 1.4})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 320
+food = 140
+
+[resource]
+script = ExtResource("e6")
+id = &"wizard"
+display_name = "Riftcaller"
+description = "Fire, and doors to where the fire comes from. Keep a few Fiends in front."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+hero = ExtResource("e5")
+stands_for = &"stormcaller"
+speed = 5.7
+max_health = 300.0
+armor = 2
+averts = Dictionary[int, float]({2: 0.5})
+radius = 0.6
+soldier_scale = 1.2
+sight = 12.0
+vision = 19.0
+soldiers = 1
+train_time = 30.0
+population = 3

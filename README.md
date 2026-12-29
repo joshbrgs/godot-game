@@ -129,6 +129,10 @@ Choose yours under New match; opponents get different ones as long as there are 
 | The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks trains 10% slower | Arcane Wards: Battlemages learn the Ward |
 | The Vikingr | Shieldmaiden for Spearman, Berserker for Ironguard | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
+| The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
+| The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
+| The Goblins | Runts for Spearman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
+| The Riven | Fiend for Ironguard, Soul Reaver for Stormcaller | Casters +12% damage, 10% less from magic | Wood 15% slower, 5% more from arrows | Binding Circles: Fiends learn Hellfire |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
@@ -145,11 +149,17 @@ bandits. A hero who falls keeps everything they learned and wear, and can be cal
 | The Empire | Knight-Commander, on horseback | Heavy infantry and riders +10% damage | Lance, Bulwark, Command |
 | The Vikingr | Rune Warlock | Infantry on foot +10% damage | Storm, Spirits, Blood |
 | The Elves | Master Archer | Archers shoot 8% further | Marksman, Tempest, Wilds |
+| The Dwarves | Runesmith | Heavy infantry and siege engines +10% damage | Anvil, Runes, Stone |
+| The Orcs | Warchief | Infantry on foot +10% damage | Fury, Warlord, Skulls |
+| The Goblins | Night Knife, an assassin | Everyone 8% faster | Shadows, Knives, Mischief |
+| The Riven | Riftcaller, a wizard | Fiends and Soul Reavers +10% damage | Flame, Rift, Soul |
 
 - **Experience** comes from what the hero defeats, and half as much from what others nearby do. There are six levels.
   Each makes the hero tougher and brings a point for one of nine **skills**: spells, or lasting gains for the hero or for everyone nearby.
   So a hero can finish two branches, but not three.
 - **Aimed spells** show where they will land: click there, or press A. Press G again for the next spell instead.
+- Some **leap**, over walls too. The Night Knife can **vanish**: enemies neither see nor target them until they strike or get hurt,
+  and that first blow hits four times as hard.
 - **Equipment** is a weapon, armour and a trinket. Bring the hero to a keep for sound gear, better with each tier, to a market for
   trinkets that change every day, or to a tavern for something rare. Old things are traded in for 40%. Camps taken with the hero there, and
   beaten heroes, leave something too.
@@ -395,7 +405,7 @@ Add `-- test_name` to run just some of them.
 - [x] Generated maps with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
-- [x] Three factions: the Empire, the Vikingr and the Elves
+- [x] Seven factions: the Empire, the Vikingr, the Elves, the Dwarves, the Orcs, the Goblins and the Riven
 - [x] Heroes for them, with skill trees, spells and equipment
 - [x] Armour against blades, arrows and magic; shield wall, volley and charge
 - [x] Buildings near keeps only, neutral camps to capture

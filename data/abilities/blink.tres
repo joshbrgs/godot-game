@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/leap.svg" id="e0"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e1"]
+
+
+[resource]
+script = ExtResource("e1")
+id = &"blink"
+display_name = "Blink"
+description = "The hero is suddenly up to 16 metres away, over walls too."
+icon = ExtResource("e0")
+sound = &"spell"
+cooldown = 24.0
+duration = 0.0
+color = Color(0.706, 0.549, 1.000, 1)
+reach = 16.0
+radius = 1.5
+leaps = true

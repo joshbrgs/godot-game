@@ -65,7 +65,7 @@ func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionar
 	var best_distance := radius
 	for id in _grid.query(from, radius):
 		var unit := _game.entities.get_unit(id)
-		if unit == null or unit.owner_id == owner_id or ignored.has(id):
+		if unit == null or unit.owner_id == owner_id or unit.is_hidden() or ignored.has(id):
 			continue
 		var distance := unit.health.distance_to(from)
 		if distance <= best_distance:
@@ -191,7 +191,7 @@ func high_ground(point: Vector3) -> float:
 func find_below(owner_id: int, from: Vector3, radius: float, height: float) -> Health:
 	var best: Health = null
 	for unit in units_near(from, radius):
-		if unit.owner_id != owner_id and unit.global_position.y < from.y + height / 3.0 and unit.health.distance_to(from) <= radius:
+		if unit.owner_id != owner_id and not unit.is_hidden() and unit.global_position.y < from.y + height / 3.0 and unit.health.distance_to(from) <= radius:
 			if best == null or unit.health.distance_to(from) < best.distance_to(from):
 				best = unit.health
 	return best
@@ -218,6 +218,8 @@ func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, 
 ## Carries out a spell at [param at].
 func cast(caster: Unit, ability: Ability, at: Vector3) -> void:
 	var power := caster.spell_power()
+	if ability.leaps:
+		caster.leap(_game.navigation.closest_point(at))
 	if ability.strike and ability.strike.projectile_speed > 0.0:
 		for i in ability.shots:
 			_launch_at(ability, i, caster, at, power)

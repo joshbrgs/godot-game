@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/rift_horror.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/rift_horror.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 62.0
+kind = 2
+cooldown = 1.6
+reach = 1.5
+hit_sound = &"club"
+multipliers = Dictionary[int, float]({3: 1.2})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 260
+
+[resource]
+script = ExtResource("e5")
+id = &"rift_horror"
+display_name = "Rift Horror"
+description = "Nobody has seen all of it."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 4.8
+max_health = 640.0
+armor = 4
+averts = Dictionary[int, float]({2: 0.4, 1: 0.15})
+radius = 1.15
+soldiers = 1
+lifetime = 35.0
+population = 0

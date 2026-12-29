@@ -62,7 +62,7 @@ func load_state(states: Dictionary) -> void:
 
 func visible_units() -> Array[Unit]:
 	return _ai.game.entities.awake_units().filter(func(u: Unit) -> bool:
-		return u.owner_id != _ai.player_id and _ai.game.fog.can_see(_ai.player_id, u.global_position))
+		return u.owner_id != _ai.player_id and _ai.game.fog.can_see_unit(_ai.player_id, u))
 
 
 func remembered_units() -> Array[UnitSighting]:

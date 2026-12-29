@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/fiend.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/fiend.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 16.0
+kind = 2
+cooldown = 1.1
+reach = 0.9
+hit_sound = &"bite"
+multipliers = Dictionary[int, float]({3: 0.7})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 75
+food = 50
+
+[resource]
+script = ExtResource("e5")
+id = &"fiend"
+display_name = "Fiend"
+description = "Called from beyond, for gold and meat instead of ore. Its claws burn, and magic hurts it less than most."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 5.4
+max_health = 188.0
+armor = 4
+averts = Dictionary[int, float]({2: 0.3})
+radius = 0.85
+soldiers = 4
+soldier_scale = 0.72
+train_time = 11.0
+population = 2
+stands_for = &"ironguard"

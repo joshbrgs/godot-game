@@ -32,6 +32,11 @@ const WHEAT := Color("cfa84a")
 const FROST := Color("8fd6ff")
 const HEALING := Color("8fe08a")
 const EMBER := Color("ffb347")
+const ORC := Color("6f8a4e")
+const GOBLIN := Color("93a84a")
+const DEMON := Color("8a3a3e")
+const BASALT := Color("3b3540")
+const BEARD := Color("b0632f")
 const SURFACES: Dictionary[Color, Kit.Surface] = {
 	WOOD: Kit.Surface.WOOD, DARK_WOOD: Kit.Surface.WOOD, LIGHT_WOOD: Kit.Surface.WOOD,
 	STONE: Kit.Surface.STONE, DARK_STONE: Kit.Surface.STONE, PALE_STONE: Kit.Surface.STONE,
@@ -43,13 +48,19 @@ const SURFACES: Dictionary[Color, Kit.Surface] = {
 func _initialize() -> void:
 	for id: String in ["worker", "soldier", "archer", "rider", "ironguard", "sellsword", "stormcaller", "mender",
 			"legionary", "battlemage", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
+			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "fiend", "soul_reaver",
 			"knight", "warlock", "master_archer", "spirit_wolf",
+			"runesmith", "warchief", "assassin", "wizard", "stone_guardian", "imp", "rift_horror",
 			"ram", "catapult", "siege_tower", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
 		_save("buildings/keep_%d" % tier, _keep(tier))
 		_save("buildings/vikingr_keep_%d" % tier, _vikingr_keep(tier))
 		_save("buildings/elves_keep_%d" % tier, _elves_keep(tier))
+		_save("buildings/dwarves_keep_%d" % tier, _dwarves_keep(tier))
+		_save("buildings/orcs_keep_%d" % tier, _orcs_keep(tier))
+		_save("buildings/goblins_keep_%d" % tier, _goblins_keep(tier))
+		_save("buildings/riven_keep_%d" % tier, _riven_keep(tier))
 		_save("buildings/barracks_%d" % tier, _barracks(tier))
 		_save("buildings/wall_%d" % tier, _wall(tier))
 		_save("buildings/gate_%d" % tier, _gate(tier))
@@ -57,6 +68,10 @@ func _initialize() -> void:
 		_save("buildings/house_%d" % tier, _house(tier))
 		_save("buildings/vikingr_house_%d" % tier, _vikingr_house(tier))
 		_save("buildings/elves_house_%d" % tier, _elves_house(tier))
+		_save("buildings/dwarves_house_%d" % tier, _dwarves_house(tier))
+		_save("buildings/orcs_house_%d" % tier, _orcs_house(tier))
+		_save("buildings/goblins_house_%d" % tier, _goblins_house(tier))
+		_save("buildings/riven_house_%d" % tier, _riven_house(tier))
 		_save("buildings/village_%d" % tier, _village(tier))
 		_save("buildings/market_%d" % tier, _market(tier))
 		_save("buildings/mine_%d" % tier, _mine(tier))
@@ -348,6 +363,342 @@ func _troll() -> Kit:
 	return kit.cylinder(0.3, 0.12, 1.7, Vector3(0.98, 0.9, -0.5), DARK_WOOD, Vector3(-35, 0, 0))
 
 
+# Dwarves are wide and short, with a beard down to the belt.
+func _dwarf(tunic: Color, legs: Color, arms: Color, bulk: float, beard: Color) -> Kit:
+	var kit := Kit.new()
+	kit.moving(Kit.Part.LEG_A, 0.42).box(Vector3(0.22, 0.42, 0.26), Vector3(-0.17 * bulk, 0, 0), legs)
+	kit.moving(Kit.Part.LEG_B, 0.42).box(Vector3(0.22, 0.42, 0.26), Vector3(0.17 * bulk, 0, 0), legs)
+	kit.still().cylinder(0.32 * bulk, 0.36 * bulk, 0.62, Vector3(0, 0.36, 0), tunic, Vector3.ZERO, 7)
+	kit.box(Vector3(0.18, 0.48, 0.2), Vector3(-0.42 * bulk, 0.46, -0.05), arms, Vector3(18, 0, -8))
+	kit.box(Vector3(0.28, 0.27, 0.27), Vector3(0, 0.98, -0.02), SKIN)
+	kit.cylinder(0.17, 0.05, 0.55, Vector3(0, 0.5, -0.26), beard, Vector3(-10, 0, 0), 5)
+	return kit.box(Vector3(0.1, 0.09, 0.1), Vector3(0, 1.06, -0.18), SKIN.darkened(0.1))
+
+
+func _dwarf_arm(kit: Kit, color: Color, bulk: float, swing: float) -> Kit:
+	kit.moving(Kit.Part.ARM, 0.92, 0.0, swing)
+	return kit.box(Vector3(0.19, 0.19, 0.48), Vector3(0.42 * bulk, 0.7, -0.18), color, Vector3(-12, 0, 0))
+
+
+func _hammerguard() -> Kit:
+	var kit := _dwarf(IRON, DARK_IRON, STEEL, 1.1, BEARD)
+	kit.cylinder(0.41, 0.44, 0.1, Vector3(0, 0.44, 0), LEATHER, Vector3.ZERO, 7)
+	kit.box(Vector3(0.16, 0.12, 0.05), Vector3(0, 0.44, -0.43), GOLD)
+	kit.cylinder(0.12, 0.22, 0.22, Vector3(0, 1.17, 0.01), STEEL)
+	kit.box(Vector3(0.05, 0.2, 0.4), Vector3(0, 1.28, 0.02), Kit.team(1.2))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.3, 0.16, 0.36), Vector3(0.38 * side, 0.92, 0), Kit.team(1.0), Vector3(0, 0, -14 * side))
+	kit.box(Vector3(0.6, 0.7, 0.1), Vector3(-0.42, 0.3, -0.36), Kit.team(0.95))
+	kit.box(Vector3(0.66, 0.09, 0.12), Vector3(-0.42, 0.6, -0.36), GOLD)
+	_dwarf_arm(kit, STEEL, 1.1, 1.7)
+	kit.cylinder(0.04, 0.04, 1.05, Vector3(0.48, 0.55, -0.42), DARK_WOOD, Vector3(-8, 0, 0), 4)
+	return kit.box(Vector3(0.24, 0.26, 0.5), Vector3(0.48, 1.45, -0.56), STEEL, Vector3(-8, 0, 0))
+
+
+## Rune hammer, gold on everything, and a beard to match.
+func _runesmith() -> Kit:
+	var kit := _dwarf(DARK_IRON, IRON, DARK_IRON, 1.2, Color("d9d3c6"))
+	kit.cylinder(0.46, 0.5, 0.14, Vector3(0, 0.44, 0), GOLD, Vector3.ZERO, 7)
+	kit.box(Vector3(0.44, 0.5, 0.06), Vector3(0, 0.02, -0.38), LEATHER)
+	kit.box(Vector3(0.07, 0.26, 0.04), Vector3(0, 0.14, -0.43), EMBER)
+	kit.cylinder(0.24, 0.26, 0.16, Vector3(0, 1.2, 0), GOLD, Vector3.ZERO, 7)
+	for i in 5:
+		var angle := TAU * i / 5.0
+		kit.cone(0.05, 0.16, Vector3(sin(angle) * 0.2, 1.34, -cos(angle) * 0.2), GOLD, Vector3.ZERO, 4)
+	kit.box(Vector3(0.8, 0.95, 0.09), Vector3(0, 0.12, 0.36), Kit.team(1.05), Vector3(-12, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.ball(0.22, Vector3(0.44 * side, 1.0, 0), GOLD, 0.75)
+		kit.box(Vector3(0.1, 0.1, 0.04), Vector3(0.44 * side, 0.98, -0.2), EMBER)
+	_dwarf_arm(kit, DARK_IRON, 1.2, 1.6)
+	kit.cylinder(0.05, 0.05, 1.3, Vector3(0.52, 0.45, -0.42), DARK_WOOD, Vector3(-8, 0, 0), 5)
+	kit.box(Vector3(0.36, 0.36, 0.66), Vector3(0.52, 1.55, -0.6), DARK_IRON, Vector3(-8, 0, 0))
+	return kit.box(Vector3(0.4, 0.14, 0.3), Vector3(0.52, 1.66, -0.62), EMBER, Vector3(-8, 0, 0))
+
+
+## Loose rocks that keep together.
+func _stone_guardian() -> Kit:
+	var kit := Kit.new()
+	kit.moving(Kit.Part.LEG_A, 0.8, 0.0, 0.5).box(Vector3(0.44, 0.8, 0.5), Vector3(-0.36, 0, 0.05), DARK_STONE)
+	kit.moving(Kit.Part.LEG_B, 0.8, 0.0, 0.5).box(Vector3(0.44, 0.8, 0.5), Vector3(0.36, 0, 0.05), DARK_STONE)
+	kit.still().box(Vector3(1.2, 0.95, 0.8), Vector3(0, 0.82, 0), STONE, Vector3(-8, 0, 3))
+	kit.box(Vector3(0.95, 0.35, 0.65), Vector3(0.05, 1.7, 0.02), MOSSY_STONE, Vector3(0, 8, -4))
+	kit.box(Vector3(0.42, 0.38, 0.4), Vector3(0, 1.85, -0.28), PALE_STONE, Vector3(0, 10, 0))
+	kit.box(Vector3(0.24, 0.07, 0.05), Vector3(0, 2.02, -0.5), EMBER, Vector3(0, 10, 0))
+	kit.box(Vector3(0.14, 0.44, 0.05), Vector3(0, 1.08, -0.5), EMBER, Vector3(-8, 0, 25))
+	kit.box(Vector3(0.42, 0.6, 0.46), Vector3(-0.85, 1.05, -0.05), DARK_STONE, Vector3(0, 0, -8))
+	kit.box(Vector3(0.5, 0.7, 0.55), Vector3(-0.95, 0.35, -0.15), STONE)
+	kit.moving(Kit.Part.ARM, 1.6, 0.0, 1.5).box(Vector3(0.42, 0.6, 0.46), Vector3(0.85, 1.05, -0.05), DARK_STONE, Vector3(0, 0, 8))
+	return kit.box(Vector3(0.55, 0.75, 0.6), Vector3(0.95, 0.35, -0.2), STONE)
+
+
+func _tusks(kit: Kit, at: Vector3, apart: float, size: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.04 * size, 0.16 * size, at + Vector3(apart * side, 0, 0), WHITE, Vector3.ZERO, 4)
+
+
+func _ravager() -> Kit:
+	var kit := _person(LEATHER, DARK_WOOD, ORC, 1.3, ORC)
+	kit.box(Vector3(0.26, 0.1, 0.12), Vector3(0, 1.27, -0.16), ORC.lightened(0.1))
+	_tusks(kit, Vector3(0, 1.34, -0.2), 0.09, 1.0)
+	kit.box(Vector3(0.1, 0.26, 0.34), Vector3(0, 1.48, 0.06), HOLLOW)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.05, 0.04, 0.02), Vector3(0.06 * side, 1.41, -0.135), EMBER)
+	kit.box(Vector3(0.44, 0.3, 0.46), Vector3(-0.42, 1.0, 0), IRON, Vector3(0, 0, 14))
+	kit.cone(0.07, 0.26, Vector3(-0.52, 1.25, 0), WHITE, Vector3(0, 0, 25), 4)
+	kit.box(Vector3(0.72, 0.13, 0.66), Vector3(0, 0.78, 0), Kit.team(1.05), Vector3(0, 0, -28))
+	kit.box(Vector3(0.4, 0.5, 0.05), Vector3(0, 0.22, -0.36), Kit.team(0.9))
+	kit.box(Vector3(0.18, 0.12, 0.3), Vector3(-0.46, 0.66, -0.3), ORC)
+	_arm(kit, ORC, 1.35, 1.9)
+	kit.cylinder(0.04, 0.05, 1.5, Vector3(0.45, 0.6, -0.45), DARK_WOOD, Vector3(-12, 0, 0), 4)
+	kit.box(Vector3(0.06, 0.5, 0.42), Vector3(0.45, 1.5, -0.86), STEEL, Vector3(-12, 0, 0))
+	return kit.cone(0.1, 0.3, Vector3(0.45, 1.8, -0.5), IRON, Vector3(78, 0, 0), 4)
+
+
+## With the skull of something large on his head, and a banner on his back.
+func _warchief() -> Kit:
+	var kit := _person(DARK_IRON, LEATHER, ORC, 1.4, ORC)
+	kit.box(Vector3(0.3, 0.12, 0.14), Vector3(0, 1.27, -0.17), ORC.lightened(0.1))
+	_tusks(kit, Vector3(0, 1.35, -0.22), 0.11, 1.4)
+	kit.box(Vector3(0.36, 0.2, 0.5), Vector3(0, 1.48, -0.06), WHITE)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.05, 0.02), Vector3(0.09 * side, 1.55, -0.32), HOLLOW)
+		kit.cone(0.07, 0.5, Vector3(0.18 * side, 1.58, 0.0), WHITE, Vector3(-15, 0, -55 * side), 4)
+		kit.box(Vector3(0.46, 0.3, 0.5), Vector3(0.46 * side, 1.04, 0), IRON, Vector3(0, 0, -14 * side))
+		for i in 2:
+			kit.cone(0.06, 0.26, Vector3((0.42 + 0.16 * i) * side, 1.3, 0), WHITE, Vector3(0, 0, -20 * side), 4)
+	kit.box(Vector3(0.9, 0.3, 0.6), Vector3(0, 0.98, 0.12), FUR)
+	kit.box(Vector3(0.8, 0.95, 0.09), Vector3(0, 0.14, 0.36), FUR.darkened(0.25), Vector3(-10, 0, 0))
+	kit.box(Vector3(0.5, 0.55, 0.06), Vector3(0, 0.22, -0.42), Kit.team(1.05))
+	kit.ball(0.12, Vector3(0, 0.78, -0.42), WHITE)
+	kit.cylinder(0.03, 0.03, 1.7, Vector3(-0.2, 0.9, 0.4), DARK_WOOD, Vector3.ZERO, 4)
+	kit.box(Vector3(0.6, 0.7, 0.04), Vector3(-0.2, 1.85, 0.4), Kit.team(1.15))
+	kit.box(Vector3(0.2, 0.14, 0.34), Vector3(-0.5, 0.66, -0.3), ORC)
+	_arm(kit, ORC, 1.45, 1.9)
+	kit.cylinder(0.05, 0.05, 1.8, Vector3(0.5, 0.5, -0.45), DARK_WOOD, Vector3(-12, 0, 0), 5)
+	kit.box(Vector3(0.07, 0.62, 0.45), Vector3(0.5, 1.6, -0.96), STEEL, Vector3(-12, 0, 0))
+	return kit.box(Vector3(0.07, 0.62, 0.45), Vector3(0.5, 1.72, -0.42), STEEL, Vector3(-12, 0, 0))
+
+
+## A troll that somebody put into armour.
+func _war_troll() -> Kit:
+	var hide := Color("7d8456")
+	var kit := Kit.new()
+	kit.moving(Kit.Part.LEG_A, 1.1, 0.0, 0.5).box(Vector3(0.52, 1.1, 0.56), Vector3(-0.42, 0, 0.1), hide.darkened(0.3))
+	kit.moving(Kit.Part.LEG_B, 1.1, 0.0, 0.5).box(Vector3(0.52, 1.1, 0.56), Vector3(0.42, 0, 0.1), hide.darkened(0.3))
+	kit.still().cylinder(0.85, 0.66, 1.3, Vector3(0, 0.95, 0.1), hide, Vector3(-16, 0, 0), 7)
+	kit.box(Vector3(1.2, 0.8, 0.14), Vector3(0, 1.15, -0.75), IRON, Vector3(-16, 0, 0))
+	kit.box(Vector3(0.7, 0.9, 0.08), Vector3(0, 0.35, -0.62), Kit.team(1.05))
+	kit.box(Vector3(0.52, 0.5, 0.52), Vector3(0, 2.1, -0.5), hide)
+	kit.box(Vector3(0.6, 0.2, 0.6), Vector3(0, 2.46, -0.48), IRON)
+	kit.cone(0.1, 0.4, Vector3(0, 2.62, -0.48), IRON, Vector3.ZERO, 4)
+	_tusks(kit, Vector3(0, 2.14, -0.78), 0.17, 2.0)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.08, 0.06, 0.04), Vector3(0.13 * side, 2.38, -0.77), EMBER)
+		kit.box(Vector3(0.62, 0.36, 0.7), Vector3(0.85 * side, 1.9, 0.05), Kit.team(0.85), Vector3(0, 0, -16 * side))
+		kit.cone(0.12, 0.42, Vector3(0.95 * side, 2.2, 0.05), WHITE, Vector3(0, 0, -25 * side), 4)
+	kit.box(Vector3(0.38, 1.3, 0.42), Vector3(-1.0, 0.7, -0.2), hide, Vector3(10, 0, -6))
+	kit.moving(Kit.Part.ARM, 2.0, 0.0, 1.5).box(Vector3(0.38, 1.2, 0.42), Vector3(1.0, 0.8, -0.2), hide, Vector3(12, 0, 6))
+	kit.cylinder(0.34, 0.14, 1.9, Vector3(1.03, 0.85, -0.5), DARK_WOOD, Vector3(-35, 0, 0))
+	return kit.cylinder(0.37, 0.33, 0.24, Vector3(1.03, 2.1, -1.38), IRON, Vector3(-35, 0, 0))
+
+
+## Big ears on a big head, and not much below.
+func _goblin(tunic: Color, bulk := 1.0) -> Kit:
+	var kit := Kit.new()
+	kit.moving(Kit.Part.LEG_A, 0.4).box(Vector3(0.14, 0.4, 0.17), Vector3(-0.11, 0, 0), GOBLIN.darkened(0.2))
+	kit.moving(Kit.Part.LEG_B, 0.4).box(Vector3(0.14, 0.4, 0.17), Vector3(0.11, 0, 0), GOBLIN.darkened(0.2))
+	kit.still().cylinder(0.2 * bulk, 0.27 * bulk, 0.52, Vector3(0, 0.34, 0), tunic)
+	kit.box(Vector3(0.11, 0.42, 0.13), Vector3(-0.28 * bulk, 0.44, -0.05), GOBLIN, Vector3(22, 0, -10))
+	_goblin_head(kit, Vector3(0, 0.88, -0.05))
+	return kit
+
+
+func _goblin_head(kit: Kit, at: Vector3) -> void:
+	kit.box(Vector3(0.32, 0.27, 0.28), at, GOBLIN)
+	kit.cone(0.05, 0.22, at + Vector3(0, 0.12, -0.13), GOBLIN.lightened(0.1), Vector3(-100, 0, 0), 4)
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.09, 0.36, at + Vector3(0.14 * side, 0.15, 0.02), GOBLIN.darkened(0.08), Vector3(0, 0, -72 * side), 4)
+		kit.box(Vector3(0.07, 0.05, 0.02), at + Vector3(0.08 * side, 0.15, -0.145), EMBER)
+
+
+func _goblin_arm(kit: Kit, swing: float) -> Kit:
+	kit.moving(Kit.Part.ARM, 0.8, 0.0, swing)
+	return kit.box(Vector3(0.12, 0.12, 0.42), Vector3(0.28, 0.62, -0.16), GOBLIN, Vector3(-12, 0, 0))
+
+
+func _runt() -> Kit:
+	var kit := _goblin(LEATHER)
+	kit.box(Vector3(0.44, 0.12, 0.42), Vector3(0, 0.5, 0), Kit.team(1.1))
+	kit.box(Vector3(0.36, 0.1, 0.32), Vector3(0, 1.13, -0.03), DARK_WOOD, Vector3(0, 0, 6))
+	kit.cylinder(0.27, 0.27, 0.07, Vector3(-0.32, 0.56, -0.32), Kit.team(0.9), Vector3(80, 0, 0), 7)
+	kit.box(Vector3(0.1, 0.1, 0.06), Vector3(-0.32, 0.5, -0.4), IRON)
+	_goblin_arm(kit, -0.35)
+	kit.cylinder(0.025, 0.03, 1.5, Vector3(0.3, 0.62, 0.3), WOOD, Vector3(-80, 0, 0), 4)
+	return kit.cone(0.08, 0.28, Vector3(0.3, 0.88, -1.16), IRON, Vector3(-80, 0, 0), 4)
+
+
+## A keg on his back, another in his hands, and both of them lit.
+func _sapper() -> Kit:
+	var kit := _goblin(FUR, 1.15)
+	kit.cylinder(0.2, 0.22, 0.2, Vector3(0, 1.12, -0.03), IRON)
+	kit.box(Vector3(0.1, 0.09, 0.04), Vector3(0.0, 1.18, -0.23), GOLD)
+	kit.cylinder(0.24, 0.24, 0.55, Vector3(0, 0.42, 0.38), LIGHT_WOOD, Vector3.ZERO, 8)
+	for y: float in [0.5, 0.8]:
+		kit.cylinder(0.26, 0.26, 0.05, Vector3(0, y, 0.38), Kit.team(1.0), Vector3.ZERO, 8)
+	kit.box(Vector3(0.05, 0.14, 0.05), Vector3(0, 0.96, 0.38), EMBER)
+	kit.box(Vector3(0.5, 0.12, 0.46), Vector3(0, 0.46, 0), Kit.team(0.9))
+	_goblin_arm(kit, -1.4)
+	kit.cylinder(0.19, 0.19, 0.4, Vector3(0.06, 0.62, -0.44), LIGHT_WOOD, Vector3.ZERO, 8)
+	kit.cylinder(0.2, 0.2, 0.05, Vector3(0.06, 0.8, -0.44), IRON, Vector3.ZERO, 8)
+	return kit.box(Vector3(0.05, 0.16, 0.05), Vector3(0.06, 1.0, -0.44), EMBER)
+
+
+func _wolf_rider() -> Kit:
+	var coat := Color("57524d")
+	var kit := Kit.new()
+	_legs(kit, 0.6, 0.34, 1.0, 0.14, coat.darkened(0.25))
+	kit.box(Vector3(0.44, 0.44, 1.3), Vector3(0, 0.54, 0.02), coat)
+	kit.box(Vector3(0.54, 0.5, 0.52), Vector3(0, 0.56, -0.4), coat.lightened(0.1))
+	kit.box(Vector3(0.36, 0.33, 0.38), Vector3(0, 0.88, -0.8), coat)
+	kit.box(Vector3(0.18, 0.17, 0.3), Vector3(0, 0.88, -1.08), coat.lightened(0.18))
+	kit.box(Vector3(0.14, 0.14, 0.6), Vector3(0, 0.7, 0.88), coat.darkened(0.15), Vector3(25, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.09, 0.24, Vector3(0.12 * side, 1.18, -0.72), coat.darkened(0.3), Vector3.ZERO, 4)
+		kit.box(Vector3(0.06, 0.05, 0.02), Vector3(0.1 * side, 1.08, -1.0), EMBER)
+		kit.box(Vector3(0.12, 0.4, 0.16), Vector3(0.26 * side, 0.68, 0.06), GOBLIN.darkened(0.2))
+	kit.box(Vector3(0.52, 0.1, 0.56), Vector3(0, 0.96, 0.08), Kit.team(0.95))
+	kit.cylinder(0.19, 0.23, 0.46, Vector3(0, 1.0, 0.08), LEATHER)
+	_goblin_head(kit, Vector3(0, 1.48, 0.03))
+	kit.cone(0.2, 0.26, Vector3(0, 1.72, 0.05), Kit.team(1.1), Vector3(-10, 0, 0))
+	kit.moving(Kit.Part.ARM, 1.4, 0.0, 1.4)
+	kit.box(Vector3(0.11, 0.11, 0.36), Vector3(0.27, 1.22, -0.1), GOBLIN)
+	return kit.box(Vector3(0.05, 0.62, 0.14), Vector3(0.28, 1.24, -0.34), STEEL, Vector3(-30, 0, 0))
+
+
+## A hood, a scarf and two knives.
+func _assassin() -> Kit:
+	var night := Color("37343f")
+	var kit := _goblin(night, 1.05)
+	kit.cone(0.27, 0.42, Vector3(0, 1.0, 0.03), night, Vector3(-12, 0, 0), 7)
+	kit.box(Vector3(0.36, 0.13, 0.31), Vector3(0, 0.86, -0.06), Kit.team(1.15))
+	kit.box(Vector3(0.1, 0.62, 0.05), Vector3(0.12, 0.42, 0.3), Kit.team(1.05), Vector3(-24, 0, 12))
+	kit.box(Vector3(0.5, 0.72, 0.06), Vector3(0, 0.16, 0.25), night.darkened(0.2), Vector3(-14, 0, 0))
+	kit.box(Vector3(0.48, 0.07, 0.46), Vector3(0, 0.56, 0), LEATHER, Vector3(0, 0, 30))
+	kit.box(Vector3(0.05, 0.05, 0.5), Vector3(-0.32, 0.6, -0.48), STEEL)
+	kit.box(Vector3(0.14, 0.05, 0.05), Vector3(-0.32, 0.6, -0.24), GOLD)
+	_goblin_arm(kit, 1.9)
+	kit.box(Vector3(0.14, 0.05, 0.05), Vector3(0.28, 0.72, -0.36), GOLD)
+	return kit.box(Vector3(0.05, 0.05, 0.5), Vector3(0.28, 0.72, -0.62), STEEL)
+
+
+func _horns(kit: Kit, at: Vector3, apart: float, size: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.09, 0.26, 0.09) * size, at + Vector3(apart * side, 0, 0), HOLLOW, Vector3(0, 0, -48 * side))
+		kit.cone(0.05 * size, 0.3 * size, at + Vector3((apart + 0.2 * size) * side, 0.14 * size, 0), WHITE, Vector3(-12, 0, -8 * side), 4)
+
+
+func _fiend() -> Kit:
+	var kit := _person(DEMON, DEMON.darkened(0.35), DEMON, 1.2, DEMON.lightened(0.06))
+	_horns(kit, Vector3(0, 1.42, 0), 0.1, 1.0)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.04, 0.02), Vector3(0.07 * side, 1.4, -0.135), EMBER)
+		kit.box(Vector3(0.34, 0.2, 0.36), Vector3(0.38 * side, 1.06, 0), Kit.team(0.8), Vector3(0, 0, -20 * side))
+		kit.cone(0.07, 0.3, Vector3(0.46 * side, 1.2, 0), BASALT, Vector3(0, 0, -30 * side), 4)
+	for i in 3:
+		kit.box(Vector3(0.05, 0.16, 0.03), Vector3(-0.1 + i * 0.1, 0.78 + 0.08 * (i % 2), -0.32), EMBER, Vector3(0, 0, 20 - i * 20))
+	kit.box(Vector3(0.44, 0.5, 0.06), Vector3(0, 0.16, -0.32), Kit.team(1.0))
+	kit.box(Vector3(0.12, 0.12, 0.7), Vector3(0, 0.3, 0.55), DEMON.darkened(0.2), Vector3(-24, 0, 0))
+	for i in 3:
+		kit.cone(0.035, 0.26, Vector3(-0.47 + 0.07 * i, 0.68, -0.26), WHITE, Vector3(-80, 0, 0), 3)
+	_arm(kit, DEMON, 1.25, 1.9)
+	for i in 3:
+		kit.cone(0.045, 0.42, Vector3(0.34 + 0.08 * i, 0.98, -0.44), WHITE, Vector3(-84, 0, 0), 3)
+	return kit
+
+
+## Nothing below the robe.
+func _soul_reaver() -> Kit:
+	var robe := BASALT.lightened(0.08)
+	var kit := Kit.new()
+	kit.cylinder(0.4, 0.08, 0.7, Vector3(0, 0.12, 0.05), robe, Vector3.ZERO, 7)
+	kit.cylinder(0.22, 0.4, 0.55, Vector3(0, 0.8, 0.05), robe, Vector3.ZERO, 7)
+	kit.box(Vector3(0.2, 0.85, 0.05), Vector3(0, 0.36, -0.33), Kit.team(1.1), Vector3(6, 0, 0))
+	kit.ball(0.2, Vector3(0, 1.38, -0.02), HOLLOW)
+	kit.cone(0.29, 0.5, Vector3(0, 1.3, 0.08), Kit.team(0.7), Vector3(-10, 0, 0), 7)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.05, 0.03), Vector3(0.07 * side, 1.4, -0.21), EMBER)
+		kit.box(Vector3(0.36, 0.12, 0.34), Vector3(0.3 * side, 1.18, 0.05), BASALT, Vector3(0, 0, -24 * side))
+	kit.box(Vector3(0.14, 0.14, 0.46), Vector3(-0.34, 0.9, -0.24), robe)
+	kit.ball(0.13, Vector3(-0.34, 1.02, -0.56), CRYSTAL, 1.2)
+	_arm(kit, robe, 1.1, 1.0)
+	kit.cylinder(0.035, 0.035, 1.8, Vector3(0.38, 0.1, -0.45), DARK_IRON, Vector3.ZERO, 4)
+	kit.box(Vector3(0.05, 0.14, 0.5), Vector3(0.38, 1.76, -0.68), STEEL, Vector3(-14, 0, 0))
+	return kit.cone(0.07, 0.4, Vector3(0.38, 1.74, -0.92), STEEL, Vector3(-125, 0, 0), 4)
+
+
+## High horns, a burning crown and a staff that ends in a tear in the world.
+func _wizard() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.24, 0.5, 1.15, Vector3.ZERO, BASALT, Vector3.ZERO, 7)
+	kit.box(Vector3(0.26, 1.0, 0.06), Vector3(0, 0.1, -0.39), Kit.team(1.15), Vector3(11, 0, 0))
+	kit.box(Vector3(0.06, 0.8, 0.07), Vector3(0, 0.2, -0.4), EMBER, Vector3(11, 0, 0))
+	kit.box(Vector3(0.24, 0.26, 0.22), Vector3(0, 1.22, -0.04), DEMON.lightened(0.1))
+	_horns(kit, Vector3(0, 1.4, 0.02), 0.11, 1.5)
+	kit.cylinder(0.17, 0.15, 0.09, Vector3(0, 1.44, -0.03), GOLD)
+	kit.cone(0.1, 0.24, Vector3(0, 1.52, -0.03), EMBER)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.04, 0.02), Vector3(0.06 * side, 1.35, -0.16), EMBER)
+		kit.box(Vector3(0.42, 0.1, 0.44), Vector3(0.32 * side, 1.08, 0.04), Kit.team(0.8), Vector3(0, 0, 22 * side))
+		kit.cone(0.06, 0.34, Vector3(0.5 * side, 1.18, 0.04), GOLD, Vector3(0, 0, -20 * side), 4)
+	kit.box(Vector3(0.74, 1.0, 0.07), Vector3(0, 0.12, 0.36), Kit.team(0.95), Vector3(-12, 0, 0))
+	kit.box(Vector3(0.18, 0.5, 0.2), Vector3(-0.36, 0.66, -0.14), BASALT, Vector3(34, 0, -10))
+	kit.ball(0.15, Vector3(-0.42, 0.8, -0.54), EMBER)
+	_arm(kit, BASALT, 1.15, 0.9)
+	kit.cylinder(0.045, 0.035, 1.8, Vector3(0.42, 0.05, -0.48), DARK_IRON, Vector3.ZERO, 5)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.06, 0.5, 0.06), Vector3(0.42 + 0.13 * side, 1.8, -0.48), DARK_IRON, Vector3(0, 0, -16 * side))
+	return kit.box(Vector3(0.1, 0.5, 0.05), Vector3(0.42, 1.88, -0.48), CRYSTAL, Vector3(0, 0, 12))
+
+
+func _imp() -> Kit:
+	var skin := Color("b2553a")
+	var kit := Kit.new()
+	kit.moving(Kit.Part.LEG_A, 0.32).box(Vector3(0.12, 0.32, 0.15), Vector3(-0.1, 0, 0), skin.darkened(0.3))
+	kit.moving(Kit.Part.LEG_B, 0.32).box(Vector3(0.12, 0.32, 0.15), Vector3(0.1, 0, 0), skin.darkened(0.3))
+	kit.still().cylinder(0.16, 0.22, 0.42, Vector3(0, 0.28, 0), skin)
+	kit.box(Vector3(0.3, 0.26, 0.26), Vector3(0, 0.7, -0.05), skin.lightened(0.08))
+	_horns(kit, Vector3(0, 0.88, -0.02), 0.09, 0.8)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.06, 0.02), Vector3(0.07 * side, 0.82, -0.185), EMBER)
+		kit.leaf(0.5, 0.6, Vector3(0.2 * side, 0.5, 0.16), skin.darkened(0.25), Vector3(0, 20 * side, -62 * side))
+	kit.box(Vector3(0.42, 0.1, 0.4), Vector3(0, 0.36, 0), Kit.team(1.1))
+	kit.moving(Kit.Part.ARM, 0.65, 0.0, -1.2).box(Vector3(0.1, 0.1, 0.34), Vector3(0.24, 0.5, -0.16), skin)
+	return kit.ball(0.11, Vector3(0.24, 0.55, -0.4), EMBER)
+
+
+## All horns and shoulders.
+func _rift_horror() -> Kit:
+	var kit := Kit.new()
+	kit.moving(Kit.Part.LEG_A, 1.1, 0.0, 0.5).box(Vector3(0.44, 1.1, 0.5), Vector3(-0.4, 0, 0.1), BASALT)
+	kit.moving(Kit.Part.LEG_B, 1.1, 0.0, 0.5).box(Vector3(0.44, 1.1, 0.5), Vector3(0.4, 0, 0.1), BASALT)
+	kit.still().cylinder(1.0, 0.55, 1.35, Vector3(0, 0.95, 0.1), DEMON, Vector3(-18, 0, 0), 7)
+	kit.box(Vector3(0.5, 0.75, 0.1), Vector3(0, 1.2, -0.85), EMBER, Vector3(-18, 0, 0))
+	for i in 4:
+		kit.box(Vector3(0.9, 0.08, 0.14), Vector3(0, 1.22 + 0.2 * i, -0.82 - 0.06 * i), BASALT, Vector3(-18, 0, 0))
+	kit.box(Vector3(0.48, 0.5, 0.5), Vector3(0, 2.1, -0.6), DEMON.lightened(0.05))
+	_horns(kit, Vector3(0, 2.5, -0.5), 0.2, 2.6)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.12, 0.08, 0.04), Vector3(0.12 * side, 2.38, -0.86), EMBER)
+		kit.ball(0.42, Vector3(0.95 * side, 2.0, 0.1), Kit.team(0.8), 0.8)
+		for i in 2:
+			kit.cone(0.12, 0.6, Vector3((0.8 + 0.3 * i) * side, 2.2, 0.15), BASALT, Vector3(0, 0, -22 * side), 4)
+	kit.box(Vector3(0.38, 1.35, 0.42), Vector3(-1.08, 0.6, -0.2), DEMON, Vector3(10, 0, -6))
+	kit.moving(Kit.Part.ARM, 2.0, 0.0, 1.5).box(Vector3(0.38, 1.25, 0.42), Vector3(1.08, 0.7, -0.2), DEMON, Vector3(12, 0, 6))
+	for i in 3:
+		kit.cone(0.09, 0.6, Vector3(0.92 + 0.16 * i, 0.72, -0.4), WHITE, Vector3(-125, 0, 0), 4)
+	return kit
+
+
 # Animals -----------------------------------------------------------------------------------------
 
 ## Four legs that trot, [param length] apart.
@@ -549,6 +900,27 @@ func _catapult() -> Kit:
 	return kit.ball(0.26, Vector3(0, 1.75, 1.35), STONE)
 
 
+## A barrel of bronze on a boiler.
+func _steam_cannon() -> Kit:
+	var bronze := Color("a9793f")
+	var kit := Kit.new()
+	_wheels(kit, 1.2, 1.4, 0.42)
+	kit.box(Vector3(1.2, 0.24, 2.2), Vector3(0, 0.42, 0.1), DARK_WOOD)
+	kit.cylinder(0.5, 0.5, 0.95, Vector3(0, 0.62, 0.75), IRON, Vector3.ZERO, 8)
+	for y: float in [0.7, 1.3]:
+		kit.cylinder(0.53, 0.53, 0.08, Vector3(0, y, 0.75), bronze, Vector3.ZERO, 8)
+	kit.box(Vector3(0.34, 0.24, 0.08), Vector3(0, 0.82, 1.24), EMBER)
+	kit.cylinder(0.12, 0.12, 0.95, Vector3(0.26, 1.5, 0.85), DARK_IRON)
+	kit.cylinder(0.2, 0.13, 0.18, Vector3(0.26, 2.4, 0.85), DARK_IRON)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.12, 0.75, 0.6), Vector3(0.42 * side, 0.6, -0.25), Kit.team(1.0))
+	# It kicks back.
+	kit.moving(Kit.Part.ARM, 1.1, 0.2, 0.16)
+	kit.cylinder(0.24, 0.34, 1.9, Vector3(0, 1.1, 0.4), bronze, Vector3(-78, 0, 0), 8)
+	kit.cylinder(0.31, 0.31, 0.2, Vector3(0, 1.45, -1.3), bronze.lightened(0.12), Vector3(-78, 0, 0), 8)
+	return kit.cylinder(0.17, 0.17, 0.04, Vector3(0, 1.49, -1.5), HOLLOW, Vector3(-78, 0, 0), 8)
+
+
 func _siege_tower() -> Kit:
 	var kit := Kit.new()
 	_wheels(kit, 1.6, 1.4, 0.36)
@@ -716,6 +1088,147 @@ func _elves_keep(tier: int) -> Kit:
 	kit.box(Vector3(1.8, 0.35, 0.8), Vector3(0, 0, 3.55), DARK_STONE)
 	for side: float in [-1.0, 1.0]:
 		_banner(kit, Vector3(1.9 * side - 0.25, 0, 3.4), 3.0, 0.8)
+	return kit
+
+
+## A block of stone with a gate that would do for a mountain, and chimneys that never rest.
+func _dwarves_keep(tier: int) -> Kit:
+	var kit := Kit.new()
+	var stone := DARK_STONE.lightened(0.12) if tier < 3 else STONE
+	kit.box(Vector3(7.6, 0.6, 7.6), Vector3.ZERO, DARK_STONE)
+	var height := 2.2 + 0.4 * tier
+	kit.box(Vector3(7.0, height, 6.6), Vector3.ZERO, stone)
+	kit.box(Vector3(7.3, 0.35, 6.9), Vector3.UP * height, stone.lightened(0.12))
+	kit.box(Vector3(7.12, 0.22, 6.72), Vector3.UP * (height - 0.5), Kit.team(0.95))
+	var second := height + 1.5 + 0.35 * tier
+	kit.box(Vector3(5.0, second, 4.6), Vector3(0, 0, -0.4), stone)
+	kit.box(Vector3(5.3, 0.3, 4.9), Vector3(0, second, -0.4), GOLD if tier == 3 else stone.lightened(0.12))
+	kit.box(Vector3(3.0, second + 1.3, 2.8), Vector3(0, 0, -0.6), stone)
+	kit.cylinder(1.0, 2.3, 1.1, Vector3(0, second + 1.3, -0.6), SLATE, Vector3(0, 45, 0), 4)
+	# The gate, between two pillars that hold a lintel.
+	kit.box(Vector3(3.6, height + 0.8, 0.9), Vector3(0, 0, 3.2), stone.lightened(0.05))
+	_door(kit, Vector3(0, 0.3, 3.62), 1.7, 2.1)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.5, 2.7, 0.5), Vector3(1.35 * side, 0, 3.6), PALE_STONE)
+		kit.box(Vector3(0.12, 0.6, 0.1), Vector3(1.35 * side, 1.4, 3.86), EMBER)
+		kit.box(Vector3(0.8, 1.6, 0.08), Vector3(2.6 * side, 0.7, 3.34), Kit.team(1.15))
+		_banner(kit, Vector3(3.2 * side - 0.3, height, 2.8), 2.0, 0.8)
+	kit.box(Vector3(3.4, 0.45, 0.6), Vector3(0, 2.7, 3.6), GOLD if tier > 1 else PALE_STONE)
+	for i in tier + 1:
+		var at := Vector3(-2.9 + 5.8 * (i % 2), 0, -2.6 + 2.6 * (i / 2))
+		kit.cylinder(0.42, 0.55, second + 1.2, at, DARK_STONE, Vector3.ZERO, 8)
+		kit.cylinder(0.5, 0.5, 0.25, at + Vector3.UP * (second + 1.2), IRON, Vector3.ZERO, 8)
+		kit.cylinder(0.32, 0.32, 0.08, at + Vector3.UP * (second + 1.42), EMBER, Vector3.ZERO, 8)
+	return kit
+
+
+## Tree trunks, hides and the ribs of something that was larger than a house.
+func _orcs_keep(tier: int) -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(3.7, 3.9, 0.6 + 0.25 * tier, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 9)
+	var floor_at := 0.6 + 0.25 * tier
+	kit.cylinder(2.3, 2.9, 2.2 + 0.4 * tier, Vector3.UP * floor_at, WOOD, Vector3.ZERO, 9)
+	var eaves := floor_at + 2.2 + 0.4 * tier
+	kit.cone(3.3, 2.4 + 0.5 * tier, Vector3.UP * (eaves - 0.15), THATCH, Vector3.ZERO, 9)
+	kit.cylinder(2.42, 2.5, 0.3, Vector3.UP * (eaves - 0.75), Kit.team(1.0), Vector3.ZERO, 9)
+	var top := eaves + 2.0 + 0.5 * tier
+	kit.box(Vector3(0.95, 0.8, 1.1), Vector3(0, top - 0.1, 0), WHITE)
+	_horns(kit, Vector3(0, top + 0.5, 0), 0.4, 3.0)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.2, 0.18, 0.05), Vector3(0.22 * side, top + 0.3, 0.56), EMBER)
+	# Stakes that lean outwards, thicker with each tier.
+	var stakes := 14
+	for i in stakes:
+		var angle := TAU * (i + 0.5) / stakes
+		var out := Vector3(sin(angle), 0, cos(angle))
+		if out.z > 0.9:
+			continue
+		kit.cone(0.22 + 0.03 * tier, 2.4 + 0.5 * tier, out * 3.15, DARK_WOOD, Vector3(cos(angle) * 14, 0, -sin(angle) * 14), 5)
+	if tier >= 2:
+		for x: float in [-1.0, 1.0]:
+			kit.box(Vector3(1.3, floor_at + 3.4, 1.3), Vector3(2.75 * x, 0, -2.4), DARK_WOOD)
+			kit.box(Vector3(1.7, 0.7, 1.7), Vector3(2.75 * x, floor_at + 3.4, -2.4), WOOD)
+			kit.cone(1.25, 1.3, Vector3(2.75 * x, floor_at + 4.1, -2.4), THATCH, Vector3(0, 45, 0), 4)
+	if tier == 3:
+		for i in 3:
+			for side: float in [-1.0, 1.0]:
+				kit.box(Vector3(0.24, 2.0, 0.24), Vector3(2.5 * side, eaves - 1.0, -1.0 + i * 1.3), WHITE, Vector3(0, 0, 10 * side))
+				kit.cone(0.16, 1.7, Vector3(2.25 * side, eaves + 0.9, -1.0 + i * 1.3), WHITE, Vector3(0, 0, 48 * side), 5)
+	_door(kit, Vector3(0, floor_at, 2.72), 1.4, 1.8)
+	kit.box(Vector3(2.0, floor_at * 0.6, 1.3), Vector3(0, 0, 3.2), DARK_STONE)
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.3, 3.4, Vector3(1.35 * side, 0, 3.4), WHITE, Vector3(0, 0, 14 * side), 6)
+		_banner(kit, Vector3(2.4 * side - 0.3, 0, 3.0), 3.6 + 0.3 * tier, 1.0)
+	return kit
+
+
+## Whatever was lying around, stacked up until it stood.
+func _goblins_keep(tier: int) -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(7.4, 0.5, 7.4), Vector3.ZERO, MOSSY_STONE)
+	var turns: Array[float] = [4.0, -7.0, 9.0, -5.0, 6.0]
+	var y := 0.4
+	for i in tier + 2:
+		var wide := 5.6 - i * 0.85
+		var high := 1.75 - i * 0.12
+		var shift := Vector3(0.35 * (1 if i % 2 else -1), 0, -0.25 * (i % 3)) * float(i > 0)
+		var turn := Vector3(0, turns[i], 0)
+		kit.box(Vector3(wide, high, wide * 0.92), shift + Vector3.UP * y, WOOD if i % 2 else DARK_WOOD.lightened(0.1), turn)
+		kit.box(Vector3(wide + 0.7, 0.18, wide * 0.92 + 0.7), shift + Vector3.UP * (y + high), LIGHT_WOOD, turn + Vector3(3, 0, 4 if i % 2 else -4))
+		kit.box(Vector3(0.45, 0.45, 0.1), shift + Vector3(0.2 * wide * (1 if i % 2 else -1), y + 0.7, wide * 0.46 + 0.02), EMBER, turn)
+		y += high + 0.12
+	kit.cone(1.9, 2.0, Vector3(0.1, y, -0.3), Kit.team(0.85), Vector3(6, 0, -8), 5)
+	_banner(kit, Vector3(0.2, y + 1.3, -0.3), 2.0, 0.9)
+	# Huts that hang on as well as they can, and props to keep it all up.
+	for i in tier + 1:
+		var side := -1.0 if i % 2 else 1.0
+		var at := Vector3(2.75 * side, 1.7 + 1.15 * i, 0.9 - 1.1 * (i % 3))
+		kit.box(Vector3(1.3, 1.1, 1.3), at, LIGHT_WOOD, Vector3(0, 8 * side, 5 * side))
+		kit.cone(1.2, 1.0, at + Vector3.UP * 1.1, THATCH, Vector3(0, 45, 5 * side), 4)
+		kit.box(Vector3(0.14, at.y + 0.2, 0.14), Vector3(3.2 * side, 0, at.z + 0.4), DARK_WOOD, Vector3(0, 0, 3 * side))
+		kit.box(Vector3(0.1, 0.3, 0.3), at + Vector3(0.62 * side, 0.4, 0), EMBER)
+	_door(kit, Vector3(0.2, 0.4, 2.62), 1.2, 1.4)
+	kit.box(Vector3(1.9, 0.12, 0.9), Vector3(0.2, 2.0, 2.95), Kit.team(1.1), Vector3(16, 0, 5))
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			kit.cone(0.16, 1.5 + 0.2 * (i % 2), Vector3((1.5 + i * 0.75) * side, 0.2, 3.35), DARK_WOOD, Vector3(16, 0, 8 * side), 4)
+		_banner(kit, Vector3(3.3 * side - 0.3, 0, 2.9), 2.8, 0.8)
+	return kit
+
+
+## Black spikes around a tear that hangs in the air.
+func _riven_keep(tier: int) -> Kit:
+	var kit := Kit.new()
+	var rock := DARK_STONE.darkened(0.25)
+	kit.cylinder(3.75, 3.95, 0.5, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 7)
+	kit.cylinder(2.7, 3.3, 1.8 + 0.4 * tier, Vector3.ZERO, rock, Vector3.ZERO, 7)
+	var terrace := 1.8 + 0.4 * tier
+	kit.cylinder(2.85, 2.75, 0.22, Vector3.UP * terrace, Kit.team(0.95), Vector3.ZERO, 7)
+	var spikes := 5 + tier
+	for i in spikes:
+		# None in front of the gate.
+		var angle := lerpf(0.75, TAU - 0.75, float(i) / (spikes - 1))
+		var out := Vector3(sin(angle), 0, cos(angle))
+		var height := terrace + 2.6 + 0.6 * tier + (1.1 if i % 2 else 0.0)
+		kit.cylinder(0.32, 0.72, height * 0.62, out * 3.0, rock.lightened(0.05), Vector3(-cos(angle) * 6, 0, sin(angle) * 6), 5)
+		kit.cone(0.36, height * 0.5, out * (3.0 - height * 0.06) + Vector3.UP * height * 0.6, BASALT, Vector3(-cos(angle) * 16, 0, sin(angle) * 16), 5)
+		kit.box(Vector3(0.14, 0.7, 0.14), out * 3.45 + Vector3.UP * 1.1, EMBER, Vector3(0, rad_to_deg(angle), 0))
+	# The rift, held by claws.
+	var middle := terrace + 1.4 + 0.3 * tier
+	kit.box(Vector3(0.55, 2.0 + 0.4 * tier, 0.3), Vector3(-0.1, middle - 0.6, 0), CRYSTAL, Vector3(0, 0, 14))
+	kit.box(Vector3(0.4, 1.7 + 0.3 * tier, 0.24), Vector3(0.25, middle + 0.4, 0), CRYSTAL.lightened(0.25), Vector3(0, 0, -18))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.45, 1.8 + 0.2 * tier, 0.6), Vector3(1.5 * side, terrace, 0), rock, Vector3(0, 0, -12 * side))
+		kit.cone(0.38, 1.8 + 0.3 * tier, Vector3(1.8 * side, terrace + 1.6 + 0.2 * tier, 0), BASALT, Vector3(0, 0, 32 * side), 5)
+	if tier == 3:
+		for side: float in [-1.0, 1.0]:
+			kit.ball(0.32, Vector3(1.6 * side, terrace + 4.2, 1.6), EMBER)
+			kit.cylinder(0.16, 0.3, 4.0, Vector3(1.6 * side, terrace, 1.6), BASALT, Vector3.ZERO, 5)
+	_door(kit, Vector3(0, 0.3, 3.1), 1.3, 1.6)
+	kit.cone(0.9, 1.1, Vector3(0, 2.0, 3.0), BASALT, Vector3(0, 45, 0), 4)
+	kit.box(Vector3(2.0, 0.35, 0.8), Vector3(0, 0, 3.5), DARK_STONE)
+	for side: float in [-1.0, 1.0]:
+		_banner(kit, Vector3(1.55 * side - 0.25, 0, 3.4), 3.2 + 0.2 * tier, 0.85)
 	return kit
 
 
@@ -896,6 +1409,83 @@ func _elves_house(tier: int) -> Kit:
 	_window(kit, Vector3(-0.15 + radius * 0.93, 0.75, 0), 90.0)
 	kit.cylinder(0.07, 0.11, 1.1, Vector3(1.4, 0, -0.6), WHITE.darkened(0.1), Vector3.ZERO, 5)
 	return kit.ball(0.45, Vector3(1.4, 0.95, -0.6), Color("6f9a56"), 1.1)
+
+
+## Half under the ground, with a round door.
+func _dwarves_house(tier: int) -> Kit:
+	var kit := Kit.new()
+	var size := Vector3(2.6 + 0.3 * tier, 1.0 + 0.35 * tier, 2.3)
+	kit.box(size, Vector3.ZERO, STONE)
+	kit.box(Vector3(size.x + 0.3, 0.25, size.z + 0.3), Vector3.UP * size.y, PALE_STONE)
+	kit.box(Vector3(size.x - 0.5, 0.5, size.z - 0.5), Vector3.UP * (size.y + 0.25), SLATE)
+	kit.box(Vector3(size.x + 0.06, 0.12, size.z + 0.06), Vector3.UP * (size.y - 0.25), Kit.team(1.0))
+	kit.cylinder(0.46, 0.46, 0.14, Vector3(-0.4, 0.5, size.z / 2.0 - 0.02), DARK_WOOD, Vector3(90, 0, 0), 10)
+	kit.cylinder(0.36, 0.36, 0.2, Vector3(-0.4, 0.5, size.z / 2.0 - 0.02), HOLLOW, Vector3(90, 0, 0), 10)
+	_window(kit, Vector3(0.7, 0.55, size.z / 2.0))
+	_window(kit, Vector3(size.x / 2.0, 0.55, 0.0), 90.0)
+	kit.cylinder(0.26, 0.34, size.y + 1.3, Vector3(size.x * 0.32, 0, -0.65), DARK_STONE, Vector3.ZERO, 7)
+	kit.cylinder(0.2, 0.2, 0.06, Vector3(size.x * 0.32, size.y + 1.28, -0.65), EMBER, Vector3.ZERO, 7)
+	if tier == 2:
+		kit.box(Vector3(0.9, 0.7, 0.6), Vector3(-0.8, 0, 0.9 + 0.1), WOOD)
+	return kit
+
+
+## A tent of hides over long poles.
+func _orcs_house(tier: int) -> Kit:
+	var kit := Kit.new()
+	var radius := 1.25 + 0.15 * tier
+	var height := 1.9 + 0.35 * tier
+	kit.cylinder(radius + 0.1, radius + 0.2, 0.2, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 8)
+	kit.cylinder(radius * 0.86, radius, 0.6, Vector3.UP * 0.1, WOOD, Vector3.ZERO, 8)
+	kit.cone(radius + 0.18, height, Vector3.UP * 0.65, THATCH, Vector3.ZERO, 8)
+	kit.cylinder(radius * 0.93, radius * 0.98, 0.14, Vector3.UP * 0.5, Kit.team(1.05), Vector3.ZERO, 8)
+	for i in 4:
+		var angle := TAU * (i + 0.5) / 4.0
+		kit.cylinder(0.05, 0.05, 0.9, Vector3(sin(angle) * 0.12, height + 0.3, cos(angle) * 0.12), DARK_WOOD, Vector3(cos(angle) * 28, 0, -sin(angle) * 28), 4)
+	_door(kit, Vector3(0, 0.1, radius - 0.12), 0.6, 0.9)
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.09, 1.1, Vector3(0.55 * side, 0, radius + 0.05), WHITE, Vector3(0, 0, 16 * side), 5)
+	kit.box(Vector3(0.3, 0.24, 0.34), Vector3(0, 1.25, radius - 0.2), WHITE)
+	if tier == 2:
+		kit.box(Vector3(0.1, 1.5, 0.1), Vector3(-1.4, 0, 0.9), DARK_WOOD)
+		kit.box(Vector3(0.06, 0.7, 0.8), Vector3(-1.4, 0.7, 0.5), Kit.team(0.9))
+	return kit
+
+
+## Leans one way below and the other way above.
+func _goblins_house(tier: int) -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(2.5, 0.2, 2.4), Vector3.ZERO, MOSSY_STONE)
+	kit.box(Vector3(2.1, 1.2, 1.9), Vector3(0, 0.1, 0), WOOD, Vector3(0, 4, 3))
+	kit.box(Vector3(2.5, 0.14, 2.3), Vector3(-0.05, 1.3, 0), LIGHT_WOOD, Vector3(4, 4, 7))
+	if tier == 2:
+		kit.box(Vector3(1.5, 1.0, 1.4), Vector3(0.2, 1.35, -0.1), LIGHT_WOOD, Vector3(0, -9, -5))
+		kit.box(Vector3(0.3, 0.3, 0.08), Vector3(0.35, 1.7, 0.62), EMBER, Vector3(0, -9, -5))
+	kit.cone(1.35 if tier == 1 else 1.2, 1.2, Vector3(0.1, 1.4 if tier == 1 else 2.3, -0.05), THATCH, Vector3(4, 40, -8), 4)
+	_door(kit, Vector3(-0.35, 0.1, 0.98), 0.5, 0.75)
+	_window(kit, Vector3(0.5, 0.6, 0.98), 4.0)
+	kit.box(Vector3(0.9, 0.08, 0.55), Vector3(-0.35, 1.02, 1.15), Kit.team(1.05), Vector3(18, 0, 6))
+	kit.cylinder(0.09, 0.09, 1.0, Vector3(0.75, 1.4, 0.35), IRON, Vector3(0, 0, -14))
+	kit.box(Vector3(0.1, 1.5, 0.1), Vector3(1.25, 0, 0.6), DARK_WOOD, Vector3(0, 0, 12))
+	return kit.cylinder(0.22, 0.22, 0.5, Vector3(1.1, 0, 0.95), LIGHT_WOOD, Vector3.ZERO, 7)
+
+
+## Grown rather than built.
+func _riven_house(tier: int) -> Kit:
+	var kit := Kit.new()
+	var rock := DARK_STONE.darkened(0.2)
+	kit.cylinder(1.35, 1.5, 0.2, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 6)
+	kit.cylinder(0.85, 1.25, 1.2 + 0.3 * tier, Vector3.UP * 0.1, rock, Vector3.ZERO, 6)
+	var top := 1.3 + 0.3 * tier
+	kit.cylinder(0.98, 0.92, 0.14, Vector3.UP * (top - 0.15), Kit.team(1.0), Vector3.ZERO, 6)
+	kit.cone(0.95, 1.6 + 0.3 * tier, Vector3.UP * top, BASALT, Vector3(4, 0, -6), 6)
+	for i in 3 + tier:
+		var angle := lerpf(0.9, TAU - 0.9, float(i) / (2 + tier))
+		kit.cone(0.24, 1.7 + 0.4 * (i % 2), Vector3(sin(angle), 0, cos(angle)) * 1.25, rock, Vector3(-cos(angle) * 10, 0, sin(angle) * 10), 5)
+	_door(kit, Vector3(0, 0.1, 1.05), 0.5, 0.85)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.1, 0.4, 0.1), Vector3(0.62 * side, 0.7, 0.9), EMBER)
+	return kit.box(Vector3(0.16, 0.55, 0.1), Vector3(0, 1.2, 0.98), CRYSTAL, Vector3(-12, 0, 10))
 
 
 func _village(tier: int) -> Kit:

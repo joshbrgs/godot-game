@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/storm.svg" id="e0"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e1"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+damage = 46.0
+kind = 2
+hit_sound = &"spell"
+launch_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 0.8})
+projectile_speed = 15.0
+splash = 2.8
+projectile_scale = 1.8
+
+[resource]
+script = ExtResource("e2")
+id = &"rain_of_fire"
+display_name = "Rain of Fire"
+description = "Twelve burning stones fall on a spot up to 15 metres away."
+icon = ExtResource("e0")
+sound = &"spell"
+cooldown = 85.0
+duration = 0.0
+color = Color(1.000, 0.604, 0.290, 1)
+strike = SubResource("s1")
+shots = 12
+reach = 15.0
+radius = 6.0

@@ -26,6 +26,8 @@ enum Formation { RING, LINE, WEDGE }
 @export var impact := 1.0
 ## Their arrows also hurt enemies this close to the target, for half the damage.
 @export var splash := 0.0
+## Enemies neither see nor target them, until they strike or get hurt. The first blow needs no run-up then.
+@export var hides := false
 ## A run-up doesn't help against them.
 @export var braces := false
 
@@ -43,6 +45,8 @@ enum Formation { RING, LINE, WEDGE }
 ## Who comes to help.
 @export var summons: UnitData
 @export var summon_count := 0
+## The caster turns up there, before anything else happens.
+@export var leaps := false
 
 
 func is_aimed() -> bool:
@@ -50,4 +54,4 @@ func is_aimed() -> bool:
 
 
 func is_spell() -> bool:
-	return strike != null or heal > 0.0 or summons != null
+	return strike != null or heal > 0.0 or summons != null or leaps

@@ -20,6 +20,8 @@ uniform vec3 tint : source_color = vec3(1.0);
 // How much it is walking and fighting, from 0 to 1.
 instance uniform float walking = 0.0;
 instance uniform float fighting = 0.0;
+// See-through, for those of our own whom nobody else can see.
+instance uniform float hidden = 0.0;
 
 varying vec2 world;
 // Windows, fires and eyes: whatever has the colour of embers shines in the dark.
@@ -73,6 +75,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (hidden > 0.5 && mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) {
+		discard;
+	}
 	float light = fog_light(world);
 	vec3 color = COLOR.rgb;
 	if (COLOR.a > 0.5 && layer > -0.5 && layer < 2.5) {

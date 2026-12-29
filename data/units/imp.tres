@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/imp.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/imp.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 14.0
+kind = 2
+cooldown = 1.0
+reach = 5.5
+projectile_speed = 15.0
+launch_sound = &"spell"
+hit_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 0.5})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 60
+
+[resource]
+script = ExtResource("e5")
+id = &"imp"
+display_name = "Imps"
+description = "Small, quick and always hungry."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 6.8
+max_health = 85.0
+armor = 0
+averts = Dictionary[int, float]({2: 0.4})
+radius = 0.8
+soldiers = 4
+soldier_scale = 0.7
+lifetime = 40.0
+population = 0

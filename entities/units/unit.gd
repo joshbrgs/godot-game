@@ -78,7 +78,9 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	squad.promoted.connect(_on_promoted)
 	health.damaged.connect(func(attacker_id: int) -> void:
 		last_hurt = game.time_played
-		last_attacker = attacker_id)
+		last_attacker = attacker_id
+		if is_hidden():
+			_end_ability())
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
 	($RankBadge as RankBadge).setup(squad, top + 1.2)
@@ -132,6 +134,11 @@ func is_using_ability() -> bool:
 	return active != null
 
 
+## From everyone but its owner.
+func is_hidden() -> bool:
+	return active != null and active.hides
+
+
 ## [param point] is for those that are aimed; the nearest enemy, if left out.
 func use_ability(ability: Ability, point := Vector3.INF) -> void:
 	_waits[ability.id] = ability.cooldown / _multiplier(TechEffect.Stat.HASTE)
@@ -159,6 +166,13 @@ func aim(ability: Ability, point: Vector3) -> Vector3:
 	return at
 
 
+## Turns up somewhere else at once, and forgets what it was doing.
+func leap(to: Vector3) -> void:
+	clear_orders()
+	global_position = Vector3(to.x, game.terrain.height_at(to.x, to.z), to.z)
+	reset_physics_interpolation()
+
+
 func spell_power() -> float:
 	return _multiplier(TechEffect.Stat.SPELL_POWER) * (1.0 + (Hero.DAMAGE_PER_LEVEL * (game.heroes.of(owner_id).level - 1) if data.hero else 0.0))
 
@@ -183,7 +197,8 @@ func take_impact(target: Health) -> float:
 	if other and other.data.attack:
 		# Spears, and whatever else is good against riders, take the force out of it.
 		impact /= maxf(other.data.attack.multipliers.get(data.armor, 1.0), 1.0)
-	impact = lerpf(1.0, impact, minf(_run / RUN_UP, 1.0))
+	if not active.hides:
+		impact = lerpf(1.0, impact, minf(_run / RUN_UP, 1.0))
 	_end_ability()
 	return 1.0 if other and other.active and other.active.braces else impact
 

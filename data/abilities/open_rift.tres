@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/symbols/rift.svg" id="e0"]
+[ext_resource type="Resource" path="res://data/units/imp.tres" id="e1"]
+[ext_resource type="Script" path="res://progression/ability.gd" id="e2"]
+
+
+[resource]
+script = ExtResource("e2")
+id = &"open_rift"
+display_name = "Open Rift"
+description = "Two packs of imps come through and fight for 40 seconds."
+icon = ExtResource("e0")
+sound = &"spell"
+cooldown = 62.0
+duration = 0.0
+color = Color(0.706, 0.549, 1.000, 1)
+summons = ExtResource("e1")
+radius = 3.0
+summon_count = 2

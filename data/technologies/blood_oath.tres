@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://economy/cost.gd" id="e0"]
+[ext_resource type="Resource" path="res://data/abilities/blood_oath.tres" id="e1"]
+[ext_resource type="Script" path="res://progression/technology.gd" id="e2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e0")
+gold = 120
+food = 120
+
+[resource]
+script = ExtResource("e2")
+id = &"blood_oath"
+display_name = "Blood Oath"
+description = "Teaches Ravagers the Blood Oath"
+building = &"barracks"
+faction = &"orcs"
+tier = 3
+shared = true
+cost = SubResource("s1")
+time = 30.0
+ability = ExtResource("e1")

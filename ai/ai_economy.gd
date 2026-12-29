@@ -636,7 +636,7 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 		enemies = choices.filter(func(u: UnitData) -> bool: return u.attack != null)
 	var own := _ai.units()
 	var best: UnitData = null
-	var siege_units := own.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.siege).size()
+	var siege_units := own.filter(func(u: Unit) -> bool: return _breaks_buildings(u.data)).size()
 	var best_score := -INF
 	for choice in choices:
 		if choice.heal_power > 0.0 and choice.cost.food <= _ai.account().food:
@@ -645,7 +645,7 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 				return choice
 		if choice.attack == null or (choice.cost.ore > _ai.account().ore and _ai.account().ore_income <= 0.0):
 			continue
-		if choice.attack.siege: # Useful in small numbers, with an army to protect them.
+		if _breaks_buildings(choice): # Useful in small numbers, with an army to protect them.
 			var of_kind := own.filter(func(u: Unit) -> bool: return u.data == choice).size()
 			if siege_units < mini(1 + int(_ai.time / 300.0), 6) and of_kind <= siege_units / 2 and AiPlayer.strength(own) > 900.0:
 				return choice
@@ -659,6 +659,11 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 			best = choice
 			best_score = score
 	return best
+
+
+## Siege engines, and whatever else is mainly good for that.
+static func _breaks_buildings(unit: UnitData) -> bool:
+	return unit.attack != null and (unit.attack.siege or unit.attack.multipliers.get(AttackData.Armor.BUILDING, 1.0) >= 1.5)
 
 
 ## Damage dealt over a lifetime. Range counts because it adds free hits, and lets more

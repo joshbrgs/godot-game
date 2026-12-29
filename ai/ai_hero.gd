@@ -84,6 +84,10 @@ func _can_spare(cost: Cost) -> bool:
 
 ## Where to use an ability right now, or null to wait. [param enemies] are those nearby that can be seen.
 func spot_for(unit: Unit, ability: Ability, enemies: Array[Unit]) -> Variant:
+	if ability.leaps and ability.strike == null:
+		# Only good for getting away.
+		var home := _ai.home()
+		return home.global_position if home and unit.health.fraction() < HURT / 2.0 else null
 	if ability.heal > 0.0:
 		var hurt := _ai.game.combat.units_near(unit.global_position, ability.radius).filter(func(u: Unit) -> bool:
 			return u.owner_id == unit.owner_id and u.health.fraction() < HURT)
