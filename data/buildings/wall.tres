@@ -1,5 +1,14 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/wall_3.png" id="icon_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/wall_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/wall_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/gate_1.res" id="gate_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/gate_2.res" id="gate_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/gate_3.res" id="gate_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/wall_1.res" id="wall_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/wall_2.res" id="wall_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/wall_3.res" id="wall_2"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -27,6 +36,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("cost_2")
 display_name = "Stone Wall"
+icon = ExtResource("icon_2")
 time = 8.0
 health_bonus = 2.0
 stone = true
@@ -35,6 +45,7 @@ stone = true
 script = ExtResource("40")
 cost = SubResource("cost_3")
 display_name = "Fortified Wall"
+icon = ExtResource("icon_3")
 time = 12.0
 base_tier = 2
 health_bonus = 3.0
@@ -44,6 +55,8 @@ stone = true
 script = ExtResource("1")
 id = &"wall"
 display_name = "Palisade"
+description = "Hold and drag to draw it. Sections can become gates or carry towers."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(1, 1)
 height = 2.6
@@ -55,3 +68,5 @@ stands_alone = true
 is_wall = true
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
+models = Array[Mesh]([ExtResource("wall_0"), ExtResource("wall_1"), ExtResource("wall_2")])
+gate_models = Array[Mesh]([ExtResource("gate_0"), ExtResource("gate_1"), ExtResource("gate_2")])

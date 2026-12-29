@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/watchtower_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/watchtower_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/watchtower_1.res" id="watchtower_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/watchtower_2.res" id="watchtower_1"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
@@ -29,6 +33,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("tier_cost_2")
 display_name = "Bastion"
+icon = ExtResource("icon_2")
 time = 15.0
 base_tier = 2
 health_bonus = 0.75
@@ -37,6 +42,8 @@ health_bonus = 0.75
 script = ExtResource("1")
 id = &"watchtower"
 display_name = "Watchtower"
+description = "Shoots at enemies and sees far."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(1, 1)
 height = 6.0
@@ -47,3 +54,4 @@ build_time = 6.0
 max_unevenness = 1.5
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("watchtower_0"), ExtResource("watchtower_1")])

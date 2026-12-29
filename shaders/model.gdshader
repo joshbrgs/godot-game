@@ -1,0 +1,48 @@
+shader_type spatial;
+// Units, buildings and scenery made with ModelKit. See there for what the vertex data means.
+
+#include "fog.gdshaderinc"
+
+uniform vec3 team_color : source_color = vec3(0.6);
+uniform vec3 tint : source_color = vec3(1.0);
+// How much it is walking and fighting, from 0 to 1.
+instance uniform float walking = 0.0;
+instance uniform float fighting = 0.0;
+
+varying vec2 world;
+
+vec3 swing(vec3 point, vec2 pivot, float angle) {
+	vec2 arm = point.yz - pivot;
+	float c = cos(angle);
+	float s = sin(angle);
+	return vec3(point.x, pivot + vec2(arm.x * c - arm.y * s, arm.x * s + arm.y * c));
+}
+
+void vertex() {
+	// Everyone in a squad keeps a slightly different time.
+	float beat = TIME * 9.0 + float(INSTANCE_ID) * 1.9 + NODE_POSITION_WORLD.x;
+	float stride = sin(beat) * walking;
+	int part = int(UV.x + 0.5);
+	vec2 pivot = vec2(UV.y, UV2.x);
+	if (part == 1) {
+		VERTEX = swing(VERTEX, pivot, stride * UV2.y);
+	} else if (part == 2) {
+		VERTEX = swing(VERTEX, pivot, -stride * UV2.y);
+	} else if (part == 3) {
+		// Raise slowly, strike fast.
+		float stroke = fract(beat / 9.0);
+		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fighting * UV2.y);
+	}
+	VERTEX.y += abs(cos(beat)) * 0.06 * walking;
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	if (!OUTPUT_IS_SRGB) {
+		COLOR.rgb = to_linear(COLOR.rgb);
+	}
+}
+
+void fragment() {
+	float light = fog_light(world);
+	ALBEDO = COLOR.rgb * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.3 * light;
+}

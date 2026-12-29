@@ -33,10 +33,11 @@ var time_played := 0.0
 ## Names this match's save files.
 var save_name := str(int(Time.get_unix_time_from_system()))
 
-var _player_materials: Array[StandardMaterial3D] = []
+var _player_materials: Array[ShaderMaterial] = []
 var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 
 @onready var terrain: Terrain = $Terrain
+@onready var scenery: Scenery = $Scenery
 @onready var navigation: NavigationSystem = $NavigationSystem
 @onready var placement: PlacementSystem = $PlacementSystem
 @onready var entities: Entities = $Entities
@@ -54,13 +55,16 @@ var _cargo_materials: Dictionary[ResourceSite.Kind, StandardMaterial3D] = {}
 
 func _ready() -> void:
 	for color in PLAYER_COLORS.slice(0, player_count) + [NEUTRAL_COLOR]:
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/model.gdshader")
+		material.set_shader_parameter(&"team_color", color)
 		_player_materials.append(material)
 	for kind in ResourceSite.COLORS:
 		_cargo_materials[kind] = StandardMaterial3D.new()
 		_cargo_materials[kind].albedo_color = ResourceSite.COLORS[kind]
+	Settings.follow($Sun, $WorldEnvironment)
 	terrain.setup(plan)
+	scenery.setup(terrain)
 	navigation.setup(terrain)
 	placement.setup(self)
 	entities.setup(self)
@@ -169,7 +173,7 @@ func get_building_data(id: StringName) -> BuildingData:
 
 
 ## Shared per player so that same-coloured meshes can batch.
-func get_player_material(player_id: int) -> StandardMaterial3D:
+func get_player_material(player_id: int) -> ShaderMaterial:
 	return _player_materials[player_id]
 
 

@@ -6,9 +6,66 @@
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="4"]
 [ext_resource type="Script" path="res://ui/minimap.gd" id="5"]
 [ext_resource type="Shader" path="res://shaders/minimap.gdshader" id="6"]
+[ext_resource type="Script" path="res://ui/selection_panel.gd" id="selection"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/gold.svg" id="gold"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/wood.svg" id="wood"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/essence.svg" id="essence"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/worker.svg" id="worker"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/population.svg" id="population"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/clock.svg" id="clock"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/upgrades.svg" id="upgrades"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/menu.svg" id="menu"]
 
 [sub_resource type="ShaderMaterial" id="minimap"]
 shader = ExtResource("6")
+
+[sub_resource type="StyleBoxFlat" id="frame"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.063, 0.075, 0.098, 0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.62, 0.5, 0.28, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="tight"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.063, 0.075, 0.098, 0.93)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.62, 0.5, 0.28, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="white"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -21,145 +78,399 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2")
 
-[node name="UpgradePanel" parent="." instance=ExtResource("3")]
-unique_name_in_owner = true
-visible = false
+[node name="Top" type="PanelContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 42.0
+theme_type_variation = &"Strip"
 
-[node name="Minimap" type="TextureRect" parent="."]
+[node name="Row" type="HBoxContainer" parent="Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="GoldIcon" type="TextureRect" parent="Top/Row"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gold" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="GoldIncome" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_type_variation = &"Quiet"
+
+[node name="WoodIcon" type="TextureRect" parent="Top/Row"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("wood")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Wood" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="EssenceIcon" type="TextureRect" parent="Top/Row"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("essence")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Essence" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="EssenceIncome" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_type_variation = &"Quiet"
+
+[node name="Gap" type="Control" parent="Top/Row"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="WorkersIcon" type="TextureRect" parent="Top/Row"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("worker")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Workers" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="IdleButton" type="Button" parent="Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"Tile"
+theme_override_font_sizes/font_size = 16
+tooltip_text = "Select the next idle worker (.)"
+text = "1 idle"
+theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
+
+[node name="PopulationIcon" type="TextureRect" parent="Top/Row"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("population")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Population" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(74, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Spacer" type="Control" parent="Top/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ClockIcon" type="TextureRect" parent="Top/Row"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("clock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Clock" type="Label" parent="Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+theme_type_variation = &"Quiet"
+
+[node name="UpgradesButton" type="Button" parent="Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"Tile"
+theme_override_font_sizes/font_size = 16
+custom_minimum_size = Vector2(110, 30)
+tooltip_text = "Upgrade trees (T)"
+text = "Upgrades"
+icon = ExtResource("upgrades")
+expand_icon = true
+
+[node name="MenuButton" type="Button" parent="Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"Tile"
+theme_override_font_sizes/font_size = 16
+custom_minimum_size = Vector2(84, 30)
+tooltip_text = "Save, settings and controls (Esc)"
+text = "Menu"
+icon = ExtResource("menu")
+expand_icon = true
+
+[node name="Map" type="PanelContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -220.0
+offset_right = 220.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("frame")
+
+[node name="Minimap" type="TextureRect" parent="Map"]
 unique_name_in_owner = true
 material = SubResource("minimap")
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -214.0
-offset_top = -214.0
-offset_right = -14.0
-offset_bottom = -14.0
+layout_mode = 2
 expand_mode = 1
 script = ExtResource("5")
 
-[node name="Dots" type="Control" parent="Minimap"]
+[node name="Dots" type="Control" parent="Map/Minimap"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Selection" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 232.0
+offset_top = -152.0
+offset_right = 792.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("tight")
+script = ExtResource("selection")
+
+[node name="Columns" type="HBoxContainer" parent="Selection"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Portrait" type="TextureRect" parent="Selection/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Details" type="VBoxContainer" parent="Selection/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Selection/Columns/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Name"
+
+[node name="Health" type="ProgressBar" parent="Selection/Columns/Details"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+mouse_filter = 2
+show_percentage = false
+theme_override_styles/fill = SubResource("white")
+
+[node name="HealthText" type="Label" parent="Selection/Columns/Details/Health"]
+unique_name_in_owner = true
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 14
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Rows" type="VBoxContainer" parent="Margin"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Resources" type="HBoxContainer" parent="Margin/Rows"]
+[node name="Work" type="ProgressBar" parent="Selection/Columns/Details"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 36
-alignment = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
 
-[node name="UpgradesButton" type="Button" parent="Margin/Rows/Resources"]
+[node name="WorkText" type="Label" parent="Selection/Columns/Details/Work"]
 unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-text = "Upgrades"
-
-[node name="Gold" type="Label" parent="Margin/Rows/Resources"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
-theme_override_constants/outline_size = 6
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 20
+theme_override_constants/outline_size = 4
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Wood" type="Label" parent="Margin/Rows/Resources"]
+[node name="Info" type="Label" parent="Selection/Columns/Details"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.65, 0.42, 1)
-theme_override_constants/outline_size = 6
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 20
-
-[node name="Essence" type="Label" parent="Margin/Rows/Resources"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.62, 1, 1)
-theme_override_constants/outline_size = 6
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 20
-
-[node name="Workers" type="Label" parent="Margin/Rows/Resources"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
-theme_override_constants/outline_size = 6
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 20
-
-[node name="Population" type="Label" parent="Margin/Rows/Resources"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
-theme_override_constants/outline_size = 6
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 20
-
-[node name="Help" type="Label" parent="Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/outline_size = 5
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"Quiet"
 autowrap_mode = 3
 
-[node name="Spacer" type="Control" parent="Margin/Rows"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-
-[node name="Notice" type="Label" parent="Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.65, 0.5, 1)
-theme_override_constants/outline_size = 6
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 20
-horizontal_alignment = 1
-
-[node name="Info" type="Label" parent="Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/outline_size = 6
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 20
-
-[node name="BuildBar" type="HBoxContainer" parent="Margin/Rows"]
+[node name="Queue" type="HBoxContainer" parent="Selection/Columns/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="Result" type="Label" parent="."]
+[node name="Group" type="HFlowContainer" parent="Selection/Columns/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="Orders" type="GridContainer" parent="Selection/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+columns = 3
+
+[node name="Right" type="VBoxContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = -12.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="Right"]
 unique_name_in_owner = true
 visible = false
-anchors_preset = 14
-anchor_top = 0.3
-anchor_right = 1.0
-anchor_bottom = 0.3
-offset_bottom = 120.0
+custom_minimum_size = Vector2(364, 0)
+layout_mode = 2
 mouse_filter = 2
-theme_override_constants/outline_size = 12
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
-theme_override_font_sizes/font_size = 44
+theme_override_styles/panel = SubResource("tight")
+
+[node name="Lines" type="VBoxContainer" parent="Right/Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="CardTitle" type="Label" parent="Right/Card/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Name"
+
+[node name="CardCost" type="Label" parent="Right/Card/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="CardText" type="Label" parent="Right/Card/Lines"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+theme_type_variation = &"Quiet"
+autowrap_mode = 3
+
+[node name="BuildPanel" type="PanelContainer" parent="Right"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_styles/panel = SubResource("tight")
+
+[node name="BuildBar" type="GridContainer" parent="Right/BuildPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 4
+
+[node name="Notice" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 58.0
+offset_bottom = 88.0
+mouse_filter = 2
+theme_type_variation = &"OnWorld"
+theme_override_colors/font_color = Color(1, 0.8, 0.6, 1)
+theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+
+[node name="Result" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.34
+anchor_right = 0.5
+anchor_bottom = 0.34
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"Page"
+
+[node name="Lines" type="VBoxContainer" parent="Result"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Outcome" type="Label" parent="Result/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Title"
+horizontal_alignment = 1
+
+[node name="OutcomeText" type="Label" parent="Result/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="UpgradePanel" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
 
 [node name="PauseMenu" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true

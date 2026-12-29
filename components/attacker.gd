@@ -39,6 +39,11 @@ func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 
 
+## Whether it struck recently enough to be in the middle of a fight.
+func is_striking() -> bool:
+	return cooldown_left > 0.0
+
+
 ## Whether this tick is this entity's turn to look for targets.
 func may_search() -> bool:
 	return attack != null and (Engine.get_physics_frames() + _entity_id) % SEARCH_INTERVAL == 0

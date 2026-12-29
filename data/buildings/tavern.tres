@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/tavern_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/tavern_1.res" id="tavern_0"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
@@ -9,9 +11,12 @@
 script = ExtResource("1")
 id = &"tavern"
 display_name = "Wayside Tavern"
+description = "Hires out sellswords to whoever holds it."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 3)
 height = 3.5
 capturable = true
 housing = 5
 trains = Array[ExtResource("30")]([ExtResource("31")])
+models = Array[Mesh]([ExtResource("tavern_0")])

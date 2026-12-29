@@ -16,35 +16,32 @@ const COLORS: Dictionary[Kind, Color] = {
 }
 const NAMES: Dictionary[Kind, String] = {Kind.GOLD: "gold vein", Kind.ESSENCE: "ley line"}
 
+const MODELS: Dictionary[Kind, Mesh] = {
+	Kind.GOLD: preload("res://art/models/nature/gold_vein.res"),
+	Kind.ESSENCE: preload("res://art/models/nature/ley_line.res"),
+}
+
 @export var kind := Kind.GOLD
 
 ## Unit ids by place around the vein; 0 is free.
 var _miners: Array[int] = [0, 0, 0, 0]
 
 
-## Placeholder look: a ring of crystals just outside a 2x2 building, so that the site
-## stays recognisable once built on.
+## A ring just outside a 2x2 building, so that the site stays recognisable once built on.
 func setup(terrain: Terrain) -> void:
 	position.y = 0.0
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COLORS[kind]
-	material.emission_enabled = true
-	material.emission = COLORS[kind]
-	material.emission_energy_multiplier = 0.4
-	var crystal := PrismMesh.new()
-	crystal.size = Vector3(0.7, 1.3, 0.7)
-	crystal.material = material
-	var crystals := MultiMesh.new()
-	crystals.transform_format = MultiMesh.TRANSFORM_3D
-	crystals.mesh = crystal
-	crystals.instance_count = 9
-	for i in crystals.instance_count:
-		var at := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / crystals.instance_count) * 3.4
-		at.y = terrain.height_at(position.x + at.x, position.z + at.z) + 0.4
-		var tilt := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, 0.25)
-		crystals.set_instance_transform(i, Transform3D(tilt, at))
+	var clusters := MultiMesh.new()
+	clusters.transform_format = MultiMesh.TRANSFORM_3D
+	clusters.mesh = MODELS[kind]
+	clusters.instance_count = 7
+	for i in clusters.instance_count:
+		var at := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / clusters.instance_count) * 3.4
+		at.y = terrain.height_at(position.x + at.x, position.z + at.z)
+		clusters.set_instance_transform(i, Transform3D(
+				Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * (0.8 + 0.15 * (i % 3))), at))
 	var visual := MultiMeshInstance3D.new()
-	visual.multimesh = crystals
+	visual.multimesh = clusters
+	visual.material_override = preload("res://art/scenery.tres")
 	add_child(visual)
 
 

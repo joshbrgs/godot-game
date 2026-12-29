@@ -6,6 +6,8 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var description: String
+## Only for what is offered outside of the upgrade tree.
+@export var icon: Texture2D
 ## Id of the kind of building whose tree this is in.
 @export var building: StringName
 ## Tier that building must have reached.
@@ -19,6 +21,8 @@ extends Resource
 @export var effects: Array[TechEffect] = []
 ## What it puts on a section of wall. There is room for one such thing; another replaces it.
 @export var is_fitting := false
+## What that looks like. Gates look like [member BuildingData.gate_models] instead.
+@export var model: Mesh
 ## Makes the section a gate that only the owner's units can pass.
 @export var is_gate := false
 ## Lets the building shoot, if it couldn't.

@@ -35,6 +35,9 @@ If the picture is black or the game won't start on an older graphics card, use O
 
     godot --path . --rendering-method gl_compatibility
 
+If it runs slowly, try these under **Settings**, in the main menu or the pause menu: a lower 3D
+resolution, then shadows, smooth edges, and grass and stones off.
+
 An Xbox, PlayStation or Switch controller can be plugged in or paired at any time. The controls are
 in the [README](README.md#controls).
 

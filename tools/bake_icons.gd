@@ -1,0 +1,55 @@
+extends SceneTree
+## Photographs every unit and building model for the interface. Run it after build_models.gd, with a
+## real display, since it has to draw:
+##   godot --path . -s res://tools/bake_icons.gd
+
+const SIZE := 128
+const BLUE := Color("4a7fd0")
+
+
+func _initialize() -> void:
+	var stage := SubViewport.new()
+	stage.size = Vector2i.ONE * SIZE * 2
+	stage.own_world_3d = true
+	stage.transparent_bg = true
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(stage)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, -28, 0)
+	sun.light_energy = 1.1
+	stage.add_child(sun)
+	var surroundings := WorldEnvironment.new()
+	surroundings.environment = Environment.new()
+	surroundings.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	surroundings.environment.ambient_light_color = Color(0.7, 0.78, 0.95)
+	surroundings.environment.ambient_light_energy = 0.5
+	stage.add_child(surroundings)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	stage.add_child(camera)
+	var model := MeshInstance3D.new()
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/model.gdshader")
+	material.set_shader_parameter(&"team_color", BLUE)
+	model.material_override = material
+	stage.add_child(model)
+
+	await process_frame
+	for folder: String in ["units", "buildings"]:
+		for file in ResourceLoader.list_directory("res://art/models/%s" % folder):
+			model.mesh = load("res://art/models/%s/%s" % [folder, file])
+			model.rotation_degrees.y = 215.0 if folder == "units" else -28.0
+			camera.basis = Basis(Vector3.RIGHT, -0.42)
+			# Fill the picture, going by how the model looks from there.
+			var seen := AABB(camera.basis.inverse() * model.basis * model.mesh.get_faces()[0], Vector3.ZERO)
+			for point in model.mesh.get_faces():
+				seen = seen.expand(camera.basis.inverse() * model.basis * point)
+			camera.size = maxf(seen.size.x, seen.size.y) * 1.06
+			camera.position = camera.basis * (seen.get_center() + Vector3.BACK * 30.0)
+			for i in 4:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var image := stage.get_texture().get_image()
+			image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+			image.save_png("res://art/icons/%s/%s.png" % [folder, file.get_basename()])
+	quit()

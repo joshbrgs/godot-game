@@ -25,6 +25,8 @@ var rank := 0
 
 var _data: UnitData
 var _health: Health
+var _walking := false
+var _fighting := false
 ## Health of one soldier.
 var _toughness := 1.0
 
@@ -43,6 +45,16 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 		multimesh.set_instance_transform(i, Transform3D(
 				Basis.from_scale(Vector3.ONE * data.soldier_scale), _place(i)))
 	health.changed.connect(_count_soldiers)
+
+
+## Moves legs and weapons.
+func animate(walking: bool, fighting: bool) -> void:
+	if walking != _walking:
+		_walking = walking
+		set_instance_shader_parameter(&"walking", float(walking))
+	if fighting != _fighting:
+		_fighting = fighting
+		set_instance_shader_parameter(&"fighting", float(fighting))
 
 
 ## Sets what one soldier can take, without healing or hurting anyone.
@@ -111,11 +123,10 @@ func _count_soldiers() -> void:
 
 ## A loose ring around one in the middle for larger squads. The front is -z.
 func _place(index: int) -> Vector3:
-	var height := _data.body_mesh.get_aabb().size.y * _data.soldier_scale / 2.0
 	if size == 1:
-		return Vector3.UP * height
+		return Vector3.ZERO
 	var in_ring := size if size < 6 else size - 1
 	if index == in_ring:
-		return Vector3.UP * height
+		return Vector3.ZERO
 	var angle := TAU * index / in_ring
-	return Vector3(sin(angle), 0, -cos(angle)) * _data.radius * 0.72 + Vector3.UP * height
+	return Vector3(sin(angle), 0, -cos(angle)) * _data.radius * 0.72

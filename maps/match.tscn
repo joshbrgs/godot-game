@@ -36,6 +36,7 @@
 [ext_resource type="Resource" path="res://data/technologies/cleansed_altar.tres" id="t28"]
 [ext_resource type="Resource" path="res://data/technologies/open_tab.tres" id="t29"]
 [ext_resource type="Script" path="res://systems/capture_system.gd" id="90"]
+[ext_resource type="Script" path="res://systems/scenery.gd" id="scenery"]
 [ext_resource type="Script" path="res://systems/recovery_system.gd" id="recovery"]
 [ext_resource type="Script" path="res://economy/camp_data.gd" id="91"]
 [ext_resource type="Resource" path="res://data/camps/mine_camp.tres" id="92"]
@@ -85,10 +86,22 @@ mesh = SubResource("arrow")
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.13, 0.15, 0.19, 1)
+background_color = Color(0.09, 0.11, 0.15, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.62, 0.68, 0.8, 1)
-ambient_light_energy = 0.6
+ambient_light_color = Color(0.56, 0.66, 0.86, 1)
+ambient_light_energy = 0.42
+tonemap_mode = 2
+tonemap_exposure = 0.95
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.04
+fog_enabled = true
+fog_light_color = Color(0.42, 0.52, 0.66, 1)
+fog_light_energy = 0.4
+fog_density = 0.0022
+adjustment_enabled = true
+adjustment_contrast = 1.05
+adjustment_saturation = 0.88
 
 [node name="Match" type="Node3D"]
 script = ExtResource("1")
@@ -104,13 +117,17 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.819, -0.402, 0.41, 0, 0.714, 0.7, -0.574, -0.574, 0.585, 0, 30, 0)
-light_color = Color(1, 0.95, 0.85, 1)
+light_color = Color(1, 0.9, 0.75, 1)
+light_energy = 1.0
 shadow_enabled = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 110.0
 
 [node name="Terrain" type="Node3D" parent="."]
 script = ExtResource("2")
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("scenery")
 
 [node name="NavigationSystem" type="Node3D" parent="."]
 script = ExtResource("3")

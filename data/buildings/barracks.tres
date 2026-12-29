@@ -1,5 +1,11 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_3.png" id="icon_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_1.res" id="barracks_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_2.res" id="barracks_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_3.res" id="barracks_2"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -29,6 +35,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("tier_cost_2")
 display_name = "War Hall"
+icon = ExtResource("icon_2")
 time = 20.0
 health_bonus = 0.25
 trains = Array[ExtResource("30")]([ExtResource("50"), ExtResource("51")])
@@ -43,6 +50,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("tier_cost_3")
 display_name = "Siege Works"
+icon = ExtResource("icon_3")
 time = 30.0
 base_tier = 2
 health_bonus = 0.25
@@ -52,6 +60,8 @@ trains = Array[ExtResource("30")]([ExtResource("52"), ExtResource("53"), ExtReso
 script = ExtResource("1")
 id = &"barracks"
 display_name = "Barracks"
+description = "Trains your army and houses it."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 2)
 height = 4.0
@@ -62,3 +72,4 @@ cost = SubResource("cost")
 housing = 10
 trains = Array[ExtResource("30")]([ExtResource("31"), ExtResource("32")])
 upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
+models = Array[Mesh]([ExtResource("barracks_0"), ExtResource("barracks_1"), ExtResource("barracks_2")])

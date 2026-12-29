@@ -18,7 +18,7 @@ trying things out; F2 sends an enemy wave.
 | Camera | WASD / arrows / screen edge, Q/E, wheel | Left stick, right stick |
 | Select | Click, drag, double-click for same type | A, hold A to paint, double-tap |
 | Move, attack, gather, help build | Right-click | X |
-| Attack-move (fight on the way) | F | RT |
+| Attack-move (fight on the way) | F, or its button and then a click | RT |
 | Add to selection / queue orders | Shift | LT |
 | Build menu (with a worker) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
 | Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
@@ -28,12 +28,14 @@ trying things out; F2 sends an enemy wave.
 | Menu (pauses) | Esc with nothing selected, F10 | Start |
 | Upgrades | T or the button | Press right stick |
 | Repair (with a worker) | Right-click a damaged building | X |
-| Stance / patrol to the pointer | V / P | D-pad up / LT + D-pad up |
+| Next idle worker | `.` or the button | |
+| Stance / patrol to the pointer | V / P, or the buttons | D-pad up / LT + D-pad up |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
 
 Hold and drag to draw a wall; double-click a section to select everything connected to it.
+The same list is in the game, under Controls in the main menu and the pause menu.
 
 ## Layout
 
@@ -47,7 +49,10 @@ Hold and drag to draw a wall; double-click a section to select everything connec
     systems/     Match and what it owns: terrain, navigation, placement, entities, combat, commands
     player/      camera, input, selection, placement ghost
     data/        unit, building and upgrade stats (.tres)
-    ui/  maps/  tests/
+    art/         models, icons, fonts (each with its licence)
+    tools/       scripts that make the models and icons
+    ui/          HUD, menus, settings, and theme.tres, which styles all of it
+    maps/  tests/
 
 ## Rules of the codebase
 
@@ -197,6 +202,20 @@ Units in the fog are hidden; buildings stay as last seen, even if destroyed sinc
 build on explored ground. In a skirmish both sides know the land around their first keep.
 Anything that shows or targets the enemy must ask `FogSystem`. The sandbox has fog turned off.
 
+## Look
+
+Every model is put together from boxes, cones and cylinders by `tools/build_models.gd`, so there are
+no files from elsewhere apart from the two fonts. After changing it, make the models and then the
+icons, which are photographs of them:
+
+    godot --headless --path . -s res://tools/build_models.gd
+    godot --path . -s res://tools/bake_icons.gd
+
+One shader, `shaders/model.gdshader`, draws all of it: it puts in the team's colour, moves legs and
+weapons on the graphics card, and darkens what is in the fog of war. To use a model from Blender
+instead, set it as the `body_mesh` of a unit or in the `models` of a building; vertex colours with an
+alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
+
 ## Tests
 
     godot --headless --path . --import      # once after cloning
@@ -220,5 +239,6 @@ Add `-- test_name` to run just some of them.
 - [x] Buildings near keeps only, neutral camps to capture
 - [x] Walls with towers and gates, siege units
 - [x] Repairs, healing, stances and patrols
+- [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

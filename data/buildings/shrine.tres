@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/shrine_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/shrine_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/shrine_1.res" id="shrine_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/shrine_2.res" id="shrine_1"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -24,6 +28,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("tier_cost_2")
 display_name = "Sanctum"
+icon = ExtResource("icon_2")
 time = 25.0
 base_tier = 2
 health_bonus = 0.3
@@ -34,6 +39,8 @@ trains = Array[ExtResource("30")]([ExtResource("50")])
 script = ExtResource("1")
 id = &"shrine"
 display_name = "Shrine"
+description = "Gathers essence, and three times as much on a ley line. Trains casters."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 2)
 height = 5.0
@@ -45,3 +52,4 @@ income = 0.2
 trains = Array[ExtResource("30")]([ExtResource("51")])
 income_kind = 1
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("shrine_0"), ExtResource("shrine_1")])

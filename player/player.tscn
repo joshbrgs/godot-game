@@ -4,13 +4,9 @@
 [ext_resource type="Script" path="res://player/selection.gd" id="2"]
 [ext_resource type="Script" path="res://player/placement_ghost.gd" id="3"]
 
-[sub_resource type="BoxMesh" id="box"]
-resource_local_to_scene = true
-
 [sub_resource type="StandardMaterial3D" id="box_mat"]
 resource_local_to_scene = true
 transparency = 1
-shading_mode = 0
 
 [sub_resource type="StandardMaterial3D" id="tile_mat"]
 transparency = 1
@@ -53,7 +49,6 @@ script = ExtResource("3")
 [node name="Box" type="MeshInstance3D" parent="PlacementGhost"]
 material_override = SubResource("box_mat")
 cast_shadow = 0
-mesh = SubResource("box")
 
 [node name="Tiles" type="MultiMeshInstance3D" parent="PlacementGhost"]
 cast_shadow = 0

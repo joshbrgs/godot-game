@@ -1,16 +1,11 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/units/ironguard.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/ironguard.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
-
-[sub_resource type="CylinderMesh" id="body"]
-top_radius = 0.5
-bottom_radius = 0.6
-height = 1.9
-radial_segments = 8
-rings = 1
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -29,6 +24,8 @@ essence = 0
 script = ExtResource("1")
 id = &"ironguard"
 display_name = "Ironguard"
+description = "Heavy infantry that holds the line."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 speed = 4.3
 max_health = 210.0
@@ -38,6 +35,6 @@ soldiers = 4
 soldier_scale = 0.68
 train_time = 13.0
 population = 2
-body_mesh = SubResource("body")
+body_mesh = ExtResource("model")
 attack = SubResource("attack")
 cost = SubResource("cost")

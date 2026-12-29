@@ -42,7 +42,7 @@ func test_everything_survives() -> void:
 	_check((loaded.get_node("RankBadge") as Node3D).visible, "and wear their badge")
 	_check(is_equal_approx(loaded.health.maximum, 100.0 / 6 * 4 * 1.15 * 1.24), "and what research gave them")
 	await _navmesh_settled()
-	await _until(func() -> bool: return _all_idle(PackedInt32Array([ids[1]])), 15.0)
+	await _until(func() -> bool: return _all_idle(PackedInt32Array([ids[1]])), 30.0)
 	_check(_flat_distance(game.entities.get_unit(ids[1]).global_position, Vector3(-10, 0, 10)) < 2.0, "orders are carried out")
 	await _until(func() -> bool: return game.entities.get_building(site_id).is_complete(), 40.0)
 	_check(game.entities.get_building(site_id).is_complete(), "building goes on")

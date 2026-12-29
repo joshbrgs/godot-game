@@ -1,15 +1,11 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/units/worker.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/worker.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
-
-[sub_resource type="CapsuleMesh" id="body"]
-radius = 0.3
-height = 1.35
-radial_segments = 12
-rings = 3
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
@@ -20,6 +16,8 @@ essence = 0
 script = ExtResource("1")
 id = &"worker"
 display_name = "Worker"
+description = "Builds, repairs and gathers wood and gold."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 speed = 5.0
 build_power = 1.0
@@ -28,6 +26,6 @@ carry_capacity = 10.0
 max_health = 50.0
 armor = 0
 radius = 0.5
-body_mesh = SubResource("body")
+body_mesh = ExtResource("model")
 cost = SubResource("cost")
 train_time = 6.0

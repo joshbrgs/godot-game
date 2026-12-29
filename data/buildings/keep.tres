@@ -1,5 +1,11 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_3.png" id="icon_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="keep_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_2.res" id="keep_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_3.res" id="keep_2"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -23,6 +29,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("tier_cost_2")
 display_name = "Stronghold"
+icon = ExtResource("icon_2")
 time = 30.0
 housing = 10
 worker_slots = 2
@@ -39,6 +46,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("tier_cost_3")
 display_name = "Citadel"
+icon = ExtResource("icon_3")
 time = 45.0
 base_tier = 2
 housing = 10
@@ -50,6 +58,8 @@ build_radius = 8.0
 script = ExtResource("1")
 id = &"keep"
 display_name = "Keep"
+description = "The heart of a settlement. Other buildings need one nearby. Lose them all and you lose the war."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(4, 4)
 height = 7.0
@@ -65,3 +75,4 @@ is_drop_off = true
 housing = 20
 trains = Array[ExtResource("30")]([ExtResource("31")])
 upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
+models = Array[Mesh]([ExtResource("keep_0"), ExtResource("keep_1"), ExtResource("keep_2")])

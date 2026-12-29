@@ -1,81 +1,113 @@
 extends Control
-## Sets up the next match. Every option is a button that steps through its values, so it
-## works the same with a mouse, a keyboard and a gamepad.
+## The title screen. Its pages work the same with a mouse, a keyboard and a gamepad.
 
 const REALM := "res://maps/realm.tscn"
 const VALLEY := "res://maps/skirmish.tscn"
-const SAVES_SHOWN := 9
+const SAVES_SHOWN := 7
 const DIFFICULTIES: PackedStringArray = ["Easy", "Normal", "Hard"]
+const SEEDS := 9999
 
 var _settings := MatchSettings.current
+## The button that leads to the open page.
+var _opener: Button
 
-@onready var _size: Button = %Size
-@onready var _opponents: Button = %Opponents
-@onready var _difficulty: Button = %Difficulty
-@onready var _seed: Button = %Seed
+@onready var _size: Stepper = %Size
+@onready var _opponents: Stepper = %Opponents
+@onready var _difficulty: Stepper = %Difficulty
+@onready var _seed: Stepper = %Seed
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_size.pressed.connect(func() -> void:
-		var sizes := MatchSettings.SIZES.values()
-		_settings.size = sizes[(sizes.find(_settings.size) + 1) % sizes.size()])
-	_opponents.pressed.connect(func() -> void:
-		_settings.opponents = _settings.opponents % MatchSettings.MAX_OPPONENTS + 1)
-	_difficulty.pressed.connect(func() -> void:
-		_settings.difficulty = ((_settings.difficulty + 1) % DIFFICULTIES.size()) as AiPlayer.Difficulty)
-	_seed.pressed.connect(func() -> void: _settings.map_seed = randi_range(1, 9999))
-	for button: Button in [_size, _opponents, _difficulty, _seed]:
-		button.pressed.connect(_refresh)
+	_size.choices = PackedStringArray(MatchSettings.SIZES.keys())
+	_size.stepped.connect(func(i: int) -> void: _settings.size = MatchSettings.SIZES.values()[i])
+	for i in MatchSettings.MAX_OPPONENTS:
+		_opponents.choices.append(str(i + 1))
+	_opponents.stepped.connect(func(i: int) -> void: _settings.opponents = i + 1)
+	_difficulty.choices = DIFFICULTIES
+	_difficulty.stepped.connect(func(i: int) -> void: _settings.difficulty = i as AiPlayer.Difficulty)
+	# Any other map will do, so there is no order to them.
+	_seed.stepped.connect(func(_i: int) -> void:
+		_settings.map_seed = randi_range(1, SEEDS)
+		_refresh())
 	%Continue.pressed.connect(func() -> void: _load(MatchSave.list()[0].path))
+	%New.pressed.connect(func() -> void:
+		_open(%Setup, %New)
+		%Start.grab_focus())
 	%Load.pressed.connect(_show_saves)
+	%Settings.pressed.connect(func() -> void:
+		_open(%SettingsPage, %Settings)
+		%SettingsPage.open())
+	%Controls.pressed.connect(func() -> void:
+		_open(%ControlsPage, %Controls)
+		%ControlsPage.open())
+	%SettingsPage.closed.connect(_close)
+	%ControlsPage.closed.connect(_close)
+	%Back.pressed.connect(_close)
 	%Start.pressed.connect(_start.bind(REALM))
 	%Valley.pressed.connect(_start.bind(VALLEY))
 	%Quit.pressed.connect(func() -> void: get_tree().quit())
+	%Quit.visible = not OS.has_feature("web")
 	_refresh()
 	var saves := MatchSave.list()
 	%Continue.visible = not saves.is_empty()
 	%Load.visible = not saves.is_empty()
-	(%Start if saves.is_empty() else %Continue).grab_focus()
+	if saves:
+		%Continue.tooltip_text = "%s, %s played" % [saves[0].description, _duration(saves[0].played)]
+	(%New if saves.is_empty() else %Continue).grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"cancel") and %Saves.visible:
-		_hide_saves()
+	if event.is_action_pressed(&"cancel") and %Page.visible:
+		_close()
 
 
 func _refresh() -> void:
-	_size.text = "Map: %s" % MatchSettings.SIZES.find_key(_settings.size)
-	_opponents.text = "Opponents: %d" % _settings.opponents
-	_difficulty.text = "Difficulty: %s" % DIFFICULTIES[_settings.difficulty]
-	_seed.text = "Map number %d (press for another)" % _settings.map_seed
+	_size.select(MatchSettings.SIZES.values().find(_settings.size))
+	_opponents.select(_settings.opponents - 1)
+	_difficulty.select(_settings.difficulty)
+	_seed.choices = PackedStringArray([str(_settings.map_seed)])
+	_seed.select(0)
+
+
+func _open(page: Control, opener: Button) -> void:
+	_opener = opener
+	for other in %Page.get_child(0).get_children():
+		other.visible = other == page
+	%Front.hide()
+	%Page.show()
+
+
+func _close() -> void:
+	%Page.hide()
+	%Front.show()
+	_opener.grab_focus()
 
 
 func _show_saves() -> void:
+	_open(%Saves, %Load)
 	for child in %Saves.get_children():
+		%Saves.remove_child(child)
 		child.queue_free()
+	var heading := Label.new()
+	heading.text = "Load a match"
+	heading.theme_type_variation = &"Heading"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	%Saves.add_child(heading)
 	for save in MatchSave.list().slice(0, SAVES_SHOWN):
 		var saved_at := Time.get_datetime_string_from_unix_time(
 				int(save.saved_at) + Time.get_time_zone_from_system().bias * 60, true)
 		var button := _add_save_button("%s, %s played\n%s%s" % [save.description, _duration(save.played),
 				saved_at.left(-3), " (automatic)" if save.automatic else ""])
 		button.pressed.connect(_load.bind(save.path))
-	_add_save_button("Back").pressed.connect(_hide_saves)
-	%Rows.hide()
-	%Saves.show()
-	(%Saves.get_children().filter(func(b: Node) -> bool: return not b.is_queued_for_deletion())[0] as Button).grab_focus()
-
-
-func _hide_saves() -> void:
-	%Saves.hide()
-	%Rows.show()
-	%Load.grab_focus()
+	_add_save_button("Back").pressed.connect(_close)
+	(%Saves.get_child(1) as Button).grab_focus()
 
 
 func _add_save_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(380, 44)
+	button.custom_minimum_size = Vector2(460, 44)
 	%Saves.add_child(button)
 	return button
 
@@ -95,6 +127,7 @@ func _load(path: String) -> void:
 
 
 func _start(scene: String) -> void:
+	%Loading.text = "Making the map..."
 	%Loading.show()
 	# Let that show up before the map is made, which takes a few seconds on large ones.
 	await get_tree().process_frame

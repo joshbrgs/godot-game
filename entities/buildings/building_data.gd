@@ -3,10 +3,17 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+@export_multiline var description := ""
+@export var icon: Texture2D
 @export var scene: PackedScene
 ## Footprint in build-grid cells before rotation.
 @export var size := Vector2i(2, 2)
+## How tall it is for aiming, in metres.
 @export var height := 4.0
+## How it looks at each tier. Made by tools/build_models.gd.
+@export var models: Array[Mesh] = []
+## For walls: how a section with a gate looks at each tier.
+@export var gate_models: Array[Mesh] = []
 @export var cost: Cost
 ## Units that can be trained here.
 @export var trains: Array[UnitData] = []
@@ -38,6 +45,12 @@ extends Resource
 @export var attack: AttackData
 ## Largest ground height difference allowed under the footprint, in metres.
 @export var max_unevenness := 1.0
+
+
+## Tiers without a model of their own look like the one before.
+func model(tier: int, gate := false) -> Mesh:
+	var choices := gate_models if gate else models
+	return choices[clampi(tier, 1, choices.size()) - 1]
 
 
 func rotated_size(turns: int) -> Vector2i:

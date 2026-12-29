@@ -37,6 +37,7 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	_buildings[building.entity_id] = building
 	building_changes += 1
 	_game.fog.on_building_spawned(building)
+	_game.scenery.clear(building.cells)
 	_game.placement.reserve(building.cells, building.entity_id)
 	building.construction_started.connect(
 			_game.navigation.set_obstacle.bind(building.entity_id, building.footprint))

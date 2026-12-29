@@ -74,9 +74,8 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 		ground = 0.0
 	global_position = Vector3(center.x, ground, center.y)
 
-	var box: BoxMesh = _box.mesh
-	box.size = Vector3(area.size.x - 0.4, data.height, area.size.y - 0.4)
-	_box.position.y = data.height / 2
+	_box.mesh = data.model(1)
+	_box.rotation.y = 0.0 if turns % 2 == 0 else PI / 2.0
 	var material: StandardMaterial3D = _box.material_override
 	material.albedo_color = GOOD if result == PlacementSystem.Result.OK else BAD
 	if data.is_wall:

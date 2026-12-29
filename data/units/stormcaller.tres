@@ -1,12 +1,11 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/units/stormcaller.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/stormcaller.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
-
-[sub_resource type="PrismMesh" id="body"]
-size = Vector3(0.9, 2.0, 0.9)
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -26,6 +25,8 @@ essence = 40
 script = ExtResource("1")
 id = &"stormcaller"
 display_name = "Stormcaller"
+description = "Lightning that cracks heavy armour."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 speed = 5.0
 max_health = 80.0
@@ -35,6 +36,6 @@ soldiers = 3
 soldier_scale = 0.72
 train_time = 14.0
 population = 2
-body_mesh = SubResource("body")
+body_mesh = ExtResource("model")
 attack = SubResource("attack")
 cost = SubResource("cost")

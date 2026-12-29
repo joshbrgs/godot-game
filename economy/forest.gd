@@ -12,7 +12,9 @@ const MAX_UNEVENNESS := 1.6
 ## Side of a block, in cells.
 const BLOCK := 16
 const LIT := Color.WHITE
-const DIMMED := Color(0.4, 0.4, 0.4)
+const DIMMED := Color(0.62, 0.62, 0.62)
+const TREE := preload("res://art/models/nature/pine.res")
+const MATERIAL := preload("res://art/tree.tres")
 
 enum Look { HIDDEN, DIMMED, LIT }
 
@@ -50,15 +52,15 @@ func setup(game: Match) -> void:
 			_blocks[key] = Block.new()
 		_blocks[key].indices[cell] = _blocks[key].indices.size()
 		_looks[cell] = Look.HIDDEN
-	var mesh := _tree_mesh()
 	for block: Block in _blocks.values():
 		block.trees = MultiMesh.new()
 		block.trees.transform_format = MultiMesh.TRANSFORM_3D
 		block.trees.use_colors = true
-		block.trees.mesh = mesh
+		block.trees.mesh = TREE
 		block.trees.instance_count = block.indices.size()
 		var visual := MultiMeshInstance3D.new()
 		visual.multimesh = block.trees
+		visual.material_override = MATERIAL
 		visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		# From the full-size trees, since hidden ones have no size.
 		var area := AABB(position_of(block.indices.keys()[0]), Vector3.ZERO)
@@ -229,33 +231,3 @@ func _draw_tree(cell: Vector2i, look: Look) -> void:
 	var tree_basis := Basis(Vector3.UP, cell.x * 1.7 + cell.y * 2.9).scaled(Vector3.ONE * size)
 	block.trees.set_instance_transform(index, Transform3D(tree_basis, position_of(cell)))
 	block.trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)
-
-
-## Placeholder look: a cone on a trunk.
-func _tree_mesh() -> ArrayMesh:
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.18
-	trunk.bottom_radius = 0.25
-	trunk.height = 1.0
-	trunk.radial_segments = 5
-	trunk.rings = 0
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.0
-	crown.bottom_radius = 1.0
-	crown.height = 2.8
-	crown.radial_segments = 7
-	crown.rings = 0
-	var tree := ArrayMesh.new()
-	_add_part(tree, trunk, 0.5, Color("6b4a2f"))
-	_add_part(tree, crown, 2.2, Color("2f6b3a"))
-	return tree
-
-
-func _add_part(tree: ArrayMesh, part: Mesh, height: float, color: Color) -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.vertex_color_use_as_albedo = true
-	var surface := SurfaceTool.new()
-	surface.append_from(part, 0, Transform3D(Basis.IDENTITY, Vector3.UP * height))
-	surface.set_material(material)
-	surface.commit(tree)

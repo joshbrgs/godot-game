@@ -9,7 +9,7 @@ signal completed
 ## Gap between footprint edge and visible walls.
 const MARGIN := 0.2
 const FOUNDATION_DEPTH := 3.0
-## Height of what is built on top of a wall.
+## How much higher weapons on top of a wall are.
 const FITTING_HEIGHT := 2.2
 ## Share of full health a site has before any work is done; the rest comes with progress.
 const SITE_HEALTH := 0.1
@@ -28,8 +28,9 @@ var footprint: Rect2
 var _work := 0.0
 var _target_id := 0
 var _in_view := true
-## Height of the walls as they look now, as a share of the full height.
+## How much of it stands as it looks now, from 0 to 1, and which tier that is.
 var _shown := 0.0
+var _shown_tier := 1
 ## The tower or gate it is shown with, if any.
 var _shown_fitting := &""
 var _entities: Entities
@@ -62,9 +63,8 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	# Sections of wall join up.
 	var margin := 0.0 if data.is_wall else MARGIN
 	var size := Vector3(footprint.size.x - margin * 2, data.height, footprint.size.y - margin * 2)
-	var walls := BoxMesh.new()
-	walls.size = size
-	_body.mesh = walls
+	if cells.size != data.size:
+		_body.rotation.y = PI / 2.0
 	_body.material_override = game.get_player_material(owner_id)
 	# Hides the gap to the ground on uneven terrain.
 	var base := BoxMesh.new()
@@ -256,6 +256,7 @@ func save_state() -> Dictionary:
 		health = health.current,
 		cooldown = attacker.cooldown_left,
 		shown = _shown,
+		shown_tier = _shown_tier,
 		shown_fitting = _shown_fitting,
 		upgrader = upgrader.save_state(),
 		producer = producer.save_state(),
@@ -273,8 +274,7 @@ func load_state(state: Dictionary) -> void:
 	attacker.cooldown_left = state.cooldown
 	if not _in_view:
 		# As the local player last saw it.
-		_show_walls(state.shown)
-		_show_fitting(state.shown_fitting)
+		_show(state.shown, state.shown_tier, state.shown_fitting)
 
 
 ## Distance from the footprint edge; zero inside.
@@ -316,15 +316,9 @@ func _on_upgraded(project: Resource) -> void:
 
 
 func _update_body() -> void:
-	if not _in_view:
-		return
-	# Placeholder look: each tier is taller.
-	var tier_scale := 1.0 + 0.2 * (upgrader.tier - 1)
-	var amount := maxf(progress(), 0.05) * tier_scale
-	_health_bar.position.y = data.height * tier_scale + 0.8
-	_show_walls(amount)
-	var fitting := upgrader.fitting()
-	_show_fitting(fitting.id if fitting else &"")
+	if _in_view:
+		var fitting := upgrader.fitting()
+		_show(maxf(progress(), 0.05), upgrader.tier, fitting.id if fitting else &"")
 
 
 ## Only the owner's units can pass it.
@@ -336,28 +330,20 @@ func _update_gate() -> void:
 		_navigation.open_passage(entity_id, footprint, owner_id)
 
 
-## Placeholder looks: a wide low door, or a block on top that is bigger for bigger weapons.
-func _show_fitting(id: StringName) -> void:
-	_shown_fitting = id
-	_fitting.visible = id != &""
-	if id == &"":
-		return
-	var technology := _research.get_technology(id)
-	var box := BoxMesh.new()
-	if technology.is_gate:
-		box.size = Vector3(footprint.size.x * 0.7, data.height * 0.4, footprint.size.y * 0.7)
-		_fitting.position.y = data.height * _shown + box.size.y / 2.0
-	else:
-		var width := 0.8 + 0.2 * technology.tier
-		box.size = Vector3(footprint.size.x * width, FITTING_HEIGHT, footprint.size.y * width)
-		_fitting.position.y = data.height * _shown + FITTING_HEIGHT / 2.0
-	_fitting.mesh = box
-
-
-func _show_walls(amount: float) -> void:
+func _show(amount: float, tier: int, fitting: StringName) -> void:
 	_shown = amount
+	_shown_tier = tier
+	_shown_fitting = fitting
+	var technology := _research.get_technology(fitting) if fitting else null
+	_body.mesh = data.model(tier, technology != null and technology.is_gate)
 	_body.scale.y = amount
-	_body.position.y = data.height * amount / 2
+	var top := _body.mesh.get_aabb().end.y * amount
+	_fitting.visible = technology != null and not technology.is_gate
+	if _fitting.visible:
+		_fitting.mesh = technology.model
+		_fitting.position.y = top
+		top += technology.model.get_aabb().end.y
+	_health_bar.position.y = top + 0.6
 
 
 func _multiplier(stat: TechEffect.Stat) -> float:

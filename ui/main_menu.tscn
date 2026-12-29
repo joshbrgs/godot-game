@@ -1,17 +1,20 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/main_menu.gd" id="1"]
+[ext_resource type="PackedScene" path="res://ui/backdrop.tscn" id="backdrop"]
+[ext_resource type="Script" path="res://ui/stepper.gd" id="stepper"]
+[ext_resource type="Script" path="res://ui/settings_page.gd" id="settings"]
+[ext_resource type="Script" path="res://ui/controls_page.gd" id="controls"]
 
-[sub_resource type="StyleBoxFlat" id="panel"]
-content_margin_left = 28.0
-content_margin_top = 22.0
-content_margin_right = 28.0
-content_margin_bottom = 24.0
-bg_color = Color(0.09, 0.1, 0.13, 0.94)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[sub_resource type="Gradient" id="gradient"]
+offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
+colors = PackedColorArray(0.03, 0.04, 0.06, 0.8, 0.03, 0.04, 0.06, 0.55, 0.03, 0.04, 0.06, 0.13, 0.03, 0.04, 0.06, 0)
+
+[sub_resource type="GradientTexture2D" id="shade"]
+gradient = SubResource("gradient")
+width = 512
+height = 4
+fill_to = Vector2(0.7, 0)
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -20,112 +23,198 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Backdrop" parent="." instance=ExtResource("backdrop")]
+
+
+[node name="Shade" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.13, 0.17, 0.16, 1)
+mouse_filter = 2
+texture = SubResource("shade")
+expand_mode = 1
+
+[node name="Front" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 72.0
+offset_top = 64.0
+offset_right = 620.0
+offset_bottom = -40.0
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Front"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Skarnhold"
+
+[node name="Motto" type="Label" parent="Front"]
+layout_mode = 2
+theme_type_variation = &"OnWorld"
+theme_override_font_sizes/font_size = 21
+text = "Raise a hold. Outlast the winter. Take the north."
+
+[node name="Gap" type="Control" parent="Front"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Rows" type="VBoxContainer" parent="Front"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 10
+
+[node name="Continue" type="Button" parent="Front/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Continue"
+
+[node name="New" type="Button" parent="Front/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "New match"
+
+[node name="Load" type="Button" parent="Front/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Load a match"
+
+[node name="Settings" type="Button" parent="Front/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Settings"
+
+[node name="Controls" type="Button" parent="Front/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Controls"
+
+[node name="Quit" type="Button" parent="Front/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Quit"
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-layout_mode = 2
-theme_override_styles/panel = SubResource("panel")
-
-[node name="All" type="VBoxContainer" parent="Center/Panel"]
-layout_mode = 2
-
-[node name="Rows" type="VBoxContainer" parent="Center/Panel/All"]
+[node name="Page" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Page"
+
+[node name="Pages" type="VBoxContainer" parent="Center/Page"]
+layout_mode = 2
+
+[node name="Setup" type="VBoxContainer" parent="Center/Page/Pages"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/Panel/All/Rows"]
+[node name="Heading" type="Label" parent="Center/Page/Pages/Setup"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
-text = "Skarnhold"
+theme_type_variation = &"Heading"
+text = "New match"
 horizontal_alignment = 1
 
-[node name="Continue" type="Button" parent="Center/Panel/All/Rows"]
+[node name="Size" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
+custom_minimum_size = Vector2(520, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Continue"
+script = ExtResource("stepper")
+title = "Map"
 
-[node name="Load" type="Button" parent="Center/Panel/All/Rows"]
+[node name="Opponents" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
+custom_minimum_size = Vector2(520, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Load a match"
+script = ExtResource("stepper")
+title = "Opponents"
 
-[node name="Size" type="Button" parent="Center/Panel/All/Rows"]
+[node name="Difficulty" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
+custom_minimum_size = Vector2(520, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Map"
+script = ExtResource("stepper")
+title = "Difficulty"
 
-[node name="Opponents" type="Button" parent="Center/Panel/All/Rows"]
+[node name="Seed" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
+custom_minimum_size = Vector2(520, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Opponents"
+script = ExtResource("stepper")
+title = "Map number"
 
-[node name="Difficulty" type="Button" parent="Center/Panel/All/Rows"]
+[node name="Start" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
+custom_minimum_size = Vector2(520, 46)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Difficulty"
-
-[node name="Seed" type="Button" parent="Center/Panel/All/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Map number"
-
-[node name="Gap" type="HSeparator" parent="Center/Panel/All/Rows"]
-layout_mode = 2
-
-[node name="Start" type="Button" parent="Center/Panel/All/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "Start"
 
-[node name="Valley" type="Button" parent="Center/Panel/All/Rows"]
+[node name="Valley" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
+custom_minimum_size = Vector2(520, 46)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "Quick match in the valley"
 
-[node name="Quit" type="Button" parent="Center/Panel/All/Rows"]
+[node name="Back" type="Button" parent="Center/Page/Pages/Setup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 44)
+custom_minimum_size = Vector2(520, 46)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Quit"
+theme_override_font_sizes/font_size = 20
+text = "Back"
 
-[node name="Saves" type="VBoxContainer" parent="Center/Panel/All"]
+[node name="Saves" type="VBoxContainer" parent="Center/Page/Pages"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 10
 
-[node name="Loading" type="Label" parent="Center/Panel/All"]
+[node name="SettingsPage" type="VBoxContainer" parent="Center/Page/Pages"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+script = ExtResource("settings")
+
+[node name="ControlsPage" type="VBoxContainer" parent="Center/Page/Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("controls")
+
+[node name="Loading" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -70.0
+offset_bottom = -30.0
+theme_type_variation = &"OnWorld"
+theme_override_font_sizes/font_size = 24
 text = "Making the map..."
 horizontal_alignment = 1

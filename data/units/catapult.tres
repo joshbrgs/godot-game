@@ -1,12 +1,11 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/units/catapult.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/catapult.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
-
-[sub_resource type="BoxMesh" id="body"]
-size = Vector3(1.5, 1.6, 2.0)
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -29,9 +28,11 @@ essence = 0
 script = ExtResource("1")
 id = &"catapult"
 display_name = "Catapult"
+description = "Outranges every tower and hurts all who stand close to the target. Ignores units."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 armor = 4
-body_mesh = SubResource("body")
+body_mesh = ExtResource("model")
 cost = SubResource("cost")
 speed = 2.6
 max_health = 170.0

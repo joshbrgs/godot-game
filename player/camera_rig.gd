@@ -29,7 +29,7 @@ func _process(delta: float) -> void:
 	if pan == Vector2.ZERO:
 		pan = _edge_direction()
 	var distance := camera.position.length()
-	var movement := Vector3(pan.x, 0, pan.y).rotated(Vector3.UP, rotation.y) * distance * PAN_SPEED * delta
+	var movement := Vector3(pan.x, 0, pan.y).rotated(Vector3.UP, rotation.y) * distance * PAN_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta
 	var area := terrain.bounds()
 	position.x = clampf(position.x + movement.x, area.position.x, area.end.x)
 	position.z = clampf(position.z + movement.z, area.position.y, area.end.y)
@@ -63,7 +63,7 @@ func _place_camera() -> void:
 
 
 func _edge_direction() -> Vector2:
-	if not edge_scroll or using_gamepad or not get_window().has_focus():
+	if not edge_scroll or Settings.edge_scroll == 0 or using_gamepad or not get_window().has_focus():
 		return Vector2.ZERO
 	var mouse := get_viewport().get_mouse_position()
 	var screen := get_viewport().get_visible_rect()

@@ -1,15 +1,11 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/units/soldier.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/soldier.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
-
-[sub_resource type="CapsuleMesh" id="body"]
-radius = 0.45
-height = 1.7
-radial_segments = 12
-rings = 3
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -28,6 +24,8 @@ essence = 0
 script = ExtResource("1")
 id = &"soldier"
 display_name = "Spearman"
+description = "Cheap line infantry. Their spears stop riders."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 speed = 5.5
 build_power = 0.0
@@ -36,7 +34,7 @@ armor = 0
 radius = 0.85
 soldiers = 6
 soldier_scale = 0.68
-body_mesh = SubResource("body")
+body_mesh = ExtResource("model")
 attack = SubResource("attack")
 cost = SubResource("cost")
 train_time = 7.0

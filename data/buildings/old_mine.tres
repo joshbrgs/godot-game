@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/old_mine_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/old_mine_1.res" id="old_mine_0"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 
@@ -7,9 +9,12 @@
 script = ExtResource("1")
 id = &"old_mine"
 display_name = "Old Mine"
+description = "Still has gold for whoever holds it."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 2)
 height = 2.2
 capturable = true
 income = 3.0
 income_kind = 0
+models = Array[Mesh]([ExtResource("old_mine_0")])

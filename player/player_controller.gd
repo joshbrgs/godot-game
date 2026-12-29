@@ -8,6 +8,9 @@ extends Node
 ## Escape was pressed with nothing left to cancel.
 signal menu_requested
 
+## An order that waits for a click to say where.
+enum Aim { NONE, ATTACK_MOVE, PATROL }
+
 const LAYER_ENTITIES := 2 | 4
 const DRAG_THRESHOLD := 8.0
 const DOUBLE_TAP_TIME := 0.35
@@ -21,6 +24,9 @@ const PICK_RADIUS_GAMEPAD := 45.0
 @export var rig: CameraRig
 
 var using_gamepad := false
+## Whether options were last picked with the keyboard.
+var uses_keys := false
+var aiming := Aim.NONE
 ## While a menu is open, input goes there instead of to the world.
 var menu_open := false:
 	set(value):
@@ -39,6 +45,8 @@ var _train_index := 0
 var _wall_started := false
 ## The keep looked at last.
 var _keep_index := -1
+## The idle worker selected last.
+var _idle_index := -1
 
 @onready var selection: Selection = $Selection
 @onready var ghost: PlacementGhost = $PlacementGhost
@@ -102,6 +110,35 @@ func _wall_fittings() -> Array[Resource]:
 	return found
 
 
+func idle_workers() -> Array[Unit]:
+	return game.entities.all_units().filter(func(unit: Unit) -> bool:
+		return unit.owner_id == Match.LOCAL_PLAYER and unit.data.can_build() and unit.is_idle())
+
+
+## Each time, goes on to the next one.
+func select_idle_worker() -> void:
+	var idle := idle_workers()
+	if idle.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Every worker is busy")
+		return
+	_idle_index = (_idle_index + 1) % idle.size()
+	selection.replace([idle[_idle_index].selectable])
+	rig.look_at_point(idle[_idle_index].global_position)
+
+
+## The next click gives this order.
+func aim(order: Aim) -> void:
+	ghost.stop()
+	aiming = order
+
+
+## Units drop their orders; buildings take back what they started last.
+func stop() -> void:
+	for building in selected_buildings():
+		game.commands.submit(CancelTrainingCommand.new(Match.LOCAL_PLAYER, building.entity_id))
+	game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
+
+
 ## The option that the train button would pick.
 func highlighted_option() -> Resource:
 	var options := building_options()
@@ -162,6 +199,8 @@ func _input(event: InputEvent) -> void:
 		_set_gamepad(true)
 	elif event is InputEventMouse or event is InputEventKey:
 		_set_gamepad(false)
+	if event is InputEventMouseMotion:
+		uses_keys = false
 
 
 func _process(delta: float) -> void:
@@ -177,6 +216,8 @@ func _process(delta: float) -> void:
 			if ground != null:
 				ghost.update(game, ground, Match.LOCAL_PLAYER)
 	_drop_hidden_from_selection()
+	if aiming != Aim.NONE and selection.unit_ids().is_empty():
+		aiming = Aim.NONE
 	if _select_held:
 		_select_time += delta
 		if is_painting():
@@ -195,6 +236,8 @@ func _drop_hidden_from_selection() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if menu_open or event.is_echo() or _handle_control_group(event):
+		return
+	if aiming != Aim.NONE and _handle_aim(event):
 		return
 	if event.is_action_pressed(&"cancel"):
 		if ghost.is_active():
@@ -225,16 +268,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		cycle_stance()
 	elif event.is_action_pressed(&"build_next"):
 		_train_index += 1
+		uses_keys = true
 	elif event.is_action_pressed(&"build_prev"):
 		_train_index -= 1
+		uses_keys = true
 	elif event.is_action_pressed(&"stop"):
-		for building in selected_buildings():
-			game.commands.submit(CancelTrainingCommand.new(Match.LOCAL_PLAYER, building.entity_id))
-		game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
+		stop()
 	elif event.is_action_pressed(&"demolish"):
 		for item in selection.items():
 			if item.entity is Building:
 				game.commands.submit(DemolishCommand.new(Match.LOCAL_PLAYER, item.entity_id))
+	elif event.is_action_pressed(&"idle_worker"):
+		select_idle_worker()
 	elif event.is_action_pressed(&"go_home"):
 		_look_at_next_keep()
 	elif event.is_action_pressed(&"select_army"):
@@ -256,6 +301,15 @@ func _look_at_next_keep() -> void:
 	if keeps:
 		_keep_index = (_keep_index + 1) % keeps.size()
 		rig.look_at_point(keeps[_keep_index].global_position)
+
+
+func _handle_aim(event: InputEvent) -> bool:
+	if event.is_action_pressed(&"select"):
+		_issue_move(true, aiming == Aim.PATROL)
+	elif not (event.is_action_pressed(&"order") or event.is_action_pressed(&"cancel")):
+		return false
+	aiming = Aim.NONE
+	return true
 
 
 func _handle_placement(event: InputEvent) -> bool:

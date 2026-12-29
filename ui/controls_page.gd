@@ -1,0 +1,68 @@
+class_name ControlsPage
+extends VBoxContainer
+## Lists every control, for the mouse and keyboard next to the gamepad.
+
+signal closed
+
+## What it does, mouse and keyboard, gamepad.
+const CONTROLS: Array[Array] = [
+	["Select", "Click, or drag a box", "A, hold to paint"],
+	["Move, attack, gather, build, repair", "Right-click", "X"],
+	["Attack-move: fight on the way", "F", "RT"],
+	["Patrol to the pointer", "P", "LT + D-pad up"],
+	["Stance: aggressive, defensive, hold", "V", "D-pad up"],
+	["Stop / cancel training", "X", "D-pad down"],
+	["Add to selection / queue orders", "Hold Shift", "Hold LT"],
+	["Build, train or upgrade", "The buttons, or B and [ ]", "Y, D-pad left and right"],
+	["Rotate a building", "R", "D-pad up"],
+	["Draw a wall", "Hold and drag", "Hold A and move"],
+	["All of one kind / a whole wall", "Double-click", "A twice"],
+	["Whole army / everyone on screen", "Tab / Space", "LB / RB"],
+	["Idle worker", ". or the button", "-"],
+	["Control groups", "Ctrl+0-9 sets, 0-9 selects", "-"],
+	["Upgrades", "T", "Press right stick"],
+	["Go to a keep", "H, or the minimap", "Press left stick"],
+	["Demolish", "Delete", "Back"],
+	["Camera", "WASD, Q and E, wheel", "Sticks"],
+	["Menu", "Esc or F10", "Start"],
+]
+
+var _back: Button
+
+
+func _ready() -> void:
+	var heading := Label.new()
+	heading.text = "Controls"
+	heading.theme_type_variation = &"Heading"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(heading)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override(&"h_separation", 34)
+	grid.add_theme_constant_override(&"v_separation", 3)
+	add_child(grid)
+	for title: String in ["", "Mouse and keyboard", "Gamepad (Xbox names)"]:
+		_add(grid, title, &"Name")
+	for line in CONTROLS:
+		_add(grid, line[0], &"Quiet")
+		_add(grid, line[1], &"")
+		_add(grid, line[2], &"")
+	_back = Button.new()
+	_back.text = "Back"
+	_back.custom_minimum_size.y = 42
+	_back.pressed.connect(closed.emit)
+	add_child(_back)
+
+
+func open() -> void:
+	show()
+	_back.grab_focus()
+
+
+func _add(grid: GridContainer, text: String, variation: StringName) -> void:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	if variation != &"Name":
+		label.add_theme_font_size_override(&"font_size", 16)
+	grid.add_child(label)

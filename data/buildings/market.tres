@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/market_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/market_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/market_1.res" id="market_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/market_2.res" id="market_1"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -21,6 +25,7 @@ essence = 0
 script = ExtResource("40")
 cost = SubResource("tier_cost_2")
 display_name = "Trading Hall"
+icon = ExtResource("icon_2")
 time = 20.0
 health_bonus = 0.3
 income_bonus = 0.5
@@ -29,6 +34,8 @@ income_bonus = 0.5
 script = ExtResource("1")
 id = &"market"
 display_name = "Market"
+description = "Earns gold, and three times as much on a gold vein."
+icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 2)
 height = 2.5
@@ -40,3 +47,4 @@ is_drop_off = true
 income = 1.0
 income_kind = 0
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("market_0"), ExtResource("market_1")])

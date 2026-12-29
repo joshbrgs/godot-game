@@ -3,14 +3,16 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String
+@export_multiline var description := ""
+@export var icon: Texture2D
 @export var scene: PackedScene
 @export var cost: Cost
 @export var train_time := 8.0
 @export var population := 1
 @export var speed := 5.0
 @export var radius := 0.5
-## Placeholder look of one soldier, standing on the ground.
-@export var body_mesh: PrimitiveMesh
+## One soldier, standing on the ground and facing -z. Made by tools/build_models.gd.
+@export var body_mesh: Mesh
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0

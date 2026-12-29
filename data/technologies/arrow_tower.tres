@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
+[ext_resource type="Texture2D" path="res://art/icons/buildings/arrow_tower.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/arrow_tower.res" id="model"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="4"]
@@ -30,3 +32,5 @@ is_fitting = true
 cost = SubResource("cost")
 time = 8.0
 attack = SubResource("attack")
+model = ExtResource("model")
+icon = ExtResource("icon")

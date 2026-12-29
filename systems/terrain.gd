@@ -11,11 +11,19 @@ const WATER_LEVEL := -0.45
 ## Ground lower than this is under deep water, which can't be walked through.
 const WADING_LEVEL := -1.0
 
-const GRASS := Color("55703f")
-const ROCK := Color("6b6357")
-const ROAD := Color("8a7a55")
-const SAND := Color("8f8560")
-const RIVERBED := Color("3d4a45")
+enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP }
+
+const COLORS: Dictionary[Ground, Color] = {
+	Ground.GRASS: Color("56663f"),
+	Ground.ROAD: Color("8a7a5a"),
+	Ground.ROCK: Color("5d646b"),
+	Ground.SNOW: Color("bcc8d2"),
+	Ground.SAND: Color("8b8468"),
+	Ground.DEEP: Color("33454a"),
+}
+## Between these heights grass gives way to snow.
+const SNOW_FROM := 3.6
+const SNOW_LINE := 5.6
 
 @export var size := 128
 @export var noise_seed := 7
@@ -123,6 +131,21 @@ func get_faces(area: Rect2, walkable_only := false) -> PackedVector3Array:
 	return faces
 
 
+## What is there, going by its colour.
+func ground_at(x: float, z: float) -> Ground:
+	var height := height_at(x, z)
+	if height < WADING_LEVEL:
+		return Ground.DEEP
+	if height < WATER_LEVEL + 0.05:
+		return Ground.SAND
+	var quad := _quads_in(Rect2(x, z, 0.01, 0.01)).position
+	if _normal(quad.x, quad.y).y < 0.88:
+		return Ground.ROCK
+	if _roads and _roads[quad.y * (_quads + 1) + quad.x] > 0.35:
+		return Ground.ROAD
+	return Ground.SNOW if height > (SNOW_FROM + SNOW_LINE) / 2.0 else Ground.GRASS
+
+
 ## The colour of the ground there, for example for a minimap.
 func color_at(x: float, z: float) -> Color:
 	if is_water(x, z):
@@ -150,12 +173,13 @@ func _normal(ix: int, iz: int) -> Vector3:
 func _tint(ix: int, iz: int, normal: Vector3) -> Color:
 	var height := _vertex(ix, iz).y
 	if height < WADING_LEVEL:
-		return RIVERBED
+		return COLORS[Ground.DEEP]
 	if height < WATER_LEVEL + 0.05:
-		return SAND
+		return COLORS[Ground.SAND]
 	if normal.y < 0.88:
-		return ROCK
-	return GRASS.lerp(ROAD, _roads[iz * (_quads + 1) + ix]) if _roads else GRASS
+		return COLORS[Ground.ROCK]
+	var color := COLORS[Ground.GRASS].lerp(COLORS[Ground.SNOW], smoothstep(SNOW_FROM, SNOW_LINE, height))
+	return color.lerp(COLORS[Ground.ROAD], _roads[iz * (_quads + 1) + ix]) if _roads else color
 
 
 func _add_blocks() -> void:

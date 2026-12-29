@@ -1,0 +1,205 @@
+class_name SelectionPanel
+extends PanelContainer
+## What is selected, or about to be built: one thing in detail, or a tile for each kind.
+
+const STANCES: Array[Array] = [
+	[preload("res://art/icons/symbols/aggressive.svg"), "Aggressive: chase any enemy in sight"],
+	[preload("res://art/icons/symbols/defensive.svg"), "Defensive: fight nearby, then come back"],
+	[preload("res://art/icons/symbols/hold.svg"), "Hold: never leave the spot"],
+]
+const TILE := 58.0
+const QUEUE_TILE := 38.0
+
+var game: Match
+var controller: PlayerController
+
+## Kinds of units and buildings shown as tiles.
+var _kinds: Dictionary[StringName, PictureTile] = {}
+var _queue_shown: Array[UnitData] = []
+var _stance_buttons: Array[Button] = []
+
+@onready var _portrait: TextureRect = %Portrait
+@onready var _title: Label = %Title
+@onready var _info: Label = %Info
+@onready var _health: ProgressBar = %Health
+@onready var _health_text: Label = %HealthText
+@onready var _work: ProgressBar = %Work
+@onready var _work_text: Label = %WorkText
+@onready var _queue: HBoxContainer = %Queue
+@onready var _group: HFlowContainer = %Group
+@onready var _orders: GridContainer = %Orders
+
+
+func _ready() -> void:
+	for i in STANCES.size():
+		var button := _add_order(STANCES[i][0], STANCES[i][1] + " (V)")
+		button.toggle_mode = true
+		button.pressed.connect(func() -> void: controller.set_stance(i))
+		_stance_buttons.append(button)
+	_add_order(preload("res://art/icons/symbols/attack.svg"), "Attack-move: then click where to (F)").pressed.connect(
+			func() -> void: controller.aim(PlayerController.Aim.ATTACK_MOVE))
+	_add_order(preload("res://art/icons/symbols/patrol.svg"), "Patrol: then click where to (P)").pressed.connect(
+			func() -> void: controller.aim(PlayerController.Aim.PATROL))
+	_add_order(preload("res://art/icons/symbols/stop.svg"), "Stop (X)").pressed.connect(
+			func() -> void: controller.stop())
+	hide()
+
+
+func _process(_delta: float) -> void:
+	var items := controller.selection.items()
+	var placing := controller.ghost.is_active()
+	visible = placing or not items.is_empty()
+	if not visible:
+		return
+	var grouped := not placing and items.size() > 1
+	_portrait.visible = not grouped
+	_info.visible = not grouped
+	_group.visible = grouped
+	_health.visible = false
+	_work.visible = false
+	var queue: Array[UnitData] = []
+	if placing:
+		_show_placement(controller.ghost.data)
+	elif grouped:
+		_show_group(items)
+	elif items[0].entity is Unit:
+		_show_unit(items[0].entity)
+	else:
+		queue = _show_building(items[0].entity)
+	_show_queue(queue)
+	var stance := controller.current_stance()
+	_orders.visible = stance >= 0 and not placing
+	for i in _stance_buttons.size():
+		_stance_buttons[i].set_pressed_no_signal(i == stance)
+
+
+func _show_unit(unit: Unit) -> void:
+	_portrait.texture = unit.data.icon
+	_title.text = unit.data.display_name
+	if unit.squad.rank > 0:
+		_title.text += ", %s" % unit.squad.rank_name()
+	_show_health(game.entities.get_health(unit.entity_id))
+	var lines := PackedStringArray()
+	if unit.squad.size > 1:
+		lines.append("%d of %d soldiers" % [unit.squad.alive, unit.squad.size])
+	if unit.data.attack:
+		lines.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
+	if unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
+		lines.append("Send it to an enemy wall")
+	_info.text = "   ".join(lines) + ("\n" if lines else "") + unit.data.description
+
+
+## Returns the units it is training.
+func _show_building(building: Building) -> Array[UnitData]:
+	var seen := building.is_in_view()
+	var tier := building.upgrader.tier if seen else 1
+	_portrait.texture = building.data.icon if tier == 1 else building.data.upgrades[tier - 2].icon
+	_title.text = building.title() if seen else building.data.display_name
+	_info.text = building.data.description
+	var own := building.owner_id == Match.LOCAL_PLAYER
+	if building.data.capturable:
+		if not own:
+			_info.text = "Beat its guards, then stay next to it to take it.\n" + building.data.description
+	elif seen:
+		_show_health(game.entities.get_health(building.entity_id))
+	if not seen:
+		return []
+	if not building.is_complete():
+		_show_work("Under construction", building.progress())
+	elif own and building.upgrader.is_working():
+		_show_work(building.upgrader.project.display_name, building.upgrader.progress())
+	elif own and building.producer.queue():
+		_show_work("Training %s" % building.producer.queue()[0].display_name, building.producer.progress())
+	_info.visible = not _work.visible
+	return building.producer.queue() if own else ([] as Array[UnitData])
+
+
+func _show_placement(data: BuildingData) -> void:
+	_portrait.texture = data.icon
+	_title.text = data.display_name
+	_info.text = data.description
+	if data.is_wall:
+		var sections := controller.ghost.good_sections(game, Match.LOCAL_PLAYER)
+		_info.text = ("%d sections, %d wood" % [sections, sections * data.cost.wood]
+				if controller.ghost.is_drawing() else "Hold and drag to draw a wall")
+	elif data.income > 0.0:
+		var area := game.placement.cells_to_world(controller.ghost.cells)
+		var site := game.economy.site_in(data, area)
+		_info.text = "+%.1f %s a second on %s\n%s" % [
+			game.economy.income_at(data, area, Match.LOCAL_PLAYER),
+			"gold" if data.income_kind == ResourceSite.Kind.GOLD else "essence",
+			ResourceSite.NAMES[site.kind] if site else "open ground", data.description]
+
+
+func _show_group(items: Array[Selectable]) -> void:
+	var counts: Dictionary[StringName, int] = {}
+	var health: Dictionary[StringName, Vector2] = {}
+	var pictures: Dictionary[StringName, Texture2D] = {}
+	for item in items:
+		counts[item.type_id] = counts.get(item.type_id, 0) + 1
+		var state := game.entities.get_health(item.entity_id)
+		if state:
+			health[item.type_id] = health.get(item.type_id, Vector2.ZERO) + Vector2(state.current, state.maximum)
+		pictures[item.type_id] = item.entity.data.icon
+	if counts.keys() != _kinds.keys():
+		for tile: PictureTile in _kinds.values():
+			tile.queue_free()
+		_kinds.clear()
+		for id in counts:
+			var tile := PictureTile.create(pictures[id], TILE)
+			tile.tooltip_text = "%s: click for only these" % items.filter(
+					func(item: Selectable) -> bool: return item.type_id == id)[0].entity.data.display_name
+			tile.pressed.connect(_keep_only.bind(id))
+			_group.add_child(tile)
+			_kinds[id] = tile
+	for id in counts:
+		var total: Vector2 = health.get(id, Vector2.ZERO)
+		_kinds[id].update(counts[id], total.x / total.y if total.y > 0.0 else -1.0)
+	_title.text = "%d selected" % items.size()
+
+
+func _keep_only(id: StringName) -> void:
+	controller.selection.replace(controller.selection.items().filter(
+			func(item: Selectable) -> bool: return item.type_id == id))
+
+
+func _show_health(health: Health) -> void:
+	if health == null:
+		return
+	_health.show()
+	_health.max_value = health.maximum
+	_health.value = health.current
+	_health.self_modulate = PictureTile.HURT.lerp(PictureTile.HEALTHY, smoothstep(0.25, 0.75, health.current / health.maximum))
+	_health_text.text = "%d / %d" % [ceili(health.current - 0.01), ceili(health.maximum - 0.01)]
+
+
+func _show_work(what: String, progress: float) -> void:
+	_work.show()
+	_work.value = progress
+	_work_text.text = "%s: %d%%" % [what, progress * 100]
+
+
+func _show_queue(queue: Array[UnitData]) -> void:
+	_queue.visible = not queue.is_empty()
+	if queue == _queue_shown:
+		return
+	_queue_shown = queue.duplicate()
+	for old in _queue.get_children():
+		old.queue_free()
+	for unit in queue:
+		var tile := PictureTile.create(unit.icon, QUEUE_TILE)
+		tile.tooltip_text = "Click to cancel the last one (X)"
+		tile.pressed.connect(controller.stop)
+		_queue.add_child(tile)
+
+
+func _add_order(picture: Texture2D, tooltip: String) -> Button:
+	var button := Button.new()
+	button.icon = picture
+	button.expand_icon = true
+	button.custom_minimum_size = Vector2.ONE * 36
+	button.theme_type_variation = &"Tile"
+	button.focus_mode = Control.FOCUS_NONE
+	button.tooltip_text = tooltip
+	_orders.add_child(button)
+	return button

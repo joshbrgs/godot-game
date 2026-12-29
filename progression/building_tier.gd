@@ -3,6 +3,7 @@ extends Resource
 ## One upgrade of a building. Bonuses add up over the tiers reached.
 
 @export var display_name: String
+@export var icon: Texture2D
 @export var cost: Cost
 @export var time := 20.0
 ## Tier the player's best keep must have reached.

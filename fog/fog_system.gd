@@ -16,8 +16,6 @@ var _ghosts: Dictionary[int, Node3D] = {}
 var _ghost_states: Dictionary[int, Dictionary] = {}
 var _texture_before: ImageTexture
 var _texture_now: ImageTexture
-## Everything darkened by fog.
-var _materials: Array[ShaderMaterial] = []
 var _since_update := 0.0
 
 
@@ -28,8 +26,7 @@ func setup(game: Match, player_count: int) -> void:
 	var image := _visions[Match.LOCAL_PLAYER].image
 	_texture_before = ImageTexture.create_from_image(image)
 	_texture_now = ImageTexture.create_from_image(image)
-	_materials = [game.terrain.material, game.terrain.water_material]
-	_set_shader(&"map_size", float(game.terrain.size))
+	_set_shader(&"fog_map_size", float(game.terrain.size))
 	EventBus.match_ended.connect(func(_winner: int) -> void: _reveal())
 	_apply_enabled()
 
@@ -108,6 +105,10 @@ func on_building_removed(building: Building) -> void:
 		_ghost_states[building.entity_id] = building.save_state()
 
 
+func _exit_tree() -> void:
+	_set_shader(&"fog_enabled", false) # For whatever is shown next.
+
+
 func save_state() -> Dictionary:
 	return {
 		players = _visions.map(func(vision: PlayerVision) -> Dictionary: return vision.save_state()),
@@ -135,12 +136,11 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	_since_update += delta
 	var interval := float(INTERVAL) / Engine.physics_ticks_per_second
-	_set_shader(&"blend", minf(_since_update / interval, 1.0))
+	_set_shader(&"fog_blend", minf(_since_update / interval, 1.0))
 
 
 func _set_shader(parameter: StringName, value: Variant) -> void:
-	for material in _materials:
-		material.set_shader_parameter(parameter, value)
+	RenderingServer.global_shader_parameter_set(parameter, value)
 
 
 func _update(player_id: int) -> void:
@@ -181,7 +181,7 @@ func _present(vision: PlayerVision) -> void:
 		_texture_now.update(vision.image)
 		_set_shader(&"fog_before", _texture_before)
 		_set_shader(&"fog_now", _texture_now)
-		_set_shader(&"blend", 0.0)
+		_set_shader(&"fog_blend", 0.0)
 		_since_update = 0.0
 	for unit in _game.entities.all_units():
 		_show_unit(unit)

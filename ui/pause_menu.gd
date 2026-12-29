@@ -6,6 +6,9 @@ const MAIN_MENU := "res://ui/main_menu.tscn"
 
 var controller: PlayerController
 
+## The button that leads to the open page, if one is.
+var _opener: Button
+
 @onready var _resume: Button = %Resume
 @onready var _save: Button = %Save
 
@@ -13,6 +16,11 @@ var controller: PlayerController
 func _ready() -> void:
 	_resume.pressed.connect(close)
 	_save.pressed.connect(_on_save)
+	%Settings.pressed.connect(func() -> void: _open_page(%SettingsPage, %Settings))
+	%Controls.pressed.connect(func() -> void: _open_page(%ControlsPage, %Controls))
+	%SettingsPage.closed.connect(_close_page)
+	%ControlsPage.closed.connect(_close_page)
+	%Quit.visible = not OS.has_feature("web")
 	%Restart.pressed.connect(_leave.bind(""))
 	%MainMenu.pressed.connect(_leave.bind(MAIN_MENU))
 	%Quit.pressed.connect(_quit)
@@ -25,12 +33,15 @@ func open() -> void:
 	show()
 	_save.disabled = not controller.game.autosave.is_possible()
 	_save.text = "Save"
+	%Match.text = "%s, %s played" % [controller.game.describe(), Describe.duration(controller.game.time_played)]
 	controller.menu_open = true
 	get_tree().paused = true
 	_resume.grab_focus()
 
 
 func close() -> void:
+	if _opener:
+		_close_page()
 	hide()
 	controller.menu_open = false
 	get_tree().paused = false
@@ -39,6 +50,8 @@ func close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart"):
 		_leave("")
+	elif _opener and event.is_action_pressed(&"cancel"):
+		_close_page()
 	elif visible and (event.is_action_pressed(&"pause") or event.is_action_pressed(&"cancel")):
 		close()
 	elif event.is_action_pressed(&"pause"):
@@ -47,6 +60,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_inside_tree():
 		get_viewport().set_input_as_handled()
+
+
+func _open_page(page: Control, opener: Button) -> void:
+	_opener = opener
+	%Rows.hide()
+	page.open()
+
+
+func _close_page() -> void:
+	%SettingsPage.hide()
+	%ControlsPage.hide()
+	%Rows.show()
+	_opener.grab_focus()
+	_opener = null
 
 
 func _on_save() -> void:

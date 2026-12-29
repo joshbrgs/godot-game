@@ -45,7 +45,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	mover.set_navigation_map(game.navigation.map)
 	mover.radius = data.radius
 	selectable.setup(self, entity_id, owner_id, data.id, data.radius + 0.2)
-	var top := data.body_mesh.get_aabb().size.y * data.soldier_scale
+	var top := data.body_mesh.get_aabb().end.y * data.soldier_scale
 	health.setup(self, entity_id, owner_id, data.max_health, data.armor, data.radius, top / 2)
 	# Before the health bar, which shows the result.
 	squad.setup(data, health, game.get_player_material(owner_id))
@@ -55,9 +55,14 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
 	($HealthBar as HealthBar).setup(health, selectable, top + 0.5, 1.2)
 	($RankBadge as RankBadge).setup(squad, top + 1.2)
-	($Nose as MeshInstance3D).visible = data.soldiers == 1
 	refresh_stats()
 	_states.transition(&"Idle")
+
+
+func _physics_process(_delta: float) -> void:
+	if visible:
+		var busy := order != null and order.state in [&"Build", &"Gather"] and not mover.is_moving()
+		squad.animate(mover.is_moving(), busy or attacker.is_striking())
 
 
 ## Call when the owner's research or the squad changes.
