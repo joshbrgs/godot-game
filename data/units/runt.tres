@@ -38,3 +38,5 @@ soldiers = 8
 soldier_scale = 0.6
 train_time = 4.5
 stands_for = &"soldier"
+gear_lift = -0.38
+gear_bulk = 0.9

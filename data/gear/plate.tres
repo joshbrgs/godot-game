@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://economy/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/models/gear/plate.res" id="mesh"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("2")
+gold = 220
+ore = 160
+
+[resource]
+script = ExtResource("1")
+id = &"plate"
+display_name = "Plate Armour"
+description = "Steel from head to foot."
+slot = 1
+cost = SubResource("cost")
+tier = 3
+averts = Dictionary[int, float]({0: 0.32, 1: 0.32, 3: 0.12})
+has_helmet = true
+pace = 0.88
+only_melee = true
+has_iron = true
+mesh = ExtResource("mesh")

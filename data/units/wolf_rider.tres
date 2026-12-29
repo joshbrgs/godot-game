@@ -44,3 +44,5 @@ population = 2
 stands_for = &"rider"
 steed = ExtResource("steed")
 weapon = &"sword"
+gear_lift = 0.26
+gear_bulk = 0.9

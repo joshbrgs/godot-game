@@ -140,6 +140,8 @@ func test_digs_go_on() -> void:
 	game.entities.get_unit(_ids(&"soldier")[0]).relic = {name = "Frostbrand", kind = AttackData.Kind.BLADE}
 	game.cargo.load_up(game.entities.spawn_unit(game.caravan, 0, Vector3(-20, 0, 20)), {gold = 300.0, ore = 20.0, weapons = [{name = "Old Mercy", kind = AttackData.Kind.BLADE}]})
 	game.cargo.armoury(0).append({name = "Longwinter", kind = AttackData.Kind.ARROW})
+	game.cargo.armoury(0).append(CargoSystem.get_gear(&"oathwall").item())
+	game.entities.get_unit(_ids(&"soldier")[0]).wear(GearData.Slot.ARMOR, CargoSystem.get_gear(&"mail"))
 	game.digs.fiend.escape(Vector3.ZERO, 0, 1.0)
 	game.commands.submit(DigCommand.new(0, site.camp_id, &"open"))
 	await _ticks(5)
@@ -148,7 +150,7 @@ func test_digs_go_on() -> void:
 	var again := game.digs.sites[0]
 	_check(again.awake.size() == 4 and game.entities.get_unit(again.awake[0]).data.id == &"barrow_king", "the dead are still up")
 	_check(game.entities.get_building(again.camp_id) != null and game.digs.site_of(game.entities.get_building(again.camp_id)) == again, "the camp knows its barrow")
-	_check(game.cargo.laden(0).size() == 1 and game.cargo.armoury(0).size() == 1, "nothing falls off the wagon")
+	_check(game.cargo.laden(0).size() == 1 and game.cargo.armoury(0).size() == 2, "nothing falls off the wagon")
 	_check(game.digs.fiend.is_loose and game.digs.fiend.lair != Vector3.INF, "and the vampire its lair")
 
 

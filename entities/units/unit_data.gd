@@ -42,6 +42,11 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var is_crewed := false
 ## Without one, an aimed shot to the head kills; see [CombatSystem].
 @export var has_helmet := false
+## Swings its weapon with both, and has none left for a shield.
+@export var needs_both_hands := false
+## How much higher the shoulders are than those of a man on foot, and how much broader, for what it wears.
+@export var gear_lift := 0.0
+@export var gear_bulk := 1.0
 ## Leave empty for units that cannot fight.
 @export var attack: AttackData
 ## How far it notices enemies, in metres.

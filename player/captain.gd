@@ -61,6 +61,7 @@ const ENGINE_VIEW := Vector3(0, 2.7, 3.2)
 const DRAW_ENGINE := 1.3
 ## The mark where a stone would come down.
 const MARK_STEP := 0.05
+const SHIELD := preload("res://art/models/hands/shield.res")
 const SHIELD_REST := Vector3(-0.42, -0.42, -0.62)
 const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
@@ -87,6 +88,7 @@ var _swing := 1.0
 var _was_drawing := false
 var _surroundings: Environment
 var _weapon := &"sword"
+var _worn_shield := &""
 ## The siege engine being used in place of one's own squad, or zero.
 var _engine_id := 0
 var _steed: MeshInstance3D
@@ -395,7 +397,7 @@ func _process(delta: float) -> void:
 	var body := steered()
 	if body == null:
 		return
-	if led() and not led().is_serving() and led().weapon() != _weapon:
+	if led() and not led().is_serving() and (led().weapon() != _weapon or _worn_shield != unit().gear.get(GearData.Slot.SHIELD, &"")):
 		_arm(unit(), led().weapon())
 		_swing = 0.0
 		drawn = 0.0
@@ -515,7 +517,7 @@ func _show_mark() -> void:
 func _pose(body: Unit, delta: float) -> void:
 	_swing = minf(_swing + delta / SWING_TIME, 1.0)
 	_hand.visible = weapon() != &""
-	_shield.visible = _hand.visible and body.data.has_shield and not _is_bow()
+	_shield.visible = _hand.visible and body.has_shield() and not _is_bow()
 	var poses: Array = POSES[_weapon]
 	var guarding := body.led() != null and body.led().is_guarding()
 	var from: Array = poses[3] if guarding else poses[0]
@@ -539,6 +541,9 @@ func _pose(body: Unit, delta: float) -> void:
 func _arm(body: Unit, kind: StringName) -> void:
 	_weapon = kind
 	_hand.mesh = load("res://art/models/hands/%s.res" % _weapon)
+	var worn := body.worn(GearData.Slot.SHIELD)
+	_worn_shield = worn.id if worn else &""
+	_shield.mesh = worn.held_mesh if worn else SHIELD
 	for part: MeshInstance3D in [_hand, _shield, _arrow]:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
 	_hand.position = POSES[_weapon][0][0]

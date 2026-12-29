@@ -49,6 +49,7 @@ var _health: Health
 var _walking := false
 var _fighting := false
 var _hidden := false
+var _crouching := false
 ## Health of one soldier.
 var _toughness := 1.0
 var _forming: Tween
@@ -56,6 +57,8 @@ var _formation := Ability.Formation.RING
 ## Whether the first one isn't drawn, for those who look through his eyes.
 var _headless := false
 var _horses: MultiMeshInstance3D
+## Armour and shields, by slot, drawn over the bodies.
+var _gear: Dictionary[GearData.Slot, MultiMeshInstance3D] = {}
 var _riding := Unit.Horses.NONE
 
 
@@ -93,21 +96,57 @@ func form(formation: Ability.Formation) -> void:
 func set_horses(value: Unit.Horses) -> void:
 	_riding = value
 	if value != Unit.Horses.NONE and _horses == null:
-		_horses = MultiMeshInstance3D.new()
-		_horses.multimesh = MultiMesh.new()
-		_horses.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		_horses.multimesh.mesh = HORSE
-		_horses.multimesh.instance_count = size
-		_horses.material_override = material_override
-		add_child(_horses)
-		_horses.multimesh.visible_instance_count = alive
-		_horses.set_instance_shader_parameter(&"walking", float(_walking))
+		_horses = _add_layer(HORSE)
 	if _horses:
 		_horses.visible = value != Unit.Horses.NONE
+	_line_up()
+
+
+## Everyone wears that, or nothing for null.
+func show_gear(slot: GearData.Slot, piece: GearData) -> void:
+	if _gear.has(slot):
+		_gear[slot].queue_free()
+		_gear.erase(slot)
+	if piece:
+		_gear[slot] = _add_layer(piece.mesh)
+		_line_up()
+
+
+## Everyone to his place at once. Not where the multimesh says they are, which isn't known yet right after they were made.
+func _line_up() -> void:
 	if _forming:
 		_forming.kill()
 	for i in size:
 		_put(i, _spot(i, _formation) + lift())
+
+
+## Something that everyone has, and that moves like them.
+func _add_layer(mesh: Mesh) -> MultiMeshInstance3D:
+	var layer := MultiMeshInstance3D.new()
+	layer.multimesh = MultiMesh.new()
+	layer.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	layer.multimesh.mesh = mesh
+	layer.multimesh.instance_count = size
+	layer.material_override = material_override
+	add_child(layer)
+	layer.multimesh.visible_instance_count = alive
+	layer.set_instance_shader_parameter(&"walking", float(_walking))
+	layer.set_instance_shader_parameter(&"hidden", float(_hidden))
+	layer.set_instance_shader_parameter(&"crouching", float(_crouching))
+	return layer
+
+
+func _layers() -> Array[MultiMeshInstance3D]:
+	var all: Array[MultiMeshInstance3D] = [self]
+	all.append_array(_gear.values())
+	if _horses:
+		all.append(_horses)
+	return all
+
+
+func _set_look(parameter: StringName, value: bool) -> void:
+	for layer in _layers():
+		layer.set_instance_shader_parameter(parameter, float(value))
 
 
 ## How much higher they are than on foot.
@@ -118,6 +157,9 @@ func lift() -> Vector3:
 ## Moves one of them there, with his horse.
 func _put(index: int, at: Vector3) -> void:
 	multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(index)), at))
+	for slot in _gear:
+		_gear[slot].multimesh.set_instance_transform(index, Transform3D(
+				Basis.from_scale(Vector3(_data.gear_bulk, 1.0, _data.gear_bulk) * _size_of(index)), at + Vector3.UP * _data.gear_lift * _size_of(index)))
 	if _horses:
 		var seen := _size_of(index) if _riding == Unit.Horses.RIDDEN else _data.soldier_scale
 		var ground := at * Vector3(1, 0, 1) + (Vector3.BACK * REINS * _data.soldier_scale if _riding == Unit.Horses.LED else Vector3.ZERO)
@@ -145,16 +187,15 @@ func _size_of(index: int) -> float:
 
 
 func crouch(value: bool) -> void:
-	set_instance_shader_parameter(&"crouching", float(value))
+	_crouching = value
+	_set_look(&"crouching", value)
 
 
 ## Moves legs and weapons.
 func animate(walking: bool, fighting: bool) -> void:
 	if walking != _walking:
 		_walking = walking
-		set_instance_shader_parameter(&"walking", float(walking))
-		if _horses:
-			_horses.set_instance_shader_parameter(&"walking", float(walking))
+		_set_look(&"walking", walking)
 	if fighting != _fighting:
 		_fighting = fighting
 		set_instance_shader_parameter(&"fighting", float(fighting))
@@ -164,7 +205,7 @@ func animate(walking: bool, fighting: bool) -> void:
 func show_hidden(hidden: bool) -> void:
 	if hidden != _hidden:
 		_hidden = hidden
-		set_instance_shader_parameter(&"hidden", float(hidden))
+		_set_look(&"hidden", hidden)
 
 
 ## Sets what one soldier can take, without healing or hurting anyone.
@@ -246,7 +287,8 @@ func learn(amount: float) -> void:
 func restore(p_alive: int, p_experience: float, p_skills := {}) -> void:
 	skills.assign(p_skills)
 	alive = p_alive
-	multimesh.visible_instance_count = alive
+	for layer in _layers():
+		layer.multimesh.visible_instance_count = alive
 	experience = p_experience
 	rank = _earned_rank()
 
@@ -266,9 +308,8 @@ func _count_soldiers() -> void:
 	var standing := clampi(ceili(_health.current / _toughness - 0.001), 0, alive)
 	if standing < alive:
 		alive = standing
-		multimesh.visible_instance_count = alive
-		if _horses:
-			_horses.multimesh.visible_instance_count = alive
+		for layer in _layers():
+			layer.multimesh.visible_instance_count = alive
 		if alive > 0:
 			_health.maximum = _toughness * alive
 			soldiers_lost.emit()

@@ -45,3 +45,4 @@ population = 2
 has_helmet = true
 steed = ExtResource("steed")
 weapon = &"spear"
+gear_lift = 0.55

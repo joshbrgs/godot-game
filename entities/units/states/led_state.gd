@@ -360,7 +360,10 @@ func let_through(kind: AttackData.Kind, from: Unit) -> float:
 		from.attacker.cooldown_left += THROWN_OFF
 		unit.game.combat.parried.emit(unit)
 		return 0.0
-	return 1.0 - GUARD[kind] - (SHIELD if unit.data.has_shield and weapon() != &"bow" else 0.0)
+	var shield := SHIELD if unit.has_shield() and weapon() != &"bow" else 0.0
+	if shield and unit.worn(GearData.Slot.SHIELD):
+		shield += unit.worn(GearData.Slot.SHIELD).guard
+	return maxf(1.0 - GUARD[kind] - shield, 0.0)
 
 
 func _let_others_strike() -> void:

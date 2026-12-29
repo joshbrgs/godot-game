@@ -1,12 +1,15 @@
 class_name ArmyPanel
 extends Control
 ## Everyone who fights for the player and what they carry, the armoury, and the loaded wagons on the road.
-## Pick a squad on the left, then a weapon on the right to hand it over.
+## Pick a squad on the left, then something on the right to hand it over, or to have it made.
 
 const TILE := 62.0
 const ACROSS := 5
 const ICONS: Dictionary[AttackData.Kind, Texture2D] = {
 	AttackData.Kind.BLADE: preload("res://art/icons/symbols/sword.svg"), AttackData.Kind.ARROW: preload("res://art/icons/symbols/bow.svg"),
+}
+const SLOT_ICONS: Dictionary[GearData.Slot, Texture2D] = {
+	GearData.Slot.ARMOR: preload("res://art/icons/symbols/armor.svg"), GearData.Slot.SHIELD: preload("res://art/icons/symbols/shield.svg"),
 }
 const CREST := preload("res://art/icons/symbols/captain.svg")
 const CARAVAN := preload("res://art/icons/units/caravan.png")
@@ -24,9 +27,10 @@ var _empty: Label
 var _portrait: TextureRect
 var _name: Label
 var _facts: Label
-var _weapon: Button
+var _slots: Dictionary[GearData.Slot, Button] = {}
 var _go: Button
 var _armoury: VBoxContainer
+var _smithy: VBoxContainer
 var _wagons: VBoxContainer
 var _hint: Label
 
@@ -78,16 +82,28 @@ func _ready() -> void:
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_facts = _label(middle, "", &"Quiet")
 	_facts.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_weapon = _row(middle, null, "")
-	_weapon.pressed.connect(func() -> void:
-		game.commands.submit(EquipCommand.new(Match.LOCAL_PLAYER, _chosen_id)))
+	for slot: GearData.Slot in [GearData.Slot.WEAPON, GearData.Slot.ARMOR, GearData.Slot.SHIELD]:
+		_slots[slot] = _row(middle, SLOT_ICONS.get(slot), "")
+		_slots[slot].pressed.connect(func() -> void:
+			game.commands.submit(EquipCommand.new(Match.LOCAL_PLAYER, _chosen_id, "", slot)))
 	_go = _row(middle, null, "Go there")
 	_go.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_go.pressed.connect(func() -> void: _look_at(game.entities.get_unit(_chosen_id)))
 
-	var right := _column(columns, "Armoury", 290.0)
+	var right := _column(columns, "Armoury", 330.0)
+	var shelves := ScrollContainer.new()
+	shelves.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shelves.follow_focus = true
+	shelves.custom_minimum_size.y = 350.0
+	right.add_child(shelves)
+	var lists := VBoxContainer.new()
+	lists.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shelves.add_child(lists)
 	_armoury = VBoxContainer.new()
-	right.add_child(_armoury)
+	lists.add_child(_armoury)
+	_label(lists, "Smithy", &"Heading").add_theme_font_size_override(&"font_size", 20)
+	_smithy = VBoxContainer.new()
+	lists.add_child(_smithy)
 	_label(right, "On the road", &"Heading").add_theme_font_size_override(&"font_size", 20)
 	_wagons = VBoxContainer.new()
 	right.add_child(_wagons)
@@ -150,13 +166,16 @@ func _refresh() -> void:
 	if not army.any(func(u: Unit) -> bool: return u.entity_id == _chosen_id):
 		_chosen_id = army[0].entity_id if army else 0
 	var chosen := game.entities.get_unit(_chosen_id)
+	var wares := game.cargo.wares(Match.LOCAL_PLAYER)
 	var now := [army.map(func(u: Unit) -> int: return u.entity_id), store.map(func(w: Dictionary) -> String: return w.name),
-			wagons.map(func(u: Unit) -> int: return u.entity_id), _chosen_id]
+			wagons.map(func(u: Unit) -> int: return u.entity_id), wares]
 	if now != _made_for:
 		if _made_for.is_empty() or now[0] != _made_for[0]:
 			_list_squads(army)
+		if _made_for.is_empty() or wares != _made_for[3]:
+			_list_wares(wares)
 		_made_for = now
-		_list_armoury(store, chosen)
+		_list_armoury(store)
 		_list_wagons(wagons)
 	for unit in army:
 		var tile := _tiles[unit.entity_id]
@@ -168,7 +187,7 @@ func _refresh() -> void:
 
 
 func _show_chosen(unit: Unit) -> void:
-	for part: Control in [_portrait, _name, _facts, _weapon, _go]:
+	for part: Control in [_portrait, _name, _facts, _go] + _slots.values():
 		part.visible = unit != null
 	if unit == null:
 		_hint.text = ""
@@ -184,17 +203,31 @@ func _show_chosen(unit: Unit) -> void:
 	if unit.horses != Unit.Horses.NONE:
 		facts.append("horses")
 	_facts.text = "  ·  ".join(facts)
-	_weapon.icon = ICONS.get(unit.data.attack.kind)
-	_weapon.text = unit.relic.name if unit.relic else String(unit.data.weapon).capitalize()
 	var home := game.cargo.is_at_armoury(unit)
-	_weapon.disabled = unit.relic.is_empty() or not home
-	_weapon.tooltip_text = "Put it back into the armoury" if unit.relic else ""
+	_slots[GearData.Slot.WEAPON].icon = ICONS.get(unit.data.attack.kind)
+	for slot in _slots:
+		var piece := unit.worn(slot)
+		var is_filled := piece != null or (slot == GearData.Slot.WEAPON and not unit.relic.is_empty())
+		_slots[slot].disabled = not (is_filled and home)
+		_slots[slot].tooltip_text = "Put it back into the armoury" if is_filled else ""
+		if piece:
+			_slots[slot].text = piece.display_name
+			_slots[slot].tooltip_text = "%s\n%s" % [piece.describe(), _slots[slot].tooltip_text]
+	if unit.worn(GearData.Slot.ARMOR) == null:
+		_slots[GearData.Slot.ARMOR].text = "Their own armour" if unit.data.averts else "No armour"
+	if unit.worn(GearData.Slot.SHIELD) == null:
+		_slots[GearData.Slot.SHIELD].text = "Their own shields" if unit.data.has_shield else "No shields"
+	_slots[GearData.Slot.WEAPON].text = unit.relic.name if unit.relic else String(unit.data.weapon).capitalize()
 	var can_use := false
-	for row: Button in _armoury.get_children().filter(func(c: Node) -> bool: return c is Button):
-		var fits: bool = game.digs.suits(unit, row.get_meta(&"weapon"))
+	for row: Button in (_armoury.get_children() + _smithy.get_children()).filter(func(c: Node) -> bool: return c is Button):
+		var item: Dictionary = row.get_meta(&"item")
+		var fits := game.digs.suits(unit, item)
 		row.disabled = not (fits and home)
+		if row.has_meta(&"cost"):
+			var is_worn: bool = unit.gear.get(CargoSystem.slot_of(item), &"") == item.gear
+			row.disabled = row.disabled or is_worn or not game.economy.account(Match.LOCAL_PLAYER).can_afford(row.get_meta(&"cost"))
 		can_use = can_use or fits
-	_hint.text = "" if home or not (can_use or unit.relic) else "They have to be near a keep to change weapons"
+	_hint.text = "" if home or not can_use else "They have to be near a keep to change what they carry"
 
 
 func _list_squads(army: Array[Unit]) -> void:
@@ -217,17 +250,39 @@ func _choose(id: int) -> void:
 	_chosen_id = id
 
 
-func _list_armoury(store: Array, chosen: Unit) -> void:
+func _list_armoury(store: Array) -> void:
 	_clear(_armoury)
-	for weapon: Dictionary in store:
-		var row := _row(_armoury, ICONS.get(weapon.kind), weapon.name)
-		row.set_meta(&"weapon", weapon)
-		row.tooltip_text = "+%d%% damage, and half as much again against whatever the sun burns" % roundi(DigSystem.WEAPON_BONUS * 100)
-		if chosen:
-			row.pressed.connect(func() -> void:
-				game.commands.submit(EquipCommand.new(Match.LOCAL_PLAYER, _chosen_id, weapon.name)))
+	var counts: Dictionary[String, int] = {}
+	for item: Dictionary in store:
+		counts[item.name] = counts.get(item.name, 0) + 1
+	for item: Dictionary in store:
+		if not counts.has(item.name):
+			continue # Listed with the others of its kind.
+		var gear := CargoSystem.get_gear(item.gear) if item.has("gear") else null
+		var row := _row(_armoury, SLOT_ICONS[gear.slot] if gear else ICONS.get(item.kind),
+				"%d × %s" % [counts[item.name], item.name] if counts[item.name] > 1 else item.name)
+		counts.erase(item.name)
+		row.set_meta(&"item", item)
+		row.tooltip_text = ("%s\n%s" % [gear.description, gear.describe()] if gear
+				else "+%d%% damage, and half as much again against whatever the sun burns" % roundi(DigSystem.WEAPON_BONUS * 100))
+		row.pressed.connect(func() -> void:
+			game.commands.submit(EquipCommand.new(Match.LOCAL_PLAYER, _chosen_id, item.name)))
 	if store.is_empty():
 		_label(_armoury, "Empty", &"Quiet")
+
+
+func _list_wares(wares: Array[GearData]) -> void:
+	_clear(_smithy)
+	for gear in wares:
+		var row := _row(_smithy, SLOT_ICONS[gear.slot], "%s   %s" % [gear.display_name, gear.cost.describe()])
+		row.add_theme_font_size_override(&"font_size", 14)
+		row.set_meta(&"item", gear.item())
+		row.set_meta(&"cost", gear.cost)
+		row.tooltip_text = "%s\n%s\n%s" % [gear.description, gear.describe(), "For the whole squad"]
+		row.pressed.connect(func() -> void:
+			game.commands.submit(BuyGearCommand.new(Match.LOCAL_PLAYER, gear.id, _chosen_id)))
+	if wares.is_empty():
+		_label(_smithy, "Only in a keep", &"Quiet")
 
 
 func _list_wagons(wagons: Array[Unit]) -> void:

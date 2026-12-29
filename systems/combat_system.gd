@@ -335,7 +335,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		if captain:
 			captain_hit.emit(captain, hits.health, to_the_head)
 		var harm := projectile.multiplier * (TO_THE_HEAD if to_the_head else 1.0)
-		if to_the_head and not hits.data.has_helmet and hits.data.max_health / hits.data.soldiers < THICK_SKULL:
+		if to_the_head and not hits.has_helmet() and hits.data.max_health / hits.data.soldiers < THICK_SKULL:
 			var least := hits.health.maximum / hits.squad.alive + 0.01
 			var softened := projectile.attack.damage_against(hits.health.armor) * (1.0 - hits.averted(projectile.attack.kind))
 			harm = maxf(harm, least / maxf(softened, 0.01))

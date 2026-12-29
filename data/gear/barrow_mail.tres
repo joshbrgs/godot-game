@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://economy/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/models/gear/barrow_mail.res" id="mesh"]
+
+[resource]
+script = ExtResource("1")
+id = &"barrow_mail"
+display_name = "Barrow Mail"
+description = "Nobody knows any more how it was made. It weighs next to nothing."
+slot = 1
+averts = Dictionary[int, float]({0: 0.28, 1: 0.24, 2: 0.24, 3: 0.08})
+has_helmet = true
+mesh = ExtResource("mesh")

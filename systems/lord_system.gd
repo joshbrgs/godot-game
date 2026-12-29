@@ -114,6 +114,7 @@ func breach(keep: Building, attacker_id: int) -> void:
 	var unit := _game.entities.spawn_unit(data, keep.owner_id, door)
 	unit.squad.restore(1, maxf(lord.get("experience", 0.0), Squad.THRESHOLDS[lord.rank] * WORTH))
 	unit.relic = lord.get("relic", {})
+	unit.put_on(lord.get("gear", {}))
 	unit.refresh_stats()
 	unit.health.restore(unit.health.maximum * _fitness(lord))
 	unit.show_name(lord.name)
@@ -177,6 +178,7 @@ func _hold(keep: Building, unit: Unit) -> void:
 		lord.rank = unit.squad.rank # Earned in office.
 	lord.experience = unit.squad.experience
 	lord.relic = unit.relic
+	lord.gear = unit.gear.duplicate()
 	lord.fitness = unit.health.fraction()
 	lord.hurt_at = _game.time_played
 	_game.entities.remove(unit.entity_id)

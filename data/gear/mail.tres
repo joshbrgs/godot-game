@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://economy/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/models/gear/mail.res" id="mesh"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("2")
+gold = 110
+ore = 60
+
+[resource]
+script = ExtResource("1")
+id = &"mail"
+display_name = "Mail and Helmets"
+description = "Riveted rings down to the knee."
+slot = 1
+cost = SubResource("cost")
+tier = 2
+averts = Dictionary[int, float]({0: 0.2, 1: 0.18, 3: 0.05})
+has_helmet = true
+pace = 0.96
+has_iron = true
+mesh = ExtResource("mesh")

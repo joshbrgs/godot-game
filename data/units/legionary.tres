@@ -42,3 +42,4 @@ attack = SubResource("attack")
 cost = SubResource("cost")
 stands_for = &"ironguard"
 has_helmet = true
+gear_bulk = 1.15

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://economy/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/models/gear/round_shield.res" id="mesh"]
+[ext_resource type="ArrayMesh" path="res://art/models/hands/shield.res" id="held"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("2")
+gold = 40
+wood = 50
+ore = 10
+
+[resource]
+script = ExtResource("1")
+id = &"round_shield"
+display_name = "Round Shields"
+description = "Planks and an iron rim."
+slot = 2
+cost = SubResource("cost")
+averts = Dictionary[int, float]({0: 0.05, 1: 0.12})
+guard = 0.05
+only_melee = true
+mesh = ExtResource("mesh")
+held_mesh = ExtResource("held")

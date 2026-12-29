@@ -25,7 +25,7 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Equipment, what is left
 
-- **Armour and shields** to find, buy and hand out, not only weapons.
+- More armour: a look for each faction, better sets from the late keeps, and sleeves that match in first person.
 - Wagons that carry wood, food and ore between keeps and villages on orders.
 - Loot from battlefields and from castles that were taken.
 - Named weapons that look different in one's hand.

@@ -97,7 +97,9 @@ func _initialize() -> void:
 		_save("nature/%s" % id, call("_" + id))
 	for id: String in ["horse", "stag", "wolf"]:
 		_save("mounts/%s" % id, call("_ridden_" + id, Kit.new()))
-	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow"]:
+	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
+		_save("gear/%s" % id, call("_worn_" + id))
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow"]:
 		_save("hands/%s" % id, call("_held_" + id))
 	quit()
 
@@ -201,6 +203,121 @@ func _held_arrow() -> Kit:
 	for i in 3:
 		kit.box(Vector3(0.002, 0.013, 0.05), Vector3(0, 0.004, -0.06).rotated(Vector3.BACK, TAU * i / 3), Kit.team(1.2), Vector3(0, 0, rad_to_deg(TAU * i / 3)))
 	return kit
+
+
+## A long shield from behind.
+func _held_long(face: Color, rim: Color) -> Kit:
+	var kit := Kit.new()
+	# Planks, the outer ones lower, so that the top is an arch.
+	for i in 5:
+		var x := (i - 2) * 0.088
+		var top := 0.2 - absf(i - 2) * absf(i - 2) * 0.022
+		var length := 0.74 - absf(i - 2) * 0.15
+		kit.box(Vector3(0.084, length, 0.03), Vector3(x, top - length, -0.06), WOOD.lightened(0.06 * (i % 2)))
+		kit.box(Vector3(0.088, length, 0.02), Vector3(x, top - length, -0.085), face)
+		kit.box(Vector3(0.092, 0.03, 0.055), Vector3(x, top - 0.01, -0.07), rim)
+		kit.box(Vector3(0.092, 0.03, 0.055), Vector3(x, top - length - 0.01, -0.07), rim)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.028, 0.46, 0.055), Vector3(0.23 * side, -0.33, -0.07), rim)
+		for y: float in [0.02, -0.24]:
+			kit.box(Vector3(0.03, 0.03, 0.02), Vector3(0.15 * side, y, -0.04), rim)
+	kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
+	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
+	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+
+
+func _held_kite() -> Kit:
+	return _held_long(Kit.team(1.1), IRON)
+
+
+func _held_oathwall() -> Kit:
+	return _held_long(DARK_IRON, GOLD)
+
+
+# Armour and shields, worn over somebody of ordinary size -------------------------------------------
+
+func _helmet(kit: Kit, color: Color, band: Color) -> void:
+	kit.cylinder(0.235, 0.24, 0.12, Vector3(0, 1.34, 0), band)
+	kit.cylinder(0.03, 0.235, 0.32, Vector3(0, 1.46, 0), color)
+	kit.box(Vector3(0.05, 0.2, 0.04), Vector3(0, 1.22, -0.2), band)
+
+
+func _worn_padded() -> Kit:
+	var kit := Kit.new()
+	var linen := Color("b9a57c")
+	kit.cylinder(0.29, 0.37, 0.78, Vector3(0, 0.46, 0), linen)
+	for i in 4:
+		kit.cylinder(0.312 + i * 0.018, 0.316 + i * 0.018, 0.03, Vector3(0, 1.04 - i * 0.15, 0), linen.darkened(0.3))
+	kit.cylinder(0.17, 0.22, 0.1, Vector3(0, 1.2, 0), linen.darkened(0.12))
+	return kit.box(Vector3(0.2, 0.4, 0.03), Vector3(0, 0.5, -0.33), Kit.team(1.0), Vector3(6, 0, 0))
+
+
+func _worn_mail() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.3, 0.4, 0.9, Vector3(0, 0.36, 0), IRON)
+	kit.cylinder(0.385, 0.4, 0.05, Vector3(0, 0.36, 0), GOLD.darkened(0.25))
+	kit.cylinder(0.2, 0.33, 0.16, Vector3(0, 1.12, 0), IRON.lightened(0.12))
+	kit.cylinder(0.35, 0.36, 0.07, Vector3(0, 0.72, 0), LEATHER)
+	kit.box(Vector3(0.26, 0.5, 0.03), Vector3(0, 0.36, -0.36), Kit.team(1.0), Vector3(6, 0, 0))
+	_helmet(kit, STEEL, IRON)
+	return kit
+
+
+func _worn_plate() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.33, 0.27, 0.42, Vector3(0, 0.78, 0), STEEL)
+	for i in 3:
+		kit.cylinder(0.29 + i * 0.03, 0.33 + i * 0.03, 0.14, Vector3(0, 0.66 - i * 0.12, 0), STEEL.darkened(i * 0.07))
+	kit.box(Vector3(0.05, 0.36, 0.05), Vector3(0, 0.8, -0.32), GOLD)
+	for side: float in [-1.0, 1.0]:
+		kit.ball(0.19, Vector3(0.35 * side, 1.08, 0), STEEL.lightened(0.08), 0.8)
+	kit.box(Vector3(0.36, 0.38, 0.38), Vector3(0, 1.22, 0), STEEL)
+	kit.box(Vector3(0.28, 0.04, 0.03), Vector3(0, 1.41, -0.19), HOLLOW)
+	kit.box(Vector3(0.05, 0.38, 0.05), Vector3(0, 1.2, -0.19), GOLD)
+	kit.box(Vector3(0.06, 0.24, 0.42), Vector3(0, 1.6, 0.05), Kit.team(1.2))
+	return kit
+
+
+func _worn_barrow_mail() -> Kit:
+	var kit := Kit.new()
+	var dark := Color("2e3a44")
+	kit.cylinder(0.3, 0.41, 0.94, Vector3(0, 0.32, 0), dark)
+	for i in 3:
+		kit.cylinder(0.33 + i * 0.024, 0.335 + i * 0.024, 0.04, Vector3(0, 0.98 - i * 0.24, 0), GOLD)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.28, 0.12, 0.36), Vector3(0.33 * side, 1.08, 0), dark.lightened(0.12), Vector3(0, 0, -16 * side))
+	kit.box(Vector3(0.22, 0.46, 0.03), Vector3(0, 0.36, -0.37), Kit.team(0.9), Vector3(6, 0, 0))
+	_helmet(kit, dark.lightened(0.12), GOLD)
+	return kit
+
+
+func _worn_round_shield() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.42, 0.42, 0.06, Vector3(-0.4, 0.86, -0.4), IRON, Vector3(90, 0, 0), 12)
+	kit.cylinder(0.38, 0.38, 0.07, Vector3(-0.4, 0.86, -0.41), Kit.team(1.15), Vector3(90, 0, 0), 12)
+	kit.box(Vector3(0.1, 0.76, 0.03), Vector3(-0.4, 0.48, -0.48), WHITE)
+	return kit.cylinder(0.12, 0.12, 0.1, Vector3(-0.4, 0.86, -0.46), STEEL, Vector3(90, 0, 0), 8)
+
+
+func _long_shield(face: Color, rim: Color, sign_color: Color) -> Kit:
+	var kit := Kit.new()
+	kit.within(Transform3D(Basis(Vector3.UP, deg_to_rad(10.0)), Vector3(-0.4, 0.3, -0.44)))
+	for i in 4:
+		var width := 0.16 + i * 0.15
+		kit.box(Vector3(width + 0.05, 0.14, 0.05), Vector3(0, i * 0.13, 0), rim)
+		kit.box(Vector3(width - 0.02, 0.14, 0.06), Vector3(0, i * 0.13 + 0.01, -0.005), face)
+	kit.box(Vector3(0.66, 0.52, 0.05), Vector3(0, 0.52, 0), rim)
+	kit.box(Vector3(0.58, 0.46, 0.06), Vector3(0, 0.52, -0.005), face)
+	kit.box(Vector3(0.09, 0.84, 0.03), Vector3(0, 0.14, -0.04), sign_color)
+	return kit.box(Vector3(0.5, 0.09, 0.03), Vector3(0, 0.66, -0.04), sign_color)
+
+
+func _worn_kite_shield() -> Kit:
+	return _long_shield(Kit.team(1.1), IRON, WHITE)
+
+
+func _worn_oathwall() -> Kit:
+	return _long_shield(DARK_IRON, GOLD, EMBER)
 
 
 # People ------------------------------------------------------------------------------------------

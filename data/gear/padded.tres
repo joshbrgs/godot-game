@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://economy/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/models/gear/padded.res" id="mesh"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("2")
+gold = 50
+food = 10
+
+[resource]
+script = ExtResource("1")
+id = &"padded"
+display_name = "Padded Coats"
+description = "Many layers of linen. Better than a shirt."
+slot = 1
+cost = SubResource("cost")
+averts = Dictionary[int, float]({0: 0.1, 1: 0.1})
+mesh = ExtResource("mesh")

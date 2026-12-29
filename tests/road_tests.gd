@@ -84,7 +84,7 @@ func _time_to_walk(from: Vector3, to: Vector3) -> float:
 
 
 func test_ai_links_its_keeps() -> void:
-	await _clear()
+	await _clear_for_ai()
 	var ai := AiPlayer.new()
 	ai.player_id = 1
 	game.add_child(ai)

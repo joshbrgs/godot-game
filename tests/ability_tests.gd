@@ -115,7 +115,7 @@ func test_player_uses_what_the_selection_knows() -> void:
 
 
 func test_ai_uses_abilities() -> void:
-	await _clear()
+	await _clear_for_ai()
 	var ai := AiPlayer.new()
 	ai.player_id = 1
 	game.add_child(ai)

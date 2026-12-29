@@ -20,6 +20,10 @@ var attack_growth: float
 
 ## Ticks between looking for a chance to use abilities. A charge can't wait for the next plan.
 const ABILITY_INTERVAL := 15
+## How many times its price it wants to have before it buys armour.
+const RICH := 5.0
+## And the gold that is for everything else, above all at the start.
+const RESERVE := 700.0
 
 var game: Match
 var intel: AiIntel
@@ -71,6 +75,7 @@ func _physics_process(delta: float) -> void:
 	if home() == null:
 		settler.think()
 	_look_after_finds()
+	_buy_gear()
 	if _economy_next:
 		economy.think()
 	else:
@@ -97,6 +102,23 @@ func _look_after_finds() -> void:
 		if bearer:
 			submit(EquipCommand.new(player_id, bearer.entity_id, weapon.name))
 			return
+
+
+## Armour for its best squads, once there is so much money that nothing else goes without.
+func _buy_gear() -> void:
+	var account := game.economy.account(player_id)
+	if account.gold < RESERVE:
+		return
+	var veterans := units().filter(func(u: Unit) -> bool: return u.squad.alive * 2 > u.squad.size and game.cargo.is_at_armoury(u))
+	veterans.sort_custom(func(a: Unit, b: Unit) -> bool: return a.squad.experience > b.squad.experience)
+	var choice := game.cargo.wares(player_id)
+	choice.reverse()
+	for unit: Unit in veterans.slice(0, 4):
+		for gear in choice:
+			if (game.digs.can_bear(unit, gear.item()) and account.gold >= gear.cost.gold * RICH and account.ore >= gear.cost.ore * RICH
+					and account.wood >= gear.cost.wood * RICH and account.food >= gear.cost.food * RICH):
+				submit(BuyGearCommand.new(player_id, gear.id, unit.entity_id))
+				return
 
 
 ## When the first attack may start. Everything is further apart on large maps.

@@ -73,7 +73,7 @@ func test_the_armoury_arms_who_is_near() -> void:
 
 
 func test_ai_brings_finds_home_and_uses_them() -> void:
-	await _clear()
+	await _clear_for_ai()
 	var ai := AiPlayer.new()
 	ai.player_id = 1
 	game.add_child(ai)

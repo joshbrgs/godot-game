@@ -289,7 +289,27 @@ Loaded wagons set off for the nearest keep by themselves, or go where you send t
 - The **army screen** (I) lists your squads, what they carry, the armoury and the wagons on the road. Pick a squad, then a weapon to hand it over, or
   click the one they carry to put it back. They have to be close to a keep for that.
 
-`CargoSystem` moves the goods, `EquipCommand` hands out weapons, and `ArmyPanel` shows it all.
+### Armour and shields
+
+A set is for a whole squad, and everyone in it is seen wearing it. The **smithy** in the army screen makes them near a keep; what isn't handed out waits in the armoury.
+
+| | From | Averts | Also |
+|---|---|---|---|
+| Padded Coats | any keep | 10% blades, 10% arrows | |
+| Mail and Helmets | keep, tier 2 | 20% blades, 18% arrows, 5% crushing | helmets, 4% slower |
+| Plate Armour | keep, tier 3 | 32% blades, 32% arrows, 12% crushing | helmets, 12% slower |
+| Round Shields | any keep | 5% blades, 12% arrows | |
+| Kite Shields | keep, tier 2 | 9% blades, 20% arrows | 3% slower |
+| Barrow Mail | digs only | 28% blades, 24% arrows, 24% magic, 8% crushing | helmets |
+| The Oathwall | digs only | 12% blades, 26% arrows, 18% magic | |
+
+- It adds to what they avert already. A **helmet** saves them from being killed by one arrow to the head. Whoever leads a squad in person blocks more with a better shield.
+- Archers and casters carry no shields and wear no plate, casters no mail either. Berserkers, sellswords and ravagers need both hands. Nothing fits a troll or a machine.
+- When a squad falls, whoever beat it takes what came from a dig. The rest is lost.
+
+Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGearCommand` has one made, and `Unit.wear` puts it on.
+
+`CargoSystem` moves the goods, `EquipCommand` hands them out, and `ArmyPanel` shows it all.
 
 ## Villages, lords and garrisons
 
@@ -566,6 +586,7 @@ Add `-- test_name` to run just some of them.
 - [x] High mountains, skies with clouds and stars
 - [x] Deep woods in first person
 - [x] Loaded wagons, the armoury and the army screen
+- [x] Armour and shields, from the smithy and from digs
 - [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Models, icons, a title screen, a new HUD, settings
 

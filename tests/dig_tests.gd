@@ -206,7 +206,7 @@ func test_weapons_with_a_name() -> void:
 
 
 func test_ai_digs() -> void:
-	await _clear()
+	await _clear_for_ai()
 	game.economy.account(0).food = 5000.0
 	var ai := AiPlayer.new()
 	ai.player_id = 0

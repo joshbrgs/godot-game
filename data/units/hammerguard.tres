@@ -44,3 +44,5 @@ train_time = 14.0
 population = 2
 stands_for = &"ironguard"
 has_helmet = true
+gear_lift = -0.25
+gear_bulk = 1.3

@@ -67,6 +67,8 @@ var weariness := 0.0
 ## A weapon with a name, which the leader carries: its name and [enum AttackData.Kind]. Empty for nearly everyone.
 ## See [DigSystem].
 var relic := {}
+## What the whole squad wears: ids of [GearData] by slot. Change it with [method wear].
+var gear: Dictionary[GearData.Slot, StringName] = {}
 ## What a caravan brings home; see [CargoSystem].
 var haul := {}
 ## Who is aboard, as they were saved when they got in. See [method take_aboard].
@@ -203,6 +205,34 @@ func horse_price() -> Cost:
 	price.gold = HORSE_GOLD * squad.alive
 	price.food = HORSE_FOOD * squad.alive
 	return price
+
+
+## Null if there is nothing in that slot.
+func worn(slot: GearData.Slot) -> GearData:
+	return CargoSystem.get_gear(gear[slot]) if gear.has(slot) else null
+
+
+## Puts that on, or for null takes off what they have there.
+func wear(slot: GearData.Slot, piece: GearData) -> void:
+	gear.erase(slot)
+	if piece:
+		gear[slot] = piece.id
+	squad.show_gear(slot, piece)
+	refresh_stats()
+
+
+## All of that at once, as it was saved.
+func put_on(pieces: Dictionary) -> void:
+	for slot: int in pieces:
+		wear(slot, CargoSystem.get_gear(pieces[slot]))
+
+
+func has_shield() -> bool:
+	return data.has_shield or gear.has(GearData.Slot.SHIELD)
+
+
+func has_helmet() -> bool:
+	return data.has_helmet or (gear.has(GearData.Slot.ARMOR) and worn(GearData.Slot.ARMOR).has_helmet)
 
 
 ## Above its feet.
@@ -379,10 +409,21 @@ func refresh_stats() -> void:
 	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0)
 	attacker.splash = active.splash if active else 0.0
 	for kind in ARMOR_STATS:
-		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind])
+		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind]) + _gear_averts(kind)
 				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
-	mover.speed = data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0)
+	_averts[AttackData.Kind.CRUSHING] = minf(data.averts.get(AttackData.Kind.CRUSHING, 0.0) + _gear_averts(AttackData.Kind.CRUSHING), MOST_AVERTED)
+	var burden := 1.0
+	for slot in gear:
+		burden *= worn(slot).pace
+	mover.speed = burden * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
+
+
+func _gear_averts(kind: AttackData.Kind) -> float:
+	var total := 0.0
+	for slot in gear:
+		total += worn(slot).averts.get(kind, 0.0)
+	return total
 
 
 func set_weariness(value: float) -> void:
@@ -478,6 +519,7 @@ func save_state() -> Dictionary:
 		waits = _waits,
 		weariness = weariness,
 		relic = relic,
+		gear = gear,
 		haul = haul,
 		age = _age,
 		run = _run,
@@ -500,6 +542,7 @@ func load_state(state: Dictionary) -> void:
 	_waits.assign(state.get("waits", {}))
 	weariness = state.get("weariness", 0.0)
 	relic = state.get("relic", {})
+	put_on(state.get("gear", {}))
 	set_haul(state.get("haul", {}))
 	refresh_stats()
 	active = known_ability(state.get("ability", &""))

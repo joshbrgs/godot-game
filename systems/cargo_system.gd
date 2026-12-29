@@ -3,10 +3,17 @@ extends Node
 ## What caravans carry, and the armoury of each player. Finds are only worth something once a wagon has reached one of
 ## its owner's keeps. A loaded wagon that is beaten isn't destroyed: it changes hands, with everything on it.
 ##
-## A load is plain data: gold, ore and weapons with a name; see [DigSystem] for those.
+## A load is plain data: gold, ore and weapons with a name; see [DigSystem] for those. Armour and shields for a squad are
+## kept along with the weapons; see [GearData].
 
 signal delivered(player_id: int, haul: Dictionary)
 
+## Everything there is, the plainest first; see [GearData].
+const GEAR: Array[GearData] = [
+	preload("res://data/gear/padded.tres"), preload("res://data/gear/mail.tres"), preload("res://data/gear/plate.tres"),
+	preload("res://data/gear/round_shield.tres"), preload("res://data/gear/kite_shield.tres"),
+	preload("res://data/gear/barrow_mail.tres"), preload("res://data/gear/oathwall.tres"),
+]
 const INTERVAL := 10
 ## A wagon this close to the walls of a keep is unloaded, in metres.
 const GATE := 6.0
@@ -16,7 +23,7 @@ const ARMOURY_REACH := 30.0
 const BATTERED := 0.4
 
 var _game: Match
-## Weapons by player.
+## Weapons and gear by player.
 var _armouries: Dictionary[int, Array] = {}
 
 
@@ -27,6 +34,46 @@ func setup(game: Match) -> void:
 
 func armoury(player_id: int) -> Array:
 	return _armouries.get_or_add(player_id, [])
+
+
+static func get_gear(id: StringName) -> GearData:
+	for gear in GEAR:
+		if gear.id == id:
+			return gear
+	return null
+
+
+static func slot_of(item: Dictionary) -> GearData.Slot:
+	return get_gear(item.gear).slot if item.has("gear") else GearData.Slot.WEAPON
+
+
+## Whether they could wear that. Trolls and machines can't wear anything.
+static func fits(unit: Unit, gear: GearData) -> bool:
+	if unit.data.attack == null or unit.data.is_machine() or (unit.data.soldiers == 1 and not unit.data.is_lord):
+		return false
+	if gear.slot == GearData.Slot.SHIELD and unit.data.needs_both_hands:
+		return false
+	return not (gear.only_melee and unit.data.attack.projectile_speed > 0.0) and not (gear.has_iron and unit.data.attack.kind == AttackData.Kind.MAGIC)
+
+
+## What the smiths of that player know how to make, as good as their best keep.
+func wares(player_id: int) -> Array[GearData]:
+	var best := 0
+	for keep in _keeps(player_id):
+		best = maxi(best, keep.upgrader.tier)
+	return GEAR.filter(func(g: GearData) -> bool: return not g.is_rare() and g.tier <= best)
+
+
+## Into the armoury with it. False if they can't make or pay for it.
+func buy(player_id: int, gear: GearData) -> bool:
+	if gear not in wares(player_id):
+		EventBus.notice.emit(player_id, "None of your keeps can make that")
+		return false
+	if not _game.economy.account(player_id).spend(gear.cost):
+		EventBus.notice.emit(player_id, "%s cost %s" % [gear.display_name, gear.cost.describe()])
+		return false
+	armoury(player_id).append(gear.item())
+	return true
 
 
 static func describe(haul: Dictionary) -> String:
@@ -79,24 +126,29 @@ func is_at_armoury(unit: Unit) -> bool:
 	return _keeps(unit.owner_id).any(func(k: Building) -> bool: return k.distance_to(unit.global_position) <= ARMOURY_REACH)
 
 
-## Gives a unit a weapon from the armoury, and puts back the one it had. Without a name, only the latter.
-func equip(unit: Unit, weapon_name: String) -> void:
+## Gives a unit something from the armoury, and puts back what it had in its place. Without a name, only the latter,
+## with what is in [param slot].
+func equip(unit: Unit, item_name: String, slot := GearData.Slot.WEAPON) -> void:
 	if not is_at_armoury(unit):
 		EventBus.notice.emit(unit.owner_id, "Only close to one of your keeps")
 		return
 	var store := armoury(unit.owner_id)
-	var found := store.filter(func(w: Dictionary) -> bool: return w.name == weapon_name)
-	if weapon_name and (found.is_empty() or not _game.digs.suits(unit, found[0])):
+	var found := store.filter(func(w: Dictionary) -> bool: return w.name == item_name)
+	if item_name and (found.is_empty() or not _game.digs.suits(unit, found[0])):
 		EventBus.notice.emit(unit.owner_id, "They have no use for that")
 		return
-	if unit.relic:
+	if found:
+		slot = slot_of(found[0])
+		store.remove_at(store.find(found[0]))
+	if slot == GearData.Slot.WEAPON and unit.relic:
 		store.append(unit.relic)
 		unit.relic = {}
-	if found:
-		store.erase(found[0])
-		_game.digs.arm(unit, found[0])
-	else:
 		unit.refresh_stats()
+	elif unit.worn(slot):
+		store.append(unit.worn(slot).item())
+		unit.wear(slot, null)
+	if found:
+		_game.digs.arm(unit, found[0])
 
 
 func save_state() -> Dictionary:

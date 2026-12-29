@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://economy/gear_data.gd" id="1"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="2"]
+[ext_resource type="ArrayMesh" path="res://art/models/gear/kite_shield.res" id="mesh"]
+[ext_resource type="ArrayMesh" path="res://art/models/hands/kite.res" id="held"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("2")
+gold = 90
+wood = 60
+ore = 50
+
+[resource]
+script = ExtResource("1")
+id = &"kite_shield"
+display_name = "Kite Shields"
+description = "They cover the legs as well."
+slot = 2
+cost = SubResource("cost")
+tier = 2
+averts = Dictionary[int, float]({0: 0.09, 1: 0.2})
+pace = 0.97
+guard = 0.12
+only_melee = true
+mesh = ExtResource("mesh")
+held_mesh = ExtResource("held")

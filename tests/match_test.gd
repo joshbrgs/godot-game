@@ -119,6 +119,12 @@ func _clear() -> void:
 	await _ticks(2)
 
 
+## An empty map looks like the end of the match, at which an AI stops. So here it has none.
+func _clear_for_ai() -> void:
+	game.victory.set_physics_process(false)
+	await _clear()
+
+
 ## Room for ten more units, without waiting for people to move in.
 func _add_homes() -> void:
 	for at: Vector3 in [Vector3(-12, 0, 22), Vector3(-12, 0, 28)]:

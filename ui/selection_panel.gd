@@ -174,6 +174,8 @@ func _show_unit(unit: Unit) -> void:
 			lines.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
 	if unit.relic:
 		lines.append(unit.relic.name)
+	for slot in unit.gear:
+		lines.append(unit.worn(slot).display_name)
 	if unit.haul:
 		lines.append("Loaded with %s" % CargoSystem.describe(unit.haul))
 	if unit.weariness >= RestSystem.LIMITS[1]:

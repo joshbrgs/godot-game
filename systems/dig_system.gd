@@ -26,6 +26,8 @@ const ORE := 40.0
 const TOME_CHANCE := 0.4
 const WEAPON_CHANCE := 0.25
 const RESTLESS := 0.35
+## How often it is armour or shields rather than a weapon.
+const GEAR_SHARE := 0.35
 ## For the last tome, if one knows all of them.
 const PAPER_GOLD := 400.0
 const GHOST_GOLD := 600.0
@@ -440,6 +442,8 @@ func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) 
 	var taken := {}
 	for unit in _game.entities.all_units():
 		taken[unit.relic.get("name", "")] = true
+		for slot in unit.gear:
+			taken[unit.worn(slot).display_name] = true
 		for weapon: Dictionary in unit.haul.get("weapons", []):
 			taken[weapon.name] = true
 	for each in sites:
@@ -448,6 +452,13 @@ func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) 
 	for player_id in _game.player_count:
 		for weapon: Dictionary in _game.cargo.armoury(player_id):
 			taken[weapon.name] = true
+	var old := CargoSystem.GEAR.filter(func(g: GearData) -> bool: return g.is_rare() and not taken.has(g.display_name))
+	if old and random.randf() < GEAR_SHARE:
+		var gear: GearData = old[random.randi() % old.size()]
+		site.weapons.append(gear.item())
+		_tell(camp, "Nobody makes this any more: %s" % gear.display_name)
+		_hand_out(site, camp)
+		return
 	var is_bow := random.randf() < 0.35
 	var free := Array(BOWS if is_bow else BLADES).filter(func(each: String) -> bool: return not taken.has(each))
 	if free.is_empty():
@@ -478,16 +489,25 @@ func best_bearer(weapon: Dictionary, units: Array[Unit]) -> Unit:
 
 
 func can_bear(unit: Unit, weapon: Dictionary) -> bool:
-	return unit.relic.is_empty() and suits(unit, weapon)
+	var slot := CargoSystem.slot_of(weapon)
+	return (unit.relic.is_empty() if slot == GearData.Slot.WEAPON else unit.worn(slot) == null) and suits(unit, weapon)
 
 
 ## Whether it would know how to use that.
 func suits(unit: Unit, weapon: Dictionary) -> bool:
+	if weapon.has("gear") and not CargoSystem.fits(unit, CargoSystem.get_gear(weapon.gear)):
+		return false
 	return (unit.owner_id != _game.neutral and not unit.health.is_dead() and unit.data.lifetime <= 0.0
-			and (unit.data.can_be_led() or unit.data.is_lord) and unit.data.attack.kind == weapon.kind)
+			and (unit.data.can_be_led() or unit.data.is_lord) and (weapon.has("gear") or unit.data.attack.kind == weapon.kind))
 
 
+## Works for armour and shields too.
 func arm(unit: Unit, weapon: Dictionary) -> void:
+	if weapon.has("gear"):
+		var gear := CargoSystem.get_gear(weapon.gear)
+		unit.wear(gear.slot, gear)
+		EventBus.notice.emit(unit.owner_id, "%s: %s" % [unit.data.display_name, gear.display_name])
+		return
 	unit.relic = weapon
 	unit.refresh_stats()
 	unit.squad.introduce(_game.faction_of(unit.owner_id))
@@ -495,11 +515,21 @@ func arm(unit: Unit, weapon: Dictionary) -> void:
 
 
 ## To whoever struck the bearer down, or to a friend nearby.
+## Armour that a smith can make again is left where it lies.
 func _pass_on(unit: Unit) -> void:
-	if unit.relic.is_empty():
-		return
-	var weapon := unit.relic
+	var left: Array[Dictionary] = []
+	if unit.relic:
+		left.append(unit.relic)
+	for slot in unit.gear:
+		if unit.worn(slot).is_rare():
+			left.append(unit.worn(slot).item())
 	unit.relic = {}
+	unit.gear.clear()
+	for item in left:
+		_pass(unit, item)
+
+
+func _pass(unit: Unit, weapon: Dictionary) -> void:
 	var killer := _game.entities.get_unit(unit.last_attacker)
 	if killer and killer.owner_id != unit.owner_id and can_bear(killer, weapon):
 		EventBus.notice.emit(unit.owner_id, "%s has fallen into the hands of the enemy" % weapon.name)

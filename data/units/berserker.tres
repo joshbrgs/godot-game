@@ -41,3 +41,5 @@ weapon = &"axe"
 attack = SubResource("attack")
 cost = SubResource("cost")
 stands_for = &"sellsword"
+gear_bulk = 1.15
+needs_both_hands = true

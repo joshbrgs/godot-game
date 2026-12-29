@@ -35,3 +35,5 @@ body_mesh = ExtResource("model")
 attack = SubResource("attack")
 cost = SubResource("cost")
 train_time = 4.0
+gear_bulk = 1.08
+needs_both_hands = true
