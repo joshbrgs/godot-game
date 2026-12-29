@@ -20,6 +20,9 @@ var _columns: HBoxContainer
 func setup(p_game: Match, p_controller: PlayerController) -> void:
 	game = p_game
 	controller = p_controller
+	controller.page_requested.connect(func(wanted: StringName) -> void:
+		if wanted == action:
+			toggle())
 
 
 func bind_to(all: Array[BookPage]) -> void:

@@ -93,6 +93,7 @@
 [ext_resource type="Script" path="res://systems/burial_system.gd" id="burials"]
 [ext_resource type="Script" path="res://systems/diplomacy_system.gd" id="diplomacy"]
 [ext_resource type="Script" path="res://systems/court_system.gd" id="court"]
+[ext_resource type="Script" path="res://progression/character_system.gd" id="characters"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/fallen.res" id="fallen"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/gravestone.res" id="gravestone"]
 [ext_resource type="Script" path="res://systems/dig_system.gd" id="digs"]
@@ -293,6 +294,9 @@ script = ExtResource("diplomacy")
 
 [node name="CourtSystem" type="Node" parent="."]
 script = ExtResource("court")
+
+[node name="CharacterSystem" type="Node" parent="."]
+script = ExtResource("characters")
 
 [node name="BurialSystem" type="Node3D" parent="."]
 script = ExtResource("burials")

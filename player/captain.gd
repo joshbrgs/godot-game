@@ -256,6 +256,8 @@ func _control(event: InputEvent) -> void:
 		_controller.menu_requested.emit()
 	elif event.is_action_pressed(&"army") or event.is_action_pressed(&"skills"):
 		_controller.army_requested.emit()
+	elif event.is_action_pressed(&"captain") or event.is_action_pressed(&"court"):
+		_controller.page_requested.emit(&"captain" if event.is_action_pressed(&"captain") else &"court")
 	elif event.is_action_pressed(&"lead"):
 		let_go()
 	elif event.is_action_pressed(&"captain_sneak") and unit():
@@ -431,6 +433,8 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	if body.led() == null:
 		return
 	var time := DRAW_ENGINE if body.led().is_serving() else DRAW_BOW if body.led().attack_in_hand().projectile_speed > 0.0 else DRAW_BLADE
+	if not body.led().is_serving():
+		time /= _game.characters.draw_speed(Match.LOCAL_PLAYER, body.led().attack_in_hand().projectile_speed > 0.0)
 	if drawing and body.led().ready_in() <= 0.0 and not empty:
 		drawn = minf(drawn + delta / time, 1.0)
 	elif not drawing and _was_drawing and (drawn > 0.0 or empty):
@@ -612,6 +616,7 @@ func _leave_body() -> void:
 
 func _fall() -> void:
 	_leave_body()
+	_game.commands.submit(FallCommand.new(Match.LOCAL_PLAYER))
 	mode = Mode.FALLEN
 	heir = 0
 	_controller.captain_changed()

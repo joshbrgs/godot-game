@@ -4,6 +4,9 @@ extends Control
 
 const TINT := Color(0.95, 0.9, 0.7)
 const HURT := Color("d8574a")
+const EXPERIENCE := Color("c9a2ff")
+## How long what was just earned is shown.
+const GAIN_TIME := 2.0
 const MARK_TIME := 0.25
 const FLASH_TIME := 0.35
 
@@ -15,6 +18,10 @@ var _mark_left := 0.0
 var _mark_color := Color.WHITE
 var _flash_left := 0.0
 var _last_health := 0.0
+## What was earned lately, and how long it is still shown.
+var _gain := 0.0
+var _gain_left := 0.0
+var _last_earned := 0.0
 
 @onready var _status: Label = $Status
 @onready var _keys: Label = $Keys
@@ -30,6 +37,10 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	game = p_game
 	controller = p_controller
 	captain = controller.captain
+	_last_earned = _earned()
+	game.characters.rose.connect(func(player_id: int) -> void:
+		if player_id == Match.LOCAL_PLAYER:
+			Audio.play(&"finished"))
 	game.combat.captain_hit.connect(func(unit: Unit, _target: Health, to_the_head: bool) -> void:
 		if unit == captain.unit() or unit == captain.engine():
 			_mark_left = MARK_TIME
@@ -40,12 +51,27 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 			_mark_color = Color("8fd6ff"))
 
 
+## All that was ever gathered, for noticing more of it.
+func _earned() -> float:
+	var character := game.characters.of(Match.LOCAL_PLAYER)
+	var total := character.experience
+	for level in range(1, character.level):
+		total += CharacterSystem.FIRST_LEVEL + CharacterSystem.HARDER * (level - 1)
+	return total
+
+
 func _process(delta: float) -> void:
 	visible = captain != null and captain.is_active()
 	if not visible:
 		return
 	_mark_left -= delta
 	_flash_left -= delta
+	_gain_left -= delta
+	var earned := _earned()
+	if earned > _last_earned + 0.5:
+		_gain = earned - _last_earned + (_gain if _gain_left > 0.0 else 0.0)
+		_gain_left = GAIN_TIME
+	_last_earned = earned
 	var unit := captain.unit()
 	_fallen.visible = captain.mode == Captain.Mode.FALLEN
 	_status.visible = unit != null
@@ -125,7 +151,29 @@ func _draw() -> void:
 	if _mark_left > 0.0:
 		for way: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(center + way * 9.0, center + way * 17.0, _mark_color, 3.0)
-	var bar := Rect2(center.x - 150.0, size.y - 84.0, 300.0, 10.0)
+	var bar := Rect2(center.x - 150.0, size.y - 98.0, 300.0, 10.0)
 	draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * unit.health.fraction(), bar.size.y)),
 			PictureTile.HURT.lerp(PictureTile.HEALTHY, smoothstep(0.25, 0.75, unit.health.fraction())))
+	_draw_experience(Rect2(bar.position + Vector2(0, 13), Vector2(bar.size.x, 5)))
+
+
+## The way to the next level, below the health.
+func _draw_experience(bar: Rect2) -> void:
+	var character := game.characters.of(Match.LOCAL_PLAYER)
+	draw_rect(bar.grow(1.5), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * character.experience / character.needed(), bar.size.y)), EXPERIENCE)
+	var font := get_theme_font(&"font", &"Label")
+	var level := str(character.level)
+	var at := bar.position + Vector2(-14.0 - font.get_string_size(level, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 4)
+	_write(font, at, level, 22, EXPERIENCE)
+	var beside := Vector2(bar.end.x + 12, at.y)
+	if character.stat_points + character.skill_points > 0:
+		_write(font, beside, "Points to spend: %s" % ("LT + press right stick, LB" if controller.using_gamepad else "L"), 16, BookPage.CHOSEN)
+	elif _gain_left > 0.0:
+		_write(font, beside, "+%d" % roundi(_gain), 18, Color(EXPERIENCE, minf(_gain_left, 1.0)))
+
+
+func _write(font: Font, at: Vector2, text: String, size_wanted: int, color: Color) -> void:
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_wanted, 5, Color(0, 0, 0, 0.8 * color.a))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_wanted, color)

@@ -31,13 +31,14 @@ func _ready() -> void:
 	EventBus.match_ended.connect(_on_match_ended)
 	%UpgradesButton.pressed.connect(%UpgradePanel.toggle)
 	%ArmyButton.pressed.connect(%ArmyPanel.toggle)
+	%CaptainButton.pressed.connect(%CaptainPanel.toggle)
 	%CourtButton.pressed.connect(%CourtPanel.toggle)
 	%MenuButton.pressed.connect(%PauseMenu.open)
 	%SleepButton.pressed.connect(func() -> void: game.rest.sleep())
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
-	var pages: Array[BookPage] = [%ArmyPanel, %CourtPanel]
+	var pages: Array[BookPage] = [%CaptainPanel, %ArmyPanel, %CourtPanel]
 	for page in pages:
 		page.bind_to(pages)
 		game.ready.connect(page.setup.bind(game, controller))
@@ -83,6 +84,8 @@ func _update_top() -> void:
 	%Population.text = "%d / %d" % [
 		game.economy.population(Match.LOCAL_PLAYER), game.economy.population_cap(Match.LOCAL_PLAYER)]
 	%Clock.text = game.day_night.describe()
+	var self_made := game.characters.of(Match.LOCAL_PLAYER)
+	%CaptainButton.self_modulate = BookPage.CHOSEN if self_made.stat_points + self_made.skill_points > 0 else Color.WHITE
 	%SleepButton.visible = game.day_night.is_night()
 	%Night.visible = game.rest.sleeping
 	%Asleep.text = "Everyone sleeps.  %s\nPress anything to get up" % game.day_night.describe()

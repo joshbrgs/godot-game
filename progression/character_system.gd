@@ -1,0 +1,242 @@
+class_name CharacterSystem
+extends Node
+## Who the player is in person, whichever squad they lead: experience, a level, and what was made of it.
+##
+## Each level brings two points for stats and one for the tree of skills. Falling costs what was gathered towards the
+## next level, but never a level. Nothing here helps a squad that is only commanded from above.
+
+signal changed(player_id: int)
+signal rose(player_id: int)
+
+enum Stat { MIGHT, AGILITY, VIGOUR, PRESENCE }
+enum Skill {
+	HEAVY_HAND, QUICK_GUARD, CLEAVE, EXECUTIONER,
+	STEADY_DRAW, DEEP_QUIVER, FAR_SHOT, HUNTERS_EYE,
+	DRILLMASTER, SECOND_WIND, SILVER_TONGUE, STANDARD_BEARER,
+}
+
+const STAT_NAMES: PackedStringArray = ["Might", "Agility", "Vigour", "Presence"]
+const STAT_TEXTS: PackedStringArray = [
+	"+6% harm by your own blows and shots", "+5% quicker blows and draws, and +1.5% speed",
+	"–5% harm to you and your squad", "+3% harm by your squad, and lords and rivals listen more"]
+const FIRST := 3
+const MOST := 15
+const BRANCHES: PackedStringArray = ["Blade", "Bow", "Banner"]
+const BRANCH_LENGTH := 4
+## In the order of [enum Skill]. Each needs the one before it in its branch.
+const SKILL_NAMES: PackedStringArray = [
+	"Heavy hand", "Quick guard", "Cleave", "Executioner",
+	"Steady draw", "Deep quiver", "Far shot", "Hunter's eye",
+	"Drillmaster", "Second wind", "Silver tongue", "Standard-bearer"]
+const SKILL_TEXTS: PackedStringArray = [
+	"Blows do 15% more harm", "Twice as much time to throw off whoever strikes at your guard",
+	"A blow drawn all the way also hits a second enemy", "Half as much harm again to those who are almost beaten",
+	"Draws a bow or a spell a quarter faster", "12 more arrows",
+	"Shots fly a quarter faster", "Half as much harm again by shots to the head",
+	"Your squad learns a quarter faster", "Out of a fight, your squad recovers by itself",
+	"Words with lords count twice, and rivals are easier to win for a truce", "The others in your squad strike a quarter more often"]
+const PER_LEVEL := 2
+
+## From the first level to the second, and how much more each further one takes.
+const FIRST_LEVEL := 100.0
+const HARDER := 60.0
+## What is worth something besides fighting.
+const TALKED := 8.0
+const KEEP_TAKEN := 150.0
+const TOME_READ := 40.0
+
+const MIGHT := 0.06
+const QUICKNESS := 0.05
+const PACE := 0.015
+const TOUGHNESS := 0.05
+const LEADING := 0.03
+const CHARM := 0.04
+const HEAVY := 1.15
+const GUARD_TIME := 2.0
+const CLEFT := 0.6
+const EXECUTION := 1.5
+const NEARLY_BEATEN := 0.35
+const DRAW := 1.25
+const ARROWS := 12
+const FAR := 1.25
+const EYE := 1.5
+const DRILL := 1.25
+const TONGUE := 2.0
+const TONGUE_CHARM := 0.2
+const BEARER := 1.25
+## Share of its health a second, once so many seconds have passed since it was last hurt.
+const WIND := 0.012
+const CATCH_BREATH := 6.0
+const INTERVAL := 15
+
+
+class Character:
+	var level := 1
+	## Towards the next level.
+	var experience := 0.0
+	var stat_points := 0
+	var skill_points := 0
+	var stats := PackedInt32Array([FIRST, FIRST, FIRST, FIRST])
+	var skills: Dictionary[Skill, bool] = {}
+
+	## How far above what everybody has.
+	func above(stat: Stat) -> int:
+		return stats[stat] - FIRST
+
+	func needed() -> float:
+		return FIRST_LEVEL + HARDER * (level - 1)
+
+
+var _game: Match
+var _characters: Dictionary[int, Character] = {}
+
+
+func setup(game: Match) -> void:
+	_game = game
+	game.tomes.read.connect(func(player_id: int, _spell: Ability) -> void:
+		if _game.entities.units_of(player_id).any(func(u: Unit) -> bool: return u.led() != null):
+			earn(player_id, TOME_READ))
+
+
+func of(player_id: int) -> Character:
+	if not _characters.has(player_id):
+		_characters[player_id] = Character.new()
+	return _characters[player_id]
+
+
+func has(player_id: int, skill: Skill) -> bool:
+	return _characters.has(player_id) and _characters[player_id].skills.has(skill)
+
+
+func earn(player_id: int, amount: float) -> void:
+	if amount <= 0.0 or player_id == _game.neutral:
+		return
+	var character := of(player_id)
+	character.experience += amount
+	while character.experience >= character.needed():
+		character.experience -= character.needed()
+		character.level += 1
+		character.stat_points += PER_LEVEL
+		character.skill_points += 1
+		rose.emit(player_id)
+		EventBus.notice.emit(player_id, "Level %d! %d points for stats and a skill to choose" % [character.level, character.stat_points])
+	changed.emit(player_id)
+
+
+## The captain is dead, and the next one has to make a name for themselves again.
+func fall(player_id: int) -> void:
+	of(player_id).experience = 0.0
+	changed.emit(player_id)
+
+
+func raise(player_id: int, stat: Stat) -> void:
+	var character := of(player_id)
+	if character.stat_points <= 0 or character.stats[stat] >= MOST:
+		return
+	character.stat_points -= 1
+	character.stats[stat] += 1
+	_refresh(player_id)
+
+
+func can_learn(player_id: int, skill: Skill) -> bool:
+	return of(player_id).skill_points > 0 and not has(player_id, skill) and is_open(player_id, skill)
+
+
+## Whether the one before it is known.
+func is_open(player_id: int, skill: Skill) -> bool:
+	return skill % BRANCH_LENGTH == 0 or has(player_id, (skill - 1) as Skill)
+
+
+func learn(player_id: int, skill: Skill) -> void:
+	if not can_learn(player_id, skill):
+		return
+	of(player_id).skill_points -= 1
+	of(player_id).skills[skill] = true
+	_refresh(player_id)
+
+
+# What it does -----------------------------------------------------------------------------------------------------
+
+## What a captain's own blow or shot is multiplied by.
+func harm_by(unit: Unit, attack: AttackData, target: Health = null) -> float:
+	var total := 1.0 + MIGHT * of(unit.owner_id).above(Stat.MIGHT)
+	if attack.projectile_speed <= 0.0 and has(unit.owner_id, Skill.HEAVY_HAND):
+		total *= HEAVY
+	if target and target.fraction() < NEARLY_BEATEN and has(unit.owner_id, Skill.EXECUTIONER):
+		total *= EXECUTION
+	return total
+
+
+## What the squad's own blows are multiplied by.
+func harm_by_others(unit: Unit) -> float:
+	return 1.0 + LEADING * of(unit.owner_id).above(Stat.PRESENCE)
+
+
+## How much faster a captain strikes and gets ready.
+func quickness(player_id: int) -> float:
+	return 1.0 + QUICKNESS * of(player_id).above(Stat.AGILITY)
+
+
+func draw_speed(player_id: int, shoots: bool) -> float:
+	return quickness(player_id) * (DRAW if shoots and has(player_id, Skill.STEADY_DRAW) else 1.0)
+
+
+func pace(player_id: int) -> float:
+	return 1.0 + PACE * of(player_id).above(Stat.AGILITY)
+
+
+## Share of the harm to a squad that gets through to it while it is led.
+func frailty(player_id: int) -> float:
+	return 1.0 / (1.0 + TOUGHNESS * of(player_id).above(Stat.VIGOUR))
+
+
+func quiver(player_id: int) -> int:
+	return Unit.QUIVER + (ARROWS if has(player_id, Skill.DEEP_QUIVER) else 0)
+
+
+## What it adds to how much rivals like a truce.
+func charm(player_id: int) -> float:
+	return CHARM * of(player_id).above(Stat.PRESENCE) + (TONGUE_CHARM if has(player_id, Skill.SILVER_TONGUE) else 0.0)
+
+
+## What words with a lord are worth.
+func eloquence(player_id: int) -> float:
+	return (1.0 + CHARM * of(player_id).above(Stat.PRESENCE)) * (TONGUE if has(player_id, Skill.SILVER_TONGUE) else 1.0)
+
+
+func save_state() -> Dictionary:
+	var states := {}
+	for player_id in _characters:
+		var c := _characters[player_id]
+		states[player_id] = [c.level, c.experience, c.stat_points, c.skill_points, c.stats, c.skills.keys()]
+	return states
+
+
+func load_state(states: Dictionary) -> void:
+	for player_id: int in states:
+		var c := of(player_id)
+		c.level = states[player_id][0]
+		c.experience = states[player_id][1]
+		c.stat_points = states[player_id][2]
+		c.skill_points = states[player_id][3]
+		c.stats = states[player_id][4]
+		for skill: Skill in states[player_id][5]:
+			c.skills[skill] = true
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.get_physics_frames() % INTERVAL != 0:
+		return
+	for player_id in _characters:
+		if not has(player_id, Skill.SECOND_WIND):
+			continue
+		for unit in _game.entities.units_of(player_id):
+			if unit.led() and _game.time_played - unit.last_hurt >= CATCH_BREATH:
+				unit.health.heal(unit.health.maximum * WIND * delta * INTERVAL)
+
+
+func _refresh(player_id: int) -> void:
+	for unit in _game.entities.units_of(player_id):
+		if unit.led():
+			unit.refresh_stats()
+	changed.emit(player_id)

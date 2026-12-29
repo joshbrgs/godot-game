@@ -94,10 +94,12 @@ func enter(_context: Variant) -> void:
 	unit.mover.stop()
 	unit.mover.steered = true
 	unit.squad.form(Ability.Formation.TRAIL)
+	unit.refresh_stats.call_deferred() # It is led only after this.
 
 
 func exit() -> void:
 	unit.mover.steered = false
+	unit.refresh_stats.call_deferred()
 	unit.mover.steering = Vector3.ZERO
 	unit.squad.form(unit.active.formation if unit.active else Ability.Formation.RING)
 	var crew := unit.game.entities.get_unit(crew_id)
@@ -176,6 +178,8 @@ func velocity_of(yaw: float, pitch: float, power: float) -> Vector3:
 	var lobbed := shot.kind == AttackData.Kind.CRUSHING and shot.projectile_speed < LOBBED and not shot.pours
 	var way := Basis.from_euler(Vector3(minf(pitch + (LOB if lobbed else 0.0), 1.3), _heading if unit.data.is_crewed else yaw, 0)) * Vector3.FORWARD
 	var push := 0.5 if shot.pours else LOB_SPEED if lobbed else SHOT_SPEED
+	if not is_serving() and _mind().has(unit.owner_id, CharacterSystem.Skill.FAR_SHOT):
+		push *= CharacterSystem.FAR
 	return way * shot.projectile_speed * push * lerpf(0.5, 1.0, clampf(power, 0.0, 1.0))
 
 
@@ -205,7 +209,7 @@ func physics_update(delta: float) -> void:
 	_rest = maxf(_rest - delta, 0.0)
 	if not unit.sneaking and _rest <= 0.0 and unit.squad.alive > 1:
 		_let_others_strike()
-	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0 and unit.arrows < Unit.QUIVER and _near_a_store():
+	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0 and unit.arrows < _mind().quiver(unit.owner_id) and _near_a_store():
 		unit.arrows += 1
 
 
@@ -225,21 +229,32 @@ func strike(yaw: float, pitch: float, power: float) -> void:
 	var direction := Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
 	var eyes := muzzle()
 	var harm := _skill_with(attack) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
+	var quick := _mind().quickness(unit.owner_id)
 	if attack.projectile_speed > 0.0:
 		if attack.kind == AttackData.Kind.ARROW:
 			if unit.arrows <= 0:
 				EventBus.notice.emit(unit.owner_id, "No arrows left. Refill at a keep, a wall or a camp")
 				return
 			unit.arrows -= 1
-		attacker.cooldown_left = attack.cooldown / attacker.rate * 0.5
-		unit.game.combat.shoot(attack, unit, eyes + direction * 0.4, velocity_of(yaw, pitch, strength), harm * unit.take_surprise(null))
+		attacker.cooldown_left = attack.cooldown / attacker.rate * 0.5 / quick
+		unit.game.combat.shoot(attack, unit, eyes + direction * 0.4, velocity_of(yaw, pitch, strength), harm * _mind().harm_by(unit, attack) * unit.take_surprise(null))
 		return
-	attacker.cooldown_left = attack.cooldown / attacker.rate * 0.6
+	attacker.cooldown_left = attack.cooldown / attacker.rate * 0.6 / quick
 	var reach := attack.reach if second else attacker.reach
-	var target := unit.game.combat.find_ahead(unit, eyes, direction, reach + unit.data.radius + (1.1 if unit.is_riding() else 0.7))
+	reach += unit.data.radius + (1.1 if unit.is_riding() else 0.7)
+	var target := unit.game.combat.find_ahead(unit, eyes, direction, reach)
 	if target:
 		harm *= 1.0 + RIDE_HARM * _gallop
-		unit.game.combat.hit(attack, unit.entity_id, target, harm * unit.take_impact(target) * unit.take_surprise(target))
+		unit.game.combat.hit(attack, unit.entity_id, target, harm * _mind().harm_by(unit, attack, target) * unit.take_impact(target) * unit.take_surprise(target))
+		if strength >= 0.95 and target.entity is Unit and _mind().has(unit.owner_id, CharacterSystem.Skill.CLEAVE):
+			var next := unit.game.combat.find_ahead(unit, eyes, direction, reach, target)
+			if next:
+				unit.game.combat.hit(attack, unit.entity_id, next, harm * CharacterSystem.CLEFT * _mind().harm_by(unit, attack, next))
+
+
+## Whatever whoever leads them has learned.
+func _mind() -> CharacterSystem:
+	return unit.game.characters
 
 
 ## With that weapon: a named one only helps with its own kind.
@@ -351,19 +366,21 @@ func _hits_a_trunk(ahead: Vector3) -> bool:
 
 ## Share of such harm that gets through, coming from [param from]. Throws off whoever strikes too early.
 func let_through(kind: AttackData.Kind, from: Unit) -> float:
+	var frailty := _mind().frailty(unit.owner_id)
 	if not _guards or from == null:
-		return 1.0
+		return frailty
 	var towards := ((from.global_position - unit.global_position) * Vector3(1, 0, 1)).normalized()
 	if towards.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < FRONT:
-		return 1.0
-	if _guarding < PARRY_TIME and kind == AttackData.Kind.BLADE:
+		return frailty
+	var parrying := PARRY_TIME * (CharacterSystem.GUARD_TIME if _mind().has(unit.owner_id, CharacterSystem.Skill.QUICK_GUARD) else 1.0)
+	if _guarding < parrying and kind == AttackData.Kind.BLADE:
 		from.attacker.cooldown_left += THROWN_OFF
 		unit.game.combat.parried.emit(unit)
 		return 0.0
 	var shield := SHIELD if unit.has_shield() and weapon() != &"bow" else 0.0
 	if shield and unit.worn(GearData.Slot.SHIELD):
 		shield += unit.worn(GearData.Slot.SHIELD).guard
-	return maxf(1.0 - GUARD[kind] - shield, 0.0)
+	return maxf(1.0 - GUARD[kind] - shield, 0.0) * frailty
 
 
 func _let_others_strike() -> void:
@@ -373,8 +390,8 @@ func _let_others_strike() -> void:
 	var target := attacker.find_target(attacker.full_reach() + unit.data.radius + 0.5)
 	if target == null or not attacker.can_touch(target) or not unit.game.fog.is_known(unit.owner_id, target):
 		return
-	_rest = attacker.attack.cooldown / attacker.rate
-	var harm := attacker.damage_multiplier * (unit.squad.alive - 1) / unit.squad.alive
+	_rest = attacker.attack.cooldown / attacker.rate / (CharacterSystem.BEARER if _mind().has(unit.owner_id, CharacterSystem.Skill.STANDARD_BEARER) else 1.0)
+	var harm := attacker.damage_multiplier * _mind().harm_by_others(unit) * (unit.squad.alive - 1) / unit.squad.alive
 	if attacker.attack.projectile_speed > 0.0:
 		unit.game.combat.launch(attacker.attack, unit.entity_id, unit.owner_id,
 				unit.global_position + Vector3.UP * attacker.muzzle_height, target, harm, attacker.splash)

@@ -185,8 +185,9 @@ func call_home(keep: Building) -> void:
 
 # In person --------------------------------------------------------------------------------------------------------
 
-## Somebody of rank has a word with a lord. [param charm] makes it worth more. Returns what he says.
-func talk(keep: Building, charm := 1.0) -> String:
+## Whoever leads the player's soldiers has a word with a lord. Returns what he says.
+func talk(keep: Building) -> String:
+	var charm := _game.characters.eloquence(keep.owner_id)
 	var lord := keep.garrison.lord
 	var feast: Feast = null
 	for id in feasts:
@@ -195,10 +196,12 @@ func talk(keep: Building, charm := 1.0) -> String:
 	if feast and not feast.guests[keep.entity_id]:
 		feast.guests[keep.entity_id] = true
 		please(keep, TOAST * charm, "You drank to him")
+		_game.characters.earn(keep.owner_id, CharacterSystem.TALKED)
 		return "%s: To your health!" % lord.name
 	if _game.time_played >= lord.get("talked", -INF) + DayNight.DAY_LENGTH:
 		lord.talked = _game.time_played
 		please(keep, TALK * charm, "You asked how he was")
+		_game.characters.earn(keep.owner_id, CharacterSystem.TALKED)
 	var reasons: Array = lord.get("reasons", [])
 	var mood := mood_of(keep)
 	var words := ("I'd follow you anywhere." if mood >= CONTENT else "I have no complaints." if mood >= 45.0

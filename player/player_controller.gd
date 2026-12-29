@@ -9,6 +9,8 @@ extends Node
 signal menu_requested
 ## The army and what it carries.
 signal army_requested
+## Another page, by the action that opens it.
+signal page_requested(action: StringName)
 
 ## An order that waits for a click to say where.
 enum Aim { NONE, ATTACK_MOVE, PATROL, ABILITY }

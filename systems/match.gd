@@ -60,6 +60,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var digs: DigSystem = $DigSystem
 @onready var cargo: CargoSystem = $CargoSystem
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
+@onready var characters: CharacterSystem = $CharacterSystem
 @onready var court: CourtSystem = $CourtSystem
 @onready var burials: BurialSystem = $BurialSystem
 @onready var fog: FogSystem = $FogSystem
@@ -113,6 +114,7 @@ func _ready() -> void:
 	cargo.setup(self)
 	diplomacy.setup(self)
 	court.setup(self)
+	characters.setup(self)
 	burials.setup(self)
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
@@ -193,8 +195,8 @@ func own_unit(unit: UnitData, player_id: int) -> UnitData:
 
 
 ## What others make of whoever walks around in person for that player, on top of everything else.
-func charm_of(_player_id: int) -> float:
-	return 0.0
+func charm_of(player_id: int) -> float:
+	return characters.charm(player_id)
 
 
 func icon_for(standard: Texture2D, player_id: int) -> Texture2D:
@@ -230,6 +232,7 @@ func save_state() -> Dictionary:
 		burials = burials.save_state(),
 		diplomacy = diplomacy.save_state(),
 		court = court.save_state(),
+		characters = characters.save_state(),
 		own_squad = ($PlayerController as PlayerController).captain.own_id,
 		economy = economy.save_state(),
 		forest = forest.save_state(),
@@ -261,6 +264,7 @@ func _load_pending() -> bool:
 	burials.load_state(state.get("burials", {}))
 	diplomacy.load_state(state.get("diplomacy", {}))
 	court.load_state(state.get("court", {}))
+	characters.load_state(state.get("characters", {}))
 	($PlayerController as PlayerController).captain.own_id = state.own_squad
 	economy.load_state(state.economy)
 	forest.load_state(state.forest)

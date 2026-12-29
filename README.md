@@ -311,6 +311,18 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
 
 `CargoSystem` moves the goods, `EquipCommand` hands them out, and `ArmyPanel` shows it all.
 
+## You, the captain
+
+In first person, whatever your squad brings down gives **you** experience: the violet bar below your health. So do keeps that you help take,
+tomes, and words with your lords. Open your page with L, the crown at the top, or LB from the army on a gamepad.
+
+- Each **level** brings two points for **stats** and one for the **tree of skills**.
+- **Might** is for your own blows and shots, **Agility** for speed, **Vigour** makes your squad tougher, and with **Presence** it fights
+  harder, while lords and rivals listen more.
+- The three branches are Blade, Bow and Banner, with four skills each. Each needs the one before it.
+- When you fall, the next soldier you become keeps your levels, but loses what you had gathered towards the next one.
+- All of it only counts for the squad that you lead in person. `CharacterSystem` has every number.
+
 ## The court: lords, feasts and truces
 
 Open the **Court** with K, the cup at the top, or RB from the army on a gamepad.
@@ -625,6 +637,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] Levels, stats and a tree of skills for the captain
 - [x] Moods of lords, feasts, truces, and kingdoms that split off
 - [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Models, icons, a title screen, a new HUD, settings

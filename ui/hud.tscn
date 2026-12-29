@@ -19,6 +19,8 @@
 
 [ext_resource type="Script" path="res://ui/army_panel.gd" id="army_panel"]
 [ext_resource type="Script" path="res://ui/court_panel.gd" id="court_panel"]
+[ext_resource type="Script" path="res://ui/captain_panel.gd" id="captain_panel"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/captain.svg" id="captain"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/court.svg" id="court"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/army.svg" id="army"]
 [ext_resource type="Script" path="res://ui/captain_view.gd" id="captain_view"]
@@ -254,6 +256,19 @@ layout_mode = 2
 focus_mode = 0
 tooltip_text = "Sleep until morning, or until someone comes (Z)"
 text = "Sleep"
+
+[node name="CaptainButton" type="Button" parent="Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"Tile"
+theme_override_font_sizes/font_size = 16
+custom_minimum_size = Vector2(40, 30)
+tooltip_text = "You in person: level, stats and skills (L)"
+icon_alignment = 1
+icon = ExtResource("captain")
+expand_icon = true
 
 [node name="ArmyButton" type="Button" parent="Top/Row"]
 unique_name_in_owner = true
@@ -673,6 +688,14 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("army_panel")
+
+[node name="CaptainPanel" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("captain_panel")
 
 [node name="CourtPanel" type="Control" parent="."]
 unique_name_in_owner = true

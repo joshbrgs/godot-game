@@ -193,9 +193,17 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		attacker.health.heal(attack.damage_against(target.armor) * multiplier * attack.drain)
 	attacker.squad.practise(attack.kind)
 	if squad:
-		attacker.squad.learn(squad.value_of(before - squad.alive))
+		_teach(attacker, squad.value_of(before - squad.alive))
 	elif target.is_dead():
-		attacker.squad.learn((target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+
+
+## Whoever leads them learns from it, too.
+func _teach(attacker: Unit, worth: float) -> void:
+	var led := attacker.led() != null
+	attacker.squad.learn(worth * (CharacterSystem.DRILL if led and _game.characters.has(attacker.owner_id, CharacterSystem.Skill.DRILLMASTER) else 1.0))
+	if led:
+		_game.characters.earn(attacker.owner_id, worth)
 
 
 ## Some factions carry off what is left of a building that their units bring down.
@@ -279,13 +287,14 @@ func shoot(attack: AttackData, captain: Unit, from: Vector3, velocity: Vector3, 
 	launched.emit(attack, from)
 
 
-## The enemy that a blow in that direction lands on: whichever soldier is closest, or else a building.
-func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float) -> Health:
+## The enemy that a blow in that direction lands on: whichever soldier is closest, or else a building. Never
+## [param passed].
+func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float, passed: Health = null) -> Health:
 	var forward := (direction * Vector3(1, 0, 1)).normalized()
 	var best: Health = null
 	var best_distance := reach
 	for unit in units_near(eyes, reach + 2.0):
-		if not are_enemies(unit.owner_id, captain.owner_id) or unit.data.is_boat:
+		if not are_enemies(unit.owner_id, captain.owner_id) or unit.data.is_boat or unit.health == passed:
 			continue
 		for i in unit.squad.alive:
 			var offset := unit.global_transform * unit.squad.place_of(i) - eyes
@@ -295,7 +304,7 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float) 
 			if (offset * Vector3(1, 0, 1)).length() < 0.3 or forward.dot((offset * Vector3(1, 0, 1)).normalized()) >= SWING:
 				best = unit.health
 				best_distance = level
-	if best == null:
+	if best == null and passed == null:
 		for step in 4:
 			var at := eyes + forward * reach * (step + 1) / 4.0
 			for building in _buildings_near(at, 0.1):
@@ -338,7 +347,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		var captain := _game.entities.get_unit(projectile.attacker_id)
 		if captain:
 			captain_hit.emit(captain, hits.health, to_the_head)
-		var harm := projectile.multiplier * (TO_THE_HEAD if to_the_head else 1.0)
+		var harm := projectile.multiplier * (TO_THE_HEAD * (CharacterSystem.EYE if _game.characters.has(projectile.owner_id, CharacterSystem.Skill.HUNTERS_EYE) else 1.0) if to_the_head else 1.0)
 		if to_the_head and not hits.has_helmet() and hits.data.max_health / hits.data.soldiers < THICK_SKULL:
 			var least := hits.health.maximum / hits.squad.alive + 0.01
 			var softened := projectile.attack.damage_against(hits.health.armor) * (1.0 - hits.averted(projectile.attack.kind))

@@ -422,7 +422,7 @@ func refresh_stats() -> void:
 	var burden := 1.0
 	for slot in gear:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 

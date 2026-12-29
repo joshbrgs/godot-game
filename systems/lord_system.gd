@@ -202,6 +202,8 @@ func _fall(keep: Building, victor: int) -> void:
 	keep.health.restore(keep.health.maximum * TAKEN)
 	EventBus.notice.emit(loser, "%s has fallen. The %s is lost" % [lord, title])
 	EventBus.notice.emit(victor, "%s has fallen. The %s is yours, to rule or to raze" % [lord, title])
+	if _game.combat.units_near(keep.global_position, RADIUS * 2.0).any(func(u: Unit) -> bool: return u.owner_id == victor and u.led() != null):
+		_game.characters.earn(victor, CharacterSystem.KEEP_TAKEN)
 	_game.entities.change_owner(keep, victor)
 
 
