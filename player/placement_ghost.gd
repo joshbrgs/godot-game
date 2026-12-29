@@ -64,6 +64,13 @@ func good_sections(game: Match, player_id: int) -> int:
 func update(game: Match, point: Vector3, player_id: int) -> void:
 	cells = game.placement.cells_at(data, point, turns)
 	result = game.placement.check(data, cells.position, turns, player_id)
+	if data.is_stairs and result == PlacementSystem.Result.NO_RAMPART:
+		# Turn by themselves if that helps.
+		var turned := game.placement.cells_at(data, point, turns + 1)
+		if game.placement.check(data, turned.position, turns + 1, player_id) == PlacementSystem.Result.OK:
+			turns = (turns + 1) % 4
+			cells = turned
+			result = PlacementSystem.Result.OK
 	if data.is_line():
 		line = PlacementSystem.sections(data, _line_from if is_drawing() else cells.position, cells.position)
 		if good_sections(game, player_id) > 0:
@@ -77,6 +84,9 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 
 	_box.mesh = data.model(1)
 	_box.rotation.y = 0.0 if turns % 2 == 0 else PI / 2.0
+	var facing := game.placement.stairs_facing(cells, player_id) if data.is_stairs else Vector2i.ZERO
+	if facing:
+		_box.rotation.y = atan2(-facing.x, -facing.y)
 	var material: StandardMaterial3D = _box.material_override
 	material.albedo_color = GOOD if result == PlacementSystem.Result.OK else BAD
 	if data.is_line():
@@ -127,13 +137,16 @@ func _is_inside_another(at: Vector2, circle: Vector3, circles: PackedVector3Arra
 
 func _update_line(game: Match, player_id: int) -> void:
 	var tiles := _tiles.multimesh
-	tiles.instance_count = line.size()
+	var per_section := data.size.x * data.size.y
+	tiles.instance_count = line.size() * per_section
 	for i in line.size():
 		var bad := game.placement.check(data, line[i], 0, player_id) != PlacementSystem.Result.OK
-		var at := (Vector2(line[i]) + Vector2.ONE / 2.0) * PlacementSystem.CELL
-		var ground := Vector3(at.x, maxf(game.terrain.height_at(at.x, at.y), Terrain.WATER_LEVEL) + 0.15, at.y)
-		tiles.set_instance_transform(i, Transform3D(Basis.IDENTITY, ground - global_position))
-		tiles.set_instance_color(i, BAD if bad else GOOD)
+		for j in per_section:
+			var cell := line[i] + Vector2i(j % data.size.x, j / data.size.x)
+			var at := (Vector2(cell) + Vector2.ONE / 2.0) * PlacementSystem.CELL
+			var ground := Vector3(at.x, maxf(game.terrain.height_at(at.x, at.y), Terrain.WATER_LEVEL) + 0.15, at.y)
+			tiles.set_instance_transform(i * per_section + j, Transform3D(Basis.IDENTITY, ground - global_position))
+			tiles.set_instance_color(i * per_section + j, BAD if bad else GOOD)
 
 
 func _update_tiles(game: Match, area: Rect2, player_id: int) -> void:

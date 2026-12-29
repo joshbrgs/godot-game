@@ -35,8 +35,12 @@ func _initialize() -> void:
 	stage.add_child(model)
 
 	await process_frame
+	# Names after "--" on the command line bake just those.
+	var only := OS.get_cmdline_user_args()
 	for folder: String in ["units", "buildings"]:
 		for file in ResourceLoader.list_directory("res://art/models/%s" % folder):
+			if file.ends_with("/") or (only and file.get_basename() not in only):
+				continue
 			model.mesh = load("res://art/models/%s/%s" % [folder, file])
 			model.rotation_degrees.y = 215.0 if folder == "units" else -28.0
 			camera.basis = Basis(Vector3.RIGHT, -0.42)

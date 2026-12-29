@@ -7,6 +7,8 @@ const SITE_CLEARANCE := 6.0
 const DANGER_RADIUS := 16.0
 ## Metres further out that the best yield is worth, compared to none.
 const YIELD_WEIGHT := 24.0
+## And for each home that a shop reaches, or shop that a home does.
+const CUSTOMER_WEIGHT := 3.0
 ## How many of the best candidates to test for a walkable route.
 const ROUTE_CHECKS := 4
 
@@ -36,7 +38,7 @@ func find_mine_cell(data: BuildingData, avoided: Callable) -> Variant:
 		if enemy and AiPlayer.flat_distance(enemy.position, at) < distance:
 			continue # A foothold there would draw the whole army into their base.
 		candidates.append(cell)
-		scores[cell] = deposit.y * 30.0 - distance
+		scores[cell] = _yield(data, cell) * 30.0 - distance
 	return _best_with_route(data, candidates, scores)
 
 
@@ -65,14 +67,22 @@ func find_expansion_cell(data: BuildingData, avoided: Callable) -> Variant:
 	return null
 
 
-func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable) -> Variant:
+## What it would add there, next to those we have, as a share of the most one can bring in.
+func _yield(data: BuildingData, cell: Vector2i) -> float:
+	return _ai.game.economy.income_at(data,
+			_ai.game.placement.cells_to_world(Rect2i(cell, data.size)), _ai.player_id) / data.income
+
+
+## The best place within [param radius] metres of a spot.
+func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable, radius := 21.0) -> Variant:
 	var enemy := _ai.intel.enemy_home()
 	var to_enemy := (enemy.position - center).normalized() if enemy else Vector3.ZERO
 	var candidates: Array[Vector2i] = []
 	var scores: Dictionary[Vector2i, float] = {}
-	for ring in 4:
-		for i in 12:
-			var direction := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + ring * 0.5) / 12)
+	for ring in int((radius - 6.0) / 5.0) + 1:
+		var spots := 12 + ring * 3
+		for i in spots:
+			var direction := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + ring * 0.5) / spots)
 			var point := center + direction * (6.0 + ring * 5.0)
 			var cell := _cell_at(data, point)
 			if scores.has(cell) or avoided.call(point) or not _is_free(data, cell):
@@ -84,7 +94,9 @@ func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable) -> V
 			candidates.append(cell)
 			scores[cell] = facing - ring * 2.0
 			if data.source != BuildingData.Source.NOTHING:
-				scores[cell] += YIELD_WEIGHT * _ai.game.economy.richness_at(data, _ai.game.placement.cells_to_world(Rect2i(cell, data.size)))
+				scores[cell] += YIELD_WEIGHT * _yield(data, cell)
+			elif data.spending > 0.0 or data.villagers > 0:
+				scores[cell] += CUSTOMER_WEIGHT * _customers(data, point)
 	return _best_with_route(data, candidates, scores)
 
 
@@ -100,6 +112,13 @@ func _best_with_route(data: BuildingData, candidates: Array[Vector2i], scores: D
 		if not path.is_empty() and AiPlayer.flat_distance(path[-1], goal) < 2.0:
 			return cell
 	return null
+
+
+## For a shop, how many homes are close enough; for a home, how many shops.
+func _customers(data: BuildingData, point: Vector3) -> int:
+	return _ai.buildings().filter(func(b: Building) -> bool:
+		return ((b.data.spending > 0.0 if data.villagers > 0 else b.data.villagers > 0)
+				and AiPlayer.flat_distance(b.global_position, point) < EconomySystem.SHOPPING_RADIUS)).size()
 
 
 func _cell_at(data: BuildingData, point: Vector3) -> Vector2i:

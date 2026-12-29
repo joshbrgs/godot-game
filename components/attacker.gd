@@ -4,6 +4,10 @@ extends Node
 
 ## Ticks between target searches; spread over units by entity id.
 const SEARCH_INTERVAL := 8
+## Blades don't reach anyone this much higher or lower, such as on a rampart.
+const ARMS_LENGTH := 1.6
+## Those on a rampart shoot further.
+const HIGH_GROUND := 3.0
 
 var attack: AttackData
 ## Includes upgrades, unlike the values in [member attack].
@@ -57,7 +61,21 @@ func find_target(sight: float, ignored: Dictionary[int, bool] = {}) -> Health:
 
 
 func in_range(target: Health) -> bool:
-	return target.distance_to(_entity.global_position) - _radius <= reach
+	if not can_touch(target):
+		return false
+	return target.distance_to(_entity.global_position) - _radius <= full_reach()
+
+
+## With what standing on a rampart adds.
+func full_reach() -> float:
+	var shoots := attack != null and attack.projectile_speed > 0.0
+	return reach + (HIGH_GROUND if shoots and _entity is Unit and _combat.is_on_wall(_entity.global_position) else 0.0)
+
+
+## False for blades when the other one is up on a rampart, or the other way round.
+func can_touch(target: Health) -> bool:
+	return (attack.projectile_speed > 0.0 or not target.entity is Unit
+			or absf(target.entity.global_position.y - _entity.global_position.y) < ARMS_LENGTH)
 
 
 ## Attacks if ready. Assumes the target is in range.

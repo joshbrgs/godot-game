@@ -32,6 +32,9 @@ var richness := 1.0
 ## Match time at which it last took damage.
 var last_hurt := -INF
 
+## For stairs: which way they go up.
+var facing := Vector2i.ZERO
+
 var _work := 0.0
 var _target_id := 0
 var _in_view := true
@@ -44,6 +47,8 @@ var _entities: Entities
 var _research: ResearchSystem
 var _economy: EconomySystem
 var _navigation: NavigationSystem
+var _placement: PlacementSystem
+var _terrain: Terrain
 
 @onready var health: Health = $Health
 @onready var attacker: Attacker = $Attacker
@@ -68,8 +73,13 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var center := footprint.get_center()
 	global_position = Vector3(center.x, Terrain.DECK_LEVEL if data.is_bridge else game.terrain.height_range(footprint).y, center.y)
 
+	if data.is_stairs:
+		facing = game.placement.stairs_facing(cells, owner_id)
+	_placement = game.placement
+	_terrain = game.terrain
+
 	# Sections of wall join up.
-	var margin := 0.0 if data.is_line() else MARGIN
+	var margin := 0.0 if data.is_line() or data.is_stairs else MARGIN
 	var size := Vector3(footprint.size.x - margin * 2, data.height, footprint.size.y - margin * 2)
 	if cells.size != data.size:
 		_body.rotation.y = PI / 2.0
@@ -78,7 +88,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	var base := BoxMesh.new()
 	base.size = Vector3(footprint.size.x, FOUNDATION_DEPTH, footprint.size.y)
 	_foundation.mesh = base
-	_foundation.visible = not (data.is_road or data.is_bridge)
+	_foundation.visible = not (data.is_road or data.is_bridge or data.is_stairs)
 	_fitting.material_override = _body.material_override
 	_foundation.position.y = 0.1 - FOUNDATION_DEPTH / 2
 	var box := BoxShape3D.new()
@@ -121,7 +131,7 @@ func refresh_stats() -> void:
 	tier_bonus *= _lord_bonus()
 	health.set_maximum(data.max_health * tier_bonus * _multiplier(TechEffect.Stat.HEALTH))
 	var reached := upgrader.reached()
-	health.armor = AttackData.Armor.STONE if reached and reached[-1].stone else AttackData.Armor.BUILDING
+	health.armor = AttackData.Armor.STONE if reached and reached[-1].stone or data.walkway > 0.0 else AttackData.Armor.BUILDING
 	attacker.attack = upgrader.attack()
 	attacker.muzzle_height = data.height + (FITTING_HEIGHT if upgrader.fitting() else 0.0)
 	_update_gate()
@@ -300,6 +310,7 @@ func save_state() -> Dictionary:
 		work = _work,
 		residents = residents,
 		richness = richness,
+		facing = facing,
 		garrison = garrison.save_state(),
 		health = health.current,
 		cooldown = attacker.cooldown_left,
@@ -313,6 +324,7 @@ func save_state() -> Dictionary:
 
 func load_state(state: Dictionary) -> void:
 	garrison.load_state(state.garrison)
+	facing = state.facing
 	if state.work > 0.0:
 		add_work(state.work)
 	upgrader.load_state(state.upgrader, _research)
@@ -367,6 +379,63 @@ func _on_upgraded(project: Resource) -> void:
 	EventBus.notice.emit(owner_id, "%s finished" % project.display_name)
 
 
+## Call when a rampart or stairs next to this one appear or go.
+func update_joints() -> void:
+	_update_body()
+
+
+## Lets one walk over it: the height of its top at the corners of each of its cells.
+func deck_corners(cell: Vector2i) -> PackedFloat32Array:
+	var corners := _terrain.corners_of(cell)
+	if data.is_bridge:
+		for i in 4:
+			corners[i] = maxf(corners[i], Terrain.DECK_LEVEL)
+		return corners
+	for i in 4:
+		corners[i] += data.walkway * _rise_at(cell + ([Vector2i.ZERO, Vector2i.RIGHT, Vector2i.ONE, Vector2i.DOWN] as Array[Vector2i])[i])
+	return corners
+
+
+## How far up the stairs a corner of the grid is, from 0 to 1. Always 1 on a rampart.
+func _rise_at(corner: Vector2i) -> float:
+	if not data.is_stairs:
+		return 1.0
+	var gone := (corner - cells.position) * facing.abs()
+	var share := float(gone.x + gone.y) / (cells.size.x if facing.x else cells.size.y)
+	return share if facing.x + facing.y > 0 else 1.0 - share
+
+
+## Ramparts and stairs lean with the ground, so that neighbours line up.
+func _slant() -> Basis:
+	var a := _terrain.corners_of(cells.position)[0]
+	var b := _terrain.corners_of(Vector2i(cells.end.x - 1, cells.position.y))[1]
+	var c := _terrain.corners_of(cells.end - Vector2i.ONE)[2]
+	var d := _terrain.corners_of(Vector2i(cells.position.x, cells.end.y - 1))[3]
+	_body.position.y = (a + b + c + d) / 4.0 - global_position.y
+	var slope_x := (b + c - a - d) / 2.0 / footprint.size.x
+	var slope_z := (c + d - a - b) / 2.0 / footprint.size.y
+	var turned := Basis(Vector3.UP, atan2(-facing.x, -facing.y)) if data.is_stairs else Basis.IDENTITY
+	return Basis(Vector3(1, slope_x, 0), Vector3.UP, Vector3(0, slope_z, 1)) * turned
+
+
+## Which sides go on into another rampart or into stairs, for [member BuildingData.joined_models].
+func _joints() -> int:
+	var joined := 0
+	var sides: Array[Vector2i] = [Vector2i(cells.size.x, 0), Vector2i(-1, 0), Vector2i(0, cells.size.y), Vector2i(0, -1)]
+	for i in 4:
+		var along := Vector2i.DOWN if i < 2 else Vector2i.RIGHT
+		for step in 2:
+			var other := _entities.get_building(_placement.building_id_in(cells.position + sides[i] + along * step))
+			if other and other.data.walkway > 0.0 and (not other.data.is_stairs or _is_top_of(other, i)):
+				joined |= 1 << i
+	return joined
+
+
+## Whether stairs beyond that side lead up to this rampart, rather than past it.
+func _is_top_of(stairs: Building, side: int) -> bool:
+	return stairs.facing == ([Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN] as Array[Vector2i])[side]
+
+
 func _update_body() -> void:
 	if _in_view:
 		var fitting := upgrader.fitting()
@@ -388,7 +457,13 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	_shown_fitting = fitting
 	var technology := _research.get_technology(fitting) if fitting else null
 	_body.mesh = data.model(tier, technology != null and technology.is_gate)
-	_body.scale.y = amount
+	if data.walkway > 0.0:
+		if data.joined_models:
+			_body.mesh = data.joined_models[_joints()]
+		var slanted := _slant()
+		_body.basis = Basis(slanted.x, slanted.y * amount, slanted.z)
+	else:
+		_body.scale.y = amount
 	var top := _body.mesh.get_aabb().end.y * amount
 	_fitting.visible = technology != null and not technology.is_gate
 	if _fitting.visible:

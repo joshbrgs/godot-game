@@ -11,6 +11,8 @@ const EAGERNESS := 1.7
 ## How far healers go to a patient, and the ticks between looking for one.
 const TEND_RADIUS := 14.0
 const TEND_INTERVAL := 15
+## How many enemies below the wall guards pass over before they look at each again.
+const GUARD_MEMORY := 12
 
 var _home: Vector3
 var _returning := false
@@ -35,12 +37,19 @@ func physics_update(delta: float) -> void:
 	if unit.data.heal_power > 0.0:
 		_tend()
 		return
-	if unit.stance == Unit.Stance.HOLD:
+	var on_wall := unit.game.combat.is_on_wall(unit.global_position)
+	var shoots := unit.data.attack != null and unit.data.attack.projectile_speed > 0.0
+	if unit.stance == Unit.Stance.HOLD or (on_wall and shoots):
 		_hold(delta)
 		return
 	search(maxf(unit.data.sight * (EAGERNESS if unit.stance == Unit.Stance.AGGRESSIVE else 1.0), unit.attacker.reach))
 	var target := current_target()
-	if target:
+	if target and on_wall and not unit.game.combat.is_on_wall(target.entity.global_position):
+		# Guards don't leave the wall for those below, but look again, for someone may climb it.
+		if _ignored.size() >= GUARD_MEMORY:
+			_ignored.clear()
+		ignore_target()
+	elif target:
 		var strayed := unit.global_position.distance_to(_home) > LEASH[unit.stance]
 		if strayed and not unit.attacker.in_range(target):
 			_go_home()
@@ -54,7 +63,7 @@ func physics_update(delta: float) -> void:
 func _hold(delta: float) -> void:
 	if unit.mover.is_moving():
 		unit.mover.stop() # Told to while chasing.
-	search(unit.attacker.reach + unit.data.radius)
+	search(unit.attacker.full_reach() + unit.data.radius)
 	var target := current_target()
 	if target and unit.attacker.in_range(target):
 		fight(target, delta)

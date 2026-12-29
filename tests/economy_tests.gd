@@ -28,6 +28,22 @@ func test_mines_depend_on_the_ground() -> void:
 	_check(account.gold_income == EconomySystem.BASIC_INCOME, "and nobody mines gold")
 
 
+func test_packing_mines_and_mills_together_hardly_pays() -> void:
+	var data := game.get_building_data(&"mill")
+	var at := func(x: float) -> Rect2:
+		return game.placement.cells_to_world(game.placement.cells_at(data, Vector3(x, 0, 6), 0))
+	var income := func(x: float) -> float: return game.economy.income_at(data, at.call(x), 0)
+	var alone: float = income.call(-16.0)
+	_finished(&"mill", Vector3(-16, 0, 6))
+	_check(is_equal_approx(_account().food_income, alone), "one gets everything")
+	_check(income.call(-12.0) < alone * 0.2, "next to it, another adds almost nothing (%s)" % income.call(-12.0))
+	_check(income.call(-12.0) < income.call(-4.0) and income.call(-4.0) < income.call(12.0), "more, the further away")
+	_check(game.economy.neighbours_at(data, at.call(-4.0), 0) == 1 and game.economy.neighbours_at(data, at.call(12.0), 0) == 0, "which one is told")
+	var promised: float = income.call(-4.0)
+	_finished(&"mill", Vector3(-4, 0, 6))
+	_check(absf(_account().food_income - alone - promised) < 0.12, "the number shown is what it adds (%s, %s)" % [_account().food_income - alone, promised])
+
+
 func test_mills_want_space_and_lodges_want_woods() -> void:
 	var mill := game.get_building_data(&"mill")
 	var lodge := game.get_building_data(&"lodge")

@@ -53,6 +53,10 @@ func _initialize() -> void:
 		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
 	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge"]:
 		_save("buildings/%s_1" % id, call("_" + id))
+	for joined in 16:
+		_save("buildings/joined/rampart_%d" % joined, _rampart(joined))
+	_save("buildings/rampart_1", _rampart(3))
+	_save("buildings/stairs_1", _stairs())
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower"]:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "rock", "tuft"]:
@@ -763,6 +767,42 @@ func _wall(tier: int) -> Kit:
 			kit.box(Vector3(0.55, 0.45, 0.55), Vector3(0.72 * x, height + 0.25, 0.72 * z), stone)
 	if tier == 3:
 		kit.box(Vector3(2.0, 0.14, 2.0), Vector3.UP * (height - 0.7), Kit.team(0.8))
+	return kit
+
+
+## A section of thick wall with a walkway. It has a parapet on each side where it doesn't go on; see
+## [member BuildingData.joined_models].
+func _rampart(joined: int) -> Kit:
+	var kit := Kit.new()
+	var top := 2.4
+	kit.box(Vector3(4.0, top - 0.12, 4.0), Vector3.ZERO, STONE)
+	kit.box(Vector3(4.0, 0.12, 4.0), Vector3.UP * (top - 0.12), PALE_STONE.darkened(0.12))
+	for i in 4:
+		if joined & 1 << i:
+			continue
+		var out: Vector3 = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD][i]
+		var along := Vector3(absf(out.z), 0, absf(out.x))
+		var thick := out.abs()
+		kit.box(along * 4.0 + thick * 0.3 + Vector3.UP * 0.45, out * 1.85 + Vector3.UP * top, STONE)
+		kit.box(along * 4.0 + thick * 0.14 + Vector3.UP * 0.5, out * 2.0, DARK_STONE)
+		for j in 3:
+			kit.box(along * 0.7 + thick * 0.34 + Vector3.UP * 0.45, out * 1.85 + along * (1.34 * (j - 1)) + Vector3.UP * (top + 0.45), PALE_STONE)
+			if j != 1:
+				kit.box(along * 0.5 + thick * 0.06 + Vector3.UP * 0.22, out * 2.0 + along * (0.67 * (j - 1)) + Vector3.UP * (1.1 + 0.3 * j), STONE.darkened(0.12))
+		kit.box(along * 0.7 + thick * 0.08 + Vector3.UP * 1.2, out * 2.0 + Vector3.UP * 0.85, Kit.team(0.95))
+	return kit
+
+
+## Up to a rampart, towards -z.
+func _stairs() -> Kit:
+	var kit := Kit.new()
+	var steps := 10
+	for i in steps:
+		var high := 2.4 * (i + 1) / steps
+		kit.box(Vector3(3.5, high, 6.0 / steps), Vector3(0, 0, 3.0 - 6.0 * (i + 0.5) / steps), STONE if i % 2 == 0 else STONE.lightened(0.07))
+	for side: float in [-1.0, 1.0]:
+		for i in 5:
+			kit.box(Vector3(0.25, 0.48 * (i + 1) + 0.35, 1.2), Vector3(1.87 * side, 0, 2.4 - 1.2 * i), DARK_STONE.lightened(0.05 * (i % 2)))
 	return kit
 
 

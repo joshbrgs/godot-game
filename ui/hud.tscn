@@ -454,7 +454,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
-columns = 4
+columns = 5
 
 [node name="Notice" type="Label" parent="."]
 unique_name_in_owner = true

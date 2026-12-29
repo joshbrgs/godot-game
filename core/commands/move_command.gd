@@ -3,6 +3,8 @@ extends Command
 
 ## Room between neighbours in a formation, in metres.
 const GAP := 0.4
+## Units that fit on a section of rampart.
+const PER_SECTION := 2
 
 var unit_ids: PackedInt32Array
 var target: Vector3
@@ -26,6 +28,10 @@ func execute(game: Match) -> void:
 	var units := own_units(game, unit_ids)
 	if units.is_empty():
 		return
+	var wall := game.placement.rampart_at(target)
+	if wall:
+		_man(game, wall, units)
+		return
 	var center := Vector3.ZERO
 	var spacing := 0.0
 	for unit in units:
@@ -48,9 +54,33 @@ func execute(game: Match) -> void:
 		for i in line.size():
 			var offset := right * (i - (line.size() - 1) / 2.0) - forward * (row - (rows - 1) / 2.0)
 			var slot := game.navigation.clamp_to_navmesh(target + offset * spacing)
-			var fights := aggressive and line[i].data.attack != null
-			var legs := [slot, line[i].global_position] if patrol else [slot]
-			for leg in legs.size():
-				var order := UnitOrder.attack_move(legs[leg]) if fights else UnitOrder.move(legs[leg])
-				order.repeats = patrol
-				line[i].issue_order(order, queued or leg > 0)
+			_send(line[i], slot)
+
+
+func _send(unit: Unit, slot: Vector3) -> void:
+	var fights := aggressive and unit.data.attack != null
+	var legs := [slot, unit.global_position] if patrol else [slot]
+	for leg in legs.size():
+		var order := UnitOrder.attack_move(legs[leg]) if fights else UnitOrder.move(legs[leg])
+		order.repeats = patrol
+		unit.issue_order(order, queued or leg > 0)
+
+
+## Spreads them out along the rampart, from the section pointed at.
+func _man(game: Match, wall: Building, units: Array[Unit]) -> void:
+	var sections: Array[Building] = [wall]
+	var next := 0
+	while next < sections.size() and sections.size() * PER_SECTION < units.size():
+		for beside in game.placement.joined_ramparts(sections[next]):
+			if beside not in sections:
+				sections.append(beside)
+		next += 1
+	for i in units.size():
+		# One for each section first, then a second one, and so on.
+		var section := sections[i % sections.size()]
+		var place := Vector3.ZERO
+		if units.size() > sections.size():
+			place = Vector3(1, 0, 1) if (i / sections.size()) % 2 == 0 else Vector3(-1, 0, -1)
+		var at := section.global_position + place * 0.9
+		at.y = game.terrain.height_at(at.x, at.z)
+		_send(units[i], game.navigation.closest_point(at))

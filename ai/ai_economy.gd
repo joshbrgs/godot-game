@@ -381,7 +381,7 @@ func _place_in_town(data: BuildingData) -> Variant:
 			return b.data == data and AiPlayer.flat_distance(b.global_position, center.global_position) < 26.0).size()
 	centers.sort_custom(func(a: Building, b: Building) -> bool: return counts[a] < counts[b])
 	for center in centers.slice(0, 3):
-		var cell: Variant = _placer.find_cell_near(data, center.global_position, _is_avoided)
+		var cell: Variant = _placer.find_cell_near(data, center.global_position, _is_avoided, center.build_radius())
 		if cell != null:
 			return cell
 	return null

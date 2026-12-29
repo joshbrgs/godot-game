@@ -40,8 +40,9 @@ var _quads: int
 var _heights := PackedFloat32Array()
 var _roads := PackedFloat32Array()
 var _has_water := false
-## Cells that a bridge covers.
-var _decks: Dictionary[Vector2i, bool] = {}
+## Cells where one walks on top of something: a bridge or a rampart. How high its corners are, in the
+## order of [method corners_of].
+var _decks: Dictionary[Vector2i, PackedFloat32Array] = {}
 ## One pixel for each cell that the local player knows to be paved.
 var _paved: Image
 var _paved_texture: ImageTexture
@@ -69,19 +70,28 @@ func bounds() -> Rect2:
 	return Rect2(-size / 2.0, -size / 2.0, size, size)
 
 
-## Where one can walk or land: the ground, or a bridge over it.
+## Where one can walk or land: the ground, or what is built over it.
 func height_at(x: float, z: float) -> float:
-	var height := ground_height_at(x, z)
-	if _decks and _decks.has(Vector2i(floori(x / SPACING), floori(z / SPACING))):
-		return maxf(height, DECK_LEVEL)
-	return height
+	if _decks:
+		var cell := Vector2i(floori(x / SPACING), floori(z / SPACING))
+		if _decks.has(cell):
+			var at := _decks[cell]
+			return _blend(at[0], at[1], at[2], at[3], x / SPACING - cell.x, z / SPACING - cell.y)
+	return ground_height_at(x, z)
 
 
-func set_deck(cell: Vector2i, there: bool) -> void:
-	if there:
-		_decks[cell] = true
-	else:
-		_decks.erase(cell)
+func set_deck(cell: Vector2i, corners: PackedFloat32Array) -> void:
+	_decks[cell] = corners
+
+
+func clear_deck(cell: Vector2i) -> void:
+	_decks.erase(cell)
+
+
+## Height of the ground at a cell's corners: at its position, then on along x, z, and back.
+func corners_of(cell: Vector2i) -> PackedFloat32Array:
+	var at := cell + Vector2i.ONE * (_quads / 2)
+	return [_vertex(at.x, at.y).y, _vertex(at.x + 1, at.y).y, _vertex(at.x + 1, at.y + 1).y, _vertex(at.x, at.y + 1).y]
 
 
 func ground_height_at(x: float, z: float) -> float:
@@ -92,13 +102,13 @@ func ground_height_at(x: float, z: float) -> float:
 	var fx := gx - ix
 	var fz := gz - iz
 	var at := iz * (_quads + 1) + ix
-	var h00 := _heights[at]
-	var h11 := _heights[at + _quads + 2]
-	# Same diagonal as get_faces(), so units stand exactly on the visible surface.
+	return _blend(_heights[at], _heights[at + 1], _heights[at + _quads + 2], _heights[at + _quads + 1], fx, fz)
+
+
+## Same diagonal as get_faces(), so units stand exactly on the visible surface.
+static func _blend(h00: float, h10: float, h11: float, h01: float, fx: float, fz: float) -> float:
 	if fx >= fz:
-		var h10 := _heights[at + 1]
 		return h00 + fx * (h10 - h00) + fz * (h11 - h10)
-	var h01 := _heights[at + _quads + 1]
 	return h00 + fz * (h01 - h00) + fx * (h11 - h01)
 
 
@@ -163,11 +173,13 @@ func get_faces(area: Rect2, walkable_only := false) -> PackedVector3Array:
 			var b := _vertex(ix + 1, iz)
 			var c := _vertex(ix + 1, iz + 1)
 			var d := _vertex(ix, iz + 1)
-			if _decks and _decks.has(Vector2i(ix, iz) - Vector2i.ONE * (_quads / 2)):
-				a.y = maxf(a.y, DECK_LEVEL)
-				b.y = maxf(b.y, DECK_LEVEL)
-				c.y = maxf(c.y, DECK_LEVEL)
-				d.y = maxf(d.y, DECK_LEVEL)
+			if _decks:
+				var deck: PackedFloat32Array = _decks.get(Vector2i(ix, iz) - Vector2i.ONE * (_quads / 2), PackedFloat32Array())
+				if deck:
+					a.y = deck[0]
+					b.y = deck[1]
+					c.y = deck[2]
+					d.y = deck[3]
 			if walkable_only and minf(minf(a.y, b.y), minf(c.y, d.y)) < WADING_LEVEL:
 				continue
 			faces.append_array([a, b, c, a, c, d])

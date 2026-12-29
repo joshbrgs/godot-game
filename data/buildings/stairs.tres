@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/stairs_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/stairs_1.res" id="m0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 10
+wood = 20
+ore = 5
+
+[resource]
+script = ExtResource("1")
+id = &"stairs"
+display_name = "Stairs"
+description = "Lead up to a rampart. Place them against its inner side: they serve whoever gets to them."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 3)
+height = 1.4
+max_health = 600.0
+build_time = 7.0
+vision = 6.0
+max_unevenness = 1.2
+stands_alone = true
+walkway = 2.4
+is_stairs = true
+cost = SubResource("cost")
+models = Array[Mesh]([ExtResource("m0")])

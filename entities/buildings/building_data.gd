@@ -33,6 +33,11 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var is_road := false
 ## A piece of a bridge: drawn in lines, two abreast, only over water.
 @export var is_bridge := false
+## A thick wall with a walkway on top, this high above the ground; or the stairs up to one.
+@export var walkway := 0.0
+@export var is_stairs := false
+## For ramparts: how a section looks by which sides join up with another. Bit by bit: +x, -x, +z, -z.
+@export var joined_models: Array[Mesh] = []
 ## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
 @export var capturable := false
 ## Whether workers can bring resources here.
@@ -80,6 +85,11 @@ func model(tier: int, gate := false) -> Mesh:
 ## Whether what it brings in depends on where it stands.
 func earns() -> bool:
 	return income > 0.0 or spending > 0.0
+
+
+## Whether one can stand guard on top.
+func is_rampart() -> bool:
+	return walkway > 0.0 and not is_stairs
 
 
 ## Whether it is drawn in lines.

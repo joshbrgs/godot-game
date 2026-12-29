@@ -5,9 +5,8 @@ and the ideas behind it.
 
 ## Next
 
-1. **Walls to stand on.** Two cells thick, with a walkway and stairs. Archers on top reach further and
-   are harder to hit; siege towers let troops onto the walkway instead of over the wall. Then boiling
-   oil, moats and stronger gates. Needs paths on two levels. See below.
+1. **Wall defences** for the ramparts: archer posts, cauldrons, catapult platforms, moats, gates below the
+   walkway, and an AI that builds ramparts. See below.
 2. **More upgrades.** Separate armour against blades, arrows and magic. Unit abilities: shield wall,
    volley, cavalry charge.
 3. **Factions**, two first to get the system right, then the rest. See below.
@@ -15,16 +14,31 @@ and the ideas behind it.
 5. **Lords of the keep**: a keep only falls once its lord is beaten. See below.
 6. **Boats**: a boathouse on the shore, transports, warships, fishing boats, landings by the AI.
 7. **First person**, as the hero or any soldier on foot.
-8. **Curses**: vampires and werewolves.
+8. **Textures**: see below. Can come in between, since nothing else depends on it.
+9. **Curses**: vampires and werewolves.
 
-## Walls to stand on
+## Wall defences
 
-Pieces that go on a walkway or replace a section, like the towers do now:
+Pieces that go on a rampart's walkway or replace a section, like the towers on thin walls do now:
 
 - **Archer post**: a wooden shield roof for a squad of archers, who reach further and are hard to hit.
 - **Cauldron** over a gate: boiling oil on whoever is at the foot of the wall, refilled with wood.
 - **Catapult platform**: a siege engine that belongs to the wall, with a crew from the garrison.
 - **Arrow stores**, where archers and players in first person refill.
+
+## Textures
+
+Everything is drawn in flat colours for now. Step by step, looking at the result each time:
+
+1. **Ground**: grass, dirt, rock, snow and paving with a texture each, blended where they meet and laid on
+   from all sides so that cliffs don't smear.
+2. **Buildings**: planks, stone blocks, thatch and slate, chosen by the kind of surface, so that
+   `build_models.gd` only has to say what something is made of.
+3. **People**: cloth, leather and mail, and more detail for first person.
+
+- Painted rather than photographic, to go with the simple shapes. Made by a script or under a licence that allows
+  it (CC0), and noted in `art/`.
+- One shared picture for all materials keeps it quick on a Switch or in a browser. With a setting to turn it off.
 
 ## Land and trade, later
 

@@ -2,6 +2,9 @@ class_name Entities
 extends Node3D
 ## Spawns, removes and looks up everything that has an entity id.
 
+## Share of its health that a unit loses when the rampart below it is destroyed.
+const FALL_DAMAGE := 0.35
+
 var _game: Match
 ## Goes up whenever a building appears or goes, for anything that caches them.
 var building_changes := 0
@@ -54,6 +57,9 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 		_game.navigation.set_obstacle(building.entity_id, building.footprint)
 		_game.roads.remove(building.cells))
 	building.completed.connect(_game.economy.refresh_income)
+	if data.walkway > 0.0:
+		building.completed.connect(_open_walkway.bind(building))
+		_update_joints(building)
 	return building
 
 
@@ -76,6 +82,9 @@ func remove(id: int) -> void:
 		building.queue_free()
 		if building.data.is_bridge and building.is_complete():
 			_drop_bridge(building)
+		if building.data.walkway > 0.0:
+			_drop_walkway(building)
+			_update_joints(building)
 		_game.economy.refresh_income()
 
 
@@ -188,18 +197,59 @@ func _finish_road(building: Building) -> void:
 
 
 func _open_bridge(building: Building) -> void:
-	_game.terrain.set_deck(building.cells.position, true)
+	_game.terrain.set_deck(building.cells.position, building.deck_corners(building.cells.position))
 	_game.navigation.refresh_ground(building.footprint)
 
 
 ## Whoever stood on it is lost, unless the water is shallow.
 func _drop_bridge(building: Building) -> void:
-	_game.terrain.set_deck(building.cells.position, false)
+	_game.terrain.clear_deck(building.cells.position)
 	_game.navigation.refresh_ground(building.footprint)
 	for unit in awake_units():
 		var at := unit.global_position
 		if building.footprint.has_point(Vector2(at.x, at.z)) and _game.terrain.height_at(at.x, at.z) < Terrain.WADING_LEVEL:
 			unit.health.take_damage(INF, 0)
+
+
+## It no longer blocks the way: the ground there is now its top.
+func _open_walkway(building: Building) -> void:
+	for cell in _cells_in(building.cells):
+		_game.terrain.set_deck(cell, building.deck_corners(cell))
+	_game.navigation.remove_obstacle(building.entity_id)
+	_game.navigation.refresh_ground(building.footprint)
+
+
+## Whoever stood on it falls to the ground.
+func _drop_walkway(building: Building) -> void:
+	for cell in _cells_in(building.cells):
+		_game.terrain.clear_deck(cell)
+	_game.navigation.refresh_ground(building.footprint)
+	for unit in awake_units():
+		var at := unit.global_position
+		if building.is_complete() and building.footprint.has_point(Vector2(at.x, at.z)):
+			unit.global_position.y = _game.terrain.height_at(at.x, at.z)
+			unit.health.take_damage(unit.health.maximum * FALL_DAMAGE, 0)
+
+
+func _update_joints(building: Building) -> void:
+	var around := building.cells.grow(1)
+	var told: Dictionary[int, bool] = {building.entity_id: true}
+	for cell in _cells_in(around):
+		var id := _game.placement.building_id_in(cell)
+		if id and not told.has(id):
+			told[id] = true
+			if _buildings.has(id) and _buildings[id].data.is_rampart():
+				_buildings[id].update_joints()
+	if _buildings.has(building.entity_id):
+		building.update_joints()
+
+
+static func _cells_in(area: Rect2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			cells.append(Vector2i(x, y))
+	return cells
 
 
 func _take_id() -> int:

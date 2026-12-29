@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART }
 
 ## Sections of wall or road in one order.
 const MAX_LINE := 40
@@ -27,6 +27,7 @@ static func describe(result: Result) -> String:
 		Result.TOO_FAR: return "Too far from a finished keep or village"
 		Result.ROAD: return "There is a paved road here already"
 		Result.LAND: return "Bridges go over water: drag from one bank to the other"
+		Result.NO_RAMPART: return "Stairs lead up to a rampart: place them against one"
 		Result.TOO_STEEP: return "Ground is too steep"
 	return ""
 
@@ -58,8 +59,14 @@ static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-## The cells of anything that is drawn in lines. Bridges are straight and two cells wide.
+## The cells of anything that is drawn in lines, or the first cell of each section where those are bigger.
+## Bridges are straight and two cells wide.
 static func sections(data: BuildingData, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	if data.is_rampart():
+		var blocks := line(Vector2i.ZERO, Vector2i((Vector2(to - from) / Vector2(data.size)).round()))
+		for i in blocks.size():
+			blocks[i] = from + blocks[i] * data.size
+		return blocks
 	if not data.is_bridge:
 		return line(from, to)
 	var along := Vector2i.RIGHT if absi(to.x - from.x) >= absi(to.y - from.y) else Vector2i.DOWN
@@ -95,9 +102,49 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	var heights := _game.terrain.height_range(area)
 	if not data.is_bridge and heights.y - heights.x > data.max_unevenness:
 		return Result.TOO_STEEP
+	if data.is_stairs and stairs_facing(cells, player_id) == Vector2i.ZERO:
+		return Result.NO_RAMPART
 	if not data.stands_alone and not is_in_reach(area.get_center(), player_id, data.is_rural):
 		return Result.TOO_FAR
 	return Result.OK
+
+
+## Which way stairs there would go up: along their length, to one of the player's ramparts. Zero if there is none.
+func stairs_facing(cells: Rect2i, player_id: int) -> Vector2i:
+	var along := Vector2i.DOWN if cells.size.y > cells.size.x else Vector2i.RIGHT
+	for direction: Vector2i in [along, -along]:
+		var beyond := cells
+		beyond.position += direction * cells.size
+		# The row of cells right behind the top step.
+		var row := beyond.intersection(Rect2i(cells.position - Vector2i.ONE, cells.size + Vector2i.ONE * 2))
+		var leads_up := true
+		for y in range(row.position.y, row.end.y):
+			for x in range(row.position.x, row.end.x):
+				var building := _game.entities.get_building(building_id_in(Vector2i(x, y)))
+				leads_up = leads_up and building != null and building.data.is_rampart() and building.owner_id == player_id
+		if leads_up:
+			return direction
+	return Vector2i.ZERO
+
+
+## Finished ramparts that share an edge with this one.
+func joined_ramparts(rampart: Building) -> Array[Building]:
+	var found: Array[Building] = []
+	var cells := rampart.cells
+	for i in cells.size.x:
+		for cell: Vector2i in [Vector2i(cells.position.x + i, cells.position.y - 1), Vector2i(cells.position.x + i, cells.end.y),
+				Vector2i(cells.position.x - 1, cells.position.y + i), Vector2i(cells.end.x, cells.position.y + i)]:
+			var other := _game.entities.get_building(building_id_in(cell))
+			if other and other.data.is_rampart() and other.is_complete() and other not in found:
+				found.append(other)
+	return found
+
+
+## The finished rampart that someone at this spot stands on, or null.
+func rampart_at(point: Vector3) -> Building:
+	var id := building_id_at(point)
+	var building := _game.entities.get_building(id) if id else null
+	return building if building and building.data.is_rampart() and building.is_complete() else null
 
 
 ## Whether one of the player's finished keeps, or with [param rural] village halls, covers this

@@ -39,7 +39,7 @@ func _find(id: int) -> Health:
 
 
 ## Looks for something to fight, or something closer than a target still being chased.
-func search(radius := maxf(unit.data.sight, unit.attacker.reach)) -> void:
+func search(radius := maxf(unit.data.sight, unit.attacker.full_reach())) -> void:
 	if not unit.attacker.may_search():
 		return
 	var current := current_target()
@@ -69,7 +69,8 @@ func fight(target: Health, delta: float) -> bool:
 	# Being stuck in a crowd around the target is fine; having no path to it is not.
 	var tolerance := unit.attacker.reach + unit.data.radius * 2 + 1.0
 	if mover.has_path():
-		if mover.path_ends_near(goal, tolerance):
+		var below := target.entity is Unit and not unit.attacker.can_touch(target) and not mover.path_ends_level(goal)
+		if mover.path_ends_near(goal, tolerance) and not below:
 			_unreachable_time = 0.0
 		elif not mover.is_moving():
 			_unreachable_time += delta

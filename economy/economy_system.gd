@@ -6,9 +6,11 @@ extends Node
 ## hunting lodges bring in meat: how much depends on where they stand. Wood has to be chopped.
 ## Villagers and taverns use up food and firewood.
 
-## Buildings of the same kind within this distance share what there is, so packing them together
-## earns nothing extra.
-const CROWD_RADIUS := 16.0
+## Mines, mills and the like draw on the land around them. Right next to each other, two of a kind
+## share it all and bring in no more than one. The further apart, the less they share, until
+## at the second distance each has its own.
+const CROWDED := 6.0
+const UNCROWDED := 26.0
 ## How far from a deposit's middle some of its ore can still be reached.
 const ORE_REACH := 18.0
 ## Share of the best yield that a mine gets where there is no deposit at all.
@@ -112,14 +114,20 @@ func is_near_deposit(point: Vector2, radius: float) -> bool:
 	return false
 
 
-## What a building would earn per second there: its own yield, and what the villagers living
-## around would spend.
+## What a building earns per second there: its own yield, and what the villagers living
+## around spend. For one that isn't there yet ([param own_id] is 0), what it would add: its yield
+## less what those next to it would lose.
 func income_at(data: BuildingData, area: Rect2, owner_id: int, own_id := 0) -> float:
 	var total := 0.0
 	if data.income > 0.0:
-		var others := _game.entities.all_buildings().filter(func(b: Building) -> bool:
-			return b.data == data and b.entity_id != own_id and b.is_complete())
-		total = data.income * richness_at(data, area) / (1 + _sharing(others, data, area, owner_id))
+		var others := _rivals(_game.entities.all_buildings(), data, owner_id)
+		total = data.income * richness_at(data, area) / _crowding(others, area, own_id)
+		for other in others:
+			var overlap := _overlap(other.footprint, area) if own_id == 0 else 0.0
+			if overlap > 0.0:
+				var before := _crowding(others, other.footprint, other.entity_id)
+				total -= data.income * other.richness * (1.0 / before - 1.0 / (before + overlap))
+		total = maxf(total, 0.0)
 	if data.spending > 0.0:
 		for home in _game.entities.all_buildings():
 			if (home.owner_id == owner_id and home.villagers() > 0
@@ -156,8 +164,8 @@ func refresh_income() -> void:
 			if building.data.income > 0.0:
 				earning.append(building)
 	for building in earning:
-		_earn(building, building.data.income * building.richness
-				/ maxi(_sharing(earning, building.data, building.footprint, building.owner_id), 1))
+		_earn(building, building.data.income * building.richness / _crowding(
+				_rivals(earning, building.data, building.owner_id), building.footprint, building.entity_id))
 	for home in homes:
 		# One of each kind: a market to shop at, and a tavern to drink in.
 		var nearest: Dictionary[StringName, Building] = {}
@@ -185,11 +193,29 @@ func _earn(building: Building, amount: float) -> void:
 		Account.Kind.FOOD: owner.food_income += amount
 
 
-## How many of [param buildings] draw on the same land as [param area].
-func _sharing(buildings: Array[Building], data: BuildingData, area: Rect2, owner_id: int) -> int:
+## How many others of its kind a building there would have to share with.
+func neighbours_at(data: BuildingData, area: Rect2, owner_id: int) -> int:
+	return _rivals(_game.entities.all_buildings(), data, owner_id).filter(func(b: Building) -> bool:
+		return _overlap(b.footprint, area) > 0.0).size()
+
+
+## The finished ones among [param buildings] that could be after the same things.
+static func _rivals(buildings: Array[Building], data: BuildingData, owner_id: int) -> Array[Building]:
 	return buildings.filter(func(b: Building) -> bool:
-		return (b.data == data and b.owner_id == owner_id
-				and b.footprint.get_center().distance_to(area.get_center()) < CROWD_RADIUS)).size()
+		return b.data == data and b.owner_id == owner_id and b.is_complete())
+
+
+## Among how many a building there shares what there is: 1 when it is alone.
+static func _crowding(others: Array[Building], area: Rect2, own_id: int) -> float:
+	var total := 1.0
+	for other in others:
+		if other.entity_id != own_id:
+			total += _overlap(other.footprint, area)
+	return total
+
+
+static func _overlap(a: Rect2, b: Rect2) -> float:
+	return clampf(inverse_lerp(UNCROWDED, CROWDED, a.get_center().distance_to(b.get_center())), 0.0, 1.0)
 
 
 ## Share of the ground around that could be ploughed. Looks at every other cell.

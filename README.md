@@ -144,6 +144,16 @@ hurt whatever is near the target, and a **Siege Tower** sent to an enemy wall le
 climb over that section for as long as it stays there. On generated maps the AI walls in its first
 keep (`AiWalls`).
 
+**Ramparts** are thick walls (4 m) to stand on, made of stone from the start. Drag them like a palisade, put
+**Stairs** against the inner side (they turn by themselves), and right-click the top to send troops
+up; they spread out along it. Up there archers and casters reach 3 m further and take 45% less damage from missiles, and
+blades from below can't touch anyone. Guards don't leave the wall to chase. Stairs serve whoever gets to
+them, and a Siege Tower lets its owner's units straight onto the walkway. When a section is destroyed, those on it fall
+and get hurt. For a gate, leave a gap with a section of palisade or wall in it. The AI attacks ramparts but doesn't build them yet.
+
+Nobody passes below a rampart, so its top simply counts as the ground there, as with bridges
+(`Terrain.set_deck()`): the navmesh, movement and pointing at things all follow from that.
+
 Gates and docked siege towers are passages in `NavigationSystem`: links on a navigation layer that
 only one player's searches use, so pass the player to `find_path()`.
 
@@ -171,7 +181,9 @@ the affected ones are re-baked, on a background thread. See `systems/navigation_
 | Food | Mills (wheat, on open ground) and hunting lodges (meat, among trees) | Troops, and everyone who lives here |
 
 - Nothing on the map shows where the ore is. While you place a mine, mill or lodge, a number above it says what it
-  would bring in there, and the panel says how good a spot that is. Neighbours share what there is.
+  would add there, and the panel says how good a spot that is.
+- **Packing them together doesn't pay.** Two mines or two mills side by side bring in no more than one. The
+  further apart they are, the less they share, until at 26 m each has land of its own.
 - Workers can lend a hand at mines and mills, up to four at each. They carry loads to the nearest keep,
   village, market or lumber yard, so build those close by.
 - Villagers, villages and taverns use up food and firewood all the time. When either runs out, taverns close
@@ -251,7 +263,8 @@ no files from elsewhere apart from the two fonts. After changing it, make the mo
 icons, which are photographs of them:
 
     godot --headless --path . -s res://tools/build_models.gd
-    godot --path . -s res://tools/bake_icons.gd
+    godot --path . -s res://tools/bake_icons.gd                 # all of them
+    godot --path . -s res://tools/bake_icons.gd -- rampart_1    # or just some
 
 One shader, `shaders/model.gdshader`, draws all of it: it puts in the team's colour, moves legs and
 weapons on the graphics card, and darkens what is in the fog of war. To use a model from Blender
@@ -285,6 +298,7 @@ Add `-- test_name` to run just some of them.
 - [x] Day and night, raids after dark
 - [x] Villages, garrisons, lords of keeps, maps up to 2 km
 - [x] Gold, wood, ore and food; upkeep; bridges
+- [x] Ramparts to stand on, with stairs
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

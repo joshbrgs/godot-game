@@ -23,6 +23,8 @@ const WAYPOINT_PASS_DISTANCE := 1.5
 ## When stuck further than this from the end, look for a new path before giving up.
 const RETRY_DISTANCE := 4.0
 const MAX_RETRIES := 8
+## Nobody is pushed off a rampart, or stairs, that is this much higher than what is beside it.
+const DROP := 1.2
 
 ## On open ground.
 var speed := 5.0
@@ -91,6 +93,11 @@ func path_ends_near(point: Vector3, tolerance: float) -> bool:
 	return not _path.is_empty() and ((point - _path[-1]) * Vector3(1, 0, 1)).length() <= tolerance
 
 
+## Whether it leads up onto the rampart, or down from it, where [param point] is.
+func path_ends_level(point: Vector3) -> bool:
+	return not _path.is_empty() and absf(point.y - _path[-1].y) < Attacker.ARMS_LENGTH
+
+
 ## Called by [NavigationSystem] when it is this unit's turn.
 func update_path() -> void:
 	_path_pending = false
@@ -125,7 +132,7 @@ func _follow_path(delta: float) -> Vector3:
 		return _arrive()
 	var to_waypoint := _flat_offset(_path[mini(_waypoint, last)])
 	if _is_stuck(delta, to_waypoint.length()):
-		if remaining < RETRY_DISTANCE or _retries >= MAX_RETRIES:
+		if (remaining < RETRY_DISTANCE and path_ends_level(_body.global_position)) or _retries >= MAX_RETRIES:
 			return _arrive()
 		_retries += 1
 		_reset_stuck()
@@ -198,7 +205,10 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	# A unit caught under a new building is far off the mesh: walk it out rather than teleport.
 	var next := from.move_toward(on_mesh, speed * _pace * delta)
 	_off_navmesh = not next.is_equal_approx(on_mesh)
-	next.y = terrain.height_at(next.x, next.z) + navigation.lift_at(next, player_id)
+	var lift := navigation.lift_at(next, player_id)
+	next.y = terrain.height_at(next.x, next.z) + lift
+	if lift == 0.0 and absf(next.y - from.y) > DROP and absf(terrain.height_at(from.x, from.z) - from.y) < 0.1:
+		return
 	_body.global_position = next
 	_turn_towards(safe_velocity, delta)
 

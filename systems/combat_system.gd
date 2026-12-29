@@ -8,6 +8,8 @@ const BUILDING_CELL := 16.0
 const GRID_INTERVAL := 3
 ## Arc height per metre of flight.
 const ARC := 0.12
+## Share of the damage by arrows and the like that the parapet of a rampart averts.
+const COVER := 0.45
 
 
 class Projectile:
@@ -74,7 +76,7 @@ func find_building(owner_id: int, from: Vector3, radius: float, ignored: Diction
 	for building in _buildings_near(from, radius):
 		if building.owner_id == owner_id or ignored.has(building.entity_id):
 			continue
-		if building.data.is_line() and not walls and building.attacker.attack == null:
+		if (building.data.is_line() or building.data.is_stairs) and not walls and building.attacker.attack == null:
 			continue
 		var distance := building.distance_to(from)
 		if distance <= best_distance:
@@ -112,6 +114,8 @@ func _cells_in(area: Rect2) -> Array[Vector2i]:
 func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float) -> void:
 	var squad := (target.entity as Unit).squad if target.entity is Unit else null
 	var before := squad.alive if squad else 0
+	if squad and attack.projectile_speed > 0.0 and is_on_wall(target.entity.global_position):
+		multiplier *= 1.0 - COVER
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
 	if attacker == null:
@@ -122,6 +126,11 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		attacker.squad.learn(squad.value_of(before - squad.alive))
 	elif target.is_dead():
 		attacker.squad.learn((target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+
+
+## Whether that is up on a rampart.
+func is_on_wall(point: Vector3) -> bool:
+	return _game.placement.rampart_at(point) != null
 
 
 ## Projectiles home in on their target, so a shot only misses if the target dies first.

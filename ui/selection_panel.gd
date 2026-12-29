@@ -160,7 +160,17 @@ func _show_placement(data: BuildingData) -> void:
 		var area := game.placement.cells_to_world(controller.ghost.cells)
 		_info.text = "+%.1f %s a second here%s\n%s" % [
 			game.economy.income_at(data, area, Match.LOCAL_PLAYER), Account.NAMES[data.income_kind],
-			_quality(game.economy.richness_at(data, area)) if data.source != BuildingData.Source.NOTHING else "", data.description]
+			_quality(game.economy.richness_at(data, area)) if data.source != BuildingData.Source.NOTHING else "",
+			_crowding(data, area) + data.description]
+
+
+## Says why a good spot brings in little.
+func _crowding(data: BuildingData, area: Rect2) -> String:
+	var count := game.economy.neighbours_at(data, area, Match.LOCAL_PLAYER) if data.income > 0.0 else 0
+	if count == 0:
+		return ""
+	return "Shares the land with %s. Further away brings in more.\n" % (
+			"another one" if count == 1 else "%d others" % count)
 
 
 static func _quality(richness: float) -> String:

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/rampart_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/rampart_1.res" id="m0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_0.res" id="j0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_1.res" id="j1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_2.res" id="j2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_3.res" id="j3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_4.res" id="j4"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_5.res" id="j5"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_6.res" id="j6"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_7.res" id="j7"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_8.res" id="j8"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_9.res" id="j9"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_10.res" id="j10"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_11.res" id="j11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_12.res" id="j12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_13.res" id="j13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_14.res" id="j14"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_15.res" id="j15"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 25
+wood = 10
+ore = 15
+
+[sub_resource type="Resource" id="cost_2"]
+script = ExtResource("20")
+gold = 40
+wood = 0
+ore = 20
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("cost_2")
+display_name = "Fortified Rampart"
+icon = ExtResource("icon")
+time = 14.0
+base_tier = 2
+health_bonus = 1.0
+stone = true
+
+[resource]
+script = ExtResource("1")
+id = &"rampart"
+display_name = "Rampart"
+description = "A thick wall to stand on. Hold and drag to draw it, then add stairs. Archers up there reach further and are hard to hit, and blades can't touch them."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 2.4
+max_health = 1100.0
+build_time = 8.0
+vision = 8.0
+max_unevenness = 1.6
+stands_alone = true
+is_wall = true
+walkway = 2.4
+cost = SubResource("cost")
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("m0"), ExtResource("m0")])
+joined_models = Array[Mesh]([ExtResource("j0"), ExtResource("j1"), ExtResource("j2"), ExtResource("j3"), ExtResource("j4"), ExtResource("j5"), ExtResource("j6"), ExtResource("j7"), ExtResource("j8"), ExtResource("j9"), ExtResource("j10"), ExtResource("j11"), ExtResource("j12"), ExtResource("j13"), ExtResource("j14"), ExtResource("j15")])

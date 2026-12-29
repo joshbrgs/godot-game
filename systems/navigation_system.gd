@@ -36,6 +36,8 @@ const CHANGE_MEMORY := 0.5
 const NOBODY := -1
 ## How far the way through a passage reaches past either side of it, onto the navmesh.
 const PASSAGE_OVERLAP := 1.2
+## How wide the way up onto a rampart is.
+const LADDER_WIDTH := 2.0
 
 
 class Passage:
@@ -43,6 +45,8 @@ class Passage:
 	var player_id: int
 	## How high it leads over what is there.
 	var lift: float
+	## For one that leads up onto a rampart rather than across: which way, from the outside.
+	var onto := Vector2.ZERO
 	## One strip for each way through that isn't blocked.
 	var lanes: Array[Rect2] = []
 	## The part of each lane to keep to, away from the walls beside it.
@@ -179,13 +183,15 @@ func remove_obstacle(id: int) -> void:
 
 
 ## Lets one player's units through an obstacle, straight across from side to side. With
-## [param lift], they climb over it at that height. Returns false if all sides are blocked.
-func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0) -> bool:
+## [param lift], they climb over it at that height, or with [param onto] up to the walkway there, in that
+## direction. Returns false if all sides are blocked.
+func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0, onto := Vector2.ZERO) -> bool:
 	close_passage(id)
 	var passage := Passage.new()
 	passage.area = area
 	passage.player_id = player_id
 	passage.lift = lift
+	passage.onto = onto
 	_passages[id] = passage
 	_connect_passage(passage)
 	return not passage.lanes.is_empty()
@@ -207,6 +213,8 @@ func lift_at(point: Vector3, player_id: int) -> float:
 		if passage.lift > 0.0 and passage.player_id == player_id and _lane_at(passage, point) >= 0:
 			var flat := Vector2(point.x, point.z)
 			var outside := flat.distance_to(flat.clamp(passage.area.position, passage.area.end))
+			if passage.onto and outside == 0.0:
+				return 0.0 # Up there already.
 			return passage.lift * (1.0 - smoothstep(0.0, PASSAGE_OVERLAP, outside))
 	return 0.0
 
@@ -404,6 +412,10 @@ func _layers_of(player_id: int) -> int:
 
 
 func _connect_passage(passage: Passage) -> void:
+	if passage.onto:
+		_connect_ladder(passage)
+		_on_passage_changed(passage)
+		return
 	for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
 		var reach := axis * (passage.area.size / 2.0 + Vector2.ONE * PASSAGE_OVERLAP)
 		var center := passage.area.get_center()
@@ -414,14 +426,31 @@ func _connect_passage(passage: Passage) -> void:
 				axis.x * PASSAGE_OVERLAP, axis.y * PASSAGE_OVERLAP)
 		passage.lanes.append(lane)
 		passage.tracks.append(Rect2(lane.position + margin, lane.size - margin * 2.0))
-		var link := NavigationServer3D.link_create()
-		NavigationServer3D.link_set_map(link, map)
-		NavigationServer3D.link_set_navigation_layers(link, _layers_of(passage.player_id) & ~1)
-		NavigationServer3D.link_set_start_position(link, _on_ground(center - reach))
-		NavigationServer3D.link_set_end_position(link, _on_ground(center + reach))
-		NavigationServer3D.link_set_bidirectional(link, true)
-		passage.links.append(link)
+		_link(passage, center - reach, center + reach)
 	_on_passage_changed(passage)
+
+
+## From in front of a rampart to its walkway, which begins at the agents' radius from the edge.
+func _connect_ladder(passage: Passage) -> void:
+	var edge := passage.area.get_center() - passage.onto * passage.area.size / 2.0
+	var outside := edge - passage.onto * PASSAGE_OVERLAP
+	if _is_obstructed(outside):
+		return
+	var beside := passage.onto.orthogonal().abs() * LADDER_WIDTH / 2.0
+	var lane := Rect2(outside - beside, beside * 2.0).expand(edge + passage.onto * AGENT_RADIUS + beside)
+	passage.lanes.append(lane.abs())
+	passage.tracks.append(lane.abs())
+	_link(passage, outside, edge + passage.onto * (AGENT_RADIUS + 0.4))
+
+
+func _link(passage: Passage, from: Vector2, to: Vector2) -> void:
+	var link := NavigationServer3D.link_create()
+	NavigationServer3D.link_set_map(link, map)
+	NavigationServer3D.link_set_navigation_layers(link, _layers_of(passage.player_id) & ~1)
+	NavigationServer3D.link_set_start_position(link, _on_ground(from))
+	NavigationServer3D.link_set_end_position(link, _on_ground(to))
+	NavigationServer3D.link_set_bidirectional(link, true)
+	passage.links.append(link)
 
 
 func _disconnect_passage(passage: Passage) -> void:

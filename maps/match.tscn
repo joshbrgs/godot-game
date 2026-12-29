@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://data/buildings/wall.tres" id="wall"]
 [ext_resource type="Resource" path="res://data/buildings/road.tres" id="road"]
 [ext_resource type="Resource" path="res://data/buildings/bridge.tres" id="b_bridge"]
+[ext_resource type="Resource" path="res://data/buildings/rampart.tres" id="b_rampart"]
+[ext_resource type="Resource" path="res://data/buildings/stairs.tres" id="b_stairs"]
 [ext_resource type="Resource" path="res://data/buildings/tavern.tres" id="b_tavern"]
 [ext_resource type="Resource" path="res://data/buildings/lodge.tres" id="b_lodge"]
 [ext_resource type="Resource" path="res://data/buildings/mill.tres" id="b_mill"]
@@ -129,7 +131,7 @@ worker = ExtResource("13")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("wall")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
