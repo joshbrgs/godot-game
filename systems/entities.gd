@@ -84,7 +84,8 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	return building
 
 
-func remove(id: int) -> void:
+## Ruins that only somebody's memory still holds go [param quietly]: what they left behind lies there already.
+func remove(id: int, quietly := false) -> void:
 	if _units.has(id):
 		if _units[id].health.is_dead():
 			unit_lost.emit(_units[id])
@@ -100,7 +101,7 @@ func remove(id: int) -> void:
 			_game.economy.refresh_income()
 	elif _buildings.has(id):
 		var building := _buildings[id]
-		if building.health.is_dead():
+		if building.health.is_dead() and not quietly:
 			building_lost.emit(building)
 		building.garrison.release(building.health.is_dead())
 		_game.interiors.on_building_removed(building)

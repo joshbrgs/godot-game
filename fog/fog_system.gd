@@ -138,7 +138,7 @@ func load_state(state: Dictionary) -> void:
 	for ghost: Dictionary in state.ghosts:
 		# Losing it again leaves the same stand-in as before.
 		_game.entities.load_building(ghost)
-		_game.entities.remove(ghost.id)
+		_game.entities.remove(ghost.id, true)
 
 
 func _physics_process(_delta: float) -> void:
