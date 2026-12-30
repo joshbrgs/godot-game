@@ -261,15 +261,20 @@ func blast(at: Vector3, radius: float) -> void:
 				_come_down(cell, away)
 
 
-## No longer drawn where it stood, if anybody sees it. Otherwise it stays until somebody does.
+## On whoever is below. No longer drawn where it stood, if anybody sees it; otherwise it stays until somebody does.
 func _come_down(cell: Vector2i, away: Vector3) -> void:
+	away = (away * Vector3(1, 0, 1)).normalized()
+	if away == Vector3.ZERO:
+		away = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+	var stands := _place_of(cell, _size_of(cell))
+	_game.collapses.fell(stands.origin, _blocks[_block_of(cell)].trees[kind_of(cell)].mesh.get_aabb().end.y * _size_of(cell), away)
 	if _looks.get(cell, Look.HIDDEN) == Look.HIDDEN or not _game.fog.can_see(Match.LOCAL_PLAYER, position_of(cell)):
 		return
 	var block := _blocks[_block_of(cell)]
 	_draw_tree(cell, Look.HIDDEN)
 	_looks.erase(cell)
 	block.indices.erase(cell)
-	felled.emit(block.trees[kind_of(cell)].mesh, _place_of(cell, _size_of(cell)), away)
+	felled.emit(block.trees[kind_of(cell)].mesh, stands, away)
 
 
 ## Matches the trees to what the local player knows. Called by [FogSystem] with the areas

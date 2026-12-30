@@ -157,6 +157,7 @@
 [ext_resource type="Resource" path="res://data/units/rider.tres" id="17"]
 [ext_resource type="Resource" path="res://data/units/ladder.tres" id="ladder"]
 [ext_resource type="Script" path="res://systems/debris.gd" id="debris"]
+[ext_resource type="Script" path="res://systems/collapse_system.gd" id="collapses"]
 [ext_resource type="Script" path="res://systems/combat_system.gd" id="18"]
 [ext_resource type="Resource" path="res://data/abilities/blink.tres" id="sp0"]
 [ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="sp1"]
@@ -366,6 +367,9 @@ script = ExtResource("85")
 
 [node name="MountSystem" type="Node3D" parent="."]
 script = ExtResource("mounts")
+
+[node name="CollapseSystem" type="Node" parent="."]
+script = ExtResource("collapses")
 
 [node name="Debris" type="Node3D" parent="."]
 script = ExtResource("debris")

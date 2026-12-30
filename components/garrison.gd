@@ -122,6 +122,10 @@ func admit(unit: Unit) -> void:
 	_game.entities.remove(unit.entity_id)
 
 
+func member_ids() -> PackedInt32Array:
+	return PackedInt32Array(_members.map(func(m: Member) -> int: return m.state.id))
+
+
 ## Sends everyone out. When they [param flee], they are hurt.
 func release(flee := false) -> void:
 	var members := _members.duplicate()

@@ -63,6 +63,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var curses: CurseSystem = $CurseSystem
 @onready var spoils: SpoilsSystem = $SpoilsSystem
 @onready var mounts: MountSystem = $MountSystem
+@onready var collapses: CollapseSystem = $CollapseSystem
 @onready var debris: Debris = $Debris
 @onready var cargo: CargoSystem = $CargoSystem
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
@@ -147,6 +148,7 @@ func _ready() -> void:
 	autosave.setup(self)
 	alarm.setup(self, $CameraRig)
 	reactions.setup(self)
+	collapses.setup(self)
 	debris.setup(self)
 	play_log.setup(self)
 	($Soundscape as Soundscape).setup(self, $CameraRig)

@@ -70,6 +70,9 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	game.combat.winding_up.connect(func(attacker: Unit, unit: Unit, seconds: float) -> void:
 		if unit == captain.unit():
 			_bearings.append([attacker.global_position, seconds, seconds, WARNING]))
+	game.collapses.looming.connect(func(unit: Unit, from: Vector3, seconds: float) -> void:
+		if unit == captain.unit():
+			_bearings.append([from, seconds, seconds, WARNING]))
 	game.combat.captain_struck.connect(func(unit: Unit, attacker: Unit, _share: float, warded: bool) -> void:
 		if unit == captain.unit() and attacker and not warded:
 			_bearings.append([attacker.global_position, HURT_TIME, HURT_TIME, HURT]))

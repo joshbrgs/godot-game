@@ -2,7 +2,7 @@ class_name Debris
 extends Node3D
 ## Things that break, for the eye: trees tip over and hit the ground, walls topple, buildings cave in, and pieces fly, bounce
 ## and come to rest. A small simulation of its own, which costs less than rigid bodies and needs no colliders. Changes nothing
-## about the match.
+## about the match: whom it hurts is up to [CollapseSystem].
 
 ## Something heavy came down there.
 signal crashed(at: Vector3, weight: float)
@@ -18,7 +18,6 @@ const SINKS := 2.0
 const MOST_TRUNKS := 24
 const TRUNK_LIES := 16.0
 const SHUDDER := 0.2
-const CAVES_IN := 1.1
 const STONE: Array[Color] = [Color("8d8a84"), Color("a19d95"), Color("6f6d69")]
 const WOOD: Array[Color] = [Color("7a5a3a"), Color("5f452c"), Color("93704a")]
 const LEAVES: Array[Color] = [Color("4c6b35"), Color("5f7d3d"), Color("3d5a2c")]
@@ -54,8 +53,8 @@ class Trunk:
 	var stands: Transform3D
 	var axis: Vector3
 	var length: float
-	var angle := 0.06
-	var speed := 0.12
+	var angle := CollapseSystem.LEANS
+	var speed := CollapseSystem.TIPS
 	## How far it can tip before it lies on the ground.
 	var end := PI / 2.0
 	var has_hit := false
@@ -70,8 +69,6 @@ var trunks: Array[Trunk] = []
 var _game: Match
 var _drawn := MultiMeshInstance3D.new()
 var _dust := MultiMeshInstance3D.new()
-## Where the last blow at each building came from, as long as it stands.
-var _struck_from: Dictionary[int, Vector3] = {}
 
 
 func setup(game: Match) -> void:
@@ -89,7 +86,6 @@ func setup(game: Match) -> void:
 	_dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	game.forest.felled.connect(_on_felled)
 	game.combat.landed.connect(_on_landed)
-	game.combat.harmed.connect(_on_harmed)
 	game.combat.blasted.connect(_on_blasted)
 	game.entities.building_lost.connect(_on_building_lost)
 	game.entities.unit_lost.connect(_on_unit_lost)
@@ -222,7 +218,7 @@ func _move_trunk(trunk: Trunk, delta: float) -> void:
 			trunks.erase(trunk)
 			trunk.body.queue_free()
 		return
-	trunk.speed += 1.5 * GRAVITY / trunk.length * sin(trunk.angle) * delta
+	trunk.speed += CollapseSystem.quicken(trunk.length, trunk.angle, delta)
 	trunk.angle += trunk.speed * delta
 	if trunk.angle >= trunk.end:
 		trunk.angle = trunk.end
@@ -259,14 +255,9 @@ func _on_landed(attack: AttackData, target: Health, at: Vector3) -> void:
 	var building := target.entity as Building
 	if building == null or attack.kind != AttackData.Kind.CRUSHING or not _is_seen(at):
 		return
-	var push := _push_on(building) * 2.0
+	var push := _game.collapses.push_on(building) * 2.0
 	burst(at, 7, _made_of(building), Vector3(building.footprint.size.x, 1.0, building.footprint.size.y) * 0.45, push, 0.32)
 	dust(at, 1.0)
-
-
-func _on_harmed(attacker: Unit, target: Health, _felled: int) -> void:
-	if attacker and target.entity is Building and not target.is_dead():
-		_struck_from[target.entity_id] = attacker.global_position
 
 
 func _on_blasted(at: Vector3, radius: float) -> void:
@@ -275,16 +266,14 @@ func _on_blasted(at: Vector3, radius: float) -> void:
 
 
 func _on_building_lost(building: Building) -> void:
-	var push := _push_on(building)
-	_struck_from.erase(building.entity_id)
-	var data := building.data
-	if not _is_seen(building.global_position) or data.is_road or data.is_bridge or data.capturable or not building.has_begun():
+	var push := _game.collapses.push_on(building)
+	if not _is_seen(building.global_position) or not _game.collapses.breaks(building):
 		return
 	var area := building.footprint.size
-	var high := data.height
+	var high := building.data.height
 	var body := building.likeness()
 	var stands := building.global_transform
-	if data.is_line() and not data.is_rampart() and push:
+	if _game.collapses.topples(building):
 		tip(body, stands, high, push)
 	else:
 		_cave_in(body, stands, high, push)
@@ -313,15 +302,8 @@ func _cave_in(body: Node3D, stands: Transform3D, high: float, push: Vector3) -> 
 	var fall := body.create_tween()
 	fall.tween_method(func(t: float) -> void:
 		var shake := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 0.05 * (1.0 - t)
-		body.global_transform = Transform3D(Basis(axis, lean * t * t) * stands.basis, stands.origin + shake + Vector3.DOWN * (high * 1.25 + 0.5) * t * t), 0.0, 1.0, CAVES_IN)
+		body.global_transform = Transform3D(Basis(axis, lean * t * t) * stands.basis, stands.origin + shake + Vector3.DOWN * (high * 1.25 + 0.5) * t * t), 0.0, 1.0, CollapseSystem.CAVES_IN)
 	fall.tween_callback(body.queue_free)
-
-
-## Which way it was pushed by the last blow, or zero.
-func _push_on(building: Building) -> Vector3:
-	if not _struck_from.has(building.entity_id):
-		return Vector3.ZERO
-	return ((building.global_position - _struck_from[building.entity_id]) * Vector3(1, 0, 1)).normalized()
 
 
 func _made_of(building: Building) -> Array[Color]:

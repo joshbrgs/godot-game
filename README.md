@@ -62,8 +62,12 @@ The same list is in the game, under Controls in the main menu and the pause menu
 
 `Debris` is a small simulation of falling and bouncing, with gravity, spin and friction. Felled trees tip over away from whoever cut them and shake the
 ground, bombs flatten the trees they hit, stones and bombs knock pieces out of walls, palisades topple away from the last blow, and
-ramparts and buildings cave in. It is for the eye only: rubble blocks nobody and hurts nobody, there is a limit to how much there is, and nothing is drawn
+ramparts and buildings cave in. All of that is for the eye: rubble blocks nobody, there is a limit to how much there is, and nothing is drawn
 where you can't see. Bombs do take trees away for good.
+
+What it does to people is up to `CollapseSystem`, seen or not: a tree kills up to two soldiers of each squad below it, a palisade up to three of those
+it falls on, and rubble up to two of those right beside. It doesn't care whose they are. In person, a mark around the aim shows where it comes from
+while there is still time to step aside. Workers who fell trees know how, and aren't hit.
 
 ## Layout
 
