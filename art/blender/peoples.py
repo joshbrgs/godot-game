@@ -388,7 +388,7 @@ def tree(k, at, girth, trunk, seed, door_too=True, crown=1.0):
 	for s, z in ((-1.0, 1.0), (1.0, 1.5)) + (((-1.0, 2.4), (1.0, 2.7)) if trunk > 2.6 else ()):
 		a = -math.pi / 2 + s * 0.85
 		r = girth * (0.95 - 0.23 * (z - 0.6) / max(trunk - 0.6, 0.1)) + 0.02
-		k.box((0.24, 0.1, 0.36), (ax + math.cos(a) * r, ay + math.sin(a) * r, z), "ember", ("Z", math.degrees(a) + 90.0), tag="window")
+		k.box((0.24, 0.1, 0.36), (ax + math.cos(a) * r, ay + math.sin(a) * r, z), "window", ("Z", math.degrees(a) + 90.0), tag="window")
 		k.box((0.32, 0.08, 0.06), (ax + math.cos(a) * (r + 0.04), ay + math.sin(a) * (r + 0.04), z - 0.22), "pale_wood", ("Z", math.degrees(a) + 90.0), tag="sill")
 
 
@@ -439,9 +439,9 @@ def elves(k, tier, joined):
 		k.rock((1.2, 1.3, 0.8), (x, 0.15 + (0.3 if i % 2 else -0.3), high + 0.75), ("dark_leaves", "light_leaves")[i % 2], 50 + i + joined * 5, 30 * i, 0.12, 2, "leaves")
 	for x in (1.05, -1.45):
 		if left < x < right:
-			k.box((0.3, 0.1, 0.45), (x, -0.62, 0.75), "ember", tag="window")
+			k.box((0.3, 0.1, 0.45), (x, -0.62, 0.75), "window", tag="window")
 			if big:
-				k.box((0.3, 0.1, 0.45), (x, -0.62, 1.6), "ember", tag="window")
+				k.box((0.3, 0.1, 0.45), (x, -0.62, 1.6), "window", tag="window")
 	tree(k, (-0.25, -0.5), 0.82, high + 0.9 + (0.3 if big else 0.0), joined + tier)
 	if big:
 		gallery(k, (-0.25, -0.5), high + 0.05, 1.15)
@@ -498,7 +498,7 @@ def wheel_door(k, x, y, centre_z, radius):
 
 def grille(k, x, y, z, w=0.36, h=0.42):
 	k.box((w + 0.16, 0.12, h + 0.16), (x, y, z), "pale_stone", tag="frame")
-	k.box((w, 0.14, h), (x, y - 0.01, z), "ember", tag="glass")
+	k.box((w, 0.14, h), (x, y - 0.01, z), "window", tag="glass")
 	for t in (-1.0, 0.0, 1.0):
 		k.box((0.03, 0.16, h), (x + t * w * 0.3, y - 0.02, z), "dark_iron", tag="bar")
 
@@ -883,7 +883,7 @@ def elves_keep(k, tier):
 		k.cylinder(0.42, high, (sx, sy, 0.3), "pale_stone", segments=8, top=0.32, tag="spire")
 		k.cylinder(0.5, 0.15, (sx, sy, 0.3 + high), "pale_wood", segments=8, tag="ring")
 		k.cylinder(0.48, 1.7, (sx, sy, 0.45 + high), "team_slate", segments=8, top=0.0, tag="cap")
-		k.box((0.14, 0.1, 0.4), (sx, sy - 0.33, 0.3 + high * 0.7), "ember", ("Z", math.degrees(a) - 90.0), tag="window")
+		k.box((0.14, 0.1, 0.4), (sx, sy - 0.33, 0.3 + high * 0.7), "window", ("Z", math.degrees(a) - 90.0), tag="window")
 	# The gate: two leaves of pale wood under a pointed arch of living wood.
 	fy = at[1] - girth * 1.12
 	k.box((1.5, 0.5, 2.0), (0, fy + 0.2, 0.3 + 1.0), "hollow", tag="way")

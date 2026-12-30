@@ -12,6 +12,7 @@ extends SceneTree
 
 ## The size that everything is measured in.
 const BASE := 256
+const ROWS_OF_THATCH := 4
 
 var SIDE := BASE
 ## How many pixels here for each pixel of a BASE picture.
@@ -199,32 +200,55 @@ func _paving() -> void:
 
 
 ## Boards from left to right, with the grain along them.
+## Planks: the grain bends round knots and opens into pores, the weather has split some of it along the grain, and
+## boards butt end to end with a pair of nails either side of the joint. Measured in pixels of BASE.
 func _wood() -> void:
 	const BOARDS := 8
 	var broad := _cloud(4, 2)
+	var rings := _cloud(8, 2)
 	var fine := _cloud(64, 1)
 	var tall := SIDE / BOARDS
 	for board in BOARDS:
 		var shade := _random.randf_range(0.82, 1.14)
 		var shift := int(_random.randi() % BASE * K)
 		var end := int(_random.randi() % BASE * K)
-		var knot := Vector2(_random.randf() * SIDE, tall * _random.randf_range(0.35, 0.65))
+		var knots: Array[Vector2] = []
+		for k in _random.randi_range(0, 2):
+			knots.append(Vector2(_random.randf() * SIDE, tall * _random.randf_range(0.3, 0.7)))
+		var ring_scale := _random.randf_range(0.7, 1.2)
 		for down in tall:
 			for x in SIDE:
 				var i := (board * tall + down) * SIDE + x
-				var off := _around(Vector2(x - knot.x, 0)).x
-				var from_knot := Vector2(off * 0.35, down - knot.y).length() / K
-				# The grain bends around the knot. In pixels of BASE.
-				var line := down / K + broad[(i + shift) % broad.size()] * 14.0 + signf(down - knot.y) * 5.0 * exp(-from_knot * 0.2)
-				var grain := 0.5 + 0.5 * sin(line * 1.7) * sin(line * 0.53 + 1.0)
-				var streak := fine[((board * tall + down) * SIDE + (int(x / (9 * K)) + shift) % SIDE)]
-				var color := shade * (0.8 + 0.2 * grain + 0.24 * (streak - 0.5))
-				color *= lerpf(0.55, 1.0, smoothstep(2.0, 5.0, from_knot))
+				var line := down / K + broad[(i + shift) % broad.size()] * 14.0
+				var near_knot := 1000.0
+				for knot in knots:
+					var from := Vector2(_around(Vector2(x - knot.x, 0)).x * 0.3, down - knot.y).length() / K
+					near_knot = minf(near_knot, from)
+					# The grain swerves round the knot.
+					line += signf(down - knot.y) * 4.5 * exp(-from * 0.22)
+				var ring := 0.5 + 0.5 * sin(line * 1.7 * ring_scale + rings[i] * 6.0)
+				var late := smoothstep(0.55, 0.95, ring)
+				var pore := fine[((board * tall + down) * SIDE + (int(x / (6 * K)) + shift) % SIDE)]
+				var color := shade * (0.86 - 0.2 * late + 0.22 * (pore - 0.5))
+				# Knots: dark, with a darker rim.
+				color *= lerpf(0.45, 1.0, smoothstep(1.5, 4.5, near_knot)) * lerpf(0.85, 1.0, smoothstep(4.5, 6.5, near_knot))
 				var edge := minf(minf(down, tall - 1 - down), absf(_around(Vector2(x - end, 0)).x)) / K
-				_colors[i] = Vector3(1.0, 0.99, 0.96) * color * lerpf(0.42, 1.0, smoothstep(-0.5, 2.0, edge))
-				# Each board stands out from the gaps, rounded off at its edges, with the grain a little raised and knots sunk.
-				_heights[i] = smoothstep(-0.5, 3.0, edge) * (0.72 + 0.1 * grain + 0.1 * streak) * lerpf(0.8, 1.0, smoothstep(2.0, 5.0, from_knot))
-
+				_colors[i] = Vector3(1.0, 0.985, 0.95) * color * lerpf(0.42, 1.0, smoothstep(-0.5, 2.0, edge))
+				# Each board stands out from the gaps, rounded off at its edges, with the late wood a little sunk.
+				_heights[i] = smoothstep(-0.5, 3.0, edge) * (0.74 + 0.08 * (1.0 - late) + 0.08 * pore) * lerpf(0.82, 1.0, smoothstep(1.5, 4.5, near_knot))
+		# Checks: thin splits along the grain.
+		for n in _random.randi_range(1, 4):
+			var y := board * tall + _random.randf_range(3.0, tall / K - 4.0) * K
+			var x0 := _random.randf() * SIDE
+			var length := _random.randf_range(15.0, 85.0) * K
+			for step in int(length):
+				_thin_dab(Vector2(x0 + step, y + sin(step / K * 0.1) * 0.8 * K), Vector3.ONE * 0.35 * shade, 0.2, 0.6 * sin(PI * step / length))
+		# Nails either side of the butt joint.
+		for side in [-2.5, 2.5]:
+			for third in [0.3, 0.7]:
+				var head := Vector2(end + side * K, board * tall + tall * third)
+				_dab(head, Vector3(0.32, 0.31, 0.3), 0.9, 1.0)
+				_dab(head + Vector2(0.6, 0.8) * K, Vector3(0.55, 0.36, 0.22), 0.7, 0.4)
 
 func _stone() -> void:
 	_paving()
@@ -232,27 +256,45 @@ func _stone() -> void:
 
 ## Bundles of straw in overlapping rows.
 func _thatch() -> void:
-	const ROWS := 4
+	const ROWS := ROWS_OF_THATCH
+	const STRAWS := 1500
 	var warp := _cloud(8, 2)
+	var age := _cloud(6, 2)
 	for i in _colors.size():
-		_colors[i] *= 0.6
+		_colors[i] *= 0.5
 	var tall := float(SIDE) / ROWS
-	# From the bottom up, as thatchers do it, and then the ends of the last row once more, over the first.
+	# From the bottom up, as thatchers do it, and then the ends of the last row once more, over the first. A finer
+	# picture has finer straws, and more of them from its own dice, between those that both have.
 	for turn in ROWS + 1:
 		var row := ROWS - 1 - turn % ROWS
-		for n in 1500:
-			var x := _random.randf() * SIDE
-			var length := tall * _random.randf_range(0.9, 1.35)
-			var foot := (row + 1) * tall + ((warp[int(x) + SIDE * int(row * 9 * K)] - 0.5) * 22.0 + _random.randf_range(-5.0, 3.0)) * K
-			var lean := _random.randf_range(-0.1, 0.1)
-			var shade := _random.randf_range(0.8, 1.2)
-			var hue := Vector3(1.0, 0.97, 0.86).lerp(Vector3(1.05, 1.0, 0.95), _random.randf())
-			var thick := _random.randf_range(0.75, 1.0)
-			for each in int((length if turn < ROWS else length * 0.4) / K):
-				# Darker up where the row above lies on it, and lower: the ends stick out over the row below.
-				var step := each * K
-				_dab(Vector2(x + lean * step, foot - step), hue * shade * lerpf(1.2, 0.55, step / length), thick * lerpf(1.0, 0.35, step / length), 0.8)
+		for n in STRAWS:
+			_straw(_random, turn, row, tall, warp, age)
+		for n in int(STRAWS * (K - 1.0) * 1.5):
+			_straw(_fine_random, turn, row, tall, warp, age)
 
+
+## One straw: lit along one side, with a node in it, now and then old and grey, and its cut end at the foot.
+func _straw(dice: RandomNumberGenerator, turn: int, row: int, tall: float, warp: PackedFloat32Array, age: PackedFloat32Array) -> void:
+	var x := dice.randf() * SIDE
+	var length := tall * dice.randf_range(0.9, 1.35)
+	var foot := (row + 1) * tall + ((warp[int(x) + SIDE * int(row * 9 * K)] - 0.5) * 22.0 + dice.randf_range(-5.0, 3.0)) * K
+	var lean := dice.randf_range(-0.1, 0.1)
+	var coin := dice.randf()
+	var old := age[posmod(int(foot), SIDE) * SIDE + int(x)] > 0.62 and coin < 0.5
+	var shade := dice.randf_range(0.8, 1.2) * (0.72 if old else 1.0)
+	var hue := Vector3(0.9, 0.9, 0.86) if old else Vector3(1.0, 0.97, 0.86).lerp(Vector3(1.05, 1.0, 0.95), dice.randf())
+	var node := dice.randf_range(0.3, 0.7) * length
+	var cut := dice.randf() < 0.35
+	var steps := int(length if turn < ROWS_OF_THATCH else length * 0.4)
+	for step in steps:
+		var t := step / length
+		var at := Vector2(x + lean * step, foot - step)
+		# Darker up where the row above lies on it, and lower: the ends stick out over the row below.
+		var tone := hue * shade * lerpf(1.2, 0.55, t) * (0.8 if absf(step - node) < K else 1.0)
+		_thin_dab(at, tone * 1.12, lerpf(1.0, 0.35, t), 0.85)
+		_thin_dab(at + Vector2(0.9, 0.0), tone * 0.8, lerpf(0.9, 0.3, t), 0.7)
+	if turn < ROWS_OF_THATCH and cut:
+		_dab(Vector2(x, foot + 0.5 * K), hue * shade * 1.3, 1.0, 0.8)
 
 ## Wooden or slate shingles, each row lapping over the one below.
 func _shingles() -> void:
@@ -531,6 +573,19 @@ func _dab(at: Vector2, color: Vector3, height: float, strength := 1.0) -> void:
 	if K != 1.0:
 		_big_dab(at, color, height, strength)
 		return
+	var corner := Vector2i(at.floor())
+	for y in 2:
+		for x in 2:
+			var share := (1.0 - absf(at.x - corner.x - x)) * (1.0 - absf(at.y - corner.y - y))
+			var i := posmod(corner.y + y, SIDE) * SIDE + posmod(corner.x + x, SIDE)
+			var cover := minf(share * 1.7 * strength, 1.0)
+			_colors[i] = _colors[i].lerp(color, cover)
+			_heights[i] = lerpf(_heights[i], height, cover)
+
+
+## A dot a little over one pixel wide, of this picture and not of BASE: for what is fine, like a straw or a split,
+## which only a finer picture can draw finer.
+func _thin_dab(at: Vector2, color: Vector3, height: float, strength := 1.0) -> void:
 	var corner := Vector2i(at.floor())
 	for y in 2:
 		for x in 2:

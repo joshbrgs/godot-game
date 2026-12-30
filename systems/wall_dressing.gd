@@ -40,11 +40,13 @@ func count(kind := &"") -> int:
 	return _placed.filter(func(each: Array) -> bool: return each[0] == index).size()
 
 
-## Where each one stands, for tests and for looking.
-func placed() -> Array[Transform3D]:
+## Where each one stands, or each of that kind.
+func placed(kind := &"") -> Array[Transform3D]:
 	var all: Array[Transform3D] = []
+	var index := KINDS.find(kind)
 	for each in _placed:
-		all.append(each[2])
+		if not kind or each[0] == index:
+			all.append(each[2])
 	return all
 
 

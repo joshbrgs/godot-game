@@ -850,7 +850,23 @@ market, tables by the tavern, training dummies by the barracks and paddocks by t
 town around a keep or village is. Past five buildings a town digs a well, past six it puts up signposts where roads
 meet, past nine torches along its roads, and past twelve banners around the keep. They are only for looks, and give
 way to whatever is built where they stand. Smithies get a forge, an anvil and a grindstone, and barracks and keeps armour
-stands, sword racks and barrels of arrows. Inside, the great hall has fireplaces either side of the door, chandeliers
+stands, sword racks and barrels of arrows. Villages raise rune stones and dig troughs, stables get a trough, shrines
+stand among rune stones and boathouses hang fish to dry. Homes get chopping blocks and beehives, mills, mines and
+lumber yards wheelbarrows, and lodges hides stretched on frames. Homes and halls have a lantern post by the door.
+
+**Up close**, windows are leaded: small diamonds of crown glass in lead, set back in a frame under a lintel, that
+reflect the sky by day, each pane a little differently, and let the light through at night but not the lead
+(`model.gdshader`, which knows window glass by its colour). In person the nearest shadow map covers only a few metres,
+so that sills, beams and the edges of thatch cast shadows of their own, and with the most effects the sun is a disc and
+shadows soften as they fall. Wood has rings that swerve round knots, splits along the grain and nailed joints, and
+thatch is single straws, lit along one side, some grey with age, with their cut ends showing at the foot of each row.
+
+**At night** the towns are lit (`NightLights`): torches, fire bowls, forges, the lanterns by the doors and those over
+the doors in the walls give real light that flickers, on the ground and the walls and whoever walks past, while windows
+glow. Only the 24 nearest the camera shine, and the 4 nearest of those cast shadows. In the lost mine some of the
+lanterns on the walls still burn, and daylight comes in at the door of every delve.
+
+Inside, the great hall has fireplaces either side of the door, chandeliers
 over the tables and armour between the pillars, and the taproom a stone fireplace, a keg rack, a shelf of goods and hams
 hung over the counter (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
 
@@ -971,7 +987,10 @@ and the blocks come back further out, on horseback and in another shape. A unit 
 glTF scene with a skeleton and animations. The units of the line on foot (swords, axes, hammers, spears and bows) have
 one, and so does the Worker: the mannequin of Quaternius's Universal Animation Library (CC0, in
 `art/people/animations/ual`). Mages, menders, sappers and the undead are still blocks. It carries the weapons of
-`art/models/weapons`, made by `build_models.gd`: the weapon of its kind in the right hand (a bow in the left), a shield
+`art/models/weapons`: the blades, axes, hammers, spears, staffs, clubs, torches and bows are shaped in Blender
+(`art/blender/weapons.py`, with fullered lens-shaped blades, wrapped grips, wheel pommels and bearded axe heads, baked
+by `tools/bake_weapons.gd`), and shields and helmets by `build_models.gd`, which also puts the Blender weapons into the
+first-person hands. The weapon of its kind goes in the right hand (a bow in the left), a shield
 on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite, or the
 legionary's tower, instead of the round shield), `rig_off_hand` (a second weapon, struck with by turns in a mirrored
 blow), and `rig_build` and `rig_head`: orcs are tall and broad, dwarves short and broad, goblins small with big heads.

@@ -430,6 +430,17 @@ func test_villagers_carry_pouches_and_bags_and_lords_wear_cloaks() -> void:
 	_check(Features.roll(wolf, 3, 0).gear.is_empty(), "werewolves carry nothing")
 
 
+func test_weapons_from_blender_are_in_the_hands_that_hold_them() -> void:
+	for id: String in ["sword", "dagger", "greatsword", "axe", "great_axe", "hammer", "maul", "spear", "staff", "club", "torch"]:
+		var weapon := load("res://art/models/weapons/%s.res" % id) as Mesh
+		var held := load("res://art/models/hands/%s.res" % id) as Mesh
+		_check(weapon.surface_get_array_len(0) > 300, "%s is shaped with care: %d" % [id, weapon.surface_get_array_len(0)])
+		var reach := weapon.get_aabb()
+		_check(held.get_aabb().grow(0.01).encloses(reach), "the hand holds all of the %s" % id)
+		_check(reach.has_point(Vector3(0, 0.01, 0)) or reach.grow(0.03).has_point(Vector3.ZERO), "the %s's grip is at the origin" % id)
+	_check(load("res://art/models/hands/draw.res") is Mesh, "a hand to draw the string with")
+
+
 func test_ones_own_hands_are_in_ones_own_skin() -> void:
 	await _clear()
 	var unit := game.entities.spawn_unit(load("res://data/units/militia.tres") as UnitData, 0, Vector3.ZERO)
