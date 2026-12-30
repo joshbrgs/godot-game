@@ -218,7 +218,7 @@ func test_boats_ride_the_swell_and_leave_a_wake() -> void:
 	var motion: BoatMotion = ship.get_node(^"BoatMotion")
 	var wake: GPUParticles3D = motion.get_child(0)
 	var heights := PackedFloat32Array()
-	for i in 30:
+	for i in ceili(BoatMotion.PERIOD * Engine.physics_ticks_per_second): # A whole swell, since it hardly moves near a crest.
 		await get_tree().process_frame
 		heights.append(ship.squad.position.y)
 	_check(Array(heights).max() - Array(heights).min() > 0.01, "it rises and falls lying still")
