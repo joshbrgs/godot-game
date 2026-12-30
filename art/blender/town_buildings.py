@@ -127,6 +127,10 @@ def hanging_sign(p, x, y, z, length, emblem):
 	elif emblem == "hammer":
 		p.box((0.12, 0.08, 0.3), (x, board_y, z - 0.45), "light_wood", tag="emblem")
 		p.box((0.12, 0.26, 0.11), (x, board_y, z - 0.31), "steel", tag="emblem")
+	elif emblem == "horseshoe":
+		for t in (-1.0, 1.0):
+			p.beam((x, board_y + t * 0.12, z - 0.55), (x, board_y + t * 0.15, z - 0.3), 0.1, "steel", 0.05)
+		p.box((0.1, 0.24, 0.05), (x, board_y, z - 0.57), "steel", tag="emblem")
 	elif emblem == "scales":
 		p.box((0.11, 0.04, 0.26), (x, board_y, z - 0.43), "gold", tag="emblem")
 		p.box((0.11, 0.34, 0.03), (x, board_y, z - 0.31), "gold", tag="emblem")
@@ -454,10 +458,250 @@ def smithy(p, tier):
 			window(p, sx * (edge + 0.02), (edge + back) / 2, 1.5, "x+" if sx > 0 else "x-", 0.45, 0.55, shutters=False)
 
 
+# The Barracks: a long hall for the garrison, then a stone one with a watch tower at its corner --------------------------
+
+def crenels(p, cx, cy, half, z, mat="stone"):
+	"""A parapet with merlons around a square top of half width half at height z."""
+	p.box((half * 2 + 0.2, half * 2 + 0.2, 0.18), (cx, cy, z + 0.09), "pale_stone", tag="corbel")
+	n = 3
+	for side in range(4):
+		for i in range(n):
+			t = -half + (i + 0.5) * (half * 2) / n
+			x, y = [(t, -half), (half, t), (t, half), (-half, t)][side]
+			p.box((0.32, 0.32, 0.42), (cx + x, cy + y, z + 0.39), mat, tag="merlon")
+
+
+def barracks(p, tier):
+	half_x, half_y = 2.85, 1.8
+	stone = 1.0 if tier == 1 else 2.2
+	eave = 2.9 if tier == 1 else 3.4
+	slope = 0.95
+	p.box((half_x * 2 + 0.2, half_y * 2 + 0.2, 0.3), (0, 0, 0.15), "dark_stone", tag="plinth")
+	p.box((half_x * 2, half_y * 2, stone), (0, 0, 0.3 + stone / 2 - 0.15), "stone", tag="lower")
+	for sx in (-1.0, 1.0):
+		for sy in (-1.0, 1.0):
+			p.box((0.34, 0.34, stone + 0.1), (sx * (half_x - 0.1), sy * (half_y - 0.1), stone / 2 + 0.2), "pale_stone", tag="quoin")
+	z0 = stone + 0.15
+	for sy in (-1.0, 1.0):
+		framed_wall_y(p, sy * half_y, -half_x, half_x, z0, eave, bays=6)
+	for sx in (-1.0, 1.0):
+		framed_wall_x(p, sx * half_x, -half_y, half_y, z0, eave)
+	over = 0.35
+	ridge, up = gable_roof_x(p, -half_x - 0.3, half_x + 0.3, half_y, eave, slope, over, 0.18, "shingles")
+	p.box((half_x * 2 + 0.64, 0.24, 0.16), (0, 0, ridge + up - 0.02), "timber", tag="ridge")
+	for sx in (-1.0, 1.0):
+		gable(p, sx * half_x, half_y, eave, ridge, s=sx)
+		barge(p, sx * (half_x + 0.3), half_y, over, eave, slope, ridge, sx, crossed=True)
+	# Doors, windows like arrow slits below and shuttered above, shields along the front.
+	front = -half_y - 0.02
+	door(p, -0.35, front, -1, 1.3, 1.9, 0.3, lintel="pale_stone")
+	p.box((0.06, 0.18, 1.9), (-0.35, front - 0.05, 1.25), "timber", tag="doorsplit")
+	for x in (-2.1, 1.3, 2.2):
+		if tier == 1:
+			window(p, x, front, 1.7, -1, 0.45, 0.55)
+		else:
+			p.box((0.14, 0.1, 0.65), (x, front - 0.02, 1.3), "hollow", tag="slit")
+			p.box((0.36, 0.12, 0.1), (x, front - 0.03, 1.68), "pale_stone", tag="slithead")
+			window(p, x, front, 2.95, -1, 0.42, 0.5)
+	for x in (-2.1, -0.35, 1.3, 2.2):
+		window(p, x, half_y + 0.02, z0 + 0.8 if tier == 2 else 1.7, 1, 0.42, 0.5)
+	for i, x in enumerate((-1.6, -0.95, -0.3, 0.35, 0.95)):
+		zc = eave - 0.42
+		p.cylinder(0.24, 0.06, (x, front - 0.06, zc), "team" if i % 2 == 0 else "wood", "Y", 10, tag="shield")
+		p.cylinder(0.07, 0.08, (x, front - 0.09, zc), "iron", "Y", 6, tag="boss")
+	for x in (-1.25, 0.55):
+		p.box((0.5, 0.05, 1.3), (x, front - 0.04, 1.6), "team", tag="banner")
+		p.box((0.5, 0.06, 0.12), (x, front - 0.05, 2.2), "dark_team", tag="band")
+		p.box((0.62, 0.08, 0.06), (x, front - 0.06, 2.28), "timber", tag="banner_rod")
+		for t in (-1.0, 1.0):
+			p.box((0.16, 0.05, 0.18), (x + t * 0.17, front - 0.04, 0.88), "team", tag="tail")
+	lantern(p, -1.25 + 0.65, front, 2.35)
+	chimney(p, 1.6, 0.6, eave - 0.4, ridge + 0.6)
+	place(p, props.weapon_rack, (-2.3, -half_y - 0.3, 0.0), 0.0)
+	if tier == 1:
+		pennant(p, half_x + 0.15, 0.0, ridge + up - 0.1, ridge + 1.2)
+		return
+	# A square watch tower at the back corner, above the roof.
+	tx, ty, th = half_x - 0.75, half_y - 0.65, 0.75
+	top = 6.6
+	p.box((th * 2, th * 2, top), (tx, ty, top / 2 + 0.15), "stone", tag="tower")
+	for z in (2.3, 4.5):
+		p.box((th * 2 + 0.08, th * 2 + 0.08, 0.12), (tx, ty, z), "pale_stone", tag="string")
+	p.box((0.14, 0.1, 0.6), (tx, ty - th - 0.02, top - 0.8), "hollow", tag="slit")
+	p.box((0.1, 0.14, 0.6), (tx + th + 0.02, ty, top - 0.8), "hollow", tag="slit")
+	window(p, tx + th + 0.02, ty, 3.6, "x+", 0.32, 0.5, shutters=False)
+	crenels(p, tx, ty, th, top + 0.15)
+	pennant(p, tx, ty, top + 0.3, top + 1.3)
+
+
+# The Stable: a timber barn with stalls open to the front under a lean-to, and a hay loft ----------------------------------
+
+def stable(p, tier):
+	half_x = 2.85
+	back0, back1 = -0.2, 1.8
+	eave = 2.6
+	slope = 1.15
+	p.box((half_x * 2 + 0.2, 4.0, 0.16), (0, 0.0, 0.08), "dark_stone", tag="plinth")
+	p.box((half_x * 2, 3.8, 0.04), (0, 0.0, 0.18), "straw", tag="floor")
+	# The barn: closed, with a loft under the roof.
+	cy = (back0 + back1) / 2
+	half_y = (back1 - back0) / 2
+	for sy, y in ((-1.0, back0), (1.0, back1)):
+		p.box((half_x * 2, 0.16, eave - 0.16), (0, y - sy * 0.08, (eave + 0.16) / 2), "wood", tag="boards")
+		for i in range(9):
+			x = -half_x + 0.1 + i * (half_x * 2 - 0.2) / 8
+			p.box((0.12, 0.08, eave - 0.2), (x, y + sy * 0.02, (eave + 0.2) / 2), "light_wood", tag="batten")
+		p.box((half_x * 2 + 0.1, 0.12, 0.16), (0, y + sy * 0.04, eave - 0.08), "timber", tag="plate")
+	for sx in (-1.0, 1.0):
+		p.box((0.16, back1 - back0, eave - 0.16), (sx * (half_x - 0.08), cy, (eave + 0.16) / 2), "wood", tag="boards")
+	over = 0.35
+	ridge = eave + half_y * slope
+	run = half_y + over
+	up = 0.3 * (1 + slope * slope) ** 0.5
+	for side in (-1.0, 1.0):
+		pts = [(cy, ridge), (cy + side * run, ridge - run * slope), (cy + side * run, ridge - run * slope + up), (cy, ridge + up)]
+		if side > 0:
+			pts.reverse()
+		p.prism(pts, -half_x - 0.25, half_x + 0.25, "thatch", "roof")
+	p.box((half_x * 2 + 0.54, 0.4, 0.4), (0, cy, ridge + up - 0.05), "old_thatch", ("X", 45.0), tag="ridge")
+	for sx in (-1.0, 1.0):
+		x = sx * half_x
+		p.prism([(back0, eave), (back1, eave), (cy, ridge)], min(x, x - sx * 0.16), max(x, x - sx * 0.16), "wood", "gable")
+		for t in (-1.0, 1.0):
+			p.beam((x + sx * 0.12, cy + t * run, eave - over * slope + 0.05), (x + sx * 0.12, cy, ridge + 0.1), 0.08, "timber", 0.24)
+	# The loft door in one gable, with a beam and a pulley, and hay in it.
+	lx = half_x + 0.02
+	p.box((0.1, 0.8, 0.8), (lx, cy, eave + 0.45), "hollow", tag="loft")
+	p.box((0.12, 0.95, 0.1), (lx + 0.02, cy, eave + 0.9), "timber", tag="lofthead")
+	p.lump((0.3, 0.7, 0.4), (lx - 0.05, cy, eave + 0.28), "straw", tag="hay")
+	p.box((0.7, 0.12, 0.12), (lx + 0.35, cy, eave + 1.05), "timber", tag="hoist")
+	p.box((0.02, 0.02, 0.9), (lx + 0.62, cy, eave + 0.55), "rope", tag="rope")
+	# The stalls: a lean-to on posts in front, half doors between partitions.
+	front = -1.85
+	low = 1.95
+	p.prism([(back0, eave - 0.25), (front - 0.2, low), (front - 0.2, low + 0.12), (back0, eave - 0.13)], -half_x - 0.15, half_x + 0.15,
+		"thatch", "leanto")
+	p.box((half_x * 2 + 0.3, 0.16, 0.12), (0, front - 0.15, low + 0.08), "old_thatch", tag="fringe")
+	stalls = 4
+	for i in range(stalls + 1):
+		x = -half_x + 0.1 + i * (half_x * 2 - 0.2) / stalls
+		p.box((0.16, 0.16, low - 0.1), (x, front, (low - 0.1) / 2 + 0.1), "timber", tag="post")
+		p.box((0.08, abs(front - back0) - 0.1, 1.2), (x, (front + back0) / 2, 0.75), "wood", tag="partition")
+	p.box((half_x * 2, 0.14, 0.16), (0, front, low - 0.05), "timber", tag="beam")
+	for i in range(stalls):
+		x = -half_x + 0.1 + (i + 0.5) * (half_x * 2 - 0.2) / stalls
+		w = (half_x * 2 - 0.2) / stalls - 0.2
+		p.box((w * 0.5, 0.08, 0.75), (x - w * 0.25, front + 0.02, 0.6), "light_wood", tag="halfdoor")
+		p.beam((x - w * 0.5, front - 0.02, 0.3), (x, front - 0.02, 0.9), 0.06, "timber", 0.05)
+		p.box((w * 0.8, 0.3, 0.25), (x, back0 - 0.25, 0.5), "wood", tag="manger")
+		p.lump((w * 0.6, 0.25, 0.2), (x, back0 - 0.25, 0.68), "straw", tag="hay")
+		p.lump((w * 0.7, 0.5, 0.18), (x + 0.1, front + 0.55, 0.25), "straw", tag="bedding")
+		p.box((0.05, 0.05, 0.08), (x + w * 0.3, front - 0.03, 1.55), "dark_iron", tag="hook")
+		p.box((0.06, 0.04, 0.3), (x + w * 0.3, front - 0.05, 1.38), "leather", tag="bridle")
+	# A sign with a horseshoe, a trough and bales out front, and a fence at the side.
+	hanging_sign(p, -half_x + 0.15, front - 0.05, low - 0.05, 0.55, "horseshoe")
+	p.box((1.3, 0.45, 0.4), (1.6, front - 0.55, 0.2), "wood", tag="trough")
+	p.box((1.2, 0.35, 0.04), (1.6, front - 0.55, 0.38), "water", tag="water")
+	for x, z in ((-1.9, 0.0), (-1.3, 0.0), (-1.6, 0.42)):
+		p.box((0.55, 0.38, 0.4), (x, front - 0.6, z + 0.2), "straw", tag="bale")
+		p.box((0.56, 0.02, 0.41), (x, front - 0.6, z + 0.2), "rope", tag="twine")
+	pennant(p, half_x + 0.2, back1 - 0.2, ridge - 0.8, ridge + 0.9)
+
+
+# The Mill: sails in the owner's colours, on a timber smock mill and then a taller stone tower mill ----------------------
+
+def sails(p, hub, radius, width):
+	"""Four sails turning in the x-z plane at hub, which faces -y; cloth in the owner's colours on every other one."""
+	hx, hy, hz = hub
+	p.cylinder(0.18, 0.5, (hx, hy + 0.15, hz), "timber", "Y", 8, tag="windshaft")
+	p.cylinder(0.24, 0.16, (hx, hy - 0.12, hz), "dark_iron", "Y", 8, tag="hub")
+	for i in range(4):
+		a = math.radians(45 + 90 * i)
+		d = (math.cos(a), 0.0, math.sin(a))
+		n = (-math.sin(a), 0.0, math.cos(a))
+		tip = (hx + d[0] * radius, hy - 0.2, hz + d[2] * radius)
+		p.beam((hx, hy - 0.2, hz), tip, 0.12, "timber", 0.1)
+		inner, outer = 0.45, radius - 0.1
+		# A lattice on one side of the arm, with cloth over it.
+		for k in range(6):
+			r = inner + (outer - inner) * k / 5
+			a0 = (hx + d[0] * r, hy - 0.22, hz + d[2] * r)
+			a1 = (a0[0] + n[0] * width, hy - 0.22, a0[2] + n[2] * width)
+			p.beam(a0, a1, 0.04, "light_wood", 0.04)
+		e0 = (hx + d[0] * inner + n[0] * width, hy - 0.22, hz + d[2] * inner + n[2] * width)
+		e1 = (hx + d[0] * outer + n[0] * width, hy - 0.22, hz + d[2] * outer + n[2] * width)
+		p.beam(e0, e1, 0.05, "light_wood", 0.05)
+		m = (inner + outer) / 2
+		centre = (hx + d[0] * m + n[0] * width / 2, hy - 0.25, hz + d[2] * m + n[2] * width / 2)
+		p.box((outer - inner, 0.03, width - 0.06), centre, "team" if i % 2 == 0 else "linen", ("Y", -math.degrees(a)), tag="sail")
+
+
+def mill(p, tier):
+	if tier == 1:
+		# A smock mill: an eight-sided timber tower on a stone base, under a thatched cap.
+		base_r, base_h = 1.45, 0.9
+		p.cylinder(base_r, base_h, (0, 0.2, 0), "stone", segments=8, tag="base")
+		p.cylinder(base_r + 0.08, 0.12, (0, 0.2, base_h), "pale_stone", segments=8, tag="sill")
+		body_top = 4.6
+		p.cylinder(1.3, body_top - base_h, (0, 0.2, base_h + 0.1), "wood", segments=8, top=0.9, tag="smock")
+		for k in range(8):
+			a = math.radians(22.5 + 45 * k)
+			p.beam((math.cos(a) * 1.33, 0.2 + math.sin(a) * 1.33, base_h + 0.1), (math.cos(a) * 0.93, 0.2 + math.sin(a) * 0.93, body_top),
+				0.1, "timber", 0.1)
+		p.cylinder(1.05, 0.14, (0, 0.2, body_top), "timber", segments=8, tag="curb")
+		p.cylinder(1.15, 1.2, (0, 0.2, body_top + 0.1), "thatch", segments=8, top=0.12, tag="cap")
+		p.cylinder(0.16, 0.2, (0, 0.2, body_top + 1.25), "old_thatch", segments=8, top=0.0, tag="capknob")
+		hub = (0.0, -0.95, body_top + 0.15)
+		sails(p, hub, 2.05, 0.55)
+		door(p, 0.0, 0.2 - base_r + 0.06, -1, 0.75, 1.3, 0.1, lintel="pale_stone")
+		window(p, 0.0, 0.2 - 1.15, 2.7, -1, 0.35, 0.45)
+		# The tail pole that turns the cap into the wind.
+		p.beam((0, 1.25, body_top + 0.35), (0, 2.0, 0.3), 0.1, "timber", 0.1)
+	else:
+		# A tower mill of stone, taller, with a stage around it and a shingled cap.
+		base_r = 1.45
+		top = 5.6
+		p.cylinder(base_r + 0.1, 0.3, (0, 0.2, 0), "dark_stone", segments=10, tag="plinth")
+		p.cylinder(base_r, top - 0.3, (0, 0.2, 0.3), "pale_stone", segments=10, top=1.0, tag="tower")
+		for z in (1.9, 3.8):
+			r = base_r - (base_r - 1.0) * (z - 0.3) / (top - 0.3)
+			p.cylinder(r + 0.06, 0.1, (0, 0.2, z), "stone", segments=10, tag="band")
+		# The stage: a ring of planks on brackets, with a rail.
+		sz = 2.4
+		p.cylinder(1.9, 0.1, (0, 0.2, sz), "wood", segments=12, tag="stage")
+		for k in range(8):
+			a = math.radians(45 * k)
+			x, y = math.cos(a), math.sin(a)
+			p.beam((x * 1.3, 0.2 + y * 1.3, sz - 0.7), (x * 1.8, 0.2 + y * 1.8, sz), 0.08, "timber", 0.08)
+			p.box((0.07, 0.07, 0.6), (x * 1.85, 0.2 + y * 1.85, sz + 0.35), "timber", tag="rail")
+		p.cylinder(1.88, 0.06, (0, 0.2, sz + 0.62), "timber", segments=12, tag="handrail")
+		p.cylinder(1.12, 0.16, (0, 0.2, top), "timber", segments=10, tag="curb")
+		p.cylinder(1.2, 1.1, (0, 0.2, top + 0.12), "shingles", segments=10, top=0.15, tag="cap")
+		p.cylinder(0.1, 0.25, (0, 0.2, top + 1.2), "gold", segments=6, top=0.0, tag="finial")
+		hub = (0.0, -0.95, top + 0.3)
+		sails(p, hub, 2.3, 0.62)
+		door(p, 0.0, 0.2 - base_r + 0.04, -1, 0.8, 1.45, 0.3, lintel="pale_stone")
+		door(p, 0.0, 0.2 - 1.32, -1, 0.6, 1.0, sz + 0.1)
+		for z in (1.35, 4.4):
+			r = base_r - (base_r - 1.0) * (z - 0.3) / (top - 0.3)
+			window(p, r + 0.02, 0.2, z, "x+", 0.3, 0.42, shutters=False)
+			window(p, -r - 0.02, 0.2, z, "x-", 0.3, 0.42, shutters=False)
+	# Sacks of flour and a cart at the door either way.
+	for x, y in ((0.9, -1.45), (1.2, -1.2), (1.05, -1.3)):
+		p.lump((0.36, 0.3, 0.42), (x, y, 0.3 if y != -1.3 else 0.62), "cloth", tag="sack")
+	p.box((0.6, 0.5, 0.08), (-1.15, -1.45, 0.42), "wood", tag="barrowbed")
+	p.cylinder(0.2, 0.06, (-1.15, -1.75, 0.2), "timber", "Y", 8, tag="wheel")
+	for t in (-0.2, 0.2):
+		p.beam((-1.15 + t, -1.2, 0.42), (-1.15 + t * 1.2, -0.75, 0.55), 0.05, "timber", 0.05)
+	p.lump((0.42, 0.34, 0.3), (-1.15, -1.45, 0.6), "cloth", tag="sack")
+
+
 BUILDINGS = {
 	"tavern_1": (tavern, 1), "tavern_2": (tavern, 2),
 	"market_1": (market, 1), "market_2": (market, 2),
 	"smithy_1": (smithy, 1), "smithy_2": (smithy, 2), "smithy_3": (smithy, 3),
+	"barracks_1": (barracks, 1), "barracks_2": (barracks, 2), "stable_1": (stable, 1),
+	"mill_1": (mill, 1), "mill_2": (mill, 2),
 }
 
 house.PALETTE.update({
@@ -508,4 +752,4 @@ def layout(names):
 	for name in names:
 		for obj in bpy.data.collections[name].objects:
 			obj.location.x += x
-		x += 7.0 if name.startswith("tavern") else 5.5
+		x += 7.0 if name.startswith(("tavern", "barracks", "stable")) else 5.5
