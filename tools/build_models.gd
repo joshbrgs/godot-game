@@ -100,11 +100,7 @@ func _initialize() -> void:
 		_save("nature/%s" % id, call("_" + (id if id != "temple_door" else "temple_gate")))
 	for id: String in ["great_hall", "feast", "inn"]:
 		_save("interiors/%s" % id, call("_room_" + id))
-	for id: String in ["lost_mine", "temple"]:
-		for piece: String in ["floor_a", "floor_b", "wall_a", "wall_b", "post", "pillar", "door"]:
-			_save("interiors/%s_%s" % [id, piece], call("_%s_%s" % [id, piece.get_slice("_", 0)], piece.ends_with("_b")))
-	for id: String in ["chest", "chest_open", "brazier", "brazier_lit", "eggs", "eggs_open", "web", "web_torn"]:
-		_save("interiors/delve_%s" % id, call("_delve_" + id))
+	# The pieces of delves are made in Blender: art/blender/dungeons.py.
 	for id: String in ["rider", "stag_rider", "wolf_rider", "knight"]:
 		_save("units/%s_on_foot" % id, call("_%s_on_foot" % id))
 	for id: String in ["horse", "stag", "wolf", "charger"]:
@@ -233,6 +229,10 @@ static func _unindexed(arrays: Array, slot: int) -> Variant:
 
 
 func _save(path: String, kit: Kit) -> void:
+	# With names after --, only what has one of them in its path: everything else stays as it is.
+	var only := OS.get_cmdline_user_args()
+	if only and not Array(only).any(func(name: String) -> bool: return name in path):
+		return
 	var file := "res://art/models/%s.res" % path
 	if path.begins_with("buildings/"):
 		_grand(path, kit)
@@ -498,216 +498,9 @@ func _held_claws() -> Kit:
 	return kit.cylinder(0.0, 0.008, 0.04, Vector3(-0.08, -0.07, -0.04), claw.darkened(0.15), Vector3(-100, 0, 20), 6)
 
 
-# Pieces of mines and temples; see systems/delve_room.gd. Each is for a cell of 3 metres, in real size. Walls stand at the
-# side towards -z. ---------------------------------------------------------------------------------------------------
 
-const CELL := 3.0
-const MINE_HEIGHT := 2.35
-const TEMPLE_HEIGHT := 3.5
+# Shared by the doors of mines and temples. The pieces inside delves are made in Blender: art/blender/dungeons.py.
 const WEB := Color("c9ccd0")
-const ROCK := Color("55504b")
-
-
-## Lumps on a flat face: at places that depend on [param salt].
-func _lumps(kit: Kit, count: int, salt: int, spot: Callable, color: Color, size := 0.5) -> void:
-	for i in count:
-		var a := fposmod((i + 1) * 0.618 + salt * 0.37, 1.0)
-		var b := fposmod((i + 1) * 0.381 + salt * 0.71, 1.0)
-		kit.ball(size * (0.7 + 0.6 * b), spot.call(a, b), color.darkened(0.12 * (i % 3)), 0.8)
-
-
-func _lost_mine_floor(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, 0.2, CELL), Vector3(0, -0.2, 0), EARTH.darkened(0.25))
-	kit.box(Vector3(CELL, 0.3, CELL), Vector3(0, MINE_HEIGHT, 0), DARK_STONE.darkened(0.35))
-	_lumps(kit, 4, int(other), func(a: float, b: float) -> Vector3: return Vector3((a - 0.5) * 2.4, MINE_HEIGHT - 0.1, (b - 0.5) * 2.4), DARK_STONE.darkened(0.3), 0.42)
-	if other: # Stones, and a plank or two.
-		for i in 4:
-			kit.ball(0.09 + 0.03 * i, Vector3(-1.0 + 0.6 * i, -0.02, 0.9 - 0.7 * (i % 3)), DARK_STONE, 0.7)
-		return kit.box(Vector3(0.2, 0.04, 1.3), Vector3(0.9, 0, -0.2), DARK_WOOD, Vector3(0, 28, 0))
-	# Rails along z, with a frame of timber over them.
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.05, 0.07, CELL), Vector3(0.3 * side, 0.04, 0), IRON.darkened(0.2))
-		kit.box(Vector3(0.16, MINE_HEIGHT, 0.18), Vector3(1.32 * side, 0, 0), DARK_WOOD, Vector3(0, 0, 2.5 * side))
-	for i in 5:
-		kit.box(Vector3(0.95, 0.05, 0.16), Vector3(0, 0, -1.2 + 0.6 * i), DARK_WOOD)
-	return kit.box(Vector3(2.9, 0.2, 0.22), Vector3(0, MINE_HEIGHT - 0.24, 0), WOOD)
-
-
-func _lost_mine_wall(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, MINE_HEIGHT, 0.5), Vector3(0, 0, -1.7), DARK_STONE.darkened(0.25))
-	_lumps(kit, 7, 3 + int(other), func(a: float, b: float) -> Vector3: return Vector3((a - 0.5) * 2.7, 0.1 + b * 1.6, -1.6), DARK_STONE.darkened(0.15), 0.42)
-	if other: # A vein that nobody dug out.
-		for i in 5:
-			kit.cone(0.09, 0.32, Vector3(-0.8 + 0.4 * i, 0.75 + 0.22 * (i % 3), -1.3), ORE.lightened(0.1), Vector3(70, 30 * i, 0), 4)
-	return kit
-
-
-func _lost_mine_post(_other: bool) -> Kit:
-	return Kit.new().ball(0.42, Vector3(0, -0.1, 0), DARK_STONE.darkened(0.2), 1.0).box(Vector3(0.7, MINE_HEIGHT, 0.7), Vector3.ZERO, DARK_STONE.darkened(0.28), Vector3(0, 20, 0))
-
-
-func _lost_mine_pillar(_other: bool) -> Kit:
-	var kit := Kit.new()
-	for i in 4:
-		var way := Vector3(0.24, 0, 0.24).rotated(Vector3.UP, TAU * i / 4.0)
-		kit.box(Vector3(0.18, MINE_HEIGHT, 0.18), way, DARK_WOOD)
-	kit.box(Vector3(0.8, 0.14, 0.8), Vector3(0, MINE_HEIGHT - 0.16, 0), WOOD)
-	for y: float in [0.6, 1.5]:
-		kit.box(Vector3(0.72, 0.1, 0.72), Vector3(0, y, 0), IRON.darkened(0.3))
-	return kit
-
-
-## The way out: daylight behind the planks.
-func _lost_mine_door(_other: bool) -> Kit:
-	var kit := Kit.new()
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.24, 2.1, 0.3), Vector3(0.85 * side, 0, -0.1), WOOD)
-	kit.box(Vector3(2.1, 0.26, 0.34), Vector3(0, 2.0, -0.1), WOOD)
-	kit.box(Vector3(1.5, 1.95, 0.1), Vector3(0, 0, -0.06), Color("ffe9b8"))
-	for i in 5:
-		kit.box(Vector3(0.26, 1.95, 0.08), Vector3(-0.6 + 0.3 * i, 0, -0.14), LIGHT_WOOD.darkened(0.1 * (i % 2)))
-	return kit.box(Vector3(1.5, 0.12, 0.1), Vector3(0, 0.9, -0.2), DARK_IRON)
-
-
-func _temple_floor(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, 0.2, CELL), Vector3(0, -0.22, 0), DARK_STONE.darkened(0.4))
-	for y in 2:
-		for x in 2:
-			var cracked := other and x == 1 and y == 0
-			kit.box(Vector3(1.46, 0.2, 1.46), Vector3(-0.75 + 1.5 * x, -0.2 - (0.05 if cracked else 0.0), -0.75 + 1.5 * y), PALE_STONE.darkened(0.3 + 0.08 * ((x + y) % 2)), Vector3(3 if cracked else 0, 0, 2 if cracked else 0))
-	kit.box(Vector3(CELL, 0.3, CELL), Vector3(0, TEMPLE_HEIGHT, 0), DARK_STONE.darkened(0.3))
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(CELL, 0.2, 0.3), Vector3(0, TEMPLE_HEIGHT - 0.2, 1.35 * side), DARK_STONE)
-	if other: # Bones.
-		kit.ball(0.11, Vector3(-0.7, 0.02, 0.5), WHITE.darkened(0.1), 1.0)
-		for i in 4:
-			kit.cylinder(0.025, 0.025, 0.4, Vector3(-0.4 + 0.16 * i, 0.03, 0.6 - 0.1 * i), WHITE.darkened(0.15), Vector3(88, 50 * i, 0), 4)
-	return kit
-
-
-func _temple_wall(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, TEMPLE_HEIGHT, 0.4), Vector3(0, 0, -1.7), STONE.darkened(0.15))
-	kit.box(Vector3(CELL, 0.4, 0.16), Vector3(0, 0, -1.45), DARK_STONE)
-	kit.box(Vector3(CELL, 0.18, 0.2), Vector3(0, 2.7, -1.43), PALE_STONE.darkened(0.2))
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.3, TEMPLE_HEIGHT, 0.22), Vector3(1.35 * side, 0, -1.42), PALE_STONE.darkened(0.25))
-	if not other: # Letters that nobody reads any more.
-		for i in 5:
-			kit.box(Vector3(0.07, 0.28, 0.04), Vector3(-0.7 + 0.35 * i, 1.75, -1.48), DARK_STONE.darkened(0.4), Vector3(0, 0, 40 * (i % 3) - 40))
-		return kit
-	# One of the old ones, in a niche.
-	kit.box(Vector3(1.1, 2.3, 0.06), Vector3(0, 0.3, -1.48), HOLLOW)
-	kit.cylinder(0.24, 0.36, 1.25, Vector3(0, 0.4, -1.4), PALE_STONE.darkened(0.1), Vector3.ZERO, 7)
-	kit.ball(0.19, Vector3(0, 1.7, -1.4), PALE_STONE.darkened(0.05), 1.2)
-	kit.box(Vector3(0.09, 1.3, 0.05), Vector3(0, 0.75, -1.12), DARK_IRON)
-	return kit.box(Vector3(0.4, 0.07, 0.07), Vector3(0, 1.55, -1.12), DARK_IRON)
-
-
-func _temple_post(_other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.6, 0.5, 0.6), Vector3.ZERO, DARK_STONE)
-	kit.cylinder(0.22, 0.25, TEMPLE_HEIGHT, Vector3.ZERO, PALE_STONE.darkened(0.2), Vector3.ZERO, 8)
-	return kit.box(Vector3(0.6, 0.3, 0.6), Vector3(0, TEMPLE_HEIGHT - 0.45, 0), DARK_STONE)
-
-
-func _temple_pillar(_other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.85, 0.35, 0.85), Vector3.ZERO, DARK_STONE)
-	kit.cylinder(0.27, 0.32, TEMPLE_HEIGHT, Vector3.ZERO, PALE_STONE.darkened(0.12), Vector3.ZERO, 10)
-	for i in 2:
-		kit.cylinder(0.36, 0.36, 0.09, Vector3(0, 0.95 + i * 1.2, 0), GOLD.darkened(0.45), Vector3.ZERO, 10)
-	return kit.box(Vector3(0.9, 0.3, 0.9), Vector3(0, TEMPLE_HEIGHT - 0.4, 0), DARK_STONE)
-
-
-func _temple_door(_other: bool) -> Kit:
-	var kit := Kit.new()
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.45, 2.7, 0.4), Vector3(1.05 * side, 0, -0.1), PALE_STONE.darkened(0.15))
-		kit.box(Vector3(0.78, 2.45, 0.12), Vector3(0.41 * side, 0, -0.12), DARK_IRON)
-		kit.cylinder(0.1, 0.1, 0.05, Vector3(0.18 * side, 1.05, -0.22), GOLD, Vector3(90, 0, 0), 8)
-	kit.box(Vector3(2.8, 0.4, 0.5), Vector3(0, 2.6, -0.1), PALE_STONE.darkened(0.25))
-	return kit.box(Vector3(0.05, 2.45, 0.14), Vector3(0, 0, -0.12), Color("ffe9b8"))
-
-
-func _delve_chest() -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.8, 0.36, 0.5), Vector3.ZERO, WOOD)
-	kit.cylinder(0.25, 0.25, 0.8, Vector3(-0.4, 0.36, 0), LIGHT_WOOD, Vector3(0, 0, -90), 10)
-	return _chest_iron(kit).box(Vector3(0.14, 0.16, 0.05), Vector3(0, 0.3, -0.27), GOLD)
-
-
-func _delve_chest_open() -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.8, 0.36, 0.5), Vector3.ZERO, WOOD)
-	kit.box(Vector3(0.68, 0.02, 0.4), Vector3(0, 0.35, 0), HOLLOW)
-	return _chest_iron(kit).box(Vector3(0.8, 0.42, 0.08), Vector3(0, 0.34, 0.3), LIGHT_WOOD, Vector3(-18, 0, 0))
-
-
-func _chest_iron(kit: Kit) -> Kit:
-	for x: float in [-0.3, 0.3]:
-		kit.box(Vector3(0.07, 0.38, 0.54), Vector3(x, 0, 0), DARK_IRON)
-	return kit
-
-
-func _delve_brazier() -> Kit:
-	var kit := Kit.new()
-	for i in 3:
-		kit.box(Vector3(0.05, 0.6, 0.05), Vector3(0, 0, 0.17).rotated(Vector3.UP, TAU * i / 3.0), DARK_IRON, Vector3(-10, 120 * i, 0))
-	kit.cylinder(0.3, 0.17, 0.2, Vector3(0, 0.52, 0), DARK_IRON, Vector3.ZERO, 9)
-	for i in 4:
-		kit.cylinder(0.035, 0.04, 0.45, Vector3(0, 0.68, 0), DARK_WOOD, Vector3(75, 45 * i, 0), 5)
-	return kit
-
-
-func _delve_brazier_lit() -> Kit:
-	var kit := _delve_brazier()
-	kit.cone(0.2, 0.55, Vector3(0, 0.7, 0), EMBER, Vector3.ZERO, 6)
-	return kit.cone(0.11, 0.38, Vector3(0.1, 0.7, 0.06), Color("ff8a2a"), Vector3(0, 0, -8), 5)
-
-
-func _delve_eggs() -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(0.3, 0.75, 0.06, Vector3.ZERO, WEB.darkened(0.25), Vector3.ZERO, 9)
-	for i in 6:
-		kit.ball(0.17 + 0.03 * (i % 3), Vector3(0, 0.08, 0.34 if i else 0.0).rotated(Vector3.UP, 1.25 * i), WEB.darkened(0.06 * (i % 3)), 1.35)
-	return kit
-
-
-func _delve_eggs_open() -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(0.3, 0.75, 0.05, Vector3.ZERO, WEB.darkened(0.35), Vector3.ZERO, 9)
-	for i in 5:
-		kit.cylinder(0.17, 0.1, 0.13, Vector3(0, 0.03, 0.34 if i else 0.0).rotated(Vector3.UP, 1.25 * i), WEB.darkened(0.2), Vector3(12, 60 * i, 0), 6)
-	return kit
-
-
-## From wall to wall, and to be walked through along z.
-func _delve_web() -> Kit:
-	var kit := Kit.new()
-	var middle := Vector3(0.1, 1.15, 0)
-	var ends: Array[Vector3] = []
-	for i in 9:
-		var way := Vector2.from_angle(TAU * i / 9.0 + 0.2)
-		ends.append(middle + Vector3(way.x * 1.45, way.y * 1.1, 0))
-		kit.rod(middle, ends[i], 0.008, WEB, 3)
-	for ring in 5:
-		var share := 0.18 + 0.17 * ring
-		for i in 9:
-			kit.rod(middle.lerp(ends[i], share), middle.lerp(ends[(i + 1) % 9], share), 0.006, WEB, 3)
-	return kit
-
-
-func _delve_web_torn() -> Kit:
-	var kit := Kit.new()
-	for i in 6:
-		var side := -1.0 if i % 2 else 1.0
-		kit.rod(Vector3(1.45 * side, 2.2 - 0.3 * i, 0), Vector3((1.0 - 0.06 * i) * side, 1.5 - 0.22 * i, 0.1), 0.008, WEB, 3)
-	return kit
-
 
 ## At the foot of a mountain, which rises behind it, towards z.
 func _mine_door() -> Kit:
@@ -2912,6 +2705,12 @@ func _stairs() -> Kit:
 func _gateway(goes_on: int) -> Kit:
 	var kit := Kit.new()
 	var top := RAMPART_TOP
+	# Flagstones through it, worn in the middle where carts go, with a kerb at each end: the foundation under a
+	# gateway stays below them (see Building._show).
+	kit.box(Vector3(4.0, 0.05, 4.0), Vector3.ZERO, STONE)
+	for z: float in [-1.0, 1.0]:
+		kit.box(Vector3(4.0, 0.08, 0.3), Vector3(0, 0, 1.85 * z), PALE_STONE)
+	kit.box(Vector3(1.1, 0.012, 3.4), Vector3(0, 0.05, 0), DARK_STONE)
 	kit.box(Vector3(4.0, 0.16, 4.0), Vector3.UP * (top - 0.16), PALE_STONE.darkened(0.12))
 	for i in 5:
 		kit.box(Vector3(4.0, 0.16, 0.22), Vector3(0, top - 0.3, -1.6 + 0.8 * i), DARK_WOOD)

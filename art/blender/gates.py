@@ -116,8 +116,31 @@ def palisade_gate(M, tier, goes_on=0):
                 for s in (-1, 1):
                     box(f"corbel_{s}_{i}", (0.18, 0.25, 0.3), (mid - span / 3 + i * span / 3, s * 0.95, opening + 0.55), M["pale_stone"])
         box("shield", (0.5, 0.05, 0.55), (mid, -0.89, opening + 0.35), M["team"]) if not goes_on & 1 else None
-    # The track worn into the ground between the towers.
-    box("threshold", (span + 0.2, 1.8, 0.05), (mid, 0, 0.025), M["dark_stone" if tier > 1 else "dark_wood"])
+    # The way through, across the whole cell, so that the foundation can lie below it (see Building._show): logs laid
+    # side by side in the wooden gate, setts of stone in the others, each a little proud of the next, and a kerb at
+    # each end.
+    width = span + 0.2
+    if tier == 1:
+        box("threshold", (width, 2.0, 0.03), (mid, 0, 0.015), M["dark_wood"])
+        for i in range(10):
+            y = -0.9 + i * 0.2
+            r = 0.085 + 0.012 * ((i * 7) % 3)
+            rod(f"log_{i}", (mid - width / 2, y, -0.035), (mid + width / 2, y + 0.02 * ((i % 2) * 2 - 1), -0.035), r,
+                M["wood" if i % 3 else "dark_wood"], 7)
+    else:
+        box("threshold", (width, 2.0, 0.04), (mid, 0, 0.02), M["dark_stone"])
+        rows = 8
+        for j in range(rows):
+            y = -0.875 + j * 0.25
+            across = max(int(round(width / 0.32)), 2)
+            for i in range(across):
+                x = mid - width / 2 + (i + 0.5 + (0.5 if j % 2 else 0.0)) * width / across
+                if x > mid + width / 2 - 0.1:
+                    continue
+                lift = 0.012 * (((i * 5 + j * 3) % 4) - 1.5)
+                box(f"sett_{j}_{i}", (width / across - 0.03, 0.22, 0.06), (x, y, 0.05 + lift), M["stone" if (i + j) % 3 else "pale_stone"])
+        for s in (-1, 1):
+            box(f"kerb_{s}", (width, 0.16, 0.1), (mid, s * 0.94, 0.05), M["pale_stone"])
 
 
 def gate_leaf(M, tier, height=None):
