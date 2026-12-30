@@ -993,6 +993,14 @@ that floats, fading below the knees and trailing mist (`rig_spirit`, shaders/spi
 king (crowned, `rig_crowned`) are grey-blue undead in barrow mail; trolls are huge and bare with tusks and a club
 (`rig_weapon`, which changes what the body holds and nothing else); vampires are pallid, fanged and caped; werewolves
 are furred all over with a wolf's head and fight with their hands. All of them have eyes that shine.
+Werewolves also have a mane, a tail and claws on every finger, trolls a heavy brow, a hooked nose and stone grown into
+their shoulders, vampires a tall collar and a pendant, and the dead hollow eyes, bared teeth and rags at the waist.
+Villagers carry pouches, knives and satchels, soldiers now and then a pouch or a knife, and most lords wear a cloak in
+good cloth. The wolf's head and the troll's face are shaped in Blender (art/blender/people_parts.py, baked by
+tools/bake_people_parts.gd); the rest by tools/build_people.gd, some of them hung from bones other than the head.
+In first person one's hands are fists with fingers, knuckles and nails round the grip, an open hand for spells, a
+leather bracer with straps and a buckle, and a sleeve in one's colour, all in the skin of the one led (Captain.own_skin);
+beasts have shaggy paws with hooked claws.
 Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
 archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from

@@ -69,7 +69,16 @@ const BEARDS: Dictionary[StringName, Dictionary] = {
 }
 ## Always there, in the colour of the skin or their own.
 const FOLK_PARTS: Dictionary[StringName, Array] = {&"goblin": [&"ears"], &"elf": [&"ears"], &"orc": [&"tusks"],
-	&"troll": [&"tusks"], &"vampire": [&"fangs", &"cape"], &"werewolf": [&"wolf_head"]}
+	&"troll": [&"tusks", &"troll_brow", &"troll_lumps"], &"vampire": [&"fangs", &"ears", &"cape", &"collar", &"amulet"],
+	&"werewolf": [&"wolf_head", &"mane", &"tail", &"claws"], &"undead": [&"sunken", &"rags"],
+	&"wight": [&"rags"]}
+## What else people carry about them, by role, each with how likely it is.
+const GEAR: Dictionary[Role, Dictionary] = {Role.VILLAGER: {&"pouch": 0.55, &"knife": 0.3, &"satchel": 0.25},
+	Role.SOLDIER: {&"pouch": 0.4, &"knife": 0.35}, Role.LORD: {&"cape": 0.75, &"amulet": 0.5, &"pouch": 0.3}}
+## Folks who carry nothing of the kind.
+const BARE_FOLKS: Array[StringName] = [&"werewolf", &"troll", &"wight", &"undead", &"vampire"]
+## The colour of a vampire's cloak.
+const CLOAK := Color("24161d")
 ## Eyes that shine in the dark, by folk.
 const EYES_GLOW: Dictionary[StringName, Color] = {&"undead": Color("9fe8ff"), &"wight": Color("bff4ff"),
 	&"vampire": Color("ff2a2a"), &"werewolf": Color("ffb030"), &"troll": Color("ff9a3a")}
@@ -105,8 +114,11 @@ var boots := Color("3b2a1e")
 var hair := &""
 var beard := &""
 var hair_color := Color("3b2a1e")
-## In the colour of the skin.
+## In the colour of the skin, or their own; see [RiggedSquad]'s SKIN_PARTS.
 var folk_parts: Array[StringName] = []
+## Pouches, knives, bags, cloaks and the like, of art/models/people.
+var gear: Array[StringName] = []
+var cape_color := CLOAK
 ## Where each scar is on the head, in the Head bone's space.
 var scars: Array[Transform3D] = []
 var scar_color := Color("8a4a44")
@@ -165,6 +177,19 @@ static func roll(data: UnitData, id: int, index: int) -> Features:
 	if data.rig_headwear:
 		look.headwear = data.rig_headwear
 		look.headwear_color = data.rig_cloth.darkened(0.25) if data.rig_headwear == &"hood" else Color("e6dcc4")
+	if folk not in BARE_FOLKS and not data.rig_spirit:
+		for part: StringName in GEAR[role]:
+			if rng.randf() < GEAR[role][part]:
+				look.gear.append(part)
+	if role == Role.LORD:
+		look.cape_color = _pick(rng, FINE).darkened(0.15)
+	if data.rig_weapon == &"staff" or data.weapon == &"staff":
+		if &"amulet" not in look.gear:
+			look.gear.append(&"amulet")
+	if folk == &"wight":
+		# A shroud over the head.
+		look.headwear = &"hood"
+		look.headwear_color = look.skin.darkened(0.3)
 	if look.furred:
 		# Their skin is their coat, and so is what shows of their arms; only rags of trousers.
 		look.forearms = look.skin

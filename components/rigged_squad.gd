@@ -62,14 +62,27 @@ const THRUSTS: Dictionary[StringName, Transform3D] = {&"spear": Transform3D(Basi
 const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-0.09, 0.14, 0.0))
 ## Helmets face -z, and heads +z.
 const CAP := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+## Where a wolf's head (art/blender/people_parts.py) has its eyes, from the mannequin's.
+const WOLF_EYES := Transform3D(Basis(Vector3(1.16, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)), Vector3(0, 0.0, -0.063))
 const PERSON := preload("res://shaders/person.gdshader")
 const SPIRIT := preload("res://shaders/spirit.gdshader")
 ## How high spirits float, in metres of their own size, and the colour of the mist off them.
 const HOVER := 0.22
 const WISP := Color(0.75, 0.9, 1.0)
-## The bone a cape hangs from, and its colour.
-const CHEST := &"spine_03"
-const CAPE := Color("24161d")
+## Parts of art/models/people on the body rather than the head, by the bone each moves with. They are made in the
+## skeleton's own space, in the rest pose.
+const BONED: Dictionary[StringName, StringName] = {&"cape": &"spine_03", &"collar": &"spine_03", &"mane": &"spine_03",
+	&"troll_lumps": &"spine_03", &"amulet": &"spine_03", &"satchel": &"spine_03", &"tail": &"pelvis", &"rags": &"pelvis",
+	&"pouch": &"pelvis", &"knife": &"pelvis"}
+## The last bone of each finger, which a werewolf's claws grow from.
+const CLAWED: Array[StringName] = [&"index_03_l", &"middle_03_l", &"ring_03_l", &"pinky_03_l", &"index_03_r",
+	&"middle_03_r", &"ring_03_r", &"pinky_03_r"]
+## Parts that are fur, in shaders/fur_part.gdshader.
+const FUR_PARTS: Array[StringName] = [&"wolf_head", &"mane", &"tail"]
+const FUR_PART := preload("res://shaders/fur_part.gdshader")
+## Parts in the colour of the skin (or fur), and in that of the cloak.
+const SKIN_PARTS: Array[StringName] = [&"ears", &"wolf_head", &"troll_brow", &"mane", &"tail"]
+const CLOAK_PARTS: Array[StringName] = [&"cape", &"collar"]
 const TORCHLIGHT := Color(1.0, 0.72, 0.42)
 ## Seconds between looks at what the captain holds.
 const CAPTAIN_CHECK := 0.25
@@ -93,6 +106,7 @@ static var _person: ShaderMaterial
 static var _regioned: Dictionary[Mesh, Mesh] = {}
 ## For hair, beards and scars, by colour, and for parts in their own colours (white).
 static var _tints: Dictionary[Color, StandardMaterial3D] = {}
+static var _furs: Dictionary[Color, ShaderMaterial] = {}
 static var _parts: Dictionary[StringName, Mesh] = {}
 static var _spirits: Dictionary[int, ShaderMaterial] = {}
 static var _puff: GradientTexture2D
@@ -403,7 +417,7 @@ static func _spirit_material(whole_body: bool) -> ShaderMaterial:
 static func _add_wisps(body: Node3D) -> void:
 	var wisps := GPUParticles3D.new()
 	wisps.name = "Wisps"
-	wisps.amount = 14
+	wisps.amount = 10
 	wisps.lifetime = 1.8
 	wisps.local_coords = false
 	wisps.position = Vector3(0, 0.55, 0)
@@ -419,14 +433,14 @@ static func _add_wisps(body: Node3D) -> void:
 	motion.scale_max = 1.3
 	var fade := Gradient.new()
 	fade.set_color(0, Color(WISP, 0.0))
-	fade.add_point(0.25, Color(WISP, 0.35))
+	fade.add_point(0.25, Color(WISP, 0.14))
 	fade.set_color(fade.get_point_count() - 1, Color(WISP, 0.0))
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	motion.color_ramp = ramp
 	wisps.process_material = motion
 	var puff := QuadMesh.new()
-	puff.size = Vector2(0.35, 0.5)
+	puff.size = Vector2(0.26, 0.36)
 	var look := StandardMaterial3D.new()
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -502,7 +516,7 @@ func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
 		_attach_part(skeleton, &"brows", _tint(look.hair_color), CAP)
 		_attach_part(skeleton, &"nose", _tint(look.skin.darkened(0.06)), CAP)
 	if look.eyes_glow.a > 0.0:
-		_attach_part(skeleton, &"glow_eyes", _glow(look.eyes_glow), CAP)
+		_attach_part(skeleton, &"glow_eyes", _glow(look.eyes_glow), CAP * WOLF_EYES if muzzled else CAP)
 	var hatted := look.headwear != &"" and not _head_covered()
 	if hatted:
 		_attach_part(skeleton, look.headwear, _tint(look.headwear_color), CAP)
@@ -510,11 +524,17 @@ func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
 		_attach_part(skeleton, look.hair, _tint(look.hair_color), CAP)
 	if look.beard:
 		_attach_part(skeleton, look.beard, _tint(look.hair_color), CAP)
-	for part in look.folk_parts:
-		if part == &"cape":
-			_attach_cape(skeleton, _tint(CAPE))
+	for part in look.folk_parts + look.gear:
+		var tint := look.skin if part in SKIN_PARTS else look.cape_color if part in CLOAK_PARTS \
+				else look.shirt.darkened(0.35) if part == &"rags" else Color.WHITE
+		var material: Material = _fur(tint) if part in FUR_PARTS else _tint(tint)
+		if part == &"claws":
+			for bone in CLAWED:
+				_attach_part(skeleton, &"claw", _tint(Color.WHITE), Transform3D.IDENTITY, bone)
+		elif BONED.has(part):
+			_attach_boned(skeleton, part, material)
 		else:
-			_attach_part(skeleton, part, _tint(look.skin if part in [&"ears", &"wolf_head"] else Color.WHITE), CAP)
+			_attach_part(skeleton, part, material, CAP)
 	for scar in look.scars:
 		_attach_part(skeleton, &"scar", _tint(look.scar_color), scar)
 	if look.eyepatch:
@@ -525,12 +545,21 @@ func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
 		_attach_part(skeleton, &"circlet", _tint(Color.WHITE), CAP * over)
 
 
-## Hung from the chest; the cape is made in the skeleton's own space, so it is put where that bone is not.
-func _attach_cape(skeleton: Skeleton3D, material: Material) -> void:
-	var chest := skeleton.find_bone(CHEST)
-	if chest < 0:
-		return
-	_attach_part(skeleton, &"cape", material, skeleton.get_bone_global_rest(chest).affine_inverse(), CHEST)
+## Parts made in the skeleton's own space (see [constant BONED]) are put where their bone is not, to move with it.
+func _attach_boned(skeleton: Skeleton3D, part: StringName, material: Material) -> void:
+	var bone := skeleton.find_bone(BONED[part])
+	if bone >= 0:
+		_attach_part(skeleton, part, material, skeleton.get_bone_global_rest(bone).affine_inverse(), BONED[part])
+
+
+## A coat of fur in this colour.
+static func _fur(color: Color) -> ShaderMaterial:
+	if not _furs.has(color):
+		var coat := ShaderMaterial.new()
+		coat.shader = FUR_PART
+		coat.set_shader_parameter(&"coat", color)
+		_furs[color] = coat
+	return _furs[color]
 
 
 ## Unlit, in a light of its own: shining eyes.

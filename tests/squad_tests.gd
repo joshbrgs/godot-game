@@ -386,8 +386,11 @@ func test_monsters_look_like_what_they_are() -> void:
 		parts[id] = names
 		held[id] = _carried(unit, RiggedSquad.RIGHT_HAND).get_file()
 	_check(&"fangs" in parts[&"vampire"] and &"cape" in parts[&"vampire"] and &"glow_eyes" in parts[&"vampire"], "a vampire: %s" % [parts[&"vampire"]])
-	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == "", "a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])
-	_check(&"tusks" in parts[&"troll"] and held[&"troll"] == "club.res", "a troll: %s, %s" % [parts[&"troll"], held[&"troll"]])
+	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == ""
+			and &"mane" in parts[&"werewolf"] and &"tail" in parts[&"werewolf"] and parts[&"werewolf"].count(&"claw") == 8,
+			"a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])
+	_check(&"tusks" in parts[&"troll"] and &"troll_brow" in parts[&"troll"] and &"troll_lumps" in parts[&"troll"]
+			and held[&"troll"] == "club.res", "a troll: %s, %s" % [parts[&"troll"], held[&"troll"]])
 	_check(&"circlet" in parts[&"barrow_king"], "a barrow king is crowned: %s" % [parts[&"barrow_king"]])
 	_check(&"hood" in parts[&"witch"], "a witch is hooded: %s" % [parts[&"witch"]])
 
@@ -406,6 +409,35 @@ func test_bodies_remember_where_they_stood_and_where_their_hems_are() -> void:
 	_check(format & Mesh.ARRAY_FORMAT_CUSTOM0 and format & Mesh.ARRAY_FORMAT_CUSTOM1, "rest position and facing ride with the body")
 	_check(hemmed > 50 and hemmed < hems.size() / 2, "some of the body is hem: %d of %d" % [hemmed, hems.size()])
 	rig.free()
+
+
+func test_villagers_carry_pouches_and_bags_and_lords_wear_cloaks() -> void:
+	var worker := load("res://data/units/worker.tres") as UnitData
+	var carried := {}
+	for i in 60:
+		for part in Features.roll(worker, i, i % 7).gear:
+			carried[part] = carried.get(part, 0) + 1
+	_check(carried.get(&"pouch", 0) > 15 and carried.get(&"satchel", 0) > 5 and carried.get(&"knife", 0) > 5,
+			"villagers carry things: %s" % carried)
+	var lord := worker.duplicate() as UnitData
+	lord.is_lord = true
+	var cloaked := 0
+	for i in 20:
+		cloaked += int(&"cape" in Features.roll(lord, i, 0).gear)
+	_check(cloaked > 8, "most lords wear a cloak: %d of 20" % cloaked)
+	var wolf := worker.duplicate() as UnitData
+	wolf.rig_folk = &"werewolf"
+	_check(Features.roll(wolf, 3, 0).gear.is_empty(), "werewolves carry nothing")
+
+
+func test_ones_own_hands_are_in_ones_own_skin() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(load("res://data/units/militia.tres") as UnitData, 0, Vector3.ZERO)
+	var skin := Captain.own_skin(unit)
+	_check(skin.a == 1.0 and Color(skin, 1.0).is_equal_approx(Color(Features.roll(unit.data, unit.entity_id, 0).skin, 1.0)),
+			"the hands of the one led are in their skin: %s" % skin)
+	var ram := game.entities.spawn_unit(load("res://data/units/ram.tres") as UnitData, 0, Vector3(8, 0, 0))
+	_check(Captain.own_skin(ram).a == 0.0, "nobody's own skin for those without bones")
 
 
 func test_new_folks_have_looks_of_their_own() -> void:

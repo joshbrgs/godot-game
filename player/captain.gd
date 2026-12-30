@@ -1392,8 +1392,19 @@ func _arm(body: Unit, kind: StringName) -> void:
 	_shield.mesh = worn.held_mesh if worn else SHIELD
 	for part: MeshInstance3D in [_hand, _shield, _arrow, _left]:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
+	var skin := own_skin(body)
+	for part: MeshInstance3D in [_hand, _shield, _left]:
+		part.set_instance_shader_parameter(&"own_skin", skin)
 	_hand.position = POSES[_pose_name(_weapon)][0][0]
 	_shield.position = SHIELD_REST
+
+
+## The skin of the one whose eyes these are, as their body up close has it (see [Features]); nothing for those
+## without bones, who keep the usual skin.
+static func own_skin(body: Unit) -> Color:
+	if body == null or body.data.rig == null:
+		return Color(0, 0, 0, 0)
+	return Color(Features.roll(body.data, body.entity_id, 0).skin, 1.0)
 
 
 ## Draws what grows around here in full.

@@ -48,6 +48,8 @@ instance uniform vec3 raised = vec3(0.0);
 instance uniform vec4 struck = vec4(0.0);
 // How little blood is left in them: pale skin, and darker colours.
 instance uniform float cursed = 0.0;
+// A skin colour of one's own (alpha 1), in place of skin_tone: the captain's hands.
+instance uniform vec4 own_skin = vec4(0.0);
 // How far a fitting's arm is wound back, or its pot tipped, from 0 to 1 (FittingEffects).
 instance uniform float thrown = 0.0;
 
@@ -131,7 +133,9 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;
 	float skin = 1.0 - smoothstep(0.08, 0.16, distance(COLOR.rgb, vec3(0.788, 0.604, 0.471)));
-	COLOR.rgb = mix(COLOR.rgb, skin_tone, skin * COLOR.a);
+	// One's own hands in first person are in one's own skin, and shades of skin stay shades of it.
+	vec3 tone = (own_skin.a > 0.5 ? own_skin.rgb : skin_tone) * clamp(COLOR.rgb / vec3(0.788, 0.604, 0.471), vec3(0.7), vec3(1.3));
+	COLOR.rgb = mix(COLOR.rgb, tone, skin * COLOR.a);
 	if (cursed > 0.0) {
 		COLOR.rgb = mix(COLOR.rgb, vec3(0.74, 0.79, 0.83), skin * cursed * COLOR.a);
 		COLOR.rgb *= mix(1.0 - 0.4 * cursed, 1.0, COLOR.a);
