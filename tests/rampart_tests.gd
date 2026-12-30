@@ -63,8 +63,12 @@ func test_units_man_the_wall() -> void:
 	game.commands.submit(MoveCommand.new(0, ids, parts[1].global_position))
 	await _ticks(3)
 	await _until(func() -> bool: return _all_idle(ids), 30.0)
-	for id in ids:
-		_check(_is_up(game.entities.get_unit(id)), "%s is up" % game.entities.get_unit(id).global_position)
+	# When the top is crowded, the last one waits on the stairs.
+	var below := Array(ids).map(func(id: int) -> Unit: return game.entities.get_unit(id)).filter(func(u: Unit) -> bool: return not _is_up(u))
+	_check(below.size() <= 1, "they are up, but for %d" % below.size())
+	for unit: Unit in below:
+		var ground := game.terrain.height_at(unit.global_position.x, unit.global_position.z)
+		_check(unit.global_position.y > ground - 2.0 and game.placement.building_id_at(unit.global_position) != 0, "%s is on the stairs" % unit.global_position)
 	game.commands.submit(MoveCommand.new(0, ids, Vector3(0, 0, -12)))
 	await _ticks(3)
 	await _until(func() -> bool: return _all_idle(ids), 40.0)

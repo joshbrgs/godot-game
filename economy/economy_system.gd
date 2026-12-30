@@ -38,6 +38,8 @@ const WORKER_LIMIT := 8
 
 ## Most units a player can have, however many homes.
 @export var population_limit := 60
+## So many squads on each section of rampart don't count as part of the army.
+const POSTS := 1
 @export var starting_gold := 350
 @export var starting_wood := 250
 @export var starting_ore := 50
@@ -249,14 +251,38 @@ func nearest_boathouse(player_id: int, from: Vector3) -> Building:
 	return best
 
 
-## Living units, also those inside buildings and boats, plus those in training.
+## Living units, also those aboard boats, plus those in training. Whoever is posted somewhere doesn't count, see
+## [method posted]: buildings and walls have a limit of their own.
 func population(player_id: int) -> int:
 	var total := 0
 	for unit in _game.entities.units_of(player_id):
 		total += unit.data.population + unit.population_aboard()
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
-			total += building.producer.queued_population() + building.garrison.population()
+			total += building.producer.queued_population()
+	return total - _on_walls(player_id)
+
+
+## Who is on guard in buildings and on ramparts.
+func posted(player_id: int) -> int:
+	var total := _on_walls(player_id)
+	for building in _game.entities.all_buildings():
+		if building.owner_id == player_id:
+			total += building.garrison.population()
+	return total
+
+
+## Squads that stand on their own rampart, as many as each section has room for.
+func _on_walls(player_id: int) -> int:
+	var total := 0
+	var taken: Dictionary[int, int] = {}
+	for unit in _game.entities.units_of(player_id):
+		if unit.data.attack == null or unit.data.is_machine() or unit.mover.is_moving():
+			continue
+		var section := _game.combat.rampart_below(unit.global_position)
+		if section and section.owner_id == player_id and taken.get(section.entity_id, 0) < POSTS:
+			taken[section.entity_id] = taken.get(section.entity_id, 0) + 1
+			total += unit.data.population
 	return total
 
 

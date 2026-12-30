@@ -87,6 +87,7 @@ func setup(game: Match) -> void:
 	game.forest.felled.connect(_on_felled)
 	game.combat.landed.connect(_on_landed)
 	game.combat.blasted.connect(_on_blasted)
+	game.combat.shield_broke.connect(_on_shield_broke)
 	game.entities.building_lost.connect(_on_building_lost)
 	game.entities.unit_lost.connect(_on_unit_lost)
 
@@ -252,6 +253,9 @@ func _on_felled(mesh: Mesh, stands: Transform3D, away: Vector3) -> void:
 
 ## Stones and bombs knock pieces out of what they hit.
 func _on_landed(attack: AttackData, target: Health, at: Vector3) -> void:
+	var engine := target.entity as Unit
+	if engine and engine.data.is_engine() and attack.kind != AttackData.Kind.ARROW and _is_seen(at):
+		burst(at, 3, WOOD, Vector3(0.6, 0.6, 0.6), Vector3.ZERO, 0.2)
 	var building := target.entity as Building
 	if building == null or attack.kind != AttackData.Kind.CRUSHING or not _is_seen(at):
 		return
@@ -283,8 +287,39 @@ func _on_building_lost(building: Building) -> void:
 	crashed.emit(building.global_position, area.length())
 
 
+func _on_shield_broke(unit: Unit, is_captains: bool) -> void:
+	if _is_seen(unit.global_position):
+		if is_captains: # Right in front of their eyes.
+			var ahead := Vector3.FORWARD.rotated(Vector3.UP, unit.rotation.y)
+			burst(unit.global_position + ahead * 1.3 + Vector3.UP * 1.1, 9, WOOD, Vector3.ONE * 0.2, ahead * 2.5, 0.07)
+		else:
+			burst(unit.global_position + Vector3.UP * 1.1, 16, WOOD, Vector3(1.2, 0.35, 1.2), Vector3.ZERO, 0.17)
+		Audio.play_at(&"crash", unit.global_position, -8.0)
+
+
+## Siege towers topple, other engines fall apart where they stand.
+func _wreck(unit: Unit) -> void:
+	var body := MeshInstance3D.new()
+	body.mesh = unit.data.body_mesh
+	body.material_override = _game.get_player_material(unit.owner_id)
+	body.scale = Vector3.ONE * unit.data.soldier_scale
+	var stands := unit.global_transform.scaled_local(body.scale)
+	var high := body.mesh.get_aabb().end.y * unit.data.soldier_scale
+	var push := _game.collapses.push_on_engine(unit)
+	if unit.data.scales_walls:
+		tip(body, stands, high, push, WOOD)
+	else:
+		_cave_in(body, stands, high, push)
+	burst(unit.global_position + Vector3.UP * high * 0.4, 26, WOOD, Vector3(1.0, high * 0.35, 1.0), push * 1.5, 0.34)
+	dust(unit.global_position, 1.8, high * 0.6)
+	Audio.play_at(&"collapse", unit.global_position, -5.0)
+	crashed.emit(unit.global_position, 2.5)
+
+
 ## A ladder that was pushed over or broken.
 func _on_unit_lost(unit: Unit) -> void:
+	if unit.data.is_engine() and _is_seen(unit.global_position):
+		_wreck(unit)
 	if unit.data.is_ladder() and _is_seen(unit.global_position):
 		var body := MeshInstance3D.new()
 		body.mesh = unit.data.body_mesh

@@ -35,7 +35,7 @@ func test_archers_shoot_from_inside() -> void:
 	game.commands.submit(GarrisonCommand.new(0, PackedInt32Array([archer.entity_id]), hall.entity_id))
 	await _until(func() -> bool: return hall.garrison.size() == 1, 8.0)
 	_check(hall.garrison.size() == 1 and game.entities.units_of(0).is_empty(), "it goes in")
-	_check(game.economy.population(0) == population, "and still counts")
+	_check(population > 0 and game.economy.population(0) == 0 and game.economy.posted(0) == population, "and has left the army")
 	var enemy := game.entities.spawn_unit(game.soldier, 1, Vector3(0, 0, 12))
 	enemy.process_mode = PROCESS_MODE_DISABLED
 	await _until(func() -> bool: return enemy.health.fraction() < 1.0, 5.0)

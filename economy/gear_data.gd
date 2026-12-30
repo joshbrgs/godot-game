@@ -21,6 +21,8 @@ enum Slot { WEAPON, ARMOR, SHIELD }
 @export var pace := 1.0
 ## What it adds for a captain who raises the shield; see [LedState].
 @export var guard := 0.0
+## For shields, how much more it takes to break them than plain ones.
+@export var holds := 1.0
 ## Too heavy or clumsy for those who shoot or cast.
 @export var only_melee := false
 ## Casters wear nothing with iron in it.

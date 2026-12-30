@@ -12,6 +12,15 @@ const MOOD_DAMAGE: PackedFloat32Array = [1.0, 0.8, 1.1]
 const MOOD_SPEED: PackedFloat32Array = [1.0, 0.85, 1.0]
 ## No armour averts more than this.
 const MOST_AVERTED := 0.8
+## Harm that the shields of a squad hold out against, of its health at full strength. And a captain's own while it is
+## raised, of the health of one soldier.
+const SHIELDS_HOLD := 0.9
+const OWN_SHIELD_HOLDS := 4.5
+## What soldiers who are used to a shield no longer avert without one. Can't make anybody worse off than bare.
+const WITHOUT_SHIELDS: Dictionary[AttackData.Kind, float] = {AttackData.Kind.BLADE: 0.08, AttackData.Kind.ARROW: 0.14}
+## Engines below this share of their health are half broken, and what that leaves of their speed.
+const BATTERED := 0.5
+const BATTERED_PACE := 0.7
 ## A charge needs this long a run-up, in metres, to hit as hard as it can.
 const RUN_UP := 6.0
 const ARMOR_STATS: Dictionary[AttackData.Kind, TechEffect.Stat] = {
@@ -113,6 +122,12 @@ var _mount_left := MOUNT_HEALTH
 var _own_mount_left := MOUNT_HEALTH
 var _mount_hurt := -INF
 var _averts: Dictionary[AttackData.Kind, float] = {}
+var _was_battered := false
+## How much of their shields is gone, and of the captain's own, up to 1; see [method batter_shields].
+var shield_wear := 0.0
+var own_shield_wear := 0.0
+var shields_broken := false
+var own_shield_broken := false
 
 @onready var mover: Mover = $Mover
 @onready var health: Health = $Health
@@ -146,6 +161,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	squad.soldiers_lost.connect(refresh_stats)
 	squad.promoted.connect(_on_promoted)
 	squad.improved.connect(refresh_stats)
+	health.changed.connect(_on_health_changed)
 	health.damaged.connect(func(attacker_id: int) -> void:
 		last_hurt = game.time_played
 		last_attacker = attacker_id
@@ -423,6 +439,11 @@ func worn(slot: GearData.Slot) -> GearData:
 ## Puts that on, or for null takes off what they have there.
 func wear(slot: GearData.Slot, piece: GearData) -> void:
 	gear.erase(slot)
+	if slot == GearData.Slot.SHIELD and piece: # New ones.
+		shield_wear = 0.0
+		own_shield_wear = 0.0
+		shields_broken = false
+		own_shield_broken = false
 	if piece:
 		gear[slot] = piece.id
 	squad.show_gear(slot, piece)
@@ -435,8 +456,62 @@ func put_on(pieces: Dictionary) -> void:
 		wear(slot, CargoSystem.get_gear(pieces[slot]))
 
 
+## In one piece. For a captain, that is their own.
 func has_shield() -> bool:
-	return not is_changed() and (data.has_shield or gear.has(GearData.Slot.SHIELD))
+	return not is_changed() and (data.has_shield or gear.has(GearData.Slot.SHIELD)) and not shields_broken and not (own_shield_broken and led())
+
+
+## Shields took that much harm for the squad, or the captain's own for them. In the end they break, except for those
+## that nobody can make any more.
+func batter_shields(harm: float, is_captains: bool) -> void:
+	if not has_shield() or harm <= 0.0 or health.is_dead():
+		return
+	var piece := worn(GearData.Slot.SHIELD)
+	if piece and piece.is_rare():
+		return
+	var holds := piece.holds if piece else 1.0
+	if is_captains:
+		own_shield_wear += harm / (health.maximum / squad.alive * OWN_SHIELD_HOLDS * holds)
+		own_shield_broken = own_shield_wear >= 1.0
+	else:
+		shield_wear += harm / (data.max_health * SHIELDS_HOLD * holds)
+		if shield_wear >= 1.0:
+			# Bought ones are gone for good.
+			shields_broken = data.has_shield
+			wear(GearData.Slot.SHIELD, null)
+	if own_shield_broken or shields_broken or shield_wear >= 1.0:
+		game.combat.shield_broke.emit(self, is_captains)
+		EventBus.notice.emit(owner_id, "Your shield is in splinters" if led() else "%s: their shields are broken" % data.display_name)
+	if shield_wear >= 1.0 and not data.has_shield:
+		shield_wear = 0.0
+
+
+## Where there is wood and a hammer. Broken ones are of use again once they are whole.
+func mend_shields(share: float) -> void:
+	if shield_wear <= 0.0 and own_shield_wear <= 0.0:
+		return
+	shield_wear = maxf(shield_wear - share, 0.0)
+	own_shield_wear = maxf(own_shield_wear - share, 0.0)
+	own_shield_broken = own_shield_broken and own_shield_wear > 0.0
+	if shields_broken and shield_wear <= 0.0:
+		shields_broken = false
+		refresh_stats()
+
+
+## What is left of what counts here, from 0 to 1.
+func shield_fraction() -> float:
+	return clampf(1.0 - maxf(shield_wear, own_shield_wear if led() else 0.0), 0.0, 1.0) if has_shield() else 0.0
+
+
+## Siege engines that are half broken creep along, and take longer to load.
+func is_battered() -> bool:
+	return data.is_engine() and health.fraction() < BATTERED
+
+
+func _on_health_changed() -> void:
+	if not health.is_dead() and is_battered() != _was_battered:
+		_was_battered = not _was_battered
+		refresh_stats()
 
 
 func has_helmet() -> bool:
@@ -665,16 +740,16 @@ func refresh_stats() -> void:
 		abilities.append_array(game.tomes.spells_of(owner_id, data))
 	if curse:
 		abilities.append_array(curse.abilities())
-	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0)
+	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0) * (BATTERED_PACE if is_battered() else 1.0)
 	attacker.splash = active.splash if active else 0.0
 	for kind in ARMOR_STATS:
-		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind]) + _gear_averts(kind)
+		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind]) + _gear_averts(kind) - (WITHOUT_SHIELDS.get(kind, 0.0) if shields_broken else 0.0)
 				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
 	_averts[AttackData.Kind.CRUSHING] = minf(data.averts.get(AttackData.Kind.CRUSHING, 0.0) + _gear_averts(AttackData.Kind.CRUSHING), MOST_AVERTED)
 	var burden := 1.0
 	for slot in gear if not is_changed() else {}:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * _mounted_pace() * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -693,14 +768,14 @@ func _gear_averts(kind: AttackData.Kind) -> float:
 	return total
 
 
-## Caught in webs for that long. It doesn't add up.
-func ensnare(seconds: float) -> void:
+## Caught in webs or a trap for that long. It doesn't add up.
+func ensnare(seconds: float, words := "Caught in webs!") -> void:
 	var was_free := _snared <= 0.0
 	_snared = maxf(_snared, seconds)
 	if was_free:
 		refresh_stats()
 		if led():
-			EventBus.notice.emit(owner_id, "Caught in webs!")
+			EventBus.notice.emit(owner_id, words)
 
 
 func set_weariness(value: float) -> void:
@@ -805,6 +880,7 @@ func save_state() -> Dictionary:
 		relic = relic,
 		curse = curse.save_state() if curse else {},
 		gear = gear,
+		shields = [shield_wear, own_shield_wear, shields_broken, own_shield_broken],
 		haul = haul,
 		age = _age,
 		run = _run,
@@ -828,6 +904,11 @@ func load_state(state: Dictionary) -> void:
 	weariness = state.get("weariness", 0.0)
 	relic = state.get("relic", {})
 	put_on(state.get("gear", {}))
+	var shields: Array = state.get("shields", [0.0, 0.0, false, false])
+	shield_wear = shields[0]
+	own_shield_wear = shields[1]
+	shields_broken = shields[2]
+	own_shield_broken = shields[3]
 	set_curse(Curse.from_state(state.get("curse", {})))
 	set_haul(state.get("haul", {}))
 	refresh_stats()

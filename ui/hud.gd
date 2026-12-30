@@ -101,6 +101,9 @@ func _update_top() -> void:
 		game.economy.worker_count(Match.LOCAL_PLAYER), game.economy.worker_limit(Match.LOCAL_PLAYER)]
 	%Population.text = "%d / %d" % [
 		game.economy.population(Match.LOCAL_PLAYER), game.economy.population_cap(Match.LOCAL_PLAYER)]
+	var posted := game.economy.posted(Match.LOCAL_PLAYER)
+	if posted > 0:
+		%Population.text += "  +%d on guard" % posted
 	%Clock.text = game.day_night.describe()
 	var self_made := game.characters.of(Match.LOCAL_PLAYER)
 	%CaptainButton.self_modulate = BookPage.CHOSEN if self_made.stat_points + self_made.skill_points > 0 else Color.WHITE

@@ -30,6 +30,7 @@ var _sneak: Button
 var _ride: Button
 var _lead: Button
 var _ladder: Button
+var _trap: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
@@ -64,6 +65,8 @@ func _ready() -> void:
 	_ride.pressed.connect(func() -> void: controller.ride())
 	_ladder = _add_order(preload("res://art/icons/symbols/ladder.svg"), "Raise a ladder at the nearest enemy wall (30 wood). Everyone can climb it, until defenders push it over (J)")
 	_ladder.pressed.connect(func() -> void: controller.raise_ladder())
+	_trap = _add_order(preload("res://art/icons/symbols/trap.svg"), "Lay a trap on the road here (15 wood). Enemies only see it when they sneak (J)")
+	_trap.pressed.connect(func() -> void: controller.lay_trap())
 	_lead = _add_order(preload("res://art/icons/symbols/lead.svg"), "Lead them in person, in first person (Enter)")
 	_lead.pressed.connect(func() -> void: controller.lead())
 	_release = _add_action("Send out", "The garrison leaves the building (X)")
@@ -145,6 +148,7 @@ func _process(_delta: float) -> void:
 	if horsemen:
 		_ride.tooltip_text = _horse_text(horsemen)
 	_ladder.visible = not placing and controller.ladder_wall() != null
+	_trap.visible = not placing and controller.can_lay_trap()
 	_lead.visible = Array(controller.selection.unit_ids()).any(func(id: int) -> bool:
 		return game.entities.get_unit(id).data.can_be_led())
 	_show_abilities()

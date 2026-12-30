@@ -336,7 +336,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"sneak") or (held and event.is_action_pressed(&"cancel")):
 		sneak()
 	elif event.is_action_pressed(&"raise_ladder") or (held and event.is_action_pressed(&"select_army")):
-		raise_ladder()
+		if ladder_wall():
+			raise_ladder()
+		else:
+			lay_trap()
 	elif event.is_action_pressed(&"details") or (held and event.is_action_pressed(&"go_home")):
 		details = not details
 	elif event.is_action_pressed(&"cancel"):
@@ -725,6 +728,18 @@ func raise_ladder() -> void:
 	if wall:
 		game.commands.submit(RaiseLadderCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), wall.entity_id))
 		_next_wall_look = 0.0
+
+
+## Whether one of the selected squads stands close to a road.
+func can_lay_trap() -> bool:
+	return Array(selection.unit_ids()).any(func(id: int) -> bool:
+		var unit := game.entities.get_unit(id)
+		return TrapSystem.may_lay(unit) and game.traps.spot_near(unit.global_position) != null)
+
+
+func lay_trap() -> void:
+	if can_lay_trap():
+		game.commands.submit(LayTrapCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
 
 
 ## They buy horses or mount up, or get off if they all ride already.

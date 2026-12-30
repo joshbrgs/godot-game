@@ -464,7 +464,7 @@ func _rank_for(points: float) -> int:
 
 
 func _count_soldiers() -> void:
-	var standing := clampi(ceili(_health.current / _toughness - 0.001), 0, alive)
+	var standing := clampi(ceili(_health.current / _toughness - 0.001), 0 if _health.is_dead() else 1, alive)
 	if standing < alive:
 		var count := alive - standing
 		alive = standing

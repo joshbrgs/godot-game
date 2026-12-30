@@ -423,6 +423,9 @@ func at_hand() -> Array:
 	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
 	if heap and _game.spoils.has_use(own_unit, heap):
 		return ["take %s" % heap.describe(), func() -> void: _game.commands.submit(LootCommand.new(Match.LOCAL_PLAYER, unit_id))]
+	if pitch < OutlawSystem.DOWNWARDS and TrapSystem.may_lay(own_unit) and _game.traps.spot_near(_place, LayTrapCommand.REACH) != null:
+		return ["lay a trap (%d wood)" % roundi(TrapSystem.COST), func() -> void:
+			_game.commands.submit(LayTrapCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id])))]
 	var spot := _game.outlaw.at_hand(own_unit, pitch)
 	if spot:
 		return [spot[0], _be_an_outlaw.bind(spot[1])]

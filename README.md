@@ -69,6 +69,12 @@ What it does to people is up to `CollapseSystem`, seen or not: a tree kills up t
 it falls on, and rubble up to two of those right beside. It doesn't care whose they are. In person, a mark around the aim shows where it comes from
 while there is still time to step aside. Workers who fell trees know how, and aren't hit.
 
+- **Siege engines** lose pieces with each blow. Below half of their health they creep and load slowly. In the end rams and catapults fall
+  apart, and towers topple over, onto whoever stands there. A third of their wood can be picked up.
+- **Shields** wear out with what they take, twice as fast from clubs and stones. A squad whose shields broke is hurt more by blades and
+  arrows. In person you have your own shield, which wears each time it stops a blow; parrying in time costs it nothing. Rest near a keep or
+  at a camp to mend them. Shields that you had made for a squad are gone for good. The Oathwall never breaks.
+
 ## Layout
 
     core/        event bus, commands, state machine
@@ -175,6 +181,16 @@ along with the player, and `terrain.gdshader` puts needles under the trees. The 
 
 Units that fight each other from above strike as they always did. `Attacker` winds up, `Reactions` draws flinches and bodies, and `Captain`
 does the rest.
+
+## Traps
+
+Any squad can dig a trap into a road for 15 wood: select it near a road and press J (LT + LB on a gamepad), or the button. In person, look
+down at the road and use it. You can have twelve.
+
+- Your enemies don't see it. Two soldiers of the first squad fall in, riders lose a horse, a wagon or siege engine loses almost half of its
+  health, and all of them are stuck for a few seconds. Then the trap is gone.
+- Whoever **sneaks** sees traps nearby, and takes them apart by sneaking up to them.
+- Other rulers put them on the roads around their keeps. Monsters fall for them, too.
 
 ## Sneaking
 
@@ -503,6 +519,9 @@ The AI does all of this too. `BurialSystem` keeps the dead, the graves and the e
   up they know their unit's ability. They take no orders. Kill the lord and the keep is yours in ruins: send in a lord of your own, or raze it
   with Delete. If the attackers die or leave for 12 seconds, the lord goes back in and the keep can be repaired. Night creatures leave
   nothing standing.
+- Whoever is **on guard doesn't count** towards the size of your army; each place has a limit of its own instead: 6 squads in a keep, 4 in
+  a barracks or village hall, 2 in a tower (2 more with each tier), 1 in a section of wall, and 1 standing on each section of rampart. The
+  bar at the top shows them as "on guard". They can always march out, but while the army is above its limit you train nobody new.
 - Keeps, villages and towers take in a **garrison**, which shoots or fights from inside and comes out when
   told to, or when the building falls (`Garrison`).
 

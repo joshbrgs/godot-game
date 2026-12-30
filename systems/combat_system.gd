@@ -9,6 +9,8 @@ signal landed(attack: AttackData, target: Health, at: Vector3)
 ## A captain struck somebody, and how. See [LedState].
 signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
 signal parried(captain: Unit)
+## The shields of a squad, or only that of its captain, fell to pieces.
+signal shield_broke(unit: Unit, is_captains: bool)
 ## A stone or a bomb came down there.
 signal blasted(at: Vector3, radius: float)
 ## Somebody raises a weapon against a captain, and strikes after so many seconds.
@@ -46,6 +48,8 @@ const TO_THE_HEAD := 2.5
 const THICK_SKULL := 80.0
 ## Cosine of how far beside the middle a blow still lands.
 const SWING := 0.75
+## Blows of clubs and stones are this much worse for shields.
+const CRUSHES_SHIELDS := 2.0
 ## What is left of arrows for those this close to their siege tower.
 const TOWER_SHELTERS := 4.5
 const BEHIND_TOWER := 0.45
@@ -203,8 +207,14 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		led = struck.led()
 		if striker:
 			multiplier *= DigSystem.bane(striker, struck, attack.kind)
+		var wear := attack.damage_against(target.armor) * multiplier * (CRUSHES_SHIELDS if attack.kind == AttackData.Kind.CRUSHING else 1.0)
 		if led:
-			multiplier *= led.let_through(attack.kind, _game.entities.get_unit(attacker_id))
+			var through := led.let_through(attack.kind, _game.entities.get_unit(attacker_id))
+			multiplier *= through
+			if led.warded:
+				struck.batter_shields(wear * maxf(1.0 - through, 0.0), true)
+		else:
+			struck.batter_shields(wear, false)
 	var harm := attack.damage_against(target.armor) * multiplier
 	var on_mount := (target.entity as Unit).take_on_mount(harm) if squad else 0.0
 	landed.emit(attack, target, target.aim_point())

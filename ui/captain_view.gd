@@ -135,6 +135,10 @@ func _process(delta: float) -> void:
 				parts.append("%d arrows" % unit.arrows)
 			if unit.squad.skill(kind) > 0:
 				parts.append("%s %d" % [Squad.CRAFTS[kind], unit.squad.skill(kind)])
+		if unit.shield_fraction() > 0.0 and unit.shield_fraction() < 0.95:
+			parts.append("Shield %d%%" % ceili(unit.shield_fraction() * 100.0))
+		elif unit.shields_broken or unit.own_shield_broken:
+			parts.append("Shield broken")
 		if unit.haul:
 			parts.append("Carrying " + CargoSystem.describe(unit.haul))
 		if unit.curse:

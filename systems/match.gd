@@ -72,6 +72,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var interiors: InteriorSystem = $InteriorSystem
 @onready var burials: BurialSystem = $BurialSystem
 @onready var fog: FogSystem = $FogSystem
+@onready var traps: TrapSystem = $TrapSystem
 @onready var outlaw: OutlawSystem = $OutlawSystem
 @onready var wildlife: Wildlife = $Wildlife
 @onready var victory: VictorySystem = $VictorySystem
@@ -135,6 +136,7 @@ func _ready() -> void:
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
 	fog.setup(self, player_count + 1)
+	traps.setup(self)
 	outlaw.setup(self)
 	wildlife.setup(self)
 	victory.setup(self)
@@ -263,6 +265,7 @@ func save_state() -> Dictionary:
 		economy = economy.save_state(),
 		forest = forest.save_state(),
 		roads = roads.save_state(),
+		traps = traps.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
@@ -302,6 +305,7 @@ func _load_pending() -> bool:
 	forest.load_state(state.forest)
 	fog.load_state(state.fog)
 	roads.load_state(state.roads)
+	traps.load_state(state.get("traps", []))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)
 	lords.load_state(state.get("lords", {}))

@@ -159,6 +159,7 @@
 [ext_resource type="Script" path="res://systems/debris.gd" id="debris"]
 [ext_resource type="Script" path="res://systems/outlaw_system.gd" id="outlaw"]
 [ext_resource type="Script" path="res://systems/wildlife.gd" id="wildlife"]
+[ext_resource type="Script" path="res://systems/trap_system.gd" id="traps"]
 [ext_resource type="Script" path="res://systems/collapse_system.gd" id="collapses"]
 [ext_resource type="Script" path="res://systems/combat_system.gd" id="18"]
 [ext_resource type="Resource" path="res://data/abilities/blink.tres" id="sp0"]
@@ -372,6 +373,9 @@ script = ExtResource("mounts")
 
 [node name="OutlawSystem" type="Node3D" parent="."]
 script = ExtResource("outlaw")
+
+[node name="TrapSystem" type="Node3D" parent="."]
+script = ExtResource("traps")
 
 [node name="Wildlife" type="Node" parent="."]
 script = ExtResource("wildlife")

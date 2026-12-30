@@ -93,7 +93,7 @@ func _initialize() -> void:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
 			"daisies", "poppies", "bluebells", "wheat", "fish", "tome",
-			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "spoils", "gravestone", "mine_door", "temple_door"]:
+			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "spoils", "trap", "gravestone", "mine_door", "temple_door"]:
 		_save("nature/%s" % id, call("_" + (id if id != "temple_door" else "temple_gate")))
 	for id: String in ["great_hall", "feast", "inn"]:
 		_save("interiors/%s" % id, call("_room_" + id))
@@ -2610,6 +2610,21 @@ func _fallen() -> Kit:
 	kit.box(Vector3(0.06, 0.24, 0.06), Vector3(-0.075, 1.1, -1.15), LEATHER, Vector3(0, 0, 4))
 	kit.cylinder(0.36, 0.36, 0.06, Vector3(0.66, 0.04, 0.05), Kit.team(1.1), Vector3(8, 0, 6), 10)
 	return kit.cylinder(0.1, 0.1, 0.1, Vector3(0.66, 0.05, 0.05), STEEL, Vector3(8, 0, 6), 6)
+
+
+## Stakes in a pit, half hidden under twigs, with a rag that tells its owner whose it is.
+func _trap() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(1.0, 1.05, 0.04, Vector3.ZERO, Color("2e241a"), Vector3(0, 11, 0), 10)
+	for i in 10:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 10.0)
+		kit.box(Vector3(0.34, 0.14, 0.24), way * 1.02, Color("5a4a36").lightened(0.06 * (i % 3)), Vector3(0, -i * 36.0, 0))
+	for i in 9:
+		var at := Vector3(0.24 * sqrt(i), 0, 0).rotated(Vector3.UP, i * 2.4)
+		kit.cylinder(0.0, 0.05, 0.42, at, LIGHT_WOOD, Vector3(9 * (i % 3 - 1), 0, 9 * ((i + 1) % 3 - 1)), 5)
+	for i in 5:
+		kit.box(Vector3(1.7, 0.03, 0.05), Vector3(0, 0.2, -0.6 + i * 0.3), WOOD, Vector3(0, 14 * (i % 3 - 1), 0))
+	return kit.box(Vector3(0.05, 0.02, 0.3), Vector3(0.95, 0.15, 0.2), Kit.team(1.0))
 
 
 ## A sack of coins, a shield and a sword that nobody needs any more.
