@@ -54,6 +54,16 @@ const LOOSED := Vector3(0.012, 0, 0.006)
 const EARLY := 0.3
 ## The weapon stops for so many seconds in whatever it hits, at this point of the swing.
 const CAUGHT := 0.07
+## The world holds still for a moment when a blow lands, at this pace: so many seconds for a blow, and for a strong one
+## or a bash that throws somebody off balance.
+const HIT_STOP_PACE := 0.05
+const HIT_STOP := 0.04
+const POWER_STOP := 0.1
+## Seconds that pushing with the shield or the hilt takes to see, and how far forward it goes.
+const BASH_SHOWN := 0.35
+const BASH_PUNCH := Vector3(0.1, 0.03, -0.3)
+## How much a blade drawn far enough for a strong blow trembles.
+const STRAINING := 0.005
 const CONTACT := 0.35
 ## A stroke with the axe or the pick takes longer, and it stays in hand for so many seconds after the last one.
 const GRIP: Mesh = preload("res://art/models/hands/grip.res")
@@ -172,6 +182,8 @@ var yaw := 0.0
 var pitch := 0.0
 ## How far the weapon is drawn back, from 0 to 1.
 var drawn := 0.0
+## What is left of a bash, from 1 down to 0.
+var _bashing := 0.0
 ## Whom one could be next, the closest first, after having fallen.
 var heirs: Array[Unit] = []
 var heir := 0
@@ -329,6 +341,7 @@ func _listen() -> void:
 		if captain == unit() and not _is_bow():
 			_caught = CAUGHT
 			_shake(Vector3(-JOLT_HITTING, 0, JOLT_HITTING * 0.5), 0.25, 0.1)
+			_hit_stop(HIT_STOP)
 		elif captain == unit() and to_the_head:
 			Audio.play(&"club", -10.0))
 	_game.combat.captain_felled.connect(func(captain: Unit, _target: Unit) -> void:
@@ -342,6 +355,15 @@ func _listen() -> void:
 		if captain == unit():
 			Audio.play(&"block", -5.0)
 			_caught = CAUGHT * 2.0)
+	_game.combat.staggered.connect(func(captain: Unit, _target: Unit, power: bool) -> void:
+		if captain == unit():
+			_hit_stop(POWER_STOP)
+			_shake(Vector3(-JOLT_HITTING * (3.0 if power else 2.0), 0, JOLT_HITTING), 0.6, 0.16))
+	_game.combat.guard_broken.connect(func(captain: Unit) -> void:
+		if captain == unit():
+			Audio.play(&"club", -4.0)
+			EventBus.notice.emit(Match.LOCAL_PLAYER, "Your guard breaks: too tired to hold it")
+			_shake(Vector3(JOLT_MOST * 0.6, 0, -JOLT_MOST * 0.4), 0.8, 0.3))
 	_game.combat.captain_struck.connect(_on_struck)
 	_game.combat.captain_fell.connect(func(captain: Unit) -> void:
 		if captain == unit():
@@ -357,6 +379,16 @@ func _listen() -> void:
 		var near := 1.0 - at.distance_to(_place) / TREMOR
 		if unit() and near > 0.0:
 			_shake(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * JOLT_HURT * near * minf(weight / 5.0, 1.5), near, 0.3))
+
+
+## Holds the world still for a moment, as a blow bites. Never while sleeping speeds time up, nor in a test.
+func _hit_stop(seconds: float) -> void:
+	if Settings.shake == 0 or Engine.time_scale != 1.0 or DisplayServer.get_name() == "headless":
+		return
+	Engine.time_scale = HIT_STOP_PACE
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(func() -> void:
+		if Engine.time_scale == HIT_STOP_PACE:
+			Engine.time_scale = 1.0)
 
 
 func _on_thrown(captain: Unit) -> void:
@@ -914,6 +946,12 @@ func _time_to_draw(arm: ArmData, shoots: bool) -> float:
 	return (DRAW_BOW if shoots else DRAW_BLADE) / _game.characters.draw_speed(Match.LOCAL_PLAYER, shoots)
 
 
+## Whether drawing a blade all the way would be a strong blow: there is the stamina for it.
+func _may_power(body: Unit) -> bool:
+	return (not _game.characters.is_winded(Match.LOCAL_PLAYER)
+			and _game.characters.stamina(Match.LOCAL_PLAYER) >= body.led().power_cost())
+
+
 ## Whether there is enough magicka for it, if that is what it takes. Says so if not.
 func _can_afford(arm: ArmData, starts: bool) -> bool:
 	if arm.spell == null or _game.characters.magicka(Match.LOCAL_PLAYER) >= arm.spell.effort:
@@ -940,6 +978,8 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	var ready_in := body.led().ready_in()
 	if drawing and ready_in <= EARLY and not empty:
 		drawn = minf(drawn + delta / time, 1.0)
+		if not serves and arm.spell == null and attack and attack.projectile_speed <= 0.0 and not _may_power(body):
+			drawn = minf(drawn, LedState.UNPOWERED)
 	elif not drawing and _was_drawing and (drawn > 0.0 or empty or ready_in <= EARLY):
 		_waiting = drawn
 		drawn = 0.0
@@ -948,6 +988,10 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	if _is_pressed(&"captain_guard") and not body.led().strikes_left():
 		if _flicked() != Swing.ANY:
 			guard_side = _flicked()
+		if drawing and not _was_drawing and not serves and not _is_bow() and not body.is_riding() and ready_in <= 0.0:
+			_game.commands.submit(BashCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw))
+			Audio.play(&"swing", -9.0)
+			_bashing = 1.0
 		drawn = 0.0 # Changed one's mind.
 		_waiting = -1.0
 	if _waiting >= 0.0 and ready_in <= 0.0:
@@ -1149,10 +1193,18 @@ func _pose(body: Unit, delta: float) -> void:
 		place = place.lerp(stroke[1][0], out)
 		turn = turn.lerp(stroke[1][1], out)
 	var sway := Vector3(sin(_stride * 2.1) * 0.012, absf(cos(_stride * 2.1)) * 0.014, 0)
+	if drawn >= LedState.POWERED and _weapon != &"" and not _is_bow() and not Arms.is_spell(_weapon):
+		sway += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * STRAINING
+	# Out hard, back easily.
+	_bashing = maxf(_bashing - delta / BASH_SHOWN, 0.0)
+	var punch := BASH_PUNCH * sin(pow(1.0 - _bashing, 0.6) * PI) if _bashing > 0.0 else Vector3.ZERO
 	var ease := 1.0 - exp(-22.0 * delta)
-	_hand.position = _hand.position.lerp(place + sway, ease)
+	# Towards the middle, from either side.
+	var hilt := punch * Vector3(-1, 1, 1) if _off != Arms.SHIELD else Vector3.ZERO
+	_hand.position = _hand.position.lerp(place + sway + hilt, 1.0 if _bashing > 0.0 and hilt != Vector3.ZERO else ease)
 	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
-	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway, ease)
+	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway + punch,
+			1.0 if _bashing > 0.0 else ease)
 	_pose_left(delta, sway, ease)
 	_glow(_orbs[0], _weapon if _tool == &"" else &"", drawn)
 	_glow(_orbs[1], _off, _off_drawn)

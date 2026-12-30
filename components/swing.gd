@@ -45,6 +45,8 @@ var pitch := 0.0
 var power := 1.0
 ## Before what [CharacterSystem] and the part that is hit make of it.
 var harm := 1.0
+## Whether it was drawn all the way and paid for with stamina: a strong blow, which throws whoever it meets off balance.
+var powered := false
 ## From the shoulder to the tip.
 var reach := 1.0
 var time := 0.0

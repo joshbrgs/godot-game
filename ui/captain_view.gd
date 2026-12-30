@@ -33,6 +33,8 @@ const BLOW_MARK := 70.0
 const GOLD := Color("ffd24a")
 const STEEL := Color("9fd0ff")
 const MAGICKA := Color("5b8dff")
+const STAMINA := Color("e3c14f")
+const WINDED := Color("d0573a")
 ## Whose guard is shown: whoever is this close, and ahead.
 const FACING := 4.5
 ## Whoever one last struck, at the top of the view: how long it stays, how long what was just taken stays before it
@@ -281,7 +283,10 @@ func _draw() -> void:
 		var others := Rect2(bar.position + Vector2(0, 24), Vector2(bar.size.x, 4))
 		draw_rect(others.grow(1.5), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(others.position, Vector2(others.size.x * unit.health.fraction(), others.size.y)), Color(TINT, 0.8))
-	_draw_magicka(Rect2(bar.position - Vector2(0, 22 if unit.is_riding() else 11), Vector2(bar.size.x, 5)))
+	var row := 2 if unit.is_riding() else 1
+	if _draw_stamina(Rect2(bar.position - Vector2(0, 11 * row), Vector2(bar.size.x, 5))):
+		row += 1
+	_draw_magicka(Rect2(bar.position - Vector2(0, 11 * row), Vector2(bar.size.x, 5)))
 	_draw_ways_out()
 	if _speech_left > 0.0:
 		var font := get_theme_font(&"font", &"Label")
@@ -406,6 +411,19 @@ func _draw_bar(center: Vector2, side: int, away: float, color: Color) -> void:
 	var ends := [center + out * away + out.orthogonal() * 22.0, center + out * away - out.orthogonal() * 22.0]
 	draw_line(ends[0], ends[1], Color(0, 0, 0, 0.8), 11.0)
 	draw_line(ends[0], ends[1], color, 7.0)
+
+
+## Only while some of it is gone; says whether it was drawn. Out of breath, it flickers until it has come back a little.
+func _draw_stamina(bar: Rect2) -> bool:
+	var led := captain.led()
+	var share := game.characters.stamina(Match.LOCAL_PLAYER) / game.characters.most_stamina(Match.LOCAL_PLAYER)
+	if led == null or led.is_serving() or share >= 1.0:
+		return false
+	var winded := game.characters.is_winded(Match.LOCAL_PLAYER)
+	var color := WINDED if winded and int(Time.get_ticks_msec() / 250) % 2 == 0 else STAMINA
+	draw_rect(bar.grow(1.5), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), color)
+	return true
 
 
 ## Only while there is a spell in hand, or some of it is gone.

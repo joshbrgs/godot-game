@@ -9,6 +9,9 @@ signal landed(attack: AttackData, target: Health, at: Vector3)
 ## A captain struck somebody, and how. See [LedState].
 signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
 signal parried(captain: Unit)
+## A captain's strong blow or bash threw somebody off balance, or somebody broke a captain's guard.
+signal staggered(captain: Unit, target: Unit, power: bool)
+signal guard_broken(captain: Unit)
 ## Somebody held up a weapon where a captain struck.
 signal warded_off(captain: Unit, by: Unit)
 ## Whoever led that squad in person died, and others are left.
