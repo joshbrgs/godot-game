@@ -467,7 +467,8 @@ def cauldron(M):
         box(f"arm_strut_{s}", (0.08, 0.08, 0.9), (0.95 * s, 1.6, 1.3), M["dark_iron"], rot=(-40, 0, 0))
     box("cross_beam", (2.1, 0.14, 0.14), (0, 2.6, 1.7), M["dark_iron"])
     box("back_beam", (2.0, 0.14, 0.14), (0, 1.35, 1.7), M["dark_wood"])
-    # The pot, tipped outwards, brimming with oil.
+    # The pot, tipped outwards, brimming with oil. It tips over its lugs when it pours (ARM).
+    before = {o.name for o in bpy.data.objects}
     tip = math.radians(16)
     centre = Vector((0, 2.25, 0.85))
     up = Vector((0, math.sin(tip), math.cos(tip)))
@@ -478,8 +479,13 @@ def cauldron(M):
     for s in (-1, 1):
         lug = centre + up * 0.1 + Vector((0.62 * s, 0, 0))
         rod(f"lug_{s}", lug, lug + Vector((0.12 * s, 0, 0)), 0.06, M["dark_iron"], 6)
-        rod(f"chain_{s}", lug + Vector((0.08 * s, 0, 0)), (0.95 * s - 0.1 * s, 2.25, 1.62), 0.025, M["iron"], 4)
     rod("pour_lip", centre + up * 0.33 + Vector((0, 0.55, 0)), centre + up * 0.25 + Vector((0, 0.78, -0.05)), 0.08, M["dark_iron"], 5, r2=0.04)
+    hinge = centre + up * 0.1
+    # Blender's y is the game's -z; a negative swing turns the top outwards.
+    parted(join(made_since(before), "pot"), "ARM", hinge.z, -hinge.y, -0.9)
+    for s in (-1, 1):
+        lug = centre + up * 0.1 + Vector((0.62 * s, 0, 0))
+        rod(f"chain_{s}", lug + Vector((0.08 * s, 0, 0)), (0.95 * s - 0.1 * s, 2.25, 1.62), 0.025, M["iron"], 4)
     rod("tip_chain", centre - up * 0.3 + Vector((0, -0.4, 0)), (0, 1.35, 1.62), 0.02, M["iron"], 4)
     # The winch that tips it.
     rod("winch", (-0.6, 1.35, 1.05), (0.6, 1.35, 1.05), 0.09, M["wood"], 8)
@@ -733,20 +739,24 @@ def wall_mangonel(M):
         rod(f"upright_back_{s}", (s * 0.55, -0.2, top + 0.2), (s * 0.55, 0.55, top + 1.6), 0.06, M["dark_wood"], 4)
     box("stop_beam", (1.3, 0.18, 0.18), (0, 0.55, top + 1.6), M["dark_wood"])
     box("stop_pad", (0.5, 0.14, 0.22), (0, 0.45, top + 1.57), M["leather"])
-    # The skein under the stop beam at the front; the arm is hauled down to the back, its cup loaded.
+    # The skein under the stop beam at the front. The arm rests up against the stop, as it is after a throw; it is
+    # hauled down to the back before each one (ARM, see Building), and the stone in its cup goes with it.
     rod("skein", (-0.45, 0.35, top + 0.45), (0.45, 0.35, top + 0.45), 0.16, M["rope"], 8)
     for side in (-1, 1):
         rod(f"skein_cap_{side}", (side * 0.45, 0.35, top + 0.45), (side * 0.5, 0.35, top + 0.45), 0.2, M["dark_iron"], 8)
+    before = {o.name for o in bpy.data.objects}
     arm_base = Vector((0, 0.35, top + 0.45))
-    cup = arm_base + Vector((0, -1.55, 0.12))
+    cup = arm_base + Vector((0, 0.05, 1.08))
     rod("arm", arm_base, cup, 0.07, M["light_wood"], 6)
-    rod("cup", cup + Vector((0, 0, -0.05)), cup + Vector((0, 0, 0.15)), 0.24, M["dark_wood"], 8, r2=0.3)
-    ball("stone", 0.22, cup + Vector((0, 0, 0.24)), M["stone"], 1)
+    rod("cup", cup + Vector((0, -0.05, 0.0)), cup + Vector((0, -0.2, 0.0)), 0.24, M["dark_wood"], 8, r2=0.3)
+    ball("stone", 0.2, cup + Vector((0, -0.26, 0.0)), M["stone"], 1)
+    # Down to the back, where it is loaded, is a turn of about 85 degrees about the skein.
+    parted(join(made_since(before), "arm"), "ARM", arm_base.z, -arm_base.y, 1.45)
     rod("windlass", (-0.6, -1.45, top + 0.35), (0.6, -1.45, top + 0.35), 0.1, M["wood"], 8)
     for side in (-1, 1):
         rod(f"windlass_post_{side}", (side * 0.6, -1.45, top), (side * 0.6, -1.45, top + 0.45), 0.06, M["dark_wood"], 4)
         rod(f"windlass_bar_{side}", (side * 0.66, -1.45, top + 0.1), (side * 0.66, -1.45, top + 0.6), 0.025, M["dark_iron"], 4)
-    rod("haul", (0, -1.45, top + 0.42), cup + Vector((0, 0.05, -0.03)), 0.02, M["rope"], 3)
+    rod("haul", (0, -1.45, top + 0.42), (0, -1.0, top + 0.2), 0.02, M["rope"], 3)
     for k in range(3):
         ball(f"spare_{k}", 0.2, (1.3 - 0.2 * k, -1.3 + 0.35 * k, top + 0.2), M["stone"], 1)
 

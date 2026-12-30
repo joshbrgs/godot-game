@@ -130,7 +130,7 @@ func _foam(at: Vector3, spread: Vector3, scale_by: float) -> GPUParticles3D:
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.vertex_color_use_as_albedo = true
-	look.albedo_texture = _blot()
+	look.albedo_texture = blot()
 	look.disable_receive_shadows = true
 	quad.material = look
 	foam.draw_pass_1 = quad
@@ -141,8 +141,8 @@ func _foam(at: Vector3, spread: Vector3, scale_by: float) -> GPUParticles3D:
 static var _blot_texture: Texture2D
 
 
-## A soft round patch of white, shared by every boat.
-static func _blot() -> Texture2D:
+## A soft round patch of white, shared by every boat, and by the smoke of fittings.
+static func blot() -> Texture2D:
 	if _blot_texture == null:
 		var gradient := Gradient.new()
 		gradient.set_color(0, Color(1, 1, 1, 0.9))

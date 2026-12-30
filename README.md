@@ -619,8 +619,10 @@ A section of rampart has room for one of these:
 
 - **Gate**: the owner's units pass below the walkway while others stand on it.
 - **Archer Post**: a roof under which archers and casters reach 2 m further still, and take 70% less damage from missiles. Posts in a row join into a gallery, which does a little more of both.
-- **Cauldron**: hangs over the outer edge, and pours boiling oil on enemies at the foot of the wall, for 5 wood each time.
-- **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew.
+- **Cauldron**: hangs over the outer edge, and pours boiling oil on enemies at the foot of the wall, for 5 wood each time. Its fire
+  burns and smokes and the oil steams; the pot tips over as it pours.
+- **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew. Its
+  mangonel's arm swings over when it throws and is wound back down for the next (`FittingEffects`).
 
 **Gates** open by themselves for their owner's units and close behind them. Select one, or several, and use the Gate button (V, or D-pad
 up) to leave it open to everybody, enemies included, or to bar it, which shuts your own people out as well. In person, walk up to it

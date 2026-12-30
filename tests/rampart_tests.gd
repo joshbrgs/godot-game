@@ -219,10 +219,26 @@ func test_cauldron_pours_on_those_below() -> void:
 	_check(victims.all(func(u: Unit) -> bool: return not is_instance_valid(u) or u.health.fraction() < 1.0), "those at its foot are scalded")
 	_check(climber.health.fraction() == 1.0, "but not who stands above")
 	_check(is_equal_approx(game.economy.account(0).wood, wood - 5.0), "for 5 wood")
+	var fitting: MeshInstance3D = parts[1].get_node(^"Fitting")
+	var effects := fitting.get_children().filter(func(n: Node) -> bool: return n is FittingEffects)
+	_check(effects.size() == 1 and effects[0].get_children().any(func(n: Node) -> bool: return n is GPUParticles3D), "its fire smokes")
 	game.economy.account(0).wood = 0.0
 	var left: Array = victims.filter(func(u: Unit) -> bool: return is_instance_valid(u)).map(func(u: Unit) -> float: return u.health.current)
 	await _ticks(30 * 9)
 	_check(left == victims.filter(func(u: Unit) -> bool: return is_instance_valid(u)).map(func(u: Unit) -> float: return u.health.current), "nothing left to heat it with")
+
+
+func test_fittings_swing_when_they_strike() -> void:
+	var parts := await _build()
+	_fit(parts[1], &"cauldron")
+	var fitting: MeshInstance3D = parts[1].get_node(^"Fitting")
+	_check(is_zero_approx(fitting.get_instance_shader_parameter(&"thrown")), "the pot waits upright")
+	var effects: FittingEffects = fitting.get_children().filter(func(n: Node) -> bool: return n is FittingEffects)[0]
+	effects.strike()
+	await _ticks(12)
+	_check(fitting.get_instance_shader_parameter(&"thrown") > 0.5, "and tips when it pours")
+	await _ticks(30 * 3)
+	_check(is_zero_approx(fitting.get_instance_shader_parameter(&"thrown")), "then rights itself")
 
 
 func test_wall_catapult_needs_a_crew() -> void:
