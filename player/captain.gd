@@ -169,6 +169,8 @@ const DRAW_ENGINE := 1.3
 ## The mark where a stone would come down.
 const MARK_STEP := 0.05
 const SHIELD := preload("res://art/models/hands/shield.res")
+## Fingers hooked about a string running up through the origin, the arrow along -z and the forearm back towards +z.
+const DRAW_HAND := "res://art/models/hands/draw.res"
 const SHIELD_REST := Vector3(-0.42, -0.42, -0.62)
 const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
@@ -207,6 +209,8 @@ var _was_drawing := false
 ## The same for what is in the left hand, while that is a weapon. It is drawn on the other side of a mirror.
 var _left_side := Node3D.new()
 var _left := MeshInstance3D.new()
+## The right hand on the bowstring, at the nock; see [method nock].
+var _string_hand := MeshInstance3D.new()
 var _off := &""
 var _off_drawn := 0.0
 var _off_waiting := -1.0
@@ -280,6 +284,9 @@ func setup(game: Match, controller: PlayerController) -> void:
 	camera.add_child(_left_side)
 	_left_side.add_child(_left)
 	_left.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_string_hand.mesh = load(DRAW_HAND) if ResourceLoader.exists(DRAW_HAND) else null
+	_string_hand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	$Camera3D/Hand.add_child(_string_hand)
 	for holder: MeshInstance3D in [$Camera3D/Hand, _left]:
 		var orb := MeshInstance3D.new()
 		orb.mesh = SphereMesh.new()
@@ -1214,6 +1221,8 @@ func _pose(body: Unit, delta: float) -> void:
 	var pull := smoothstep(0.0, 1.0, drawn)
 	_pull = pull if pull < _pull else lerpf(_pull, pull, 1.0 - exp(-30.0 * delta))
 	_arrow.position = nock()
+	_string_hand.visible = _is_bow() and _tool == &""
+	_string_hand.position = nock()
 	_show_string()
 
 
@@ -1390,10 +1399,10 @@ func _arm(body: Unit, kind: StringName) -> void:
 	var worn := body.worn(GearData.Slot.SHIELD)
 	_worn_shield = worn.id if worn else &""
 	_shield.mesh = worn.held_mesh if worn else SHIELD
-	for part: MeshInstance3D in [_hand, _shield, _arrow, _left]:
+	for part: MeshInstance3D in [_hand, _shield, _arrow, _left, _string_hand]:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
 	var skin := own_skin(body)
-	for part: MeshInstance3D in [_hand, _shield, _left]:
+	for part: MeshInstance3D in [_hand, _shield, _left, _string_hand]:
 		part.set_instance_shader_parameter(&"own_skin", skin)
 	_hand.position = POSES[_pose_name(_weapon)][0][0]
 	_shield.position = SHIELD_REST
