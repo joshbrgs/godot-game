@@ -30,6 +30,10 @@ const READS := 0.35
 const READS_SHIELDED := 0.55
 const SHIES := 0.35
 const SHYING := 0.45
+## Against a captain alone, no more of a squad than this come at him at once, and each blow counts for this much more,
+## so that a fight in person is short: a captain who only stands there falls to one foe in four or five blows.
+const CROWD := 2
+const DUEL_HARM := 1.85
 
 var attack: AttackData
 ## Includes upgrades, unlike the values in [member attack].
@@ -293,6 +297,9 @@ func _meets() -> bool:
 func _deliver(target: Health) -> void:
 	var unit := _entity as Unit
 	var multiplier := damage_multiplier * (unit.take_impact(target) * unit.take_surprise(target) if unit else 1.0)
+	var captain := target.entity as Unit
+	if unit and attack.projectile_speed <= 0.0 and captain and captain.led() and captain.squad.alive == 1 and unit.squad.alive > 0:
+		multiplier *= DUEL_HARM * minf(unit.squad.alive, CROWD) / unit.squad.alive
 	if attack.projectile_speed > 0.0:
 		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height + muzzle_ahead, target, multiplier, splash)
 	else:

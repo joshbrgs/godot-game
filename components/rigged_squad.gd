@@ -794,6 +794,12 @@ func _follow(delta: float) -> void:
 			if one.blow >= 0.0 and not _striking[i]:
 				_play_strike(i)
 			_striking[i] = int(one.blow >= 0.0)
+		elif _squad.clash_of(i):
+			var clash := _squad.clash_of(i)
+			looping = _looped_animation(speed, _squad.is_walking() or clash.pace > STANDS, true)
+			if clash.blow >= 0.0 and not _striking[i]:
+				_play_strike(i)
+			_striking[i] = int(clash.blow >= 0.0)
 		var player := _players[i]
 		_grip(body, _busy[i] > 0.0 and player.current_animation == _strike())
 		if _busy[i] > 0.0:

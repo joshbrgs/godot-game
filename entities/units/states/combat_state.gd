@@ -14,7 +14,7 @@ const KEEP := 0.45
 const WARY_KEEP := 1.6
 const WARY := 0.3
 const BACK_PACE := 0.55
-const BACK_TIME := 0.5
+const BACK_TIME := 0.35
 const CIRCLE_PACE := 0.35
 const LEAST_TURN := 1.2
 const MOST_TURN := 2.8
@@ -23,8 +23,8 @@ const MOST_TURN := 2.8
 const WATCHED := 2.5
 const STEP_IN := 0.25
 ## After each blow they bide their time for a while before the next, rather than strike as soon as they could.
-const LEAST_BIDING := 0.6
-const MOST_BIDING := 1.6
+const LEAST_BIDING := 0.3
+const MOST_BIDING := 0.9
 
 var _target_id := 0
 ## Enemies found to be unreachable, skipped until this state is entered again.

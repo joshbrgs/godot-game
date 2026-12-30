@@ -207,9 +207,10 @@ under [Your squad](#your-squad). `PartySystem` takes squads apart and puts them 
   of their force, unless they come from a maul or great axe drawn all the way. They tend to guard where you struck last, so change sides. While they raise a weapon they are open.
 - **They see blows coming.** As you swing, a third of them read the side in time and hold their weapon up there, more than half
   behind a shield. A third step back from a strong blow instead.
-- **Footwork.** Against a captain alone, after each blow they step back, bide their time for a moment or two and circle you at the edge of their reach,
+- **Footwork.** Against a captain alone, after each blow they step back, bide their time for a moment and circle you at the edge of their reach,
   turning now and then, and step in again when they are ready. Badly hurt, they keep further off and wait twice as long.
-  Those told to hold their ground stand still.
+  Those told to hold their ground stand still. Fights alone are short, as in Mount & Blade: each foe that reaches you takes about a
+  fifth of your health a blow, and no more than two of a squad come at you at once.
 
 `Swing.Side` is always as the captain sees it. `Attacker` chooses for soldiers, and `BlowCommand` and `SteerCommand` carry the captain's.
 
@@ -277,6 +278,9 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 
 ### How a fight feels
 
+- **Squads fight man to man.** When two squads meet, the front ones step out of their places to a foe of their own, face him and
+  strike in their own time, while the rest wait behind, facing the enemy. It is only for the eye: the squad still deals one blow and
+  shares one pool of health.
 - **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.6 seconds first, and an arc around the aim
   shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.
 - **Hits show.** Whoever is struck flinches and flashes, your weapon stops in him for a moment, the world holds still for a

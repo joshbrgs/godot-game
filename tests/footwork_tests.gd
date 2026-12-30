@@ -57,7 +57,7 @@ func test_badly_hurt_they_keep_further_off() -> void:
 		unit.health.heal(1000.0)
 		hurt += unit.global_position.distance_to(enemy.global_position) / 90.0
 		await _ticks(1)
-	_check(hurt > fresh + 0.4, "%.2f against %.2f" % [hurt, fresh])
+	_check(hurt > fresh + 0.25, "%.2f against %.2f" % [hurt, fresh])
 
 
 func test_some_see_a_blow_coming() -> void:
@@ -80,3 +80,15 @@ func test_some_see_a_blow_coming() -> void:
 	for i in 50:
 		enemy.attacker.see_coming(Swing.Side.LEFT, false)
 	_check(enemy.attacker.ward == Swing.ANY, "only those who fight a captain")
+
+
+func test_a_fight_in_person_is_short() -> void:
+	var unit := await _captain()
+	var enemy := _foe(unit)
+	var fell := -1.0
+	for i in 450:
+		if not is_instance_valid(unit) or unit.health.is_dead() or unit.led() == null:
+			fell = i / 30.0
+			break
+		await _ticks(1)
+	_check(fell > 3.0 and fell < 12.0, "one foe fells a captain who only stands there in a few blows, at %.1f s" % fell)

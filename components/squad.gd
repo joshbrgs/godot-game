@@ -91,6 +91,11 @@ var _rig: RiggedSquad
 var _block_layers := 1
 ## Where each body stands and how large it is, as last given to the multimesh, which can't be asked reliably.
 var _members: Array[Transform3D] = []
+## Where each one would stand in formation, seen from the middle of the unit, before stepping out to fight.
+var _homes: Array[Vector3] = []
+## The front ones stepping out to a foe of their own in a fight between squads. Null until wanted.
+var _clash: Clash
+var _clashing := false
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -105,7 +110,9 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 	multimesh.mesh = data.body_mesh
 	multimesh.instance_count = size
 	_members.resize(size)
+	_homes.resize(size)
 	for i in size:
+		_homes[i] = _place(i)
 		_members[i] = Transform3D(Basis.from_scale(Vector3.ONE * data.soldier_scale), _place(i))
 		multimesh.set_instance_transform(i, _members[i])
 	health.changed.connect(_count_soldiers)
@@ -249,9 +256,36 @@ func _count_apart(layer: MultiMeshInstance3D) -> void:
 		layer.multimesh.set_instance_custom_data(i, Color(0, 0, 0, 0))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _company:
 		_draw_company()
+	elif _fighting or _clashing:
+		_draw_clash(delta)
+
+
+## Who of them steps out to a foe of their own, and how far into a blow, in a fight between squads; or null.
+func clash_of(index: int) -> Clash.One:
+	return _clash.of(index) if _clashing else null
+
+
+func _draw_clash(delta: float) -> void:
+	var unit := get_parent() as Unit
+	if unit == null or unit.attacker == null:
+		return
+	if _clash == null:
+		_clash = Clash.new()
+		_clash.setup(self, unit)
+	var on := _clash.update(delta)
+	if on and not _clashing:
+		for layer in _layers():
+			_count_apart(layer)
+	_clashing = on
+	for i in alive:
+		var one := _clash.of(i)
+		_set_place(i, _homes[i] + one.drift, one.turn)
+		for layer in _layers():
+			if layer.multimesh.use_custom_data:
+				layer.multimesh.set_instance_custom_data(i, Color(1.0 if _walking else clampf(one.pace * 1.3, 0.0, 1.0), 0.0, _clash.raised(i), 1.0) if on else Color(0, 0, 0, 0))
 
 
 func _draw_company() -> void:
@@ -438,7 +472,9 @@ func lift(index: int) -> Vector3:
 ## Moves one of them there, with his horse.
 func _put(index: int, at: Vector3) -> void:
 	if _company == null: # They are where they are.
-		_set_place(index, at, 0.0)
+		_homes[index] = at
+		var one := _clash.of(index) if _clashing else null
+		_set_place(index, at + (one.drift if one else Vector3.ZERO), one.turn if one else 0.0)
 
 
 func _set_place(index: int, at: Vector3, turn: float) -> void:
