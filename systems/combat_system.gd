@@ -44,6 +44,9 @@ const TO_THE_HEAD := 2.5
 const THICK_SKULL := 80.0
 ## Cosine of how far beside the middle a blow still lands.
 const SWING := 0.75
+## Blows aimed this far down hit the horse rather than the rider, and so do shots below this share of their height.
+const AT_THE_MOUNT := -0.3
+const SADDLE_LINE := 0.52
 
 
 class Projectile:
@@ -195,8 +198,10 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 			multiplier *= DigSystem.bane(striker, struck, attack.kind)
 		if led:
 			multiplier *= led.let_through(attack.kind, _game.entities.get_unit(attacker_id))
+	var harm := attack.damage_against(target.armor) * multiplier
+	var on_mount := (target.entity as Unit).take_on_mount(harm) if squad else 0.0
 	landed.emit(attack, target, target.aim_point())
-	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
+	target.take_damage(harm - on_mount, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
 	if led and target.current < health_before:
 		captain_struck.emit(target.entity as Unit, attacker, (health_before - target.current) / target.maximum, led.warded)
@@ -204,15 +209,16 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		if attacker and squad.struck >= 0 and squad.alive < before:
 			captain_felled.emit(attacker, target.entity as Unit)
 		squad.struck = -1
+		squad.struck_mount = false
 	harmed.emit(attacker, target, before - squad.alive if squad else 0)
 	if stood and target.is_dead() and target.entity is Building:
 		_plunder(target.entity as Building, attacker)
 	if attacker == null:
 		return
 	if squad and attack.drain > 0.0:
-		attacker.health.heal(attack.damage_against(target.armor) * multiplier * attack.drain)
+		attacker.health.heal(harm * attack.drain)
 	if squad:
-		_game.curses.on_blow(attacker, target.entity as Unit, attack.damage_against(target.armor) * multiplier, before - squad.alive)
+		_game.curses.on_blow(attacker, target.entity as Unit, harm - on_mount, before - squad.alive)
 	if squad and attack.ensnares > 0.0:
 		(target.entity as Unit).ensnare(attack.ensnares)
 	attacker.squad.practise(attack.kind)
@@ -337,7 +343,9 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float, 
 				if are_enemies(building.owner_id, captain.owner_id) and building.distance_to(at) <= 0.1:
 					return building.health
 	if best:
-		(best.entity as Unit).squad.struck = who
+		var squad := (best.entity as Unit).squad
+		squad.struck = who
+		squad.struck_mount = squad.is_mounted(who) and direction.y < AT_THE_MOUNT
 		captain_hit.emit(captain, best, false)
 	return best
 
@@ -355,14 +363,13 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 	for unit in units_near((before + after) / 2.0, path.length() / 2.0 + 3.0):
 		if not are_enemies(unit.owner_id, projectile.owner_id):
 			continue
-		var tall := unit.figure_height() + unit.squad.lift().y
 		var girth := maxf(GIRTH, unit.data.radius if unit.squad.size == 1 else 0.0)
 		for i in unit.squad.alive:
 			var feet := unit.global_transform * unit.squad.place_of(i)
 			var level := path * Vector3(1, 0, 1)
 			var along := clampf((feet - before).dot(level) / maxf(level.length_squared(), 0.0001), 0.0, 1.0)
 			var at := before + path * along
-			var above := (at.y - feet.y) / tall
+			var above := (at.y - feet.y) / unit.squad.height_of(i)
 			if along < first and above > -0.1 and above < 1.05 and ((at - feet) * Vector3(1, 0, 1)).length() < girth:
 				first = along
 				hits = unit
@@ -373,6 +380,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		projectile.to = before + path * first
 		projectile.target_id = hits.entity_id
 		hits.squad.struck = who
+		hits.squad.struck_mount = hits.squad.is_mounted(who) and height < SADDLE_LINE
 		var to_the_head := height > NECK
 		var captain := _game.entities.get_unit(projectile.attacker_id)
 		if captain:

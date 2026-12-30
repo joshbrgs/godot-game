@@ -191,8 +191,8 @@ func _show_chosen(unit: Unit) -> void:
 	facts.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
 	if unit.squad.skill(unit.data.attack.kind) > 0:
 		facts.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
-	if unit.horses != Unit.Horses.NONE:
-		facts.append("horses")
+	if unit.mounts > 0 or unit.data.is_cavalry():
+		facts.append("%d mounts" % unit.mounts if unit.mounts != 1 else "1 mount")
 	_facts.text = "  ·  ".join(facts)
 	if unit.curse:
 		_curse.text = unit.curse.describe() + (". " + unit.complaint() if unit.complaint() else "")

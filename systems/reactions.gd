@@ -7,6 +7,8 @@ extends Node3D
 const FLINCH := 0.24
 const CAUGHT := 0.07
 const MOST_FLINCHES := 24
+## How far from a captain his horse goes down.
+const CLEAR := 1.5
 ## Bodies on the ground at the same time. When there are more, the oldest goes.
 const MOST_BODIES := 40
 const FALLING := 0.5
@@ -36,6 +38,7 @@ var _flinches: Array[Flinch] = []
 func setup(game: Match) -> void:
 	_game = game
 	game.combat.landed.connect(_on_landed)
+	game.mounts.killed.connect(_on_mount_killed)
 	game.entities.unit_added.connect(func(unit: Unit) -> void: unit.squad.fell.connect(_on_fell.bind(unit)))
 
 
@@ -85,16 +88,36 @@ func _on_fell(count: int, unit: Unit) -> void:
 			squad.step_into(index, last, STEP)
 
 
+func _on_mount_killed(unit: Unit, index: int) -> void:
+	if not _is_seen(unit):
+		return
+	var body := Node3D.new()
+	var part := MeshInstance3D.new()
+	part.mesh = MountSystem.mesh_of(unit.mount_kind())
+	part.material_override = _game.get_player_material(unit.owner_id)
+	part.scale = Vector3.ONE * unit.data.soldier_scale
+	body.add_child(part)
+	var side := unit.global_basis.x.normalized() * (1.0 if randf() < 0.5 else -1.0)
+	var at := unit.global_transform * unit.squad.place_of(index)
+	if index == 0 and unit.led():
+		at += side * CLEAR # Out of the captain's eyes.
+	_topple(body, unit, at, 0.0, side)
+	Audio.play_at(&"neigh" if unit.mount_kind() != &"wolf" else &"growl", unit.global_position, -2.0)
+
+
 func _lay_down(unit: Unit, index: int) -> void:
-	var body := unit.squad.figure()
+	_topple(unit.squad.figure(), unit, unit.global_transform * unit.squad.place_of(index), unit.squad.seat_of(index), _away(unit))
+
+
+## Tips over that way, from so high up.
+func _topple(body: Node3D, unit: Unit, at: Vector3, high: float, way: Vector3) -> void:
 	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(body)
 	bodies.append(body)
 	if bodies.size() > MOST_BODIES:
 		bodies.pop_front().queue_free()
-	var way := _away(unit)
-	var from := unit.global_transform * (unit.squad.place_of(index) + unit.squad.lift())
-	var to := from + way * THROWN - unit.squad.lift()
+	var from := at + Vector3.UP * high
+	var to := at + way * THROWN
 	if not _game.terrain.is_indoors(to.x) and not _game.combat.is_on_wall(unit.global_position):
 		to.y = _game.terrain.height_at(to.x, to.z)
 	var upright := unit.global_basis.orthonormalized()

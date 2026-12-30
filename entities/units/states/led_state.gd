@@ -46,6 +46,10 @@ const BALKING := 0.25
 const TRAMPLE_HARM := 16.0
 const TRAMPLE_PAUSE := 1.5
 const TRAMPLE_COST := 0.3
+## What spears do to a horse that runs onto them at a full gallop.
+const IMPALED := 46.0
+## Seconds on the ground after a fall.
+const DOWN := 0.8
 ## Engines turn slowly, and their stones go up before they come down.
 const ENGINE_TURN := 1.0
 const LOB := 0.42
@@ -81,6 +85,7 @@ var _was_at := Vector3.ZERO
 ## When whom was run over, in seconds since taking over.
 var _trampled: Dictionary[int, float] = {}
 var _age := 0.0
+var _down := 0.0
 
 static var _hooves: AttackData
 
@@ -103,6 +108,8 @@ func enter(_context: Variant) -> void:
 
 
 func exit() -> void:
+	unit.leader_afoot = false
+	unit.squad.set_mounts(unit.mounts, false)
 	unit.mover.steered = false
 	unit.refresh_stats.call_deferred()
 	unit.mover.steering = Vector3.ZERO
@@ -117,9 +124,24 @@ func steer(direction: Vector3, yaw: float, runs: bool, guards: bool) -> void:
 	_direction = (direction * Vector3(1, 0, 1)).limit_length(1.0)
 	_yaw = yaw
 	_runs = runs
+	if _down > 0.0:
+		_direction = Vector3.ZERO
+		guards = false
 	if guards != _guards:
 		_guards = guards
 		_guarding = 0.0
+
+
+## The horse is dead, and there one lies.
+func fall_off() -> void:
+	_gallop = 0.0
+	_down = DOWN
+	_guards = false
+	unit.attacker.cooldown_left = maxf(unit.attacker.cooldown_left, DOWN)
+
+
+func is_down() -> bool:
+	return _down > 0.0
 
 
 func is_guarding() -> bool:
@@ -201,6 +223,7 @@ func is_fighting() -> bool:
 func physics_update(delta: float) -> void:
 	_guarding += delta
 	_age += delta
+	_down = maxf(_down - delta, 0.0)
 	if unit.data.is_crewed:
 		_push(delta)
 		return
@@ -359,6 +382,9 @@ func _trample(ahead: Vector3) -> void:
 		var braced: bool = (other.active and other.active.braces) or (other.data.attack and other.data.attack.multipliers.get(AttackData.Armor.CAVALRY, 1.0) > 1.0
 				and other.data.attack.projectile_speed <= 0.0)
 		if braced or other.squad.size == 1:
+			if braced and _gallop >= TRAMPLING:
+				unit.last_attacker = other.entity_id
+				unit.hurt_mount(IMPALED * _gallop, true)
 			_gallop = 0.0
 			return
 		if _age - _trampled.get(other.entity_id, -INF) < TRAMPLE_PAUSE:

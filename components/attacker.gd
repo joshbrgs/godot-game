@@ -27,6 +27,8 @@ var cooldown_left := 0.0
 
 ## Whether it announces its blows, because it strikes at a captain.
 var warns := false
+## Which one of the squad does that.
+var striker := 0
 
 var _prey: Health
 var _raising := 0.0
@@ -132,6 +134,7 @@ func strike(target: Health) -> void:
 	warns = _entity is Unit and attack.projectile_speed <= 0.0 and captain != null and captain.led() != null
 	if warns:
 		_prey = target
+		striker = (_entity as Unit).squad.closest_to(captain.global_position)
 		_takes = minf(WIND_UP, attack.cooldown / rate / 2.0)
 		_raising = _takes
 		_combat.winding_up.emit(_entity, captain, _takes)

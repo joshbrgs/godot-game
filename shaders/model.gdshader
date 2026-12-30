@@ -24,7 +24,8 @@ instance uniform float fighting = 0.0;
 instance uniform float hidden = 0.0;
 instance uniform float crouching = 0.0;
 // How far a weapon is raised for a blow, from 0 to 1, and below zero when following through. See Attacker.
-instance uniform float raised = 0.0;
+// The second number is who does that.
+instance uniform vec2 raised = vec2(0.0);
 // Which one was just hit, how badly, and which way that pushes. See Reactions.
 instance uniform vec4 struck = vec4(0.0);
 // How little blood is left in them: pale skin, and darker colours.
@@ -66,6 +67,7 @@ void vertex() {
 		}
 		spot = vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL))) / TILE[surface - 1];
 	}
+	float blow = abs(float(INSTANCE_ID) - raised.y) < 0.5 ? raised.x : 0.0;
 	vec2 pivot = vec2(UV.y, UV2.x);
 	if (part == 1) {
 		VERTEX = swing(VERTEX, pivot, stride * UV2.y);
@@ -74,10 +76,10 @@ void vertex() {
 	} else if (part == 3) {
 		// Raise slowly, strike fast.
 		float stroke = fract(beat / 9.0);
-		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fighting * UV2.y + raised * UV2.y);
+		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fighting * UV2.y + blow * 1.3 * UV2.y);
 	}
-	// Leaning back, and into it.
-	VERTEX.z += raised * VERTEX.y * 0.14;
+	// A step ahead, leaning back, and then into it.
+	VERTEX.z += blow * VERTEX.y * 0.14 - abs(blow) * 0.4;
 	flash = abs(float(INSTANCE_ID) - struck.x) < 0.5 ? struck.y : 0.0;
 	VERTEX.xz += struck.zw * flash * VERTEX.y * 0.32;
 	VERTEX.y += abs(cos(beat)) * 0.06 * walking;

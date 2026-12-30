@@ -102,6 +102,8 @@ func _initialize() -> void:
 			_save("interiors/%s_%s" % [id, piece], call("_%s_%s" % [id, piece.get_slice("_", 0)], piece.ends_with("_b")))
 	for id: String in ["chest", "chest_open", "brazier", "brazier_lit", "eggs", "eggs_open", "web", "web_torn"]:
 		_save("interiors/delve_%s" % id, call("_delve_" + id))
+	for id: String in ["rider", "stag_rider", "wolf_rider"]:
+		_save("units/%s_on_foot" % id, call("_%s_on_foot" % id))
 	for id: String in ["horse", "stag", "wolf"]:
 		_save("mounts/%s" % id, call("_ridden_" + id, Kit.new()))
 	for id: String in ["vampire", "werewolf"]:
@@ -1416,6 +1418,33 @@ func _rider() -> Kit:
 	kit.box(Vector3(0.15, 0.15, 0.4), Vector3(0.34, 1.35, -0.12), IRON)
 	kit.cylinder(0.035, 0.05, 2.3, Vector3(0.36, 1.4, 0.55), WOOD, Vector3(-82, 0, 0), 4)
 	return kit.cone(0.09, 0.34, Vector3(0.36, 1.72, -1.72), STEEL, Vector3(-82, 0, 0), 4)
+
+
+## Without the horse, and with the lance upright.
+func _rider_on_foot() -> Kit:
+	var kit := _person(IRON, LEATHER, IRON)
+	kit.cylinder(0.04, 0.19, 0.27, Vector3(0, 1.42, 0), STEEL)
+	kit.box(Vector3(0.5, 0.75, 0.07), Vector3(0, 0.55, 0.3), Kit.team(1.0), Vector3(-12, 0, 0))
+	_arm(kit, IRON, 1.0, -0.5)
+	kit.cylinder(0.035, 0.05, 2.1, Vector3(0.33, 0.2, -0.45), WOOD, Vector3.ZERO, 4)
+	return kit.cone(0.09, 0.34, Vector3(0.33, 2.3, -0.45), STEEL, Vector3.ZERO, 4)
+
+
+func _stag_rider_on_foot() -> Kit:
+	var leaf := Color("5f7d4a")
+	var kit := _person(leaf, LEATHER, leaf, 0.9, Color("dcb898"))
+	kit.cone(0.2, 0.42, Vector3(0, 1.4, 0.03), Kit.team(1.0), Vector3(-14, 0, 0))
+	kit.box(Vector3(0.44, 0.75, 0.06), Vector3(0, 0.55, 0.28), Kit.team(0.95), Vector3(-14, 0, 0))
+	_arm(kit, leaf, 0.9, -0.5)
+	kit.cylinder(0.03, 0.04, 2.0, Vector3(0.3, 0.2, -0.45), WHITE, Vector3.ZERO, 4)
+	return kit.cone(0.08, 0.45, Vector3(0.3, 2.2, -0.45), STEEL, Vector3.ZERO, 4)
+
+
+func _wolf_rider_on_foot() -> Kit:
+	var kit := _goblin(LEATHER)
+	kit.box(Vector3(0.44, 0.12, 0.42), Vector3(0, 0.5, 0), Kit.team(1.1))
+	_goblin_arm(kit, 1.4)
+	return kit.box(Vector3(0.05, 0.62, 0.14), Vector3(0.3, 0.62, -0.42), STEEL, Vector3(-30, 0, 0))
 
 
 func _ridden_horse(kit: Kit) -> Kit:

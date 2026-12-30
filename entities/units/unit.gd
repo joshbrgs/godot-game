@@ -25,6 +25,15 @@ enum Horses { NONE, LED, RIDDEN }
 const HORSE_PACE := 1.55
 const HORSE_GOLD := 15
 const HORSE_FOOD := 10
+## What a mount can take, and which share of blows at a rider hits it instead when nobody aimed.
+const MOUNT_HEALTH := 40.0
+const MOUNT_SHARE := 0.35
+## Wounds of a mount are gone after so many seconds without another.
+const MOUNT_HEALS := 60.0
+## Share of what one soldier can take that it costs to be thrown.
+const THROWN := 0.3
+## How fast those are on foot who were trained to ride.
+const UNHORSED := 0.58
 ## Height of a rider's eyes for a soldier of size 1.
 const SADDLE_VIEW := 1.95
 ## Arrows that a captain carries.
@@ -57,6 +66,10 @@ var stance := Stance.DEFENSIVE
 var sneaking := false
 ## Set with [method set_horses].
 var horses := Horses.NONE
+## How many of them have a mount, ridden or led. Always as many as there are soldiers, until some are lost.
+var mounts := 0
+## Whether the captain has lost his, while others still ride. Only while led.
+var leader_afoot := false
 ## Only counts while led; see [LedState].
 var arrows := QUIVER
 ## Match time at which it last took damage.
@@ -93,6 +106,10 @@ var _age := 0.0
 var _run := 0.0
 ## Seconds until it gets out of the webs it is caught in.
 var _snared := 0.0
+## What the mount that was hit last can still take: of the others, and of the captain. And when that was.
+var _mount_left := MOUNT_HEALTH
+var _own_mount_left := MOUNT_HEALTH
+var _mount_hurt := -INF
 var _averts: Dictionary[AttackData.Kind, float] = {}
 
 @onready var mover: Mover = $Mover
@@ -120,8 +137,10 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	selectable.setup(self, entity_id, owner_id, data.id, data.radius + 0.2)
 	var top := data.body_mesh.get_aabb().end.y * data.soldier_scale
 	health.setup(self, entity_id, owner_id, data.max_health, data.armor, data.radius, top / 2)
+	mounts = data.soldiers if data.is_cavalry() else 0
 	# Before the health bar, which shows the result.
 	squad.setup(data, health, game.get_player_material(owner_id))
+	squad.fell.connect(_on_fell)
 	squad.soldiers_lost.connect(refresh_stats)
 	squad.promoted.connect(_on_promoted)
 	squad.improved.connect(refresh_stats)
@@ -158,7 +177,7 @@ func _physics_process(delta: float) -> void:
 			_end_ability()
 	if visible:
 		squad.animate(mover.is_moving(), is_working() or (attacker.is_striking() and not attacker.warns) or (led() != null and led().is_fighting()))
-		squad.raise_weapons(attacker.raised())
+		squad.raise_weapons(attacker.raised(), attacker.striker)
 
 
 ## Building or gathering, rather than on the way there.
@@ -254,28 +273,139 @@ func follow_captain() -> void:
 
 
 func is_riding() -> bool:
-	return data.is_cavalry() or horses == Horses.RIDDEN
+	return riders() > 0 and not leader_afoot
+
+
+## How many of them are on horseback right now.
+func riders() -> int:
+	return mounts if data.is_cavalry() or horses == Horses.RIDDEN else 0
+
+
+## Whether so many of them ride that they fight, and suffer, like cavalry.
+func fights_mounted() -> bool:
+	return riders() * 2 >= squad.alive and riders() > 0
 
 
 func can_sneak() -> bool:
-	return data.can_sneak() and not is_riding()
+	return data.can_sneak() and riders() == 0
+
+
+## Horse, stag or wolf.
+func mount_kind() -> StringName:
+	return StringName(data.steed.resource_path.get_file().get_basename()) if data.steed else &"horse"
+
+
+## So many more of them ride from now on.
+func gain_mounts(count: int) -> void:
+	mounts = mini(mounts + count, squad.alive)
+	leader_afoot = false
+	_mount_left = MOUNT_HEALTH
+	_own_mount_left = MOUNT_HEALTH
+	set_sneaking(false)
+	if not data.is_cavalry() and horses != Horses.RIDDEN:
+		horses = Horses.RIDDEN
+		squad.set_horses(horses)
+	_show_mounts()
+
+
+## The captain gets up on somebody else's, who walks.
+func take_comrades_mount() -> void:
+	leader_afoot = false
+	_own_mount_left = _mount_left
+	_show_mounts()
+
+
+## From 0 to 1, for the captain's own.
+func mount_fraction() -> float:
+	return 1.0 if game.time_played - _mount_hurt > MOUNT_HEALS else clampf(_own_mount_left / MOUNT_HEALTH, 0.0, 1.0)
+
+
+## Which part of that harm their mounts take in place of the riders. Aimed blows hit one or the other. May kill one.
+func take_on_mount(harm: float) -> float:
+	if riders() == 0 or harm <= 0.0:
+		return 0.0
+	var share := MOUNT_SHARE * riders() / squad.alive
+	if squad.struck >= 0:
+		share = 1.0 if squad.struck_mount else 0.0
+	if share > 0.0:
+		# Whoever strikes at a squad mostly strikes at the one in front.
+		hurt_mount(harm * share, led() != null and not leader_afoot and (mounts == 1 or squad.struck < 0 and randf() < 0.5))
+	return harm * share
+
+
+func hurt_mount(harm: float, is_captains: bool) -> void:
+	if game.time_played - _mount_hurt > MOUNT_HEALS:
+		_mount_left = MOUNT_HEALTH
+		_own_mount_left = MOUNT_HEALTH
+	_mount_hurt = game.time_played
+	if is_captains:
+		_own_mount_left -= harm
+	else:
+		_mount_left -= harm
+	if (_own_mount_left if is_captains else _mount_left) <= 0.0:
+		_lose_mount(is_captains)
+
+
+func _lose_mount(is_captains: bool) -> void:
+	game.mounts.killed.emit(self, 0 if is_captains else mounts if leader_afoot else mounts - 1)
+	mounts -= 1
+	leader_afoot = mounts > 0 and (leader_afoot or is_captains)
+	if is_captains:
+		_own_mount_left = MOUNT_HEALTH
+		led().fall_off()
+		game.mounts.thrown.emit(self)
+		EventBus.notice.emit(owner_id, "Your %s is dead" % mount_kind())
+	else:
+		_mount_left = MOUNT_HEALTH
+	if mounts == 0:
+		if not data.is_cavalry():
+			horses = Horses.NONE
+			squad.set_horses(horses)
+		if not is_captains:
+			EventBus.notice.emit(owner_id, "%s: all on foot now" % data.display_name)
+	_show_mounts()
+	if is_captains or mover.is_moving():
+		# A bad fall, but nobody dies of it.
+		health.take_damage(minf(health.maximum / squad.alive * THROWN, health.current - 1.0) / maxf(1.0 - health.protection, 0.01), last_attacker)
+
+
+## Mounts without a rider run away. Those on foot take them first.
+func _on_fell(_count: int) -> void:
+	var spare := mounts - squad.alive
+	if spare <= 0:
+		return
+	mounts = squad.alive
+	leader_afoot = false
+	for i in spare:
+		game.mounts.release(mount_kind(), owner_id, global_position)
+	squad.set_mounts(mounts, leader_afoot)
+
+
+func _show_mounts() -> void:
+	squad.set_mounts(mounts, leader_afoot)
+	refresh_stats()
 
 
 func set_horses(value: Horses) -> void:
 	if value == horses or (value == Horses.RIDDEN and is_changed()):
 		return
+	if value == Horses.NONE:
+		mounts = 0
+	elif horses == Horses.NONE:
+		mounts = squad.alive
 	horses = value
-	if is_riding():
+	leader_afoot = false
+	if riders() > 0:
 		set_sneaking(false)
 	squad.set_horses(value)
-	refresh_stats()
+	_show_mounts()
 
 
-## For everyone who is left.
+## For everyone who has none.
 func horse_price() -> Cost:
 	var price := Cost.new()
-	price.gold = HORSE_GOLD * squad.alive
-	price.food = HORSE_FOOD * squad.alive
+	price.gold = HORSE_GOLD * (squad.alive - mounts)
+	price.food = HORSE_FOOD * (squad.alive - mounts)
 	return price
 
 
@@ -465,6 +595,8 @@ func take_impact(target: Health) -> float:
 	if active == null or active.impact <= 1.0:
 		return 1.0
 	var impact := active.impact
+	if data.is_cavalry():
+		impact = lerpf(1.0, impact, float(riders()) / squad.alive)
 	var other := target.entity as Unit
 	if other and other.data.attack:
 		# Spears, and whatever else is good against riders, take the force out of it.
@@ -488,7 +620,7 @@ func refresh_stats() -> void:
 		attacker.reach = attacker.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0)
 	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
-	health.armor = AttackData.Armor.CAVALRY if horses == Horses.RIDDEN else data.armor
+	health.armor = AttackData.Armor.CAVALRY if fights_mounted() else AttackData.Armor.INFANTRY if data.is_cavalry() else data.armor
 	abilities.clear()
 	if not is_changed():
 		if taught:
@@ -505,8 +637,14 @@ func refresh_stats() -> void:
 	var burden := 1.0
 	for slot in gear if not is_changed() else {}:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (HORSE_PACE if horses == Horses.RIDDEN else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * _mounted_pace() * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
+
+
+## Those on foot hold up the rest.
+func _mounted_pace() -> float:
+	var share := float(riders()) / maxi(squad.alive, 1) if not leader_afoot else 0.0
+	return lerpf(UNHORSED, 1.0, share) if data.is_cavalry() else lerpf(1.0, HORSE_PACE, share)
 
 
 func _gear_averts(kind: AttackData.Kind) -> float:
@@ -622,6 +760,7 @@ func save_state() -> Dictionary:
 		sneaking = sneaking,
 		arrows = arrows,
 		horses = horses,
+		mounts = mounts,
 		ability = active.id if active else &"",
 		ability_left = ability_left,
 		waits = _waits,
@@ -665,6 +804,8 @@ func load_state(state: Dictionary) -> void:
 	attacker.cooldown_left = state.cooldown
 	stance = state.stance
 	set_horses(state.get("horses", Horses.NONE))
+	mounts = clampi(state.get("mounts", squad.alive if data.is_cavalry() or horses != Horses.NONE else 0), 0, squad.alive)
+	_show_mounts()
 	set_sneaking(state.get("sneaking", false))
 	arrows = state.get("arrows", QUIVER)
 	passengers.assign(state.get("passengers", []))

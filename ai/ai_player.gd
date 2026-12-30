@@ -84,6 +84,7 @@ func _physics_process(delta: float) -> void:
 	if home() == null:
 		settler.think()
 	_look_after_finds()
+	_replace_horses()
 	undertaker.fetch()
 	_tend_cursed()
 	_buy_gear()
@@ -114,6 +115,22 @@ func _look_after_finds() -> void:
 		if bearer:
 			submit(EquipCommand.new(player_id, bearer.entity_id, weapon.name))
 			return
+
+
+## Those who lost their horses get new ones, once they are home and there is money.
+func _replace_horses() -> void:
+	var stables := game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == player_id and b.data.sells_horses and b.is_complete())
+	if stables.is_empty():
+		return
+	for unit in units():
+		if unit.mounts >= unit.squad.alive or not (unit.data.is_cavalry() or unit.horses != Unit.Horses.NONE) or not unit.is_idle() or army.is_away(unit):
+			continue
+		if game.economy.account(player_id).gold < unit.horse_price().gold * RICH / 2.0 or game.economy.account(player_id).food < unit.horse_price().food * RICH / 2.0:
+			continue
+		if RideCommand.is_at_stable(game, unit):
+			submit(RideCommand.new(player_id, unit.entity_id, true))
+		else:
+			submit(MoveCommand.new(player_id, PackedInt32Array([unit.entity_id]), stables[0].approach_point(unit.global_position, 2.0)))
 
 
 ## Sends those with a fever to a shrine at home. It makes the best of those who turned all the same.

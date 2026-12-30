@@ -31,6 +31,8 @@ const HORSE := preload("res://art/models/mounts/horse.res")
 const SADDLE := 0.52
 const HORSE_SIZE := 1.05
 const REINS := 1.5
+## No soldier of size 1 is taller than this; what sticks out above is a spear.
+const TALLEST := 1.7
 ## Horses need so much more room, from above and behind a captain.
 const HORSE_ROOM := 1.7
 
@@ -49,6 +51,7 @@ var merits := PackedFloat32Array()
 ## Who of them is being hit, if that is known, and from where. Only while it happens; see [method CombatSystem.hit].
 var struck := -1
 var struck_from := Vector3.INF
+var struck_mount := false
 
 var _data: UnitData
 var _health: Health
@@ -67,6 +70,11 @@ var _horses: MultiMeshInstance3D
 ## Armour and shields, by slot, drawn over the bodies.
 var _gear: Dictionary[GearData.Slot, MultiMeshInstance3D] = {}
 var _riding := Unit.Horses.NONE
+## How many have a mount, the first ones, or all but the very first.
+var _mounts := 0
+var _leader_afoot := false
+## Those riders who have lost theirs. The body of the others is one with their mount.
+var _unhorsed: MultiMeshInstance3D
 ## What a [Curse] adds to their looks, or null.
 var _marks: MultiMeshInstance3D
 ## How much larger than usual they are in another shape.
@@ -79,6 +87,7 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 	_health = health
 	size = data.soldiers
 	alive = size
+	_mounts = size if data.is_cavalry() else 0
 	material_override = material
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -101,7 +110,7 @@ func form(formation: Ability.Formation) -> void:
 	_forming = create_tween()
 	_forming.tween_method(func(t: float) -> void:
 		for i in size:
-			_put(i, from[i].lerp(_spot(i, formation) + lift(), t)), 0.0, 1.0, FORMING)
+			_put(i, from[i].lerp(_spot(i, formation) + lift(i), t)), 0.0, 1.0, FORMING)
 
 
 ## Everyone gets horses, gets on them, or leads them by the reins.
@@ -112,6 +121,45 @@ func set_horses(value: Unit.Horses) -> void:
 	if _horses:
 		_horses.visible = value != Unit.Horses.NONE
 	_line_up()
+
+
+## So many of them have one from now on.
+func set_mounts(count: int, leader_afoot: bool) -> void:
+	if count == _mounts and leader_afoot == _leader_afoot:
+		return
+	_mounts = count
+	_leader_afoot = leader_afoot
+	if _data.is_cavalry() and _unhorsed == null and _data.foot_mesh:
+		_unhorsed = _add_layer(_data.foot_mesh)
+		_unhorsed.set_instance_shader_parameter(&"fighting", float(_fighting))
+	_line_up()
+
+
+## Whether that one sits on something.
+func is_mounted(index: int) -> bool:
+	return (_data.is_cavalry() or _riding == Unit.Horses.RIDDEN) and _has_mount(index)
+
+
+func _has_mount(index: int) -> bool:
+	return index > 0 and index <= _mounts if _leader_afoot else index < _mounts
+
+
+## From the ground to the top of the head.
+func height_of(index: int) -> float:
+	if _is_unhorsed(index):
+		return minf(_data.foot_mesh.get_aabb().end.y, TALLEST) * _data.soldier_scale
+	if size == 1 or _is_beast or _data.is_cavalry():
+		return height()
+	return minf(_data.body_mesh.get_aabb().end.y, TALLEST) * _data.soldier_scale + lift(index).y
+
+
+## How high up that one sits.
+func seat_of(index: int) -> float:
+	return _data.gear_lift * _data.soldier_scale if _data.is_cavalry() and is_mounted(index) else lift(index).y
+
+
+func _is_unhorsed(index: int) -> bool:
+	return _unhorsed != null and not is_mounted(index)
 
 
 ## Everyone wears that, or nothing for null.
@@ -159,7 +207,7 @@ func _line_up() -> void:
 	if _forming:
 		_forming.kill()
 	for i in size:
-		_put(i, _spot(i, _formation) + lift())
+		_put(i, _spot(i, _formation) + lift(i))
 
 
 ## Something that everyone has, and that moves like them.
@@ -185,6 +233,8 @@ func _layers() -> Array[MultiMeshInstance3D]:
 		all.append(_marks)
 	if _horses:
 		all.append(_horses)
+	if _unhorsed:
+		all.append(_unhorsed)
 	return all
 
 
@@ -193,22 +243,26 @@ func _set_look(parameter: StringName, value: bool) -> void:
 		layer.set_instance_shader_parameter(parameter, float(value))
 
 
-## How much higher they are than on foot.
-func lift() -> Vector3:
-	return Vector3.UP * SADDLE * _data.soldier_scale if _riding == Unit.Horses.RIDDEN else Vector3.ZERO
+## How much higher that one is than on foot.
+func lift(index: int) -> Vector3:
+	return Vector3.UP * SADDLE * _data.soldier_scale if _riding == Unit.Horses.RIDDEN and _has_mount(index) else Vector3.ZERO
 
 
 ## Moves one of them there, with his horse.
 func _put(index: int, at: Vector3) -> void:
-	multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * _size_of(index)), at))
+	var unhorsed := _is_unhorsed(index)
+	multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * (0.001 if unhorsed else _size_of(index))), at))
+	if _unhorsed:
+		_unhorsed.multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * (_size_of(index) if unhorsed else 0.001)), at))
+	var bulk := 1.0 if unhorsed else _data.gear_bulk
 	var worn: Array = _gear.values()
 	if _marks:
 		worn.append(_marks)
 	for layer: MultiMeshInstance3D in worn:
 		layer.multimesh.set_instance_transform(index, Transform3D(
-				Basis.from_scale(Vector3(_data.gear_bulk, 1.0, _data.gear_bulk) * _size_of(index)), at + Vector3.UP * _data.gear_lift * _size_of(index)))
+				Basis.from_scale(Vector3(bulk, 1.0, bulk) * _size_of(index)), at + Vector3.UP * (0.0 if unhorsed else _data.gear_lift) * _size_of(index)))
 	if _horses:
-		var seen := _size_of(index) if _riding == Unit.Horses.RIDDEN else _data.soldier_scale
+		var seen := 0.001 if not _has_mount(index) else _size_of(index) if _riding == Unit.Horses.RIDDEN else _data.soldier_scale
 		var ground := at * Vector3(1, 0, 1) + (Vector3.BACK * REINS * _data.soldier_scale if _riding == Unit.Horses.LED else Vector3.ZERO)
 		_horses.multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * seen * HORSE_SIZE), ground))
 
@@ -246,14 +300,16 @@ func animate(walking: bool, fighting: bool) -> void:
 	if fighting != _fighting:
 		_fighting = fighting
 		set_instance_shader_parameter(&"fighting", float(fighting))
+		if _unhorsed:
+			_unhorsed.set_instance_shader_parameter(&"fighting", float(fighting))
 
 
-## Lifts everyone's weapon for a blow that is about to come, from 0 to 1. Below zero it follows through.
-func raise_weapons(value: float) -> void:
+## One of them steps out and lifts his weapon for a blow that is about to come, from 0 to 1. Below zero it follows through.
+func raise_weapons(value: float, index: int) -> void:
 	if value != _raised:
 		_raised = value
 		for layer in _layers():
-			layer.set_instance_shader_parameter(&"raised", value)
+			layer.set_instance_shader_parameter(&"raised", Vector2(value, index))
 
 
 ## One of them bends that way and flashes, as strongly as [param strength], from 0 to 1.
@@ -263,17 +319,27 @@ func show_flinch(index: int, strength: float, way: Vector3) -> void:
 			layer.set_instance_shader_parameter(&"struck", Vector4(index, strength, way.x, way.z))
 
 
+## Whoever of them stands closest to that point in the world.
+func closest_to(point: Vector3) -> int:
+	var best := 0
+	for i in alive:
+		if (global_transform * place_of(i)).distance_squared_to(point) < (global_transform * place_of(best)).distance_squared_to(point):
+			best = i
+	return best
+
+
 ## A likeness of one of them, with what he wears, for lying around.
 func figure() -> Node3D:
 	var body := Node3D.new()
 	for layer in _layers():
-		if layer == _horses or not layer.visible and layer != self:
+		if layer == _horses or layer == _unhorsed or not layer.visible and layer != self:
 			continue
 		var part := MeshInstance3D.new()
-		part.mesh = layer.multimesh.mesh
+		var walks := _data.is_cavalry() and _data.foot_mesh != null # Without the mount, in any case.
+		part.mesh = _data.foot_mesh if walks and layer == self else layer.multimesh.mesh
 		part.material_override = layer.material_override
 		part.scale = Vector3.ONE * _data.soldier_scale * _growth
-		if layer != self:
+		if layer != self and not walks:
 			part.scale *= Vector3(_data.gear_bulk, 1.0, _data.gear_bulk)
 			part.position.y = _data.gear_lift * _data.soldier_scale * _growth
 		part.set_instance_shader_parameter(&"cursed", layer.get_instance_shader_parameter(&"cursed") if layer.get_instance_shader_parameter(&"cursed") != null else 0.0)
@@ -285,12 +351,12 @@ func figure() -> Node3D:
 func step_into(index: int, from: int, seconds: float) -> void:
 	if _forming and _forming.is_running():
 		return
-	var start := place_of(from) + lift()
+	var start := place_of(from) + lift(index)
 	_put(index, start)
 	var step := create_tween()
 	step.tween_method(func(t: float) -> void:
 		if not (_forming and _forming.is_running()):
-			_put(index, start.lerp(place_of(index) + lift(), t)), 0.0, 1.0, seconds)
+			_put(index, start.lerp(place_of(index) + lift(index), t)), 0.0, 1.0, seconds)
 
 
 ## See-through while in hiding, for their owner.

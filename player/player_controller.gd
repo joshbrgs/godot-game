@@ -689,12 +689,12 @@ func sneak() -> void:
 	EventBus.notice.emit(Match.LOCAL_PLAYER, "Sneaking: slower, and only seen from close by" if down else "On their feet again")
 
 
-## Selected squads on foot that have horses, or could buy some where they are.
+## Selected squads that have horses, or could catch or buy some where they are.
 func horsemen() -> Array[Unit]:
 	var found: Array[Unit] = []
 	for id in selection.unit_ids():
 		var unit := game.entities.get_unit(id)
-		if unit.data.can_have_horses() and (unit.horses != Unit.Horses.NONE or RideCommand.is_at_stable(game, unit)):
+		if RideCommand.way_for(game, unit) != RideCommand.Way.NOTHING:
 			found.append(unit)
 	return found
 
@@ -702,7 +702,7 @@ func horsemen() -> Array[Unit]:
 ## They buy horses or mount up, or get off if they all ride already.
 func ride() -> void:
 	var units := horsemen()
-	var up := units.any(func(u: Unit) -> bool: return u.horses != Unit.Horses.RIDDEN)
+	var up := units.any(func(u: Unit) -> bool: return RideCommand.way_for(game, u) != RideCommand.Way.DISMOUNT)
 	for unit in units:
 		game.commands.submit(RideCommand.new(Match.LOCAL_PLAYER, unit.entity_id, up))
 

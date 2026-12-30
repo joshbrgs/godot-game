@@ -38,6 +38,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var sidearm_weapon := &""
 ## What they ride, without the rider, for those who always do.
 @export var steed: Mesh
+## What those riders look like once they have lost it.
+@export var foot_mesh: Mesh
 ## A siege engine that a squad can push and aim by hand; see [ManCommand].
 @export var is_crewed := false
 ## Without one, an aimed shot to the head kills; see [CombatSystem].

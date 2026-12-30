@@ -131,6 +131,9 @@ build or manage anything from there.
   run-up and turn wide at a gallop. Blows from a gallop hit up to twice as hard, and people in the way are run over, but spears and
   anything big stop a horse dead. A squad on horseback counts as cavalry, so spears hurt it more, and it can't sneak. E gets off
   and on again; on foot they lead their horses along.
+- **Losing a horse**: every horse, stag and wolf has wounds of its own (the brown bar above your health is yours). Blows aimed low hit it instead of
+  the rider, about a third of other blows do too, and a gallop into spears nearly always kills it. If it dies you are thrown: on the ground
+  for a moment, hurt, and on foot. Press E to take a comrade's horse, to catch a loose one, or to buy what is missing at a stable. Dead horses are gone.
 - **Siege engines** (E next to one): your squad pushes a ram, catapult or steam cannon while you aim it. A ring shows where the stone comes
   down, which can be twice as far as the engine shoots by itself. It works the same with a **watchtower** and with **what stands on a wall**, once
   you are up there: ballistas, catapults, cauldrons. They stop shooting by themselves while you aim them. If the engine
@@ -571,6 +574,11 @@ Buildings are upgraded with gold and ore, one tier at a time; training there pau
 | Shrine | Sanctum: Stormcaller (needs a Stronghold) | |
 | Watchtower | Bastion: +75% health (needs a Stronghold) | |
 | Palisade | Stone Wall: 3x health, resists all but siege | Fortified Wall: 6x health (needs a Stronghold) |
+
+**Mounts** are counted one by one for each squad (`Unit.mounts`), and `MountSystem` looks after those without a rider. When a rider dies, his horse
+often bolts and stands around for half a day; squads that ride and are short of one catch those nearby after a few quiet seconds, whoever they belonged
+to. The fewer still ride, the slower the squad, and below half it no longer counts as cavalry. Riders on foot fight on as infantry and get new
+mounts at a stable. Computer opponents replace theirs there too.
 
 The **Stable** (120 gold, 140 wood) needs no tier: it is the only place that trains cavalry and sells horses. Its upgrades are Couched Lances
 (the Charge), Swift Breeds and Barding.

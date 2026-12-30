@@ -105,6 +105,7 @@
 [ext_resource type="Resource" path="res://data/units/elder_werewolf.tres" id="elder_werewolf"]
 [ext_resource type="Script" path="res://systems/curse_system.gd" id="curses"]
 [ext_resource type="Script" path="res://systems/spoils_system.gd" id="spoils"]
+[ext_resource type="Script" path="res://systems/mount_system.gd" id="mounts"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/spoils.res" id="spoils_model"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/mine_door.res" id="mine_door"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/temple_door.res" id="temple_door"]
@@ -359,6 +360,9 @@ script = ExtResource("recovery")
 
 [node name="Autosave" type="Node" parent="."]
 script = ExtResource("85")
+
+[node name="MountSystem" type="Node3D" parent="."]
+script = ExtResource("mounts")
 
 [node name="Reactions" type="Node3D" parent="."]
 script = ExtResource("reactions")

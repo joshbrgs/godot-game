@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 [ext_resource type="ArrayMesh" path="res://art/models/mounts/stag.res" id="steed"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/stag_rider_on_foot.res" id="foot"]
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -32,7 +33,7 @@ scene = ExtResource("2")
 speed = 10.5
 build_power = 0.0
 vision = 21.0
-max_health = 132.0
+max_health = 110.0
 armor = 1
 radius = 0.9
 soldiers = 3
@@ -44,6 +45,7 @@ train_time = 12.0
 population = 2
 stands_for = &"rider"
 steed = ExtResource("steed")
+foot_mesh = ExtResource("foot")
 weapon = &"spear"
 gear_lift = 0.57
 gear_bulk = 0.95

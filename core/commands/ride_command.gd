@@ -1,8 +1,11 @@
 class_name RideCommand
 extends Command
-## A squad gets on its horses or off them. Those who have none buy some, which only works near a stable.
+## A squad gets on its horses or off them. Those who have none, or too few, catch loose ones or buy some, which only works
+## near a stable. A captain without a horse takes that of a comrade.
 
 const REACH := 14.0
+
+enum Way { NOTHING, TAKE, CATCH, MOUNT, BUY, DISMOUNT }
 
 var unit_id: int
 var rides: bool
@@ -19,21 +22,41 @@ static func is_at_stable(game: Match, unit: Unit) -> bool:
 		return b.data.sells_horses and b.owner_id == unit.owner_id and b.is_complete())
 
 
+## What they would do next about their horses, right here.
+static func way_for(game: Match, unit: Unit) -> Way:
+	if not unit.data.can_have_horses() and not unit.data.is_cavalry():
+		return Way.NOTHING
+	if unit.leader_afoot and unit.mounts > 0:
+		return Way.TAKE
+	if game.mounts.catchable(unit, MountSystem.REACH if unit.led() else MountSystem.CATCH):
+		return Way.CATCH
+	if unit.horses == Unit.Horses.LED:
+		return Way.MOUNT
+	if unit.mounts < unit.squad.alive and is_at_stable(game, unit):
+		return Way.BUY
+	return Way.DISMOUNT if unit.horses == Unit.Horses.RIDDEN else Way.NOTHING
+
+
 func execute(game: Match) -> void:
 	for unit in own_units(game, PackedInt32Array([unit_id])):
-		if not unit.data.can_have_horses():
-			continue
 		if not rides:
 			if unit.horses == Unit.Horses.RIDDEN:
 				unit.set_horses(Unit.Horses.LED)
 			continue
 		if unit.led() and unit.led().post():
 			continue
-		if unit.horses == Unit.Horses.NONE:
-			if not is_at_stable(game, unit):
-				EventBus.notice.emit(player_id, "Horses are only sold at your stables")
-				continue
-			if not game.economy.account(player_id).spend(unit.horse_price()):
-				EventBus.notice.emit(player_id, "Horses for all of them cost %s" % unit.horse_price().describe())
-				continue
-		unit.set_horses(Unit.Horses.RIDDEN)
+		match way_for(game, unit):
+			Way.TAKE:
+				unit.take_comrades_mount()
+			Way.CATCH:
+				game.mounts.catch_one(unit, game.mounts.catchable(unit, MountSystem.REACH if unit.led() else MountSystem.CATCH))
+			Way.MOUNT:
+				unit.set_horses(Unit.Horses.RIDDEN)
+			Way.BUY:
+				if game.economy.account(player_id).spend(unit.horse_price()):
+					unit.gain_mounts(unit.squad.alive - unit.mounts)
+				else:
+					EventBus.notice.emit(player_id, "Horses for all of them cost %s" % unit.horse_price().describe())
+			Way.NOTHING:
+				if unit.data.can_have_horses():
+					EventBus.notice.emit(player_id, "Horses are only sold at your stables")

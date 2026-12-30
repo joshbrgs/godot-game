@@ -85,6 +85,9 @@ func _connect_signals() -> void:
 	_game.combat.captain_struck.connect(func(captain: Unit, from: Unit, _share: float, _warded: bool) -> void:
 		if is_own.call(captain.owner_id):
 			_last_foe = from.data.display_name if from else "something")
+	_game.mounts.thrown.connect(func(captain: Unit) -> void:
+		if is_own.call(captain.owner_id):
+			note("Thrown from a dead horse"))
 	_game.entities.building_added.connect(func(building: Building) -> void:
 		if is_own.call(building.owner_id) and not building.is_complete():
 			building.completed.connect(func() -> void: first("Built the first %s" % building.data.display_name)))

@@ -61,6 +61,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var delves: DelveSystem = $DelveSystem
 @onready var curses: CurseSystem = $CurseSystem
 @onready var spoils: SpoilsSystem = $SpoilsSystem
+@onready var mounts: MountSystem = $MountSystem
 @onready var cargo: CargoSystem = $CargoSystem
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
 @onready var characters: CharacterSystem = $CharacterSystem
@@ -120,6 +121,7 @@ func _ready() -> void:
 	delves.setup(self)
 	cargo.setup(self)
 	spoils.setup(self)
+	mounts.setup(self)
 	diplomacy.setup(self)
 	court.setup(self)
 	characters.setup(self)
@@ -243,6 +245,7 @@ func save_state() -> Dictionary:
 		delves = delves.save_state(),
 		cargo = cargo.save_state(),
 		spoils = spoils.save_state(),
+		mounts = mounts.save_state(),
 		burials = burials.save_state(),
 		diplomacy = diplomacy.save_state(),
 		court = court.save_state(),
@@ -278,6 +281,7 @@ func _load_pending() -> bool:
 	delves.load_state(state.get("delves", []))
 	cargo.load_state(state.cargo)
 	spoils.load_state(state.get("spoils", {}))
+	mounts.load_state(state.get("mounts", []))
 	burials.load_state(state.get("burials", {}))
 	diplomacy.load_state(state.get("diplomacy", {}))
 	court.load_state(state.get("court", {}))

@@ -43,6 +43,8 @@ const JOLT_HITTING := 0.014
 const JOLT_HURT := 0.03
 const JOLT_MOST := 0.09
 const SETTLING := 11.0
+## Height of the eyes of somebody who was thrown.
+const LYING := 0.35
 ## For the health bars and such of one's own unit, which would hang in front of one's eyes.
 const UNSEEN_LAYER := 1 << 10
 ## Land that isn't known yet is never darker than this from here, and lost in mist instead.
@@ -185,6 +187,13 @@ func _listen() -> void:
 			Audio.play(&"parry", -4.0)
 			_shake(Vector3(JOLT_HITTING, 0, -JOLT_HITTING), 0.6, 0.12))
 	_game.combat.captain_struck.connect(_on_struck)
+	_game.mounts.thrown.connect(_on_thrown)
+
+
+func _on_thrown(captain: Unit) -> void:
+	if captain == unit():
+		Audio.play(&"fall", -2.0)
+		_shake(Vector3(-JOLT_MOST, 0, JOLT_MOST * 0.8), 1.0, 0.4)
 
 
 func _on_struck(captain: Unit, attacker: Unit, share: float, warded: bool) -> void:
@@ -392,6 +401,9 @@ func at_hand() -> Array:
 		return [] if spot.is_empty() else [spot[0], _leave_room if spot[1] == InteriorSystem.LEAVE else _visit.bind(spot[1])]
 	if led().is_serving():
 		return ["leave it", func() -> void: _man(0)]
+	match RideCommand.way_for(_game, own_unit):
+		RideCommand.Way.TAKE: return ["take a comrade's %s" % own_unit.mount_kind(), _ride.bind(true)]
+		RideCommand.Way.CATCH: return ["catch the %s" % own_unit.mount_kind(), _ride.bind(true)]
 	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
 	if heap and _game.spoils.has_use(own_unit, heap):
 		return ["take %s" % heap.describe(), func() -> void: _game.commands.submit(LootCommand.new(Match.LOCAL_PLAYER, unit_id))]
@@ -415,13 +427,10 @@ func at_hand() -> Array:
 	var delve := _game.delves.door_near(_place, HAND_REACH)
 	if delve:
 		return ["enter %s (%s)" % [delve.title(), Delve.HARDNESS[delve.level - 1] if delve.emptied == INF else "empty"], go_below.bind(delve)]
-	if not own_unit.data.can_have_horses():
-		return []
-	match own_unit.horses:
-		Unit.Horses.RIDDEN: return ["dismount", _ride.bind(false)]
-		Unit.Horses.LED: return ["mount up", _ride.bind(true)]
-	if RideCommand.is_at_stable(_game, own_unit):
-		return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
+	match RideCommand.way_for(_game, own_unit):
+		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
+		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
+		RideCommand.Way.BUY: return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
 	return []
 
 
@@ -642,7 +651,7 @@ func _follow(delta: float) -> void:
 	_stride += moved
 	_place = at
 	_look_around()
-	_height = lerpf(_height, body.eye_height(), 1.0 - exp(-12.0 * delta))
+	_height = lerpf(_height, LYING if led() and led().is_down() else body.eye_height(), 1.0 - exp(-12.0 * delta))
 	var gallop := led().gallop() if led() else 0.0
 	var bob := sin(_stride * (4.2 if gallop <= 0.0 else 1.6)) * (0.022 + gallop * 0.05)
 	global_position = at + Vector3.UP * (_height + bob)

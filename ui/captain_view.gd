@@ -13,6 +13,8 @@ const EXPERIENCE := Color("c9a2ff")
 const GAIN_TIME := 2.0
 const MARK_TIME := 0.25
 const FLASH_TIME := 0.35
+## For the bar of what one rides.
+const MOUNT := Color("c79a5b")
 const FELLED := Color("ff5a48")
 const WARNING := Color("ffb347")
 ## Around the aim: from where one is about to be struck, and was.
@@ -205,6 +207,10 @@ func _draw() -> void:
 	draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * unit.health.fraction(), bar.size.y)),
 			PictureTile.HURT.lerp(PictureTile.HEALTHY, smoothstep(0.25, 0.75, unit.health.fraction())))
+	if unit.is_riding():
+		var ridden := Rect2(bar.position - Vector2(0, 11), Vector2(bar.size.x, 5))
+		draw_rect(ridden.grow(1.5), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(ridden.position, Vector2(ridden.size.x * unit.mount_fraction(), ridden.size.y)), MOUNT)
 	_draw_experience(Rect2(bar.position + Vector2(0, 13), Vector2(bar.size.x, 5)))
 
 

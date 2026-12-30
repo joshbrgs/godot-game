@@ -31,7 +31,7 @@ Battles, buildings and keeps leave something behind; see the [README](README.md#
 - Looting single bodies in person, with a look at what each of them had.
 - Sacking villages, not only keeps, and other rulers who hold it against you.
 - Prisoners: lords who can be ransomed, or won over.
-- Loose horses after a fight, and trophies in the great hall.
+- Trophies in the great hall.
 
 ## The last one out
 
@@ -220,9 +220,9 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 Any squad can be led in person, on foot or on horseback, with aimed blows, blocks, a second weapon, siege engines, wall weapons and simple calls; see the [README](README.md#in-person).
 
 - **Choosing the second weapon** in the army screen, and finding named ones for it.
-- **More about horses**: loose ones after a fight, wounds of their own, and enemies in the way who jump aside.
+- **More about horses**: enemies in the way who jump aside, armour for horses, and one that is your own, with a name.
 - **Ships in person**: at the helm, and at the ballista of a warship.
-- Computer opponents that buy horses.
+- Computer opponents that buy horses for squads on foot. They only replace what their cavalry lost.
 - **Blows from the left, right and above**, which have to be blocked the same way.
 - Ranks that show in person: a captain can rise further, or start lower and earn it.
 - Named weapons and armour that a captain keeps, from digs, markets and fallen lords.
