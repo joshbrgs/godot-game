@@ -7,6 +7,8 @@ extends Resource
 const ALL: Dictionary[StringName, String] = {
 	&"winters_grip": "res://data/hexes/winters_grip.tres",
 	&"ravens_doom": "res://data/hexes/ravens_doom.tres",
+	&"frostbite": "res://data/hexes/frostbite.tres",
+	&"cinders": "res://data/hexes/cinders.tres",
 }
 
 @export var id: StringName

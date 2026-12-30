@@ -805,6 +805,15 @@ func take_impact(target: Health) -> float:
 	return impact
 
 
+## Whether the weapon with a name that they bear is behind a blow of that kind. A great one has to be in the captain's hands.
+func relic_helps(kind: AttackData.Kind) -> bool:
+	if relic.is_empty() or is_changed():
+		return false
+	if relic.has("arm") and led():
+		return led().weapon() == relic.arm
+	return relic.kind == kind
+
+
 ## Share of such damage that its armour averts.
 func averted(kind: AttackData.Kind) -> float:
 	return _averts.get(kind, 0.0)

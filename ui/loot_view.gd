@@ -243,6 +243,8 @@ func _item_row(list: VBoxContainer, item: Dictionary, place: Place, text: String
 		var fits := game.digs.suits(unit(), item)
 		row.self_modulate = WEARABLE if fits else Color.WHITE
 		row.tooltip_text = "Right click to wear it" if fits else "Not for this squad; it can still be carried"
+		if item.has("arm"):
+			row.tooltip_text = "%s\n%s" % [Arms.describe_item(item), row.tooltip_text]
 		if not fits:
 			row.add_theme_color_override(&"font_color", NOT_FOR_THEM)
 

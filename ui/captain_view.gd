@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 					parts.append("Loading" if led.ready_in() > 0.0 else "Ready")
 				if engine:
 					parts.append("%d%%" % roundi(engine.health.fraction() * 100))
-			elif unit.relic and unit.relic.kind == kind:
+			elif unit.relic_helps(kind):
 				parts.append(unit.relic.name)
 			else:
 				parts.append(Arms.title(led.weapon()))

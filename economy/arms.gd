@@ -11,6 +11,8 @@ const ALL: Array[ArmData] = [
 	preload("res://data/arms/axe.tres"), preload("res://data/arms/hammer.tres"), preload("res://data/arms/greatsword.tres"),
 	preload("res://data/arms/great_axe.tres"), preload("res://data/arms/maul.tres"), preload("res://data/arms/spear.tres"),
 	preload("res://data/arms/bow.tres"), preload("res://data/arms/staff.tres"), preload("res://data/arms/claws.tres"),
+	preload("res://data/arms/winterbite.tres"), preload("res://data/arms/long_vigil.tres"), preload("res://data/arms/swiftsorrow.tres"),
+	preload("res://data/arms/hearthcleaver.tres"), preload("res://data/arms/barrowlight.tres"), preload("res://data/arms/hillbreaker.tres"),
 ]
 ## What everybody has in their pack from the start.
 const STARTING: Array[StringName] = [&"dagger", &"torch"]
@@ -54,6 +56,28 @@ static func find(id: StringName) -> ArmData:
 ## Those that a smith makes.
 static func for_sale() -> Array[ArmData]:
 	return ALL.filter(func(a: ArmData) -> bool: return a.cost != null)
+
+
+## The great weapons with a name. Whoever bears one holds it in both hands.
+static func named() -> Array[ArmData]:
+	return ALL.filter(func(a: ArmData) -> bool: return a.is_named)
+
+
+## One of those as what lies in an armoury. Everyone who fights with blades can bear it.
+static func item(arm: ArmData) -> Dictionary:
+	return {name = arm.display_name, kind = AttackData.Kind.BLADE, arm = arm.id}
+
+
+## What a named weapon does, for lists; empty for those that are just better.
+static func describe_item(of: Dictionary) -> String:
+	var arm := find(of.get("arm", &""))
+	return "%s\n%s" % [arm.description, arm.describe()] if arm else ""
+
+
+## By whose model it is shown.
+static func model_of(id: StringName) -> StringName:
+	var arm := find(id)
+	return arm.model if arm and arm.model else id
 
 
 static func is_spell(id: StringName) -> bool:

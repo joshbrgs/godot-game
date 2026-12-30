@@ -11,6 +11,8 @@ const INTERVAL := 15
 ## How far from the walls enemies count as still being there, and seconds without any until the breach is closed.
 const RADIUS := 18.0
 const QUIET := 12.0
+## How likely it is that lords without one have a weapon with a name in the house when their keep is breached, for each tier.
+const HEIRLOOM := 0.25
 ## A lord holds out in his hall if somebody in person is there to see it, with so many of the garrison. If nobody
 ## comes in for so many seconds, he comes out; and sooner once they have been and gone.
 const GUARDS := 2
@@ -46,6 +48,7 @@ class Stand:
 	var until := 0.0
 
 
+var heirloom := HEIRLOOM
 var _game: Match
 ## By the id of the keep.
 var _stands: Dictionary[int, Stand] = {}
@@ -132,6 +135,12 @@ func breach(keep: Building, attacker_id: int) -> void:
 	var door := _game.navigation.closest_point(keep.approach_point(towards, data.radius + 0.8))
 	var unit := _game.entities.spawn_unit(data, keep.owner_id, door)
 	unit.squad.restore(1, maxf(lord.get("experience", 0.0), Squad.THRESHOLDS[lord.rank] * WORTH))
+	if not lord.has("searched"): # Once in a lifetime.
+		lord.searched = true
+		if lord.get("relic", {}).is_empty() and randf() < heirloom * keep.upgrader.tier:
+			var random := RandomNumberGenerator.new()
+			random.randomize()
+			lord.relic = _game.digs.find_heirloom(data.attack.kind, random)
 	unit.relic = lord.get("relic", {})
 	unit.put_on(lord.get("gear", {}))
 	unit.set_curse(Curse.from_state(lord.get("curse", {})))
@@ -144,6 +153,8 @@ func breach(keep: Building, attacker_id: int) -> void:
 	if _is_watched(keep):
 		_retreat(keep, unit, stand)
 	breached.emit(keep)
+	if unit.relic and attacker and attacker.owner_id != keep.owner_id:
+		EventBus.notice.emit(attacker.owner_id, "%s bears %s" % [lord.name, unit.relic.name])
 	EventBus.notice.emit(keep.owner_id, "The %s is breached! %s makes a last stand%s" % [keep.title(), lord.name, " in the hall" if stand.inside else ""])
 	if attacker and attacker.owner_id != keep.owner_id:
 		EventBus.notice.emit(attacker.owner_id, ("The %s is breached. Go in, and beat %s in the hall" if stand.inside else "The %s is breached. Beat %s to take it") % [keep.title(), lord.name])

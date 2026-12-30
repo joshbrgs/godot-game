@@ -274,7 +274,7 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 
 Any squad can be led in person, on foot or on horseback, with aimed blows, blocks, a second weapon, siege engines, wall weapons and simple calls; see the [README](README.md#in-person).
 
-- **More for both hands**: the same spell in both hands for a stronger one, spells that flow as long as one holds them, finding two-handed weapons and named ones in digs and on fallen lords, and blows that push a shield aside.
+- **More for both hands**: spells that flow as long as one holds them, looks of their own for the six great weapons with a name (they borrow those of a smith), and blows that push a shield aside.
 - **Models from Blender** for the new weapons (dagger, torch, greatsword, great axe, maul, and the open hand for spells) in `art/models/hands`.
 - **Hurt boxes that follow the bones** of soldiers with a rig, so that a raised arm or a stride counts.
 - **Loose ends**: soldiers of computer players are now and then below the ground for a moment in long matches, and `test_units_man_the_wall` fails once in a while.

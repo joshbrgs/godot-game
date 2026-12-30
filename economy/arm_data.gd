@@ -24,6 +24,14 @@ enum Way { CUT, CHOP, THRUST, SHOT, SPELL }
 ## What holding it up averts on top of what every weapon does.
 @export var guard := 0.0
 @export var gives_light := false
+## What a full blow lays on whoever it hits, if anything.
+@export var hex: Hex
+## One of a kind, and only to be found; see [method DigSystem.find_relic].
+@export var is_named := false
+## Whose looks and movements it has, if there are none for its own [member id].
+@export var model: StringName
+## The light that a weapon with a name sheds on itself.
+@export var gleam := Color.WHITE
 ## Whether one can also thrust with it.
 @export var thrusts := false
 ## What a hand without a weapon casts; see [method Arms.find].
@@ -64,6 +72,10 @@ func describe() -> String:
 		parts.append("goes through %d" % passes)
 	if staggers > 0.0:
 		parts.append("staggers")
+	if hex:
+		parts.append(hex.display_name.to_lower())
+	if attack and attack.drain > 0.0:
+		parts.append("heals you")
 	if breaks_guards():
 		parts.append("breaks guards")
 	if guard > 0.0:

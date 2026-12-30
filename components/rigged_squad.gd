@@ -364,13 +364,15 @@ func _equip(body: Node3D) -> void:
 
 
 ## What the captain has in the right hand (or both) and in the left while somebody plays them, as [LedState] says;
-## empty otherwise, when they carry what the rest do.
+## and the great weapon with a name that somebody bears. Empty otherwise, when they carry what the rest do.
 func _captains_arms() -> Array[StringName]:
 	var unit := _squad.get_parent() as Unit if _squad else null
 	var led := unit.led() if unit and unit.is_inside_tree() else null
 	var arms: Array[StringName] = []
 	if led:
-		arms.assign([led.weapon(), led.off_hand()])
+		arms.assign([Arms.model_of(led.weapon()), led.off_hand()])
+	elif unit and unit.relic.has("arm") and not unit.is_changed():
+		arms.assign([Arms.model_of(unit.relic.arm), Arms.NOTHING])
 	return arms
 
 

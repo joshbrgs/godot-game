@@ -190,6 +190,7 @@ var side := Swing.ANY
 var off_side := Swing.ANY
 var guard_side := Swing.Side.LEFT as int
 var _orbs: Array[MeshInstance3D] = []
+var _gleam := OmniLight3D.new()
 var _jolt := Vector3.ZERO
 var _surroundings: Environment
 ## The room one is in, or null outdoors.
@@ -262,6 +263,11 @@ func setup(game: Match, controller: PlayerController) -> void:
 		orb.hide()
 		holder.add_child(orb)
 		_orbs.append(orb)
+	_gleam.omni_range = 0.9
+	_gleam.light_energy = 1.3
+	_gleam.position = Vector3(0, 0.75, 0.18)
+	_gleam.hide()
+	$Camera3D/Hand.add_child(_gleam)
 	add_child(_boxes)
 	_boxes.setup(game, self)
 	# The systems aren't there yet when this is part of the match's scene.
@@ -922,12 +928,21 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 		drawn = 0.0 # Changed one's mind.
 		_waiting = -1.0
 	if _waiting >= 0.0 and ready_in <= 0.0:
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _waiting, false, side))
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _waiting, false, side, _joins(_off_drawn, _off_waiting)))
 		if not serves and attack and attack.projectile_speed <= 0.0:
 			Audio.play(&"swing", lerpf(-14.0, -7.0, _waiting))
+		if _joins(_off_drawn, _off_waiting):
+			_off_drawn = 0.0
+			_off_waiting = -1.0
+			_off_swing = 0.0
 		_waiting = -1.0
 		_swing = 0.0
 	_was_drawing = drawing
+
+
+## Whether the other hand has the same spell ready, so that they cast it as one. Given is how far that one is.
+func _joins(gathered: float, waits: float) -> bool:
+	return maxf(gathered, waits) >= LedState.GATHERED and led().casts_both()
 
 
 ## The other button strikes with the left hand, if there is a weapon in it. Otherwise it wards off.
@@ -949,7 +964,12 @@ func _draw_left(body: Unit, delta: float) -> void:
 	if arm.spell and _off_waiting >= 0.0 and _off_waiting < LedState.GATHERED:
 		_off_waiting = -1.0
 	if _off_waiting >= 0.0 and ready_in <= 0.0:
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _off_waiting, true, off_side))
+		var both := _joins(drawn, _waiting)
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _off_waiting, true, off_side, both))
+		if both:
+			drawn = 0.0
+			_waiting = -1.0
+			_swing = 0.0
 		if arm.spell == null:
 			Audio.play(&"swing", lerpf(-15.0, -8.0, _off_waiting))
 		_off_waiting = -1.0
@@ -1146,7 +1166,7 @@ static func _stroke_of(kind: StringName, from: int, left: bool) -> Array:
 
 
 static func _pose_name(kind: StringName) -> StringName:
-	return &"spell" if Arms.is_spell(kind) else kind
+	return &"spell" if Arms.is_spell(kind) else Arms.model_of(kind)
 
 
 ## A spell shines in the hand, the more the further it is gathered, and hardly at all without the magicka for it.
@@ -1188,6 +1208,7 @@ func _take_tool(tool: StringName) -> void:
 		_hand.add_child(_tools[tool])
 	_tools[tool].show()
 	_hand.mesh = GRIP
+	_gleam.hide()
 	_hand.position = POSES[&"pick"][0][0]
 	_hand.quaternion = Quaternion.from_euler(POSES[&"pick"][0][1] * PI / 180.0)
 
@@ -1198,6 +1219,7 @@ func _put_tool_away() -> void:
 	_tools[_tool].hide()
 	_tool = &""
 	_hand.mesh = _mesh_of(_weapon)
+	_gleam.visible = Arms.find(_weapon) != null and Arms.find(_weapon).is_named
 	_hand.position = POSES[_pose_name(_weapon)][0][0] + Vector3.DOWN * 0.3 # Comes back up from the belt.
 
 
@@ -1221,6 +1243,9 @@ func _arm(body: Unit, kind: StringName) -> void:
 	_stroke = &""
 	_weapon = kind
 	_hand.mesh = _mesh_of(_weapon)
+	var arm := Arms.find(kind)
+	_gleam.visible = arm != null and arm.is_named
+	_gleam.light_color = arm.gleam if arm else Color.WHITE
 	_off = led().off_hand() if led() else Arms.NOTHING
 	if Arms.find(_off):
 		_left.mesh = _mesh_of(_off)

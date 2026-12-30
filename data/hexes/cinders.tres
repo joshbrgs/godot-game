@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Hex" format=3]
+
+[ext_resource type="Script" path="res://progression/hex.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cinders"
+display_name = "Cinders"
+seconds = 5.0
+rot = 0.025
+color = Color(1, 0.55, 0.2, 1)

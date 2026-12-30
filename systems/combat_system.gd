@@ -262,7 +262,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_plunder(target.entity as Building, attacker)
 	if attacker == null:
 		return
-	if squad and attack.drain > 0.0:
+	if squad and attack.drain > 0.0 and attacker.can_heal() and not _game.outlaw.is_outlaw(attacker):
 		attacker.health.heal(harm * attack.drain)
 	if squad:
 		_game.curses.on_blow(attacker, target.entity as Unit, harm - on_mount, before - squad.alive)
@@ -286,7 +286,7 @@ func _splits_shields(striker: Unit) -> bool:
 	if striker == null or striker.is_changed():
 		return false
 	var weapon := striker.led().weapon() if striker.led() else striker.data.weapon
-	return weapon in [&"axe", &"great_axe"] and _game.faction_of(striker.owner_id) != null and _game.faction_of(striker.owner_id).splits_shields
+	return Arms.model_of(weapon) in [&"axe", &"great_axe"] and _game.faction_of(striker.owner_id) != null and _game.faction_of(striker.owner_id).splits_shields
 
 
 ## Whether a siege tower or mantlet of theirs is close enough to hide behind.

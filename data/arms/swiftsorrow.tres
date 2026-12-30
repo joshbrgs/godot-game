@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 12.5
+kind = 0
+cooldown = 1.15
+reach = 1.25
+hit_sound = &"blade"
+multipliers = Dictionary[int, float]({3: 0.6})
+
+[resource]
+script = ExtResource("1")
+id = &"swiftsorrow"
+display_name = "Swiftsorrow"
+description = "Thin and light for its length, and quick to come back."
+is_named = true
+gleam = Color(0.7, 0.5, 1, 1)
+model = &"greatsword"
+hands = 1
+attack = SubResource("attack")
+way = 0
+swing = 0.42
+sweep = 62.0
+passes = 3
+guard = 0.12
+thrusts = true
+tier = 3

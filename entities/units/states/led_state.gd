@@ -19,6 +19,9 @@ const GUARD: Dictionary[AttackData.Kind, float] = {
 	AttackData.Kind.BLADE: 0.55, AttackData.Kind.ARROW: 0.15, AttackData.Kind.MAGIC: 0.15, AttackData.Kind.CRUSHING: 0.3,
 }
 const SHIELD := 0.3
+## The same spell in both hands at once: so many times the force, and the cost.
+const BOTH_FORCE := 2.0
+const BOTH_COST := 1.7
 ## The same without a shield, for blows from the side where one holds the weapon, and from any other.
 const RIGHT_SIDE: Dictionary[AttackData.Kind, float] = {AttackData.Kind.BLADE: 0.85, AttackData.Kind.CRUSHING: 0.6}
 const WRONG_SIDE := 0.1
@@ -220,10 +223,14 @@ func _held(other: bool, left: bool) -> StringName:
 
 ## What the soldier brought along for that set.
 func own_weapon(other: bool) -> StringName:
-	return brought(unit.data, other)
+	return brought(unit, other)
 
 
-static func brought(data: UnitData, other: bool) -> StringName:
+## A great weapon with a name takes the place of the usual one.
+static func brought(who: Unit, other: bool) -> StringName:
+	var data := who.data
+	if not other and who.relic.has("arm"):
+		return who.relic.arm
 	if other:
 		return data.second_weapon()
 	return Arms.LARGE.get(data.weapon, data.weapon) if data.needs_both_hands else data.weapon
@@ -255,7 +262,7 @@ func has_light() -> bool:
 
 ## Whether that is the weapon that the whole squad fights with.
 func _is_main(left := false) -> bool:
-	return unit.is_changed() or (not left and not second and _held(false, false) == Arms.OWN)
+	return unit.is_changed() or (not left and not second and _held(false, false) == Arms.OWN and not unit.relic.has("arm"))
 
 
 func attack_in_hand(left := false) -> AttackData:
@@ -265,7 +272,7 @@ func attack_in_hand(left := false) -> AttackData:
 		return Arms.find(off_hand()).attack if strikes_left() else null
 	if _is_main() or is_serving():
 		return unit.attacker.attack
-	return unit.data.second_attack() if _held(second, false) == Arms.OWN else arm().attack
+	return unit.data.second_attack() if second and _held(true, false) == Arms.OWN else arm().attack
 
 
 ## What it is that has to be ready again before the next blow.
@@ -356,7 +363,7 @@ func physics_update(delta: float) -> void:
 
 ## A blow or a shot in that direction. [param power] is how far it was drawn, from 0 to 1. A blow takes a moment to get
 ## there; see [Swing].
-func strike(yaw: float, pitch: float, power: float, left := false, side := Swing.ANY) -> void:
+func strike(yaw: float, pitch: float, power: float, left := false, side := Swing.ANY, both := false) -> void:
 	var attacker := unit.attacker
 	var attack := attack_in_hand(left)
 	var strength := clampf(power, 0.0, 1.0)
@@ -375,7 +382,7 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 	var eyes := muzzle()
 	if spell:
 		if strength >= GATHERED:
-			_cast(spell, eyes, direction, left)
+			_cast(spell, eyes, direction, left, both and casts_both())
 		return
 	var harm := _skill_with(attack, left) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
 	var quick := _mind().quickness(unit.owner_id)
@@ -411,24 +418,34 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 	_swings.append(swing)
 
 
+## Whether both hands hold the same spell, one that has more force that way: it hurts or heals.
+func casts_both() -> bool:
+	var spell := arm().spell
+	return spell != null and off_hand() == spell.id and (spell.strike != null or spell.heal > 0.0)
+
+
 ## Magicka instead of rest. Bolts fly where one looks, and the rest lands there, or around oneself.
-func _cast(spell: Ability, eyes: Vector3, direction: Vector3, left: bool) -> void:
+func _cast(spell: Ability, eyes: Vector3, direction: Vector3, left: bool, both := false) -> void:
 	if spell.heal > 0.0 and unit.game.outlaw.is_outlaw(unit):
 		EventBus.notice.emit(unit.owner_id, "Only rest by a fire can heal you now")
 		return
-	if not _mind().spend_magicka(unit.owner_id, spell.effort):
+	both = both and _mind().magicka(unit.owner_id) >= spell.effort * BOTH_COST # Or else with one.
+	if not _mind().spend_magicka(unit.owner_id, spell.effort * (BOTH_COST if both else 1.0)):
 		EventBus.notice.emit(unit.owner_id, "Not enough magicka for %s" % spell.display_name)
 		return
 	var pause := Arms.find(spell.id).swing / _mind().quickness(unit.owner_id)
-	if left:
+	if both:
+		_left_cooldown = pause
+		unit.attacker.cooldown_left = pause
+	elif left:
 		_left_cooldown = pause
 		unit.attacker.cooldown_left = maxf(unit.attacker.cooldown_left, OTHER_HAND)
 	else:
 		unit.attacker.cooldown_left = pause
 		_left_cooldown = maxf(_left_cooldown, OTHER_HAND)
-	var share := (1.0 if spell.id in Arms.FIRST_SPELLS or spell.strike == null else BY_HAND) * _mind().sorcery(unit.owner_id)
+	var share := (1.0 if spell.id in Arms.FIRST_SPELLS or spell.strike == null else BY_HAND) * _mind().sorcery(unit.owner_id) * (BOTH_FORCE if both else 1.0)
 	if spell.strike and spell.strike.projectile_speed > 0.0 and spell.shots == 1:
-		var side := direction.cross(Vector3.UP).normalized() * (-0.25 if left else 0.25)
+		var side := direction.cross(Vector3.UP).normalized() * (0.0 if both else -0.25 if left else 0.25)
 		var target := eyes + direction * 14.0
 		var from := eyes + direction * 0.4 + side + Vector3.DOWN * 0.15
 		unit.game.combat.shoot(spell.strike, unit, from, (target - from).normalized() * spell.strike.projectile_speed * SHOT_SPEED,
@@ -509,6 +526,8 @@ func _touch(swing: Swing, met: Array) -> void:
 	other.attacker.expect(swing.side)
 	if swing.arm.staggers > 0.0 and swing.power >= 0.95 and not other.data.is_machine():
 		other.attacker.cooldown_left += swing.arm.staggers
+	if swing.arm.hex and swing.power >= 0.95:
+		other.lay_hex(swing.arm.hex, unit.entity_id)
 	combat.hit(swing.attack, unit.entity_id, other.health, harm * _mind().harm_by(unit, swing.attack, other.health))
 
 
@@ -536,7 +555,7 @@ func _skill_with(attack: AttackData, left := false) -> float:
 	if not _is_main(left):
 		multiplier *= unit.squad.skilled_with(attack.kind) / unit.squad.skilled_damage()
 	if unit.relic and not unit.is_changed():
-		multiplier /= 1.0 if unit.relic.kind == attack.kind else 1.0 + DigSystem.WEAPON_BONUS
+		multiplier /= 1.0 if unit.relic_helps(attack.kind) else 1.0 + DigSystem.WEAPON_BONUS
 	return multiplier
 
 

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 16.5
+kind = 0
+cooldown = 1.85
+reach = 1.05
+hit_sound = &"blade"
+multipliers = Dictionary[int, float]({3: 1.0})
+drain = 0.2
+
+[resource]
+script = ExtResource("1")
+id = &"hearthcleaver"
+display_name = "Hearthcleaver"
+description = "A part of what it takes from others mends you."
+is_named = true
+gleam = Color(1, 0.25, 0.25, 1)
+model = &"great_axe"
+hands = 1
+attack = SubResource("attack")
+way = 0
+swing = 0.58
+sweep = 56.0
+passes = 2
+staggers = 0.15
+guard = 0.08
+tier = 3

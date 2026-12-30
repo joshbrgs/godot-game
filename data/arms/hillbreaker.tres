@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 18.0
+kind = 3
+cooldown = 2.0
+reach = 1.0
+hit_sound = &"club"
+multipliers = Dictionary[int, float]({3: 1.8, 4: 1.5})
+
+[resource]
+script = ExtResource("1")
+id = &"hillbreaker"
+display_name = "Hillbreaker"
+description = "Whoever it meets with a full blow needs a long moment to stand up straight."
+is_named = true
+gleam = Color(0.5, 1, 0.55, 1)
+model = &"maul"
+hands = 1
+attack = SubResource("attack")
+way = 1
+swing = 0.62
+sweep = 20.0
+passes = 1
+staggers = 1.3
+guard = 0.08
+tier = 3

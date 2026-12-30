@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/hexes/frostbite.tres" id="3"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 14.0
+kind = 0
+cooldown = 1.55
+reach = 1.25
+hit_sound = &"blade"
+multipliers = Dictionary[int, float]({3: 0.6})
+
+[resource]
+script = ExtResource("1")
+id = &"winterbite"
+display_name = "Winterbite"
+description = "Whoever it cuts with a full blow moves and strikes more slowly for a while."
+is_named = true
+gleam = Color(0.45, 0.75, 1, 1)
+model = &"greatsword"
+hands = 1
+attack = SubResource("attack")
+way = 0
+swing = 0.52
+sweep = 62.0
+passes = 3
+guard = 0.12
+thrusts = true
+tier = 3
+hex = ExtResource("3")

@@ -11,9 +11,11 @@ var power: float
 var left: bool
 ## From where, as one of [enum Swing.Side], or whichever comes naturally.
 var side: int
+## The same spell, gathered in both hands.
+var both: bool
 
 
-func _init(p_player_id: int, p_unit_id: int, p_yaw: float, p_pitch: float, p_power: float, p_left := false, p_side := Swing.ANY) -> void:
+func _init(p_player_id: int, p_unit_id: int, p_yaw: float, p_pitch: float, p_power: float, p_left := false, p_side := Swing.ANY, p_both := false) -> void:
 	super(p_player_id)
 	unit_id = p_unit_id
 	yaw = p_yaw
@@ -21,9 +23,10 @@ func _init(p_player_id: int, p_unit_id: int, p_yaw: float, p_pitch: float, p_pow
 	power = p_power
 	left = p_left
 	side = p_side
+	both = p_both
 
 
 func execute(game: Match) -> void:
 	for unit in own_units(game, PackedInt32Array([unit_id])):
 		if unit.led():
-			unit.led().strike(yaw, pitch, power, left, side)
+			unit.led().strike(yaw, pitch, power, left, side, both)

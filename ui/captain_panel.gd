@@ -180,7 +180,7 @@ func _in_hand(which: int, left: bool) -> StringName:
 		chosen = Arms.OWN
 	if chosen or own == null:
 		return chosen if chosen else &"sword" if which == 0 else &"bow"
-	return LedState.brought(own.data, which == 1)
+	return LedState.brought(own, which == 1)
 
 
 func _takes_both(which: int) -> bool:
@@ -226,7 +226,7 @@ func _take(index: int) -> void:
 
 func _own_of(which: int) -> StringName:
 	var own := controller.captain.own()
-	return LedState.brought(own.data, which == 1) if own else &"sword"
+	return LedState.brought(own, which == 1) if own else &"sword"
 
 
 func _describe_hand(which: int, left: bool) -> String:

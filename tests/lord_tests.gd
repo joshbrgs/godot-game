@@ -127,3 +127,18 @@ func _count(type: StringName, owner_id: int) -> int:
 
 func _lords() -> int:
 	return game.entities.all_units().filter(func(u: Unit) -> bool: return u.data.is_lord).size()
+
+
+func test_a_lord_takes_the_weapon_from_above_the_hearth() -> void:
+	var keep := await _enemy_keep(2)
+	game.lords.heirloom = 10.0
+	var attacker := _unit(&"soldier", 0, Vector3(0, 0, 12))
+	keep.health.take_damage(100000.0, attacker.entity_id)
+	var lord := game.lords.lord_of(keep)
+	_check(not lord.relic.is_empty() and keep.garrison.lord.relic == lord.relic, "with a name: %s" % lord.relic.get("name", "none"))
+	var called: String = lord.relic.name
+	lord.health.take_damage(100000.0, attacker.entity_id)
+	await _ticks(6)
+	var bearers := game.entities.units_of(0).filter(func(u: Unit) -> bool: return u.relic.get("name", "") == called)
+	var lies := called in game.spoils.names()
+	_check(bearers.size() == 1 or lies, "whoever beats them can have it")

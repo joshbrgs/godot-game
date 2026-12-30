@@ -28,6 +28,8 @@ const WEAPON_CHANCE := 0.25
 const RESTLESS := 0.35
 ## How often it is armour or shields rather than a weapon.
 const GEAR_SHARE := 0.35
+## And how often a weapon is a great one for both hands; see [method Arms.named].
+const GREAT_SHARE := 0.4
 ## For the last tome, if one knows all of them.
 const PAPER_GOLD := 400.0
 const GHOST_GOLD := 600.0
@@ -221,7 +223,7 @@ func get_unit_data(id: StringName) -> UnitData:
 
 ## What someone with such a weapon does to [param target], on top of the usual.
 static func bane(attacker: Unit, target: Unit, kind: AttackData.Kind) -> float:
-	return BANE if attacker.relic and attacker.relic.kind == kind and (target.data.burns_in_daylight or (target.curse and target.curse.is_vampire())) else 1.0
+	return BANE if attacker.relic_helps(kind) and (target.data.burns_in_daylight or (target.curse and target.curse.is_vampire())) else 1.0
 
 
 func save_state() -> Dictionary:
@@ -440,7 +442,44 @@ func _spread_word(site: DigSite, camp: Building) -> void:
 
 ## A weapon with a name, or armour that nobody makes any more. Never the same twice; empty once all of them are found.
 func find_relic(random: RandomNumberGenerator) -> Dictionary:
+	var taken := _taken()
+	var old := CargoSystem.GEAR.filter(func(g: GearData) -> bool: return g.is_rare() and not taken.has(g.display_name))
+	if old and random.randf() < GEAR_SHARE:
+		var gear: GearData = old[random.randi() % old.size()]
+		return gear.item()
+	var great := find_great(random) if random.randf() < GREAT_SHARE else {}
+	if great:
+		return great
+	var is_bow := random.randf() < 0.35
+	return _find_named(BOWS if is_bow else BLADES, AttackData.Kind.ARROW if is_bow else AttackData.Kind.BLADE, random)
+
+
+## One of those for both hands, or empty.
+func find_great(random: RandomNumberGenerator) -> Dictionary:
+	var taken := _taken()
+	var free := Arms.named().filter(func(a: ArmData) -> bool: return not taken.has(a.display_name))
+	return Arms.item(free[random.randi() % free.size()]) if free else {}
+
+
+## What the lord of a great house has above the hearth: a bow for archers, and nothing for mages.
+func find_heirloom(kind: AttackData.Kind, random: RandomNumberGenerator) -> Dictionary:
+	match kind:
+		AttackData.Kind.BLADE: return find_great(random)
+		AttackData.Kind.ARROW: return _find_named(BOWS, kind, random)
+	return {}
+
+
+func _find_named(names: PackedStringArray, kind: AttackData.Kind, random: RandomNumberGenerator) -> Dictionary:
+	var taken := _taken()
+	var free := Array(names).filter(func(each: String) -> bool: return not taken.has(each))
+	return {name = free[random.randi() % free.size()], kind = kind} if free else {}
+
+
+## Every name that somebody somewhere has already.
+func _taken() -> Dictionary:
 	var taken := {}
+	for building in _game.entities.all_buildings():
+		taken[building.garrison.lord.get("relic", {}).get("name", "")] = true
 	for unit in _game.entities.all_units():
 		taken[unit.relic.get("name", "")] = true
 		for slot in unit.gear:
@@ -455,15 +494,7 @@ func find_relic(random: RandomNumberGenerator) -> Dictionary:
 			taken[weapon.name] = true
 	for called in _game.spoils.names():
 		taken[called] = true
-	var old := CargoSystem.GEAR.filter(func(g: GearData) -> bool: return g.is_rare() and not taken.has(g.display_name))
-	if old and random.randf() < GEAR_SHARE:
-		var gear: GearData = old[random.randi() % old.size()]
-		return gear.item()
-	var is_bow := random.randf() < 0.35
-	var free := Array(BOWS if is_bow else BLADES).filter(func(each: String) -> bool: return not taken.has(each))
-	if free.is_empty():
-		return {}
-	return {name = free[random.randi() % free.size()], kind = AttackData.Kind.ARROW if is_bow else AttackData.Kind.BLADE}
+	return taken
 
 
 func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) -> void:

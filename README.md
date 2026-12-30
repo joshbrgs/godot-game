@@ -237,12 +237,29 @@ Hold E (X on a gamepad) at a tree or in front of your own mine. You put the weap
 you strike, guard or stop working. Workers carry an axe when they are after wood, and a pick otherwise. Both tools are
 [made in Blender](#models-from-blender).
 
+### Great weapons with a name
+Six two-handed weapons exist once each. They turn up wherever [named weapons](#dig-sites) do: in dig sites, in the chests of mines and temples, and in keeps. And **lords**
+may take one from above the hearth when their keep is breached, the likelier the bigger the keep; beat them, and it is yours. Lords who are archers have a bow with a name.
+
+| | | |
+|---|---|---|
+| Winterbite | Greatsword | Full blows slow whoever they hit |
+| The Long Vigil | Greatsword | Blocks far better |
+| Swiftsorrow | Greatsword | Strikes more often |
+| Hearthcleaver | Great axe | Heals you by a fifth of the harm it does |
+| Barrowlight | Great axe | Lights your way, and full blows go on burning |
+| Hillbreaker | Maul | Staggers for longer, and is hard on buildings |
+
+Give one to your captain's squad on the Army page (I), and it is what you hold in both hands, as long as that hand is set to "your own". It hits 30% harder than one from a smith.
+Any squad that fights with blades can bear one, but only a captain has its power. Each is a file in `data/arms` with `is_named`, listed in `Arms`.
+
 ### Spells by hand
 Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** everyone knows; the others come from [tomes](#tomes-and-practice), or from being a caster who knows them.
 
 - They cost **magicka**, the blue bar: 100, and 4 more with each level. 5 come back each second. There is no other rest between them.
 - Hold the button until the light in your hand has grown, or nothing happens. Bolts fly where you aim, and the rest lands where you look.
 - Those that hurt have about a third of the force a caster squad gives them. Might makes them stronger.
+- **The same spell in both hands**: gather both and let go of either. It hurts or heals twice as much, for 1.7 times the magicka.
 - With a spell in the left hand you can't block. For the last one out, only rest by a fire heals, not spells.
 
 `effort` and `gather` of an `Ability` are its cost and how long it takes. `Arms.SPELLS` lists those that can be held.

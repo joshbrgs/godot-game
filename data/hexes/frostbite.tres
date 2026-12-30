@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Hex" format=3]
+
+[ext_resource type="Script" path="res://progression/hex.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frostbite"
+display_name = "Frostbite"
+seconds = 4.0
+pace = 0.65
+rate = 0.75
+color = Color(0.6, 0.88, 1, 1)
