@@ -1,7 +1,7 @@
 extends MatchTest
 ## Ladders and siege towers against walls, and what breaks and falls.
 
-const TOP := Vector3.UP * 2.4
+const TOP := Vector3.UP * 3.6
 
 
 func start_match() -> void:

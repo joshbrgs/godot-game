@@ -164,6 +164,24 @@ func cloth(shape: Callable, across: int, down: int, color: Color, outside: Vecto
 	return self
 
 
+## Scales everything added so far about the origin, and turns the faces to match. Pivots of moving parts go along.
+func stretch(scale: Vector3) -> ModelKit:
+	for i in _vertices.size():
+		_vertices[i] *= scale
+		_normals[i] = (_normals[i] / scale).normalized()
+		_uvs[i].y *= scale.y
+		_uv2s[i].x *= scale.z
+	return self
+
+
+## How far everything added so far reaches.
+func bounds() -> AABB:
+	var box := AABB(_vertices[0], Vector3.ZERO) if _vertices else AABB()
+	for point in _vertices:
+		box = box.expand(point)
+	return box
+
+
 ## Gives everything of these colours, or slightly different shades of them, a texture. Roofs in the owner's colour get shingles.
 func cover(surfaces: Dictionary[Color, Surface]) -> ModelKit:
 	for i in _colors.size():
