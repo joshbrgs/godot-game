@@ -61,7 +61,6 @@ func _initialize() -> void:
 		_save("buildings/dwarves_keep_%d" % tier, _dwarves_keep(tier))
 		_save("buildings/orcs_keep_%d" % tier, _orcs_keep(tier))
 		_save("buildings/goblins_keep_%d" % tier, _goblins_keep(tier))
-		_save("buildings/barracks_%d" % tier, _barracks(tier))
 		_save("buildings/archery_range_%d" % tier, _archery_range(tier))
 		_save("buildings/wall_%d" % tier, _wall(tier))
 		_save("buildings/gate_%d" % tier, _gate(tier, 0))
@@ -79,13 +78,12 @@ func _initialize() -> void:
 			for goes_on in [1, 2, 3]:
 				_save("buildings/joined/%shouse_%d_%d" % [people, tier, goes_on], _row_house(people, tier, goes_on))
 		_save("buildings/village_%d" % tier, _village(tier))
-		# The tavern, market and smithy are made in Blender: art/blender/town_buildings.py.
+		# The tavern, market, smithy, barracks, mill and stable are made in Blender: art/blender/town_buildings.py.
 		_save("buildings/mine_%d" % tier, _mine(tier))
-		_save("buildings/mill_%d" % tier, _mill(tier))
 		_save("buildings/boathouse_%d" % tier, _boathouse(tier))
 		_save("buildings/shrine_%d" % tier, _shrine(tier))
 		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
-	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge", "stable", "camp", "dig_camp", "cemetery", "effigy", "earthwork"]:
+	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge", "camp", "dig_camp", "cemetery", "effigy", "earthwork"]:
 		_save("buildings/%s_1" % id, call("_" + id))
 	for joined in 16:
 		_save("buildings/joined/rampart_%d" % joined, _rampart(joined))
@@ -2146,36 +2144,6 @@ func _goblins_keep(tier: int) -> Kit:
 	return kit
 
 
-func _barracks(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(5.6, 0.3, 3.6), Vector3.ZERO, DARK_STONE)
-	# The hall lies along x.
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-0.35, 0, -0.35)))
-	_hall(kit, Vector3(2.5, 1.7 + 0.25 * tier, 4.5), Vector3.UP * 0.2, LIGHT_WOOD if tier == 1 else STONE, Kit.team(0.7), 1.7)
-	kit.within(Transform3D.IDENTITY)
-	_door(kit, Vector3(-0.35, 0.2, 0.95), 1.0, 1.3)
-	for i in 3:
-		kit.cylinder(0.27, 0.27, 0.08, Vector3([-2.0, 0.85, 1.6][i], 1.3, 0.95), Kit.team(1.15), Vector3(90, 0, 0), 8)
-	# A yard with a rack of spears and something to hit.
-	kit.box(Vector3(1.5, 0.1, 0.1), Vector3(-1.7, 0.95, 1.45), WOOD)
-	for i in 4:
-		kit.cylinder(0.03, 0.03, 1.5, Vector3(-2.3 + i * 0.4, 0.25, 1.5), LIGHT_WOOD, Vector3(-8, 0, 0), 4)
-	kit.cylinder(0.05, 0.05, 1.2, Vector3(1.6, 0.25, 1.4), WOOD, Vector3.ZERO, 4)
-	kit.cylinder(0.2, 0.17, 0.6, Vector3(1.6, 0.75, 1.4), THATCH)
-	kit.box(Vector3(0.8, 0.09, 0.09), Vector3(1.6, 1.15, 1.4), WOOD)
-	if tier >= 2:
-		_round_tower(kit, Vector3(2.2, 0, -1.0), 0.6, 3.6, STONE)
-	else:
-		_banner(kit, Vector3(2.4, 0, -1.2), 3.6)
-	if tier == 3:
-		# A crane over the yard, and wheels waiting for their engine.
-		kit.box(Vector3(0.24, 3.4, 0.24), Vector3(2.45, 0, 1.3), DARK_WOOD)
-		kit.box(Vector3(2.4, 0.2, 0.2), Vector3(1.5, 3.3, 1.3), DARK_WOOD, Vector3(0, 0, -8))
-		kit.cylinder(0.03, 0.03, 1.3, Vector3(0.6, 2.0, 1.3), CLOTH, Vector3.ZERO, 4)
-		kit.cylinder(0.42, 0.42, 0.14, Vector3(0.6, 0.62, 1.55), DARK_WOOD, Vector3(80, 0, 0), 8)
-	return kit
-
-
 ## A lodge at one end, and butts to shoot at along the yard.
 func _archery_range(tier: int) -> Kit:
 	var kit := Kit.new()
@@ -2514,28 +2482,6 @@ func _mine(tier: int) -> Kit:
 		kit.box(Vector3(1.1, 1.0, 1.0), Vector3(-1.2, 0, 1.1), WOOD)
 		kit.box(Vector3(1.3, 0.14, 1.2), Vector3(-1.2, 1.0, 1.1), SLATE)
 	_banner(kit, Vector3(1.65, 0, -0.2), 2.3, 0.6)
-	return kit
-
-
-## A windmill between sheaves.
-func _mill(tier: int) -> Kit:
-	var kit := Kit.new()
-	var height := 3.6 if tier == 1 else 4.6
-	kit.cylinder(1.0, 1.35, height, Vector3(0, 0, -0.2), WHITE.darkened(0.12) if tier == 1 else PALE_STONE, Vector3.ZERO, 8)
-	kit.cone(1.25, 1.3, Vector3(0, height, -0.2), THATCH if tier == 1 else SLATE, Vector3.ZERO, 8)
-	_door(kit, Vector3(0, 0, 1.12), 0.7, 1.15)
-	_window(kit, Vector3(0, height * 0.55, 0.98))
-	var hub := Vector3(0, height * 0.88, 1.15)
-	kit.box(Vector3(0.2, 0.2, 0.6), hub - Vector3(0, 0.1, 0.2), DARK_WOOD)
-	for i in 4:
-		var angle := 45.0 + 90.0 * i
-		var out := Vector3.UP.rotated(Vector3.BACK, deg_to_rad(angle))
-		kit.box(Vector3(0.09, 2.1, 0.07), hub + Vector3(0, 0, 0.08), DARK_WOOD, Vector3(0, 0, angle))
-		kit.box(Vector3(0.5, 1.5, 0.04), hub + out * 0.55 + Vector3(0, 0, 0.1), Kit.team(1.25) if i % 2 == 0 else WHITE, Vector3(0, 0, angle))
-	for i in 5:
-		var at := Vector3(-1.5 + 0.75 * i, 0, 1.6 if i % 2 == 0 else 1.45)
-		if absf(at.x) > 0.5:
-			kit.cone(0.26, 0.85, at, WHEAT.darkened(0.08 * (i % 2)), Vector3(4, 30 * i, 0), 6)
 	return kit
 
 
@@ -2934,43 +2880,6 @@ func _lodge() -> Kit:
 	kit.box(Vector3(0.05, 0.9, 0.9), Vector3(1.4, 0.45, 0.4), FUR)
 	kit.cylinder(0.3, 0.3, 0.35, Vector3(1.2, 0, 1.45), LIGHT_WOOD)
 	_banner(kit, Vector3(-1.65, 0, 1.5), 2.4, 0.6)
-	return kit
-
-
-## Stalls under a long roof, open to a paddock with two horses.
-func _stable() -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(5.7, 0.08, 3.7), Vector3.ZERO, EARTH.lightened(0.08))
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 0, -0.75)))
-	_hall(kit, Vector3(1.9, 1.7, 5.2), Vector3.ZERO, LIGHT_WOOD, THATCH, 1.15)
-	kit.within(Transform3D.IDENTITY)
-	for i in 4:
-		var x := -1.95 + 1.3 * i
-		kit.box(Vector3(0.95, 1.4, 0.12), Vector3(x, 0.05, 0.22), HOLLOW)
-		kit.box(Vector3(1.0, 0.7, 0.1), Vector3(x, 0.05, 0.32), WOOD)
-		kit.box(Vector3(0.1, 1.0, 0.05), Vector3(x - 0.25, -0.03, 0.4), DARK_WOOD, Vector3(0, 0, -42))
-		kit.box(Vector3(1.15, 0.12, 0.2), Vector3(x, 1.45, 0.28), DARK_WOOD)
-		if i in [0, 2]: # Somebody looks out.
-			var coat := Color("3f3029") if i == 0 else Color("b9b0a2")
-			kit.box(Vector3(0.24, 0.55, 0.3), Vector3(x + 0.1, 0.75, 0.32), coat, Vector3(25, 0, 0))
-			kit.box(Vector3(0.22, 0.24, 0.48), Vector3(x + 0.1, 1.14, 0.62), coat, Vector3(18, 0, 0))
-	# The paddock.
-	for i in 7:
-		kit.box(Vector3(0.12, 0.85, 0.12), Vector3(-2.7 + 0.9 * i, 0, 1.75), DARK_WOOD)
-	for height: float in [0.35, 0.66]:
-		kit.box(Vector3(3.7, 0.09, 0.06), Vector3(-0.85, height, 1.75), WOOD)
-		kit.box(Vector3(0.9, 0.09, 0.06), Vector3(2.25, height, 1.75), WOOD)
-		for side: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.06, 0.09, 1.4), Vector3(2.7 * side, height, 1.05), WOOD)
-	for each: Array in [[Vector3(-1.5, 0.06, 1.08), 75.0, Color("5e4231")], [Vector3(0.45, 0.06, 1.1), -105.0, Color("8a6444")]]:
-		kit.within(Transform3D(Basis(Vector3.UP, deg_to_rad(each[1])), each[0]))
-		_grazing_horse(kit, each[2])
-	kit.within(Transform3D.IDENTITY)
-	# Hay and water.
-	kit.cylinder(0.32, 0.38, 0.5, Vector3(2.25, 0.05, 0.8), THATCH.lightened(0.1), Vector3.ZERO, 8)
-	kit.box(Vector3(0.8, 0.32, 0.36), Vector3(-2.2, 0.05, 0.65), DARK_WOOD)
-	kit.box(Vector3(0.68, 0.04, 0.24), Vector3(-2.2, 0.35, 0.65), Color("4d7d92"))
-	_banner(kit, Vector3(2.7, 0, -1.7), 3.4, 0.7)
 	return kit
 
 

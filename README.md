@@ -791,7 +791,7 @@ Some models are made in Blender instead, at full size: the Siege Ram and Catapul
 steam cannon, mantlet, trebuchet, cauldron of boiling oil, and the wall fittings (arrow, crossbow and ballista towers, the
 wall catapult's mangonel and the archer posts' hoardings, with their rows), from `art/blender/siege.py`; the Siege Works,
 from `art/blender/siege_works.py`; the plain House and its rows, from
-`art/blender/house.py`; the Tavern, Market and Smithy, from `art/blender/town_buildings.py`; and the boats (fishing
+`art/blender/house.py`; the Tavern, Market, Smithy, Barracks, Stable and Mill, from `art/blender/town_buildings.py`; and the boats (fishing
 skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
 whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.
 
