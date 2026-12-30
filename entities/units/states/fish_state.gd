@@ -11,10 +11,14 @@ var _shoal := Vector3.INF
 var _delivering := false
 var _wait := 0.0
 var _tries := 0
+## How good its people are at this, as a factor.
+var _skill := 1.0
 
 
 func enter(context: Variant) -> void:
 	_order = context
+	var faction := unit.game.faction_of(unit.owner_id)
+	_skill = 1.0 + faction.fishing if faction else 1.0
 	_tries = 0
 	_wait = 0.0
 	_shoal = unit.game.water.shoal_near(_order.position, INF, unit.game.water.body_at(unit.global_position))
@@ -30,7 +34,7 @@ func physics_update(delta: float) -> void:
 	elif _distance_to(_shoal) <= WaterSystem.SHOAL_REACH:
 		unit.mover.stop()
 		_tries = 0
-		unit.set_cargo(Account.Kind.FOOD, minf(unit.cargo + unit.data.fish_rate * unit.game.water.catch_at(_shoal) * delta, unit.data.carry_capacity))
+		unit.set_cargo(Account.Kind.FOOD, minf(unit.cargo + unit.data.fish_rate * _skill * unit.game.water.catch_at(_shoal) * delta, unit.data.carry_capacity))
 		if unit.cargo_room() <= 0.001:
 			_continue()
 	elif not unit.mover.is_moving():

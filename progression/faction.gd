@@ -14,6 +14,15 @@ extends Resource
 @export var effects: Array[TechEffect] = []
 ## Share of the price that destroying a building brings in.
 @export var plunder := 0.0
+## How much more they find on those they defeat and in keeps they take, as a share.
+@export var looting := 0.0
+## How much more their boats catch, as a share.
+@export var fishing := 0.0
+## Whoever comes ashore from a boat of theirs is this much quicker and hits this much harder for a while, as a share; see
+## [method Unit.storm_ashore].
+@export var landfall := 0.0
+## Their axes split shields.
+@export var splits_shields := false
 ## Whether they can catch a [Curse].
 @export var is_human := false
 

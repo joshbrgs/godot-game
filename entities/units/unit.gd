@@ -61,6 +61,8 @@ const SNEAKING_SPEED := 0.55
 ## The same for those at home in the woods, and how much closer others have to come to see them.
 const WOODCRAFT_SPEED := 0.8
 const WOODCRAFT_SEEN := 0.6
+## Seconds that a landing gives strength; see [member Faction.landfall].
+const LANDFALL_TIME := 25.0
 const SNARED_SPEED := 0.5
 ## How much harder the first blow out of hiding hits.
 const AMBUSH := 2.0
@@ -122,6 +124,13 @@ var _age := 0.0
 var _run := 0.0
 ## Seconds until it gets out of the webs it is caught in.
 var _snared := 0.0
+## Fresh off the boat; see [method storm_ashore].
+var landfall_left := 0.0
+## What a witch has laid on it, or null; see [method lay_hex].
+var hex: Hex
+var hex_left := 0.0
+var _hexed_by := 0
+var _hex_mark: HexMark
 ## What the mount that was hit last can still take: of the others, and of the captain. And when that was.
 var _mount_left := MOUNT_HEALTH
 var _own_mount_left := MOUNT_HEALTH
@@ -192,6 +201,12 @@ func _physics_process(delta: float) -> void:
 		_snared -= delta
 		if _snared <= 0.0:
 			refresh_stats()
+	if landfall_left > 0.0:
+		landfall_left -= delta
+		if landfall_left <= 0.0:
+			refresh_stats()
+	if hex:
+		_suffer(delta)
 	_age += delta
 	if data.lifetime > 0.0 and _age >= data.lifetime:
 		game.entities.remove(entity_id)
@@ -242,7 +257,7 @@ func set_curse(value: Curse) -> void:
 
 ## Not for vampires in the sun.
 func can_heal() -> bool:
-	return curse == null or curse.can_heal()
+	return (curse == null or curse.can_heal()) and not (hex and hex.festers)
 
 
 ## Nobody lets in those with a fever, or beasts.
@@ -695,6 +710,7 @@ func put_ashore(goal: Vector3, reach: float) -> bool:
 		var beside := Vector3.FORWARD.rotated(Vector3.UP, i * 2.4) * sqrt(i) * 1.4
 		leaving[i].position = game.navigation.closest_point(shore + beside)
 		game.entities.restore_unit(leaving[i])
+		game.entities.get_unit(leaving[i].id).storm_ashore()
 		ids.append(leaving[i].id)
 	if ((goal - shore) * Vector3(1, 0, 1)).length() > 3.0:
 		game.commands.submit(MoveCommand.new(owner_id, ids, goal, false, true))
@@ -771,17 +787,18 @@ func refresh_stats() -> void:
 	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0) * game.outlaw.toughness_of(self))
 	if data.attack:
 		attacker.reach = attacker.attack.reach * _multiplier(TechEffect.Stat.REACH)
-		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0)
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0) * (1.0 + _landfall())
 	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
 	health.armor = AttackData.Armor.CAVALRY if fights_mounted() else AttackData.Armor.INFANTRY if data.is_cavalry() else data.armor
 	abilities.clear()
 	if not is_changed():
+		abilities.append_array(data.knows)
 		if taught:
 			abilities.append(taught)
 		abilities.append_array(game.tomes.spells_of(owner_id, data))
 	if curse:
 		abilities.append_array(curse.abilities())
-	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0) * (BATTERED_PACE if is_battered() else 1.0)
+	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0) * (BATTERED_PACE if is_battered() else 1.0) * (hex.rate if hex else 1.0)
 	attacker.splash = active.splash if active else 0.0
 	for kind in ARMOR_STATS:
 		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind]) + _gear_averts(kind) - (WITHOUT_SHIELDS.get(kind, 0.0) if shields_broken else 0.0)
@@ -790,7 +807,7 @@ func refresh_stats() -> void:
 	var burden := 1.0
 	for slot in gear if not is_changed() else {}:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * ((WOODCRAFT_SPEED if knows_woods() else SNEAKING_SPEED) if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * ((WOODCRAFT_SPEED if knows_woods() else SNEAKING_SPEED) if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (1.0 + _landfall()) * (hex.pace if hex else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -817,6 +834,52 @@ func ensnare(seconds: float, words := "Caught in webs!") -> void:
 		refresh_stats()
 		if led():
 			EventBus.notice.emit(owner_id, words)
+
+
+## Raiders from the sea run and strike like nobody else until they get their breath back.
+func storm_ashore() -> void:
+	if game.faction_of(owner_id) and game.faction_of(owner_id).landfall > 0.0 and data.attack and not data.is_machine():
+		landfall_left = LANDFALL_TIME
+		refresh_stats()
+
+
+func _landfall() -> float:
+	return game.faction_of(owner_id).landfall if landfall_left > 0.0 else 0.0
+
+
+## Lays [param what] on it, in place of any other. Armour against magic makes it pass sooner.
+func lay_hex(what: Hex, witch_id: int, seconds := what.seconds * (1.0 - averted(AttackData.Kind.MAGIC))) -> void:
+	if seconds <= 0.0 or health.is_dead() or (what.festers and (data.is_machine() or data.is_boat)):
+		return
+	hex = what
+	hex_left = seconds
+	_hexed_by = witch_id
+	if _hex_mark == null:
+		_hex_mark = HexMark.new()
+		add_child(_hex_mark)
+	_hex_mark.show_hex(what, data.radius)
+	refresh_stats()
+	if led():
+		EventBus.notice.emit(owner_id, "Cursed: %s" % what.display_name)
+
+
+func lift_hex() -> void:
+	hex = null
+	hex_left = 0.0
+	if _hex_mark:
+		_hex_mark.queue_free()
+		_hex_mark = null
+	refresh_stats()
+
+
+func _suffer(delta: float) -> void:
+	if hex.rot > 0.0:
+		var harm := minf(health.maximum * hex.rot * delta, health.current - 1.0)
+		if harm > 0.0:
+			health.take_damage(harm, _hexed_by)
+	hex_left -= delta
+	if hex_left <= 0.0 and hex:
+		lift_hex()
 
 
 func set_weariness(value: float) -> void:
@@ -945,6 +1008,8 @@ func save_state() -> Dictionary:
 		shields = [shield_wear, own_shield_wear, shields_broken, own_shield_broken],
 		haul = haul,
 		vigour = vigour,
+		landfall = landfall_left,
+		hex = [hex.id, hex_left, _hexed_by] if hex else [],
 		age = _age,
 		run = _run,
 		passengers = passengers,
@@ -975,6 +1040,12 @@ func load_state(state: Dictionary) -> void:
 	set_curse(Curse.from_state(state.get("curse", {})))
 	set_haul(state.get("haul", {}))
 	vigour = state.get("vigour", 1.0)
+	landfall_left = state.get("landfall", 0.0)
+	var hexed: Array = state.get("hex", [])
+	if hexed and Hex.find(hexed[0]):
+		lay_hex(Hex.find(hexed[0]), hexed[2], hexed[1])
+	elif landfall_left > 0.0:
+		refresh_stats()
 	refresh_stats()
 	active = known_ability(state.get("ability", &""))
 	if active:

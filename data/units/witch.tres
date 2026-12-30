@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/witch.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/witch.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="30"]
+[ext_resource type="Resource" path="res://data/abilities/winters_grip.tres" id="grip"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 75
+food = 20
+
+[resource]
+script = ExtResource("1")
+id = &"witch"
+display_name = "Witch"
+description = "Heals the wounded nearby, and curses whoever hurt them. Can't fight."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 5.2
+max_health = 76.0
+armor = 2
+averts = Dictionary[int, float]({2: 0.3})
+radius = 0.7
+soldiers = 2
+soldier_scale = 0.72
+body_mesh = ExtResource("model")
+cost = SubResource("cost")
+train_time = 10.0
+heal_power = 8.0
+heal_reach = 9.0
+stands_for = &"mender"
+knows = Array[ExtResource("30")]([ExtResource("grip")])

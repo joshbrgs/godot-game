@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/raven.svg" id="icon"]
+[ext_resource type="Resource" path="res://data/hexes/ravens_doom.tres" id="hex"]
+
+[resource]
+script = ExtResource("1")
+id = &"ravens_doom"
+display_name = "Ravens' Doom"
+description = "A curse on all enemies within 4 metres of a spot up to 12 metres away. For 12 seconds every blow hurts them 25% more, they waste away, and nothing heals them. Engines have nothing to fear."
+icon = ExtResource("icon")
+sound = &"hex"
+units = Array[StringName]([&"witch"])
+duration = 0.0
+cooldown = 36.0
+reach = 12.0
+radius = 4.0
+color = Color(0.72, 0.42, 0.95, 1)
+hex = ExtResource("hex")

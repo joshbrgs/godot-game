@@ -339,7 +339,7 @@ func _put(unit: Unit, wagon: Unit, place: Place, haul: Dictionary, arrows := 0) 
 func seize(keep: Building, victor: int) -> Dictionary:
 	var loser := keep.owner_id
 	var others := _game.entities.all_buildings().filter(func(b: Building) -> bool: return b.data.is_base and b.owner_id == loser and b != keep).size()
-	var share := TREASURY / (others + 1)
+	var share := minf(TREASURY / (others + 1) * _looting(victor), 1.0)
 	var from := _game.economy.account(loser)
 	var to := _game.economy.account(victor)
 	var taken := {}
@@ -360,7 +360,7 @@ func seize(keep: Building, victor: int) -> Dictionary:
 		EventBus.notice.emit(loser, "They have your stores there: %s" % text)
 	var random := RandomNumberGenerator.new()
 	random.randomize()
-	var chest := {gold = roundf(CHEST_GOLD * keep.upgrader.tier * random.randf_range(0.8, 1.2)), weapons = []}
+	var chest := {gold = roundf(_looting(victor) * CHEST_GOLD * keep.upgrader.tier * random.randf_range(0.8, 1.2)), weapons = []}
 	var relic := _game.digs.find_relic(random) if random.randf() < CHEST_RELIC else {}
 	if relic:
 		chest.weapons.append(relic)
@@ -484,7 +484,7 @@ func _on_unit_lost(unit: Unit) -> void:
 		return
 	if _game.interiors.room_at(unit.global_position) is DelveRoom:
 		return # What there is to find down there is in the chests.
-	var purse := roundf(unit.data.cost.total() * PURSE * (1.0 + PER_RANK * unit.squad.rank))
+	var purse := roundf(unit.data.cost.total() * PURSE * (1.0 + PER_RANK * unit.squad.rank) * _looting_of(unit.last_attacker))
 	drop(unit.global_position, {gold = purse}, ARROWS_EACH * unit.data.soldiers if unit.data.attack.kind == AttackData.Kind.ARROW else 0)
 
 
@@ -493,6 +493,18 @@ func _on_building_lost(building: Building) -> void:
 	if not building.is_complete() or data.is_road or data.is_earthwork or data.is_bridge or data.walkway > 0.0 or data.is_effigy or data.is_cemetery or data.is_camp:
 		return
 	drop(building.global_position, _worth(building, RUBBLE))
+
+
+## How much more there is to find for that player than for others. One, if nothing.
+func _looting(player_id: int) -> float:
+	var faction := _game.faction_of(player_id)
+	return 1.0 + faction.looting if faction else 1.0
+
+
+## The same for whoever struck the last blow.
+func _looting_of(attacker_id: int) -> float:
+	var attacker := _game.entities.get_unit(attacker_id)
+	return _looting(attacker.owner_id) if attacker else 1.0
 
 
 func _worth(building: Building, share: float) -> Dictionary:

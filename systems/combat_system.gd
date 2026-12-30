@@ -57,6 +57,8 @@ const THICK_SKULL := 80.0
 const SWING := 0.75
 ## Blows of clubs and stones are this much worse for shields.
 const CRUSHES_SHIELDS := 2.0
+## And so are axes, in the hands of those who know how; see [member Faction.splits_shields].
+const SPLITS_SHIELDS := 2.0
 ## What is left of arrows for those this close to their siege tower.
 const TOWER_SHELTERS := 4.5
 const BEHIND_TOWER := 0.45
@@ -220,7 +222,9 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 			squad.struck = closest if closest > 0 else -1 # Whoever stands in their way falls first.
 		if striker:
 			multiplier *= DigSystem.bane(striker, struck, attack.kind)
-		var wear := attack.damage_against(target.armor) * multiplier * (CRUSHES_SHIELDS if attack.kind == AttackData.Kind.CRUSHING else 1.0)
+		if struck.hex:
+			multiplier *= 1.0 + struck.hex.frailty
+		var wear := attack.damage_against(target.armor) * multiplier * (CRUSHES_SHIELDS if attack.kind == AttackData.Kind.CRUSHING else SPLITS_SHIELDS if _splits_shields(striker) else 1.0)
 		if led:
 			var through := led.let_through(attack.kind, _game.entities.get_unit(attacker_id))
 			multiplier *= through
@@ -266,6 +270,13 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_teach(attacker, squad.value_of(before - squad.alive))
 	elif target.is_dead():
 		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+
+
+func _splits_shields(striker: Unit) -> bool:
+	if striker == null or striker.is_changed():
+		return false
+	var weapon := striker.led().weapon() if striker.led() else striker.data.weapon
+	return weapon == &"axe" and _game.faction_of(striker.owner_id) != null and _game.faction_of(striker.owner_id).splits_shields
 
 
 ## Whether a siege tower or mantlet of theirs is close enough to hide behind.
@@ -471,6 +482,10 @@ func cast(caster: Unit, ability: Ability, at: Vector3) -> void:
 		for target in targets:
 			if are_enemies(target.owner_id, caster.owner_id) and target.distance_to(at) <= ability.radius:
 				hit(ability.strike, caster.entity_id, target, power)
+	if ability.hex:
+		for unit in units_near(at, ability.radius):
+			if are_enemies(unit.owner_id, caster.owner_id):
+				unit.lay_hex(ability.hex, caster.entity_id)
 	if ability.heal > 0.0:
 		for unit in units_near(at, ability.radius):
 			if unit.owner_id == caster.owner_id and not unit.data.is_machine() and unit.can_heal():

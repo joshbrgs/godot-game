@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://data/units/shieldmaiden.tres" id="u0"]
 [ext_resource type="Resource" path="res://data/units/berserker.tres" id="u1"]
 [ext_resource type="Resource" path="res://data/units/longship.tres" id="u2"]
+[ext_resource type="Resource" path="res://data/units/witch.tres" id="u3"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/keep_1.res" id="ma0"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_keep_1.res" id="mb0"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/keep_1.png" id="ia0"]
@@ -48,18 +49,58 @@ applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &
 [sub_resource type="Resource" id="effect_1"]
 script = ExtResource("2")
 stat = 0
-amount = -0.1
+amount = -0.15
 applies_to = Array[StringName]([&"archer"])
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+stat = 3
+amount = 0.2
+applies_to = Array[StringName]([&"ferry", &"warship", &"fishing_boat"])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+stat = 2
+amount = 0.25
+applies_to = Array[StringName]([&"ferry", &"warship", &"fishing_boat"])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+stat = 0
+amount = 0.15
+applies_to = Array[StringName]([&"ironguard"])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+stat = 0
+amount = 0.08
+applies_to = Array[StringName]([&"soldier"])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+stat = 9
+amount = 0.25
+applies_to = Array[StringName]([&"boathouse"])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+stat = 2
+amount = -0.12
+applies_to = Array[StringName]([&"wall", &"rampart", &"watchtower"])
 
 [resource]
 script = ExtResource("1")
 id = &"vikingr"
 is_human = true
 display_name = "The Vikingr"
-description = "Raiders from the cold coasts. Shieldmaidens replace Swordsmen, Berserkers replace Ironguards, and Longships replace Ferries. The army is 8% faster and carries off 30% of the price of every building it destroys, but archers do 10% less damage."
-units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2")})
-effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])
-plunder = 0.3
+description = "Raiders from the cold coasts. Shieldmaidens, Berserkers, Longships and Witches, who heal and curse, replace Swordsmen, Ironguards, Ferries and Menders. Their boats are 20% faster, 25% tougher and fish better, and whoever lands from one storms ashore. Axes hit harder and split shields. The army is 8% faster and carries off half as much loot again. But archers do 15% less damage, and walls are 12% weaker."
+units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2"), &"mender": ExtResource("u3")})
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3"), SubResource("effect_4"), SubResource("effect_5"), SubResource("effect_6"), SubResource("effect_7")])
+plunder = 0.4
+looting = 0.5
+fishing = 0.3
+landfall = 0.2
+splits_shields = true
 models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4")})
 wood = Color(0.8, 0.74, 0.7, 1)
@@ -67,4 +108,4 @@ stone = Color(0.86, 0.9, 0.98, 1)
 thatch = Color(0.6, 0.74, 0.62, 1)
 first_names = PackedStringArray("Hrodgar", "Sigrun", "Ulfar", "Astrid", "Torvald", "Ylva", "Eydis", "Kjell", "Ragna", "Thyra", "Halvard", "Ingrith", "Solveig", "Dagmar", "Eirik", "Runa")
 bynames = PackedStringArray("Stonehand", "the Grey", "Wolfsbane", "Frostmantle", "Oathkeeper", "Ravenmark", "the Unbowed", "Longstride", "Seaborn", "the Loud", "Half-Troll", "Shipbreaker")
-words = Dictionary[String, String]({"Swordsmen": "Shieldmaidens", "Swordsman": "Shieldmaiden", "Ironguards": "Berserkers", "Ironguard": "Berserker", "Ferries": "Longships", "Ferry": "Longship"})
+words = Dictionary[String, String]({"Swordsmen": "Shieldmaidens", "Swordsman": "Shieldmaiden", "Ironguards": "Berserkers", "Ironguard": "Berserker", "Ferries": "Longships", "Ferry": "Longship", "Menders": "Witches", "Mender": "Witch"})

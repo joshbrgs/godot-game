@@ -50,7 +50,7 @@ const SURFACES: Dictionary[Color, Kit.Surface] = {
 
 
 func _initialize() -> void:
-	for id: String in ["worker", "soldier", "spearman", "archer", "rider", "caravan", "ironguard", "sellsword", "stormcaller", "mender",
+	for id: String in ["worker", "soldier", "spearman", "archer", "rider", "caravan", "ironguard", "sellsword", "stormcaller", "mender", "witch",
 			"legionary", "battlemage", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
 			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "spirit_wolf", "stone_guardian", "deer", "boar",
 			"fishing_boat", "ferry", "warship", "longship",
@@ -1183,7 +1183,7 @@ func _berserker() -> Kit:
 	return kit
 
 
-## A braid, a round shield and a sword.
+## A braid, a round shield and an axe.
 func _shieldmaiden() -> Kit:
 	var hair := Color("c99a4e")
 	var kit := _person(IRON, LEATHER, Kit.team(0.75), 0.98)
@@ -1196,8 +1196,8 @@ func _shieldmaiden() -> Kit:
 	kit.box(Vector3(0.84, 0.13, 0.04), Vector3(-0.38, 0.86, -0.4), WHITE, Vector3(0, 0, 35))
 	kit.cylinder(0.12, 0.12, 0.1, Vector3(-0.38, 0.92, -0.38), STEEL, Vector3(90, 0, 0), 6)
 	_arm(kit, Kit.team(0.75), 0.98, 1.5)
-	kit.box(Vector3(0.09, 0.9, 0.035), Vector3(0.33, 0.98, -0.45), STEEL, Vector3(-15, 0, 0))
-	return kit.box(Vector3(0.24, 0.07, 0.08), Vector3(0.33, 0.98, -0.45), GOLD)
+	kit.cylinder(0.03, 0.03, 0.95, Vector3(0.33, 0.72, -0.4), DARK_WOOD, Vector3(-14, 0, 0), 4)
+	return kit.box(Vector3(0.05, 0.28, 0.3), Vector3(0.33, 1.38, -0.68), STEEL, Vector3(-14, 0, 0))
 
 
 ## Tall and slight, in leaves, with a bow as long as itself.
@@ -1263,6 +1263,34 @@ func _stormcaller() -> Kit:
 
 func _mender() -> Kit:
 	return _robed(WHITE, WHITE.darkened(0.12), Kit.team(1.0), HEALING)
+
+
+## In a cloak of raven feathers, with antlers on her hood, and a staff that a skull looks down from.
+func _witch() -> Kit:
+	var cloak := Color("2f2d36")
+	var kit := Kit.new()
+	kit.cylinder(0.2, 0.44, 1.15, Vector3.ZERO, Color("5a5148"), Vector3.ZERO, 7)
+	kit.box(Vector3(0.2, 1.0, 0.05), Vector3(0, 0.1, -0.34), Kit.team(1.0), Vector3(10, 0, 0))
+	for i in 9: # Feathers in two rows, open in front.
+		var turn := lerpf(-125.0, 125.0, i / 8.0)
+		var out := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(turn))
+		kit.box(Vector3(0.2, 0.72, 0.05), out * 0.38 + Vector3.UP * 0.22, cloak.lightened(0.06 * (i % 2)), Vector3(-9, turn, 0))
+		kit.box(Vector3(0.2, 0.46, 0.05), out * 0.31 + Vector3.UP * 0.78, cloak.lightened(0.1 - 0.05 * (i % 2)), Vector3(-16, turn, 0))
+	kit.box(Vector3(0.56, 0.14, 0.42), Vector3(0, 1.1, 0.03), FUR)
+	kit.box(Vector3(0.22, 0.24, 0.2), Vector3(0, 1.2, -0.05), SKIN.lightened(0.2))
+	kit.box(Vector3(0.24, 0.05, 0.02), Vector3(0, 1.32, -0.16), Color("2b3a55")) # Painted across the eyes.
+	kit.cone(0.26, 0.42, Vector3(0, 1.22, 0.06), cloak, Vector3(-8, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.42, 0.06), Vector3(0.13 * side, 0.86, -0.22), Color("b9b2a6"), Vector3(6, 0, 3 * side)) # Braids.
+		kit.cone(0.035, 0.42, Vector3(0.12 * side, 1.44, 0.03), PALE, Vector3(0, 0, -34 * side), 4)
+		kit.cone(0.025, 0.2, Vector3(0.24 * side, 1.6, 0.03), PALE, Vector3(0, 0, 12 * side), 4)
+	_arm(kit, Color("5a5148"), 1.1, 0.7)
+	kit.cylinder(0.04, 0.03, 2.0, Vector3(0.5, 0.05, -0.42), DARK_WOOD, Vector3.ZERO, 4)
+	kit.box(Vector3(0.13, 0.12, 0.14), Vector3(0.5, 2.0, -0.42), PALE)
+	kit.box(Vector3(0.08, 0.07, 0.12), Vector3(0.5, 1.98, -0.54), PALE)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.03, 0.03, 0.03), Vector3(0.5 + 0.04 * side, 2.06, -0.49), FROST)
+	return kit
 
 
 func _bandit() -> Kit:

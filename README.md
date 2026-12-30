@@ -260,7 +260,7 @@ mends boats that rest nearby. As a Shipyard it builds War Galleys too.
 | Fishing Boat | Goes back and forth between a shoal of fish, where some leap out of the water, and the nearest boathouse. A shoal feeds two boats well |
 | Ferry | Carries eight units of any kind. It comes to the shore to meet those sent to it. Send it to a place on land and it lets them off at the nearest shore, from where they fight their way there |
 | War Galley | A ballista that sinks boats and shells whatever stands near the shore |
-| Longship | The Vikingr have these instead of Ferries: quicker, and the crew shoots |
+| Longship | The Vikingr have these instead of Ferries: quicker, and the crew shoots. Whoever [lands from one](#vikingr) is stronger for a while |
 
 - Blades can't reach a boat; arrows, spells and towers can. Everyone aboard goes down with it.
 - Boats sail over fords, but bridges are in their way. A river blocked by a bridge is safe from them.
@@ -286,7 +286,7 @@ Choose yours under New match; opponents get different ones as long as there are 
 | Faction | Own units | Good at | Pays for it with | Own upgrade |
 |---|---|---|---|---|
 | The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks and archery ranges train 10% slower | Arcane Wards: Battlemages learn the Ward |
-| The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Longship for Ferry | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
+| The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Witch for Mender, Longship for Ferry | Army 8% faster, more loot, better boats, axes; see below | Archers -15% damage, walls and watchtowers -12% health | Bear Shirts: Berserkers learn to Rage. Ravens' Doom: Witches learn a second curse |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +12% damage and +8% reach, 15% less from magic; see below | Buildings -15% health, Swordsmen and Ironguards -8% | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +35% health, siege engines +20% health and damage, ore 30% faster, mines +25%; see below | Army 8% slower, wood 15% slower, Riders -12% health | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | 12% less from blades and arrows, whoever fights up close +8% damage, the best smiths; see below | 10% more from magic, markets -15%, armies train 10% slower | Blood Oath: Ravagers learn the Blood Oath |
@@ -296,6 +296,18 @@ A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.F
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
 standard unit it counts as, so upgrades and abilities for that one work for it too. Use
 `Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
+
+### Vikingr
+
+- **Witches** (`UnitData.knows`, `Hex`) heal like Menders, a little less, and lay curses with G or the button, on everyone hostile within 4 m of a spot up to 12 m away.
+  **Winter's Grip** they know from the start: for 9 seconds, half speed, and strikes a third slower. **Ravens' Doom** is learned at the Shrine: for 12 seconds every blow
+  hurts 25% more, wounds don't heal, and they waste away, though never to the last. Shards circle whoever is cursed. Armour against magic makes a curse
+  pass sooner, a new one takes the place of the old, and engines and boats don't mind the ravens.
+- **From the sea** (`landfall`, `fishing`). Boats are 20% faster and 25% tougher, are built quicker, and catch 30% more. Whoever comes ashore from one is 20% quicker and hits 20%
+  harder for 25 seconds.
+- **Loot** (`looting`, `plunder`). They find half as much again on those they defeat, and in the stores and chests of keeps they take, and carry off 40% of the
+  price of every building they bring down.
+- **Axes** (`splits_shields`). Berserkers and Shieldmaidens carry them, hit harder, and split shields twice as fast.
 
 ### Dwarves
 
@@ -986,6 +998,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] Vikingr with witches who curse, landings from the sea, more loot and axes that split shields
 - [x] Dwarves who find gold in the rock, blow up walls and bury kegs of powder, with keeps like mountains
 - [x] Orcs with thick skin, great smiths and huts; Elves whose keeps are Elder Trees in woods that close in, who heal alone and are masters of traps
 - [x] Goblins that eat meat, never sleep, climb walls and kill the land around them; names for cruelty and mercy

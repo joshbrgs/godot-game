@@ -43,6 +43,8 @@ func spot_for(unit: Unit, ability: Ability, enemies: Array[Unit]) -> Variant:
 		return unit.global_position if hurt.size() >= CROWD or unit.health.fraction() < HURT else null
 	if ability.summons:
 		return unit.global_position if enemies.size() >= CROWD else null
+	if ability.hex:
+		enemies = enemies.filter(func(u: Unit) -> bool: return u.hex == null)
 	var best: Variant = null
 	var most := 0
 	for enemy in enemies:

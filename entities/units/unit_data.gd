@@ -101,6 +101,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 ## Health given back per second to one hurt unit within [member heal_reach]. Zero means it can't heal.
 @export var heal_power := 0.0
 @export var heal_reach := 0.0
+## What it can do without being taught.
+@export var knows: Array[Ability] = []
 ## Seconds of construction contributed per second. Zero means it cannot build.
 ## Carries all that a new settlement needs. See [member BuildingData.caravans].
 @export var is_caravan := false

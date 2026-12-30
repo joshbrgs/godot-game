@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Hex" format=3]
+
+[ext_resource type="Script" path="res://progression/hex.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ravens_doom"
+display_name = "Ravens' Doom"
+seconds = 12.0
+frailty = 0.25
+rot = 0.01
+festers = true
+color = Color(0.72, 0.42, 0.95, 1)

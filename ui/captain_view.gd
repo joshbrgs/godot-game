@@ -159,6 +159,10 @@ func _process(delta: float) -> void:
 			parts.append(unit.curse.describe())
 		if unit.curse and unit.complaint():
 			parts.append(unit.complaint())
+		if unit.hex:
+			parts.append("Cursed: %s" % unit.hex.display_name)
+		if unit.landfall_left > 0.0:
+			parts.append("Fresh off the boat")
 		if unit.mood != Unit.Mood.STEADY:
 			parts.append(Unit.MOOD_NAMES[unit.mood])
 		_status.text = "    ".join(parts)

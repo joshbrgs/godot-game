@@ -143,6 +143,15 @@ def spell():
     return (band(crackle, 1200, 9000) + band(hum, 80, 2500) + 0.5 * band(noise(seconds), 400, 5000)) * decay(seconds, 0.12)
 
 
+def hex():
+    """Whispers that draw in, and something cold that rings on."""
+    seconds = 1.5
+    breath = band(noise(seconds), 900, 5200) * swell(seconds, 0.45, 0.25) * (0.6 + 0.4 * np.sign(tone(some(9, 12), seconds)))
+    low = tone(glide(some(150, 170), 62, seconds, 0.5), seconds) * swell(seconds, 0.4, 0.4)
+    ring = sum(tone(some(620, 640) * k, seconds) / (i + 1) for i, k in enumerate((1.0, 1.06, 2.71))) * swell(seconds, 0.5, 0.35)
+    return 0.8 * breath + 0.6 * low + 0.22 * ring
+
+
 def catapult():
     creak = np.sign(tone(glide(some(60, 75), 130, 0.3, 0.2), 0.3)) * swell(0.3, 0.2, 0.08)
     arm = club()
@@ -661,7 +670,7 @@ def fire():
 
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
-    blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
+    blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6), hex: (2, 0.6),
     catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), blast: (2, 0.95), fuse: (1, 0.4), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
     pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),

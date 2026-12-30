@@ -18,6 +18,7 @@ const GATHER_RADIUS := 45.0
 ## Trees further than this from a keep or lumber yard call for a new lumber yard.
 const LONG_WALK := 14.0
 const FIGHTERS_PER_HEALER := 12
+const FIGHTERS_PER_WITCH := 9
 ## Hired swords and the like can fill gaps, but an army should be more than that.
 const HIRED_SHARE := 0.25
 ## Repair what has less than this share of its health, one building at a time.
@@ -240,6 +241,12 @@ func _has_powder() -> bool:
 	return _ai.game.powder.knows(_ai.player_id)
 
 
+## Healers who can do more than heal.
+func _has_witches() -> bool:
+	var faction := _ai.game.faction_of(_ai.player_id)
+	return faction != null and faction.units.has(&"mender") and not faction.units[&"mender"].knows.is_empty()
+
+
 func _are_smiths() -> bool:
 	var faction := _ai.game.faction_of(_ai.player_id)
 	return faction != null and faction.smithcraft > 0.0
@@ -253,6 +260,8 @@ func _research_score(technology: Technology) -> float:
 		score = {&"keep": 0.64, &"barracks": 0.58, &"smithy": 0.58, &"archery_range": 0.56, &"shrine": 0.5}.get(technology.building, 0.42)
 	if technology.building == &"smithy" and _are_smiths():
 		score += 0.05
+	if technology.building == &"shrine" and technology.ability and _has_witches():
+		score += 0.1
 	if technology.trains:
 		# Spears are urgent once somebody comes on horseback.
 		score = 0.7 if _ai.intel.remembered_units().any(func(u: AiIntel.UnitSighting) -> bool: return u.data.armor == AttackData.Armor.CAVALRY) else 0.6
@@ -378,7 +387,7 @@ func _add_buildings(options: Array[Option]) -> void:
 	elif trees != null and economy.chopping_pace(_ai.player_id, trees) <= 1.0:
 		_add_building(options, 0.79, &"lumber_yard", _place_near_trees)
 	if shrines < 1 + keeps and markets >= 1:
-		_add_building(options, 0.57 if shrines == 0 else 0.35, &"shrine", _place_in_base)
+		_add_building(options, (0.69 if _has_witches() else 0.57) if shrines == 0 else 0.35, &"shrine", _place_in_base)
 	if _count(&"watchtower") < mini(markets - 1, 2 + 2 * keeps):
 		_add_building(options, 0.48, &"watchtower", _place_outpost)
 
@@ -725,7 +734,7 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 	for choice in choices:
 		if choice.heal_power > 0.0 and choice.cost.food <= _ai.account().food:
 			var healers := own.filter(func(u: Unit) -> bool: return u.data == choice).size()
-			if healers < own.size() / FIGHTERS_PER_HEALER:
+			if healers < own.size() / (FIGHTERS_PER_WITCH if choice.knows else FIGHTERS_PER_HEALER):
 				return choice
 		if choice.scales_walls: # One is enough, for those who hide behind walls.
 			if (AiPlayer.strength(own) > 900.0 and choice.cost.ore <= _ai.account().ore and not own.any(func(u: Unit) -> bool: return u.data == choice)

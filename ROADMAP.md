@@ -21,7 +21,7 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 1. **What the play logs show**: the first half hour above all, then pace and prices.
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Each people its own way to play**: the Vikingr next, then the Empire; see [below](#the-peoples).
+3. **Each people its own way to play**: the Empire next; see [below](#the-peoples).
 4. **Moats**: see below.
 
 ## Towns and earth, what is left
@@ -44,16 +44,13 @@ The others walk, look around, fight and talk on their own; see the [README](READ
 ## The peoples
 
 Each should play, look and be fought differently. The [Goblins](README.md#goblins), the [Orcs](README.md#orcs) and
-the [Elves](README.md#elves) do, and so do the [Dwarves](README.md#dwarves). What the others
-are to become:
+the [Elves](README.md#elves) do, and so do the [Dwarves](README.md#dwarves) and the [Vikingr](README.md#vikingr). What is left:
 
-- **Vikingr: the sea and the axe.**
-  - Great on the water, and they carry home extra loot from battles and raids.
-  - Powerful with axes.
-  - Their menders are **witches**, who heal, and who lay powerful Nordic curses on whoever stands against them.
 - **The Empire: gold and knights.** The way it is headed already.
   - Gold comes in more readily than for anybody else.
   - Armies built around knights and heavy cavalry.
+
+For the Vikingr, still missing: raids from the water by the computer on maps with fords, see [below](#boats-what-is-left), and other buildings than homes and keeps in their style.
 
 For the Dwarves, still missing:
 

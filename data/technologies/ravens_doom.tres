@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/ravens_doom.tres" id="4"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 140
+food = 80
+
+[resource]
+script = ExtResource("1")
+id = &"ravens_doom"
+display_name = "Ravens' Doom"
+description = "Teaches Witches a curse that wastes their enemies away"
+building = &"shrine"
+faction = &"vikingr"
+tier = 2
+shared = true
+cost = SubResource("cost")
+time = 30.0
+ability = ExtResource("4")

@@ -23,7 +23,7 @@ func test_factions_are_sound() -> void:
 			_check(game.get_unit_data(id) != null and game.get_unit_data(unit.id) == unit, "%s is known" % unit.id)
 			_check(unit.icon != null and unit.body_mesh != null and unit.description != "", "%s has a look" % unit.id)
 			_check(game.get_unit_data(unit.line()).stands_for.is_empty(), "%s counts as something standard" % unit.id)
-			_check((unit.is_machine() or unit.sight >= unit.attack.reach) and unit.vision > unit.sight, "%s sees what it shoots at" % unit.id)
+			_check((unit.is_machine() or unit.attack == null or unit.sight >= unit.attack.reach) and unit.vision > unit.sight, "%s sees what it shoots at" % unit.id)
 		for standard in faction.models:
 			var own := faction.models[standard].get_aabb().size
 			var size := standard.get_aabb().size
@@ -151,9 +151,9 @@ func test_vikingr_plunder() -> void:
 	house.add_work(data.build_time)
 	var wood := game.economy.account(0).wood
 	game.combat.hit(berserker.data.attack, berserker.entity_id, house.health, 10000.0)
-	_check(is_equal_approx(game.economy.account(0).wood, wood + data.cost.wood * 0.3), "part of the price")
+	_check(is_equal_approx(game.economy.account(0).wood, wood + data.cost.wood * 0.4), "part of the price")
 	game.combat.hit(berserker.data.attack, berserker.entity_id, house.health, 10000.0)
-	_check(is_equal_approx(game.economy.account(0).wood, wood + data.cost.wood * 0.3), "only once")
+	_check(is_equal_approx(game.economy.account(0).wood, wood + data.cost.wood * 0.4), "only once")
 
 
 func test_factions_survive_saving() -> void:

@@ -49,6 +49,8 @@ enum Formation { RING, LINE, WEDGE, TRAIL, BESIDE }
 @export var summon_count := 0
 ## The caster turns up there, before anything else happens.
 @export var leaps := false
+## Laid on all enemies it hits.
+@export var hex: Hex
 
 
 func is_aimed() -> bool:
@@ -56,4 +58,4 @@ func is_aimed() -> bool:
 
 
 func is_spell() -> bool:
-	return strike != null or heal > 0.0 or summons != null or leaps
+	return strike != null or heal > 0.0 or summons != null or leaps or hex != null

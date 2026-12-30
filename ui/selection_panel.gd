@@ -245,6 +245,10 @@ func _show_unit(unit: Unit) -> void:
 		lines.append(unit.curse.describe())
 	if unit.complaint():
 		lines.append(unit.complaint())
+	if unit.hex:
+		lines.append("Cursed: %s" % unit.hex.display_name)
+	if unit.landfall_left > 0.0:
+		lines.append("Fresh off the boat")
 	if unit.mood != Unit.Mood.STEADY:
 		lines.append(Unit.MOOD_NAMES[unit.mood])
 	if unit.data.carries > 0 and unit.owner_id == Match.LOCAL_PLAYER:
