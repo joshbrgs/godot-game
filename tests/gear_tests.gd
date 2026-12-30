@@ -173,3 +173,30 @@ func _wear(unit: Unit, id: StringName) -> void:
 
 func _unit(id: StringName, owner_id: int, at: Vector3) -> Unit:
 	return game.entities.spawn_unit(game.get_unit_data(id), owner_id, at)
+
+
+func test_led_in_person_gear_comes_from_the_smith() -> void:
+	await _clear()
+	var smithy := game._place_finished(&"smithy", 0, Vector3(-20, 0, -14))
+	var account := _riches(0)
+	var away := _unit(&"soldier", 0, smithy.global_position - smithy.front() * 9.0)
+	game.commands.submit(LeadCommand.new(0, away.entity_id, true))
+	await _ticks(3)
+	var gold := account.gold
+	game.commands.submit(BuyGearCommand.new(0, &"padded", away.entity_id))
+	await _ticks(2)
+	_check(account.gold >= gold and game.cargo.armoury(0).is_empty(), "not from round the back of the smithy")
+	game.commands.submit(LeadCommand.new(0, away.entity_id, false))
+	var facing := _unit(&"soldier", 0, Tradesfolk.spot(smithy) + smithy.front())
+	game.commands.submit(LeadCommand.new(0, facing.entity_id, true))
+	await _ticks(3)
+	game.commands.submit(BuyGearCommand.new(0, &"padded", facing.entity_id))
+	await _ticks(2)
+	_check(account.gold < gold, "but from the smith, face to face")
+	game.commands.submit(LeadCommand.new(0, facing.entity_id, false))
+	await _ticks(2)
+	gold = account.gold
+	game.commands.submit(BuyGearCommand.new(0, &"padded", away.entity_id))
+	await _ticks(2)
+	_check(account.gold < gold, "from above the map, from anywhere")
+

@@ -1,7 +1,7 @@
 class_name RideCommand
 extends Command
 ## A squad gets on its horses or off them. Those who have none, or too few, catch loose ones or buy some, which only works
-## near a stable. A captain without a horse takes that of a comrade.
+## near a stable; a captain led in person has to ask the stable master. A captain without a horse takes that of a comrade.
 
 const REACH := 14.0
 
@@ -18,6 +18,9 @@ func _init(p_player_id: int, p_unit_id: int, p_rides: bool) -> void:
 
 
 static func is_at_stable(game: Match, unit: Unit) -> bool:
+	# A captain led in person has to go and ask the stable master.
+	if unit.led():
+		return game.tradesfolk.keeper_near(unit.owner_id, unit.global_position, &"stable") != null
 	return game.placement.buildings_around(unit.global_position, REACH).any(func(b: Building) -> bool:
 		return b.data.sells_horses and b.owner_id == unit.owner_id and b.is_complete())
 

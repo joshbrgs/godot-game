@@ -34,6 +34,13 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 ## none; and whose cut of each outfit they wear when there is one: "mail_dwarf" rather than "mail" for "dwarf".
 @export var rig_outfit := &""
 @export var rig_style := &""
+## Who they are, for their skin, hair and beards: human, elf, dwarf, orc or goblin; see [Features]. A hair style that
+## all of them wear instead of one of their own ("" for that), whether they never have beards, and whether they go
+## without a shirt.
+@export var rig_folk := &"human"
+@export var rig_hair := &""
+@export var rig_beardless := false
+@export var rig_bare := false
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0

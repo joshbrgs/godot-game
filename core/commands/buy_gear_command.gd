@@ -15,7 +15,14 @@ func _init(p_player_id: int, p_gear_id: StringName, p_unit_id := 0) -> void:
 
 func execute(game: Match) -> void:
 	var gear := CargoSystem.get_gear(gear_id)
-	if gear == null or gear.is_rare() or not game.cargo.buy(player_id, gear):
+	if gear == null or gear.is_rare():
+		return
+	for unit in own_units(game, PackedInt32Array([unit_id])):
+		# A captain led in person orders it from the smith, face to face.
+		if unit.led() and game.tradesfolk.keeper_near(unit.owner_id, unit.global_position, &"smithy") == null:
+			EventBus.notice.emit(player_id, "Talk to the smith at one of your smithies")
+			return
+	if not game.cargo.buy(player_id, gear):
 		return
 	for unit in own_units(game, PackedInt32Array([unit_id])):
 		if game.digs.suits(unit, gear.item()) and game.cargo.is_at_armoury(unit):

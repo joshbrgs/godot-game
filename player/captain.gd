@@ -502,10 +502,12 @@ func at_hand() -> Array:
 	var chore := _game.outlaw.at_leisure(own_unit)
 	if chore:
 		return [chore[0], _be_an_outlaw.bind(chore[1])]
+	if _game.tradesfolk.keeper_near(Match.LOCAL_PLAYER, _place, &"smithy"):
+		return ["talk to the smith about armour and shields", _controller.army_requested.emit]
 	match RideCommand.way_for(_game, own_unit):
 		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
-		RideCommand.Way.BUY: return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
+		RideCommand.Way.BUY: return ["buy horses from the stable master (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
 	if heap and _game.spoils.can_carry(own_unit) and not own_unit.data.is_caravan:
 		return ["search %s" % heap.describe(), searching.emit] # Nothing they could take, but room can be made.
 	return []

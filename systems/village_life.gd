@@ -115,7 +115,7 @@ func _errand(home: Building) -> Vector3:
 
 
 func _door(building: Building) -> Vector3:
-	return building.approach_point(building.global_position + Vector3(0, 0, 20), 0.6)
+	return building.door(0.6)
 
 
 func _walk(walker: Walker, to: Vector3) -> void:
