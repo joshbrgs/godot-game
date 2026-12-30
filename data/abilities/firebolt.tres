@@ -22,6 +22,7 @@ duration = 0.0
 cooldown = 3.0
 reach = 40.0
 color = Color(1, 0.6, 0.29, 1)
+look = 1
 strike = SubResource("s1")
 effort = 20.0
 gather = 0.5
