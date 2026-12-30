@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_gate_1.res" id="r1"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_gate_2.res" id="r2"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_gate_3.res" id="r3"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/doors/rampart_gate.res" id="d"]
-[ext_resource type="Texture2D" path="res://art/icons/buildings/rampart_gate.png" id="icon"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/rampart_gate.res" id="model"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gatehouse_1.res" id="r1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gatehouse_2.res" id="r2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gatehouse_3.res" id="r3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/doors/gatehouse_leaf.res" id="d"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/gatehouse.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/gatehouse.res" id="model"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 
