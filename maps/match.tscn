@@ -101,6 +101,7 @@
 [ext_resource type="Script" path="res://systems/diplomacy_system.gd" id="diplomacy"]
 [ext_resource type="Script" path="res://systems/court_system.gd" id="court"]
 [ext_resource type="Script" path="res://progression/character_system.gd" id="characters"]
+[ext_resource type="Script" path="res://systems/party_system.gd" id="prty1"]
 [ext_resource type="Script" path="res://systems/interior_system.gd" id="interiors"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/fallen.res" id="fallen"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/gravestone.res" id="gravestone"]
@@ -341,6 +342,9 @@ script = ExtResource("court")
 
 [node name="InteriorSystem" type="Node3D" parent="."]
 script = ExtResource("interiors")
+
+[node name="PartySystem" type="Node" parent="."]
+script = ExtResource("prty1")
 
 [node name="CharacterSystem" type="Node" parent="."]
 script = ExtResource("characters")

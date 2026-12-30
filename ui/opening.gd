@@ -106,6 +106,7 @@ func _play() -> void:
 	_controller.menu_open = false
 	if wagon and own:
 		_game.set_out()
+		_game.commands.submit(CallCommand.new(Match.LOCAL_PLAYER, captain.unit_id, CallCommand.Call.FOLLOW)) # The others come along.
 		await _walk(wagon)
 	captain.guide = null
 	_dark.hide()

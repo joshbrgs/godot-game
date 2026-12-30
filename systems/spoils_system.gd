@@ -119,13 +119,13 @@ func has_use(unit: Unit, heap: Spoils) -> bool:
 	if not can_carry(unit):
 		return false
 	return heap.haul.get("weapons", []).size() > 0 or (unit.led() != null and heap.arrows > 0 and unit.arrows < _game.characters.quiver(unit.owner_id)) \
-			or (weight(heap.haul) > 0.0 and (unit.data.is_caravan or weight(unit.haul) < BURDEN * unit.squad.alive - 1.0))
+			or (weight(heap.haul) > 0.0 and (unit.data.is_caravan or weight(unit.haul) < most(unit) - 1.0))
 
 
 ## As much as they can carry of what lies there. What somebody can wear or wield, they put on.
 func take(unit: Unit, heap: Spoils) -> void:
 	var haul := unit.haul.duplicate(true)
-	var room := INF if unit.data.is_caravan else BURDEN * unit.squad.alive - weight(haul)
+	var room := INF if unit.data.is_caravan else most(unit) - weight(haul)
 	var taken := {}
 	for kind in KINDS:
 		var amount := minf(heap.haul.get(kind, 0.0), maxf(room, 0.0))
@@ -174,9 +174,14 @@ func wagon_of(unit: Unit) -> Unit:
 	return best
 
 
+## What that squad can carry. A captain alone carries more than one of a squad would.
+static func most(unit: Unit) -> float:
+	return BURDEN * unit.squad.alive * unit.hold()
+
+
 ## How much more the squad can carry in its pack, not counting weapons and gear.
 func room_in_pack(unit: Unit) -> float:
-	return maxf(BURDEN * unit.squad.alive - weight(unit.haul), 0.0)
+	return maxf(most(unit) - weight(unit.haul), 0.0)
 
 
 ## Whether they would shoot those.
@@ -455,7 +460,7 @@ func _physics_process(_delta: float) -> void:
 ## To whoever is there. Captains pick things up themselves; see [LootCommand].
 func _offer(heap: Spoils) -> void:
 	for unit in _game.combat.units_near(heap.position, WAITING):
-		if unit.led() or _game.time_played - unit.last_hurt < PEACE:
+		if unit.led() or _game.time_played - unit.last_hurt < PEACE or _game.parties.is_with_captain(unit, WAITING * 2.0):
 			continue
 		if not unit.is_idle() and (unit.data.is_caravan or _gap(unit.global_position, heap.position) > PASSING):
 			continue

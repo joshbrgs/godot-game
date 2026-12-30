@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spear"
+display_name = "Spear"
+description = "Reaches far, straight ahead."
+hands = 0
+way = 2
+swing = 0.36
+sweep = 0.0
+passes = 1
+staggers = 0.0
+guard = 0.0
+tier = 1

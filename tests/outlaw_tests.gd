@@ -182,6 +182,17 @@ func test_smoke_and_sight_bring_hunters() -> void:
 	_check(game.outlaw.unit() == null or who.health.fraction() < 0.7, "and find one (from %d m)" % far)
 
 
+func test_hunters_pass_by_keeps() -> void:
+	var who := await _lose()
+	await _put(who, Vector3(0, 0, 6))
+	var hunter := game.entities.spawn_unit(game.get_unit_data(&"sellsword"), game.neutral, Vector3(32.2, 0.3, 30.8))
+	hunter.stance = Unit.Stance.AGGRESSIVE
+	game.outlaw._hunters[hunter.entity_id] = true
+	hunter.issue_order(UnitOrder.attack_move(Vector3(0, 0, 6)))
+	await _until(func() -> bool: return who.health.fraction() < 0.69 or game.outlaw.unit() == null, 25.0)
+	_check(game.outlaw.unit() == null or who.health.fraction() < 0.7, "from right beside one of theirs")
+
+
 func test_the_other_players_join_the_hunt() -> void:
 	var who := await _lose()
 	await _put(who, Vector3(0, 0, 6))
@@ -321,8 +332,9 @@ func test_the_way_back() -> void:
 	_check(not game.outlaw.active and keep.is_complete() and keep.is_ruled(), "then it stands, and has a lord")
 	await _ticks(20)
 	_check(_winner == NOT_OVER, "the war goes on")
-	_check(controller.captain.unit() != null and controller.captain.unit().squad.alive == game.soldier.soldiers, "old comrades gather")
-	_check(game.entities.units_of(0).size() == 4, "and others come (%d)" % game.entities.units_of(0).size())
+	var captain := controller.captain.unit()
+	_check(captain != null and game.parties.comrades_of(captain) != null and game.parties.comrades_of(captain).squad.alive == game.soldier.soldiers - 1, "old comrades gather")
+	_check(game.entities.units_of(0).size() == 5, "and others come (%d)" % game.entities.units_of(0).size())
 	controller.captain.let_go()
 	_check(not controller.captain.is_active(), "one can look from above again")
 

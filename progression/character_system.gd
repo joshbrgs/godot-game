@@ -78,6 +78,10 @@ class Character:
 	var skill_points := 0
 	var stats := PackedInt32Array([FIRST, FIRST, FIRST, FIRST])
 	var skills: Dictionary[Skill, bool] = {}
+	## What they can take into their hands besides what the soldier brings; see [Arms].
+	var pack: Array[StringName] = Arms.STARTING.duplicate()
+	## Two sets to change between, each what is in the right hand and in the left.
+	var sets: Array[Array] = [[Arms.OWN, Arms.OWN], [Arms.OWN, Arms.OWN]]
 
 	## How far above what everybody has.
 	func above(stat: Stat) -> int:
@@ -136,6 +140,35 @@ func raise(player_id: int, stat: Stat) -> void:
 	character.stat_points -= 1
 	character.stats[stat] += 1
 	_refresh(player_id)
+
+
+## What that hand was told to hold in that set; see [method LedState.weapon] for what comes of it.
+func held(player_id: int, which: int, left: bool) -> StringName:
+	return _characters[player_id].sets[which][int(left)] if _characters.has(player_id) else Arms.OWN
+
+
+func hold(player_id: int, which: int, left: bool, id: StringName) -> void:
+	var known := id in [Arms.OWN, Arms.NOTHING, Arms.SHIELD] or id in of(player_id).pack
+	if not known or (left and not Arms.fits_left(id)) or (not left and id in [Arms.NOTHING, Arms.SHIELD]):
+		return
+	of(player_id).sets[which][int(left)] = id
+	changed.emit(player_id)
+
+
+## Has a smith make it for the captain alone.
+func buy(player_id: int, arm: ArmData) -> bool:
+	if arm.cost == null or arm.id in of(player_id).pack:
+		return false
+	if arm.tier > _game.cargo.smithing(player_id):
+		EventBus.notice.emit(player_id, "No smithy of yours can make that")
+		return false
+	var price := _game.cargo.price_of(player_id, arm.cost)
+	if not _game.economy.account(player_id).spend(price):
+		EventBus.notice.emit(player_id, "A %s costs %s" % [arm.display_name.to_lower(), price.describe()])
+		return false
+	of(player_id).pack.append(arm.id)
+	changed.emit(player_id)
+	return true
 
 
 func can_learn(player_id: int, skill: Skill) -> bool:
@@ -208,7 +241,7 @@ func save_state() -> Dictionary:
 	var states := {}
 	for player_id in _characters:
 		var c := _characters[player_id]
-		states[player_id] = [c.level, c.experience, c.stat_points, c.skill_points, c.stats, c.skills.keys()]
+		states[player_id] = [c.level, c.experience, c.stat_points, c.skill_points, c.stats, c.skills.keys(), c.pack, c.sets]
 	return states
 
 
@@ -222,6 +255,9 @@ func load_state(states: Dictionary) -> void:
 		c.stats = states[player_id][4]
 		for skill: Skill in states[player_id][5]:
 			c.skills[skill] = true
+		if states[player_id].size() > 6:
+			c.pack.assign(states[player_id][6])
+			c.sets.assign(states[player_id][7])
 
 
 func _physics_process(delta: float) -> void:

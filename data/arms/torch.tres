@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 3.5
+kind = 2
+cooldown = 0.9
+reach = 0.55
+hit_sound = &"club"
+multipliers = Dictionary[int, float]({3: 0.3})
+
+[resource]
+script = ExtResource("1")
+id = &"torch"
+display_name = "Torch"
+description = "Lights the way, and burns whoever comes too close. It also shows everybody where you are."
+hands = 0
+way = 0
+attack = SubResource("attack")
+swing = 0.36
+sweep = 34.0
+passes = 1
+staggers = 0.0
+guard = 0.0
+gives_light = true
+tier = 1

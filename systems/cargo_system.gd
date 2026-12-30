@@ -62,10 +62,16 @@ static func fits(unit: Unit, gear: GearData) -> bool:
 
 ## What the smiths of that player know how to make, as good as their best smithy.
 func wares(player_id: int) -> Array[GearData]:
+	var best := smithing(player_id)
+	return GEAR.filter(func(g: GearData) -> bool: return not g.is_rare() and g.tier <= best)
+
+
+## How good their best smithy is, or zero without one.
+func smithing(player_id: int) -> int:
 	var best := 0
 	for smithy in _smithies(player_id):
 		best = maxi(best, smithy.upgrader.tier + int(_are_masters(player_id)))
-	return GEAR.filter(func(g: GearData) -> bool: return not g.is_rare() and g.tier <= best)
+	return best
 
 
 ## Born smiths make everything a tier earlier, and cheaper.
@@ -76,7 +82,11 @@ func _are_masters(player_id: int) -> bool:
 
 ## What that costs this player.
 func price(player_id: int, gear: GearData) -> Cost:
-	return gear.cost.scaled(MASTERS_PRICE) if _are_masters(player_id) else gear.cost
+	return price_of(player_id, gear.cost)
+
+
+func price_of(player_id: int, cost: Cost) -> Cost:
+	return cost.scaled(MASTERS_PRICE) if _are_masters(player_id) else cost
 
 
 ## Into the armoury with it. False if they can't make or pay for it.

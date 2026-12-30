@@ -78,6 +78,7 @@ var tradesfolk := Tradesfolk.new()
 @onready var cargo: CargoSystem = $CargoSystem
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
 @onready var characters: CharacterSystem = $CharacterSystem
+@onready var parties: PartySystem = $PartySystem
 @onready var court: CourtSystem = $CourtSystem
 @onready var interiors: InteriorSystem = $InteriorSystem
 @onready var burials: BurialSystem = $BurialSystem
@@ -142,6 +143,7 @@ func _ready() -> void:
 	diplomacy.setup(self)
 	court.setup(self)
 	characters.setup(self)
+	parties.setup(self)
 	burials.setup(self)
 	interiors.setup(self)
 	($SpellEffects as SpellEffects).setup(self)

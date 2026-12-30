@@ -240,6 +240,7 @@ func _alone(who: Unit, at: Vector3) -> Unit:
 	state.health = who.health.maximum / who.squad.alive
 	state.horses = Unit.Horses.NONE
 	state.mounts = 0
+	state.alone = [false, 0]
 	state.orders = []
 	state.sneaking = false
 	state.ability = &""
@@ -649,6 +650,10 @@ func send_hunters(near: Vector3, worth: float, distance := HUNTERS_FROM) -> Arra
 		pack.append(hunter)
 		hunter.issue_order(UnitOrder.attack_move(where_to_look(hunter.entity_id, near)))
 	return pack
+
+
+func is_hunter(id: int) -> bool:
+	return _hunters.has(id)
 
 
 func hunters() -> Array[Unit]:

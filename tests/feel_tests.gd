@@ -73,7 +73,7 @@ func test_the_dead_fall_over() -> void:
 	_check(game.reactions.bodies.is_empty() and enemy.squad.alive == before, "one of them is nearly dead")
 	await _until(func() -> bool: return unit.attacker.cooldown_left <= 0.0, 3.0)
 	game.commands.submit(BlowCommand.new(0, unit.entity_id, 0.0, 0.0, 1.0))
-	await _ticks(2)
+	await _ticks(10)
 	_check(enemy.squad.alive < before and felled[0] == 1, "felled by hand")
 	_check(game.reactions.bodies.size() == before - enemy.squad.alive, "and lies there")
 	_check(enemy.squad.struck == -1, "that blow is over")

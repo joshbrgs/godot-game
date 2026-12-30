@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 18.0
+kind = 3
+cooldown = 2.0
+reach = 1.0
+hit_sound = &"club"
+multipliers = Dictionary[int, float]({3: 1.2, 4: 1.5})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 160
+wood = 30
+ore = 90
+
+[resource]
+script = ExtResource("1")
+id = &"maul"
+display_name = "Maul"
+description = "Comes down from above and knocks the wind out of anybody."
+hands = 1
+way = 1
+attack = SubResource("attack")
+swing = 0.62
+sweep = 20.0
+passes = 1
+staggers = 0.9
+guard = 0.08
+cost = SubResource("cost")
+tier = 2

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 5.5
+kind = 0
+cooldown = 0.55
+reach = 0.45
+hit_sound = &"blade"
+multipliers = Dictionary[int, float]({3: 0.2})
+
+[resource]
+script = ExtResource("1")
+id = &"dagger"
+display_name = "Dagger"
+description = "Short and very quick. At home in the left hand."
+hands = 0
+way = 0
+attack = SubResource("attack")
+swing = 0.24
+sweep = 30.0
+passes = 1
+staggers = 0.0
+guard = 0.0
+tier = 1

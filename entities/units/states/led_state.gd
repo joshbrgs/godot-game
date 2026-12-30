@@ -32,6 +32,9 @@ const TRUNK := 0.5
 const ELBOW_ROOM := 0.35
 ## Seconds that changing weapons takes.
 const SWAP_TIME := 0.45
+## Share of the pause between two blows of a squad that a captain needs, and how soon the other hand may follow.
+const RECOVERY := 0.6
+const OTHER_HAND := 0.22
 ## Horses take this many seconds to get up to speed, and half as many to stop. They turn so many radians per second
 ## while standing, and at a gallop.
 const GALLOP_TIME := 1.5
@@ -66,7 +69,7 @@ const SERVED := 0.8
 ## A crew further away than this has left.
 const CREW_LEASH := 14.0
 
-## Whether the other weapon is in hand; see [method UnitData.second_attack].
+## Whether the other set is in hand; see [method UnitData.second_attack] and [Arms].
 var second := false
 ## The weapon on a wall or tower being used, or zero. See [ManCommand].
 var post_id := 0
@@ -91,6 +94,9 @@ var _was_at := Vector3.ZERO
 var _trampled: Dictionary[int, float] = {}
 var _age := 0.0
 var _down := 0.0
+## At most one for each hand.
+var _swings: Array[Swing] = []
+var _left_cooldown := 0.0
 
 static var _hooves: AttackData
 
@@ -104,6 +110,8 @@ func enter(_context: Variant) -> void:
 	warded = false
 	_was_at = unit.global_position
 	_trampled.clear()
+	_swings.clear()
+	_left_cooldown = 0.0
 	_guards = false
 	second = false
 	post_id = 0
@@ -111,7 +119,7 @@ func enter(_context: Variant) -> void:
 	unit.mover.stop()
 	unit.mover.steered = true
 	_line_up()
-	if not unit.data.is_crewed and not unit.data.is_boat and unit.squad.size > 1:
+	if not unit.data.is_crewed and not unit.data.is_boat and unit.squad.alive > 1 and not unit.on_their_own:
 		_company = Companions.new(unit)
 		unit.squad.part_ways(_company)
 	unit.refresh_stats.call_deferred() # It is led only after this.
@@ -146,6 +154,7 @@ func steer(direction: Vector3, yaw: float, runs: bool, guards: bool) -> void:
 	if _down > 0.0:
 		_direction = Vector3.ZERO
 		guards = false
+	guards = guards and not strikes_left()
 	if guards != _guards:
 		_guards = guards
 		_guarding = 0.0
@@ -167,6 +176,7 @@ func is_guarding() -> bool:
 	return _guards
 
 
+## Takes the other set into both hands.
 func swap() -> void:
 	if unit.data.is_crewed or unit.data.is_boat or post():
 		return
@@ -175,22 +185,73 @@ func swap() -> void:
 		return
 	second = not second
 	_guards = false
+	_swings.clear()
+	_left_cooldown = maxf(_left_cooldown, SWAP_TIME)
 	unit.attacker.cooldown_left = maxf(unit.attacker.cooldown_left, SWAP_TIME)
 
 
-## The weapon in hand.
+## What is in the right hand, or in both: see [Arms].
 func weapon() -> StringName:
 	if unit.is_changed():
 		return &"claws"
-	return unit.data.second_weapon() if second else unit.data.weapon
+	var chosen := _mind().held(unit.owner_id, int(second), false)
+	return chosen if chosen else own_weapon(second)
 
 
-func attack_in_hand() -> AttackData:
-	return post().attacker.attack if post() else unit.data.second_attack() if second and not unit.is_changed() else unit.attacker.attack
+## What the soldier brought along for that set.
+func own_weapon(other: bool) -> StringName:
+	return brought(unit.data, other)
+
+
+static func brought(data: UnitData, other: bool) -> StringName:
+	if other:
+		return data.second_weapon()
+	return Arms.LARGE.get(data.weapon, data.weapon) if data.needs_both_hands else data.weapon
+
+
+## What is in the left hand: a weapon, [constant Arms.SHIELD], or [constant Arms.NOTHING].
+func off_hand() -> StringName:
+	if is_serving() or arm().hands == ArmData.Hands.BOTH:
+		return Arms.NOTHING
+	var chosen := _mind().held(unit.owner_id, int(second), true)
+	if chosen in [Arms.OWN, Arms.SHIELD]:
+		return Arms.SHIELD if unit.has_shield() else Arms.NOTHING
+	return chosen
+
+
+func arm() -> ArmData:
+	var found := Arms.find(weapon())
+	return found if found else Arms.find(&"sword")
+
+
+## Whether the left hand strikes, rather than warding off.
+func strikes_left() -> bool:
+	return Arms.find(off_hand()) != null
+
+
+func has_light() -> bool:
+	return Arms.find(off_hand()) != null and Arms.find(off_hand()).gives_light or arm().gives_light
+
+
+## Whether that is the weapon that the whole squad fights with.
+func _is_main(left := false) -> bool:
+	return unit.is_changed() or (not left and not second and _mind().held(unit.owner_id, 0, false) == Arms.OWN)
+
+
+func attack_in_hand(left := false) -> AttackData:
+	if post():
+		return post().attacker.attack
+	if left:
+		return Arms.find(off_hand()).attack if strikes_left() else null
+	if _is_main() or is_serving():
+		return unit.attacker.attack
+	return unit.data.second_attack() if _mind().held(unit.owner_id, int(second), false) == Arms.OWN else arm().attack
 
 
 ## What it is that has to be ready again before the next blow.
-func ready_in() -> float:
+func ready_in(left := false) -> float:
+	if left:
+		return _left_cooldown
 	return (post().attacker if post() else unit.attacker).cooldown_left
 
 
@@ -242,6 +303,7 @@ func is_fighting() -> bool:
 func physics_update(delta: float) -> void:
 	_guarding += delta
 	_age += delta
+	_left_cooldown = maxf(_left_cooldown - delta, 0.0)
 	_down = maxf(_down - delta, 0.0)
 	if unit.data.is_crewed:
 		_push(delta)
@@ -263,6 +325,7 @@ func physics_update(delta: float) -> void:
 		if _direction.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < -0.5 * _direction.length():
 			pace *= BACKWARDS
 		unit.mover.steering = _around_obstacles(_direction) * pace
+	_swing_on(delta)
 	if _company:
 		_company.update(delta)
 	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0:
@@ -271,22 +334,23 @@ func physics_update(delta: float) -> void:
 		unit.arrows += 1
 
 
-## A blow or a shot in that direction. [param power] is how far it was drawn, from 0 to 1.
-func strike(yaw: float, pitch: float, power: float) -> void:
+## A blow or a shot in that direction. [param power] is how far it was drawn, from 0 to 1. A blow takes a moment to get
+## there; see [Swing].
+func strike(yaw: float, pitch: float, power: float, left := false) -> void:
 	var attacker := unit.attacker
-	var attack := attack_in_hand()
+	var attack := attack_in_hand(left)
 	var strength := clampf(power, 0.0, 1.0)
 	if is_serving():
 		_serve(yaw, pitch, strength)
 		return
-	if attacker.cooldown_left > 0.0 or _guards:
+	if attack == null or ready_in(left) > 0.0 or _guards:
 		return
 	_yaw = yaw
 	if not unit.is_riding():
 		unit.rotation.y = yaw
 	var direction := Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
 	var eyes := muzzle()
-	var harm := _skill_with(attack) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
+	var harm := _skill_with(attack, left) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
 	var quick := _mind().quickness(unit.owner_id)
 	if attack.projectile_speed > 0.0:
 		if attack.kind == AttackData.Kind.ARROW:
@@ -297,17 +361,93 @@ func strike(yaw: float, pitch: float, power: float) -> void:
 		attacker.cooldown_left = attack.cooldown / attacker.rate * 0.5 / quick
 		unit.game.combat.shoot(attack, unit, eyes + direction * 0.4, velocity_of(yaw, pitch, strength), harm * _mind().harm_by(unit, attack) * unit.take_surprise(null))
 		return
-	attacker.cooldown_left = attack.cooldown / attacker.rate * 0.6 / quick
-	var reach := attack.reach if second and not unit.is_changed() else attacker.reach
-	reach += unit.data.radius + (1.1 if unit.is_riding() else 0.7)
-	var target := unit.game.combat.find_ahead(unit, eyes, direction, reach)
-	if target:
-		harm *= 1.0 + RIDE_HARM * _gallop
-		unit.game.combat.hit(attack, unit.entity_id, target, harm * _mind().harm_by(unit, attack, target) * unit.take_impact(target) * unit.take_surprise(target))
-		if strength >= 0.95 and target.entity is Unit and _mind().has(unit.owner_id, CharacterSystem.Skill.CLEAVE):
-			var next := unit.game.combat.find_ahead(unit, eyes, direction, reach, target)
-			if next:
-				unit.game.combat.hit(attack, unit.entity_id, next, harm * CharacterSystem.CLEFT * _mind().harm_by(unit, attack, next))
+	var pause := attack.cooldown / attacker.rate * RECOVERY / quick
+	if left:
+		_left_cooldown = pause
+		attacker.cooldown_left = maxf(attacker.cooldown_left, OTHER_HAND)
+	else:
+		attacker.cooldown_left = pause
+		_left_cooldown = maxf(_left_cooldown, OTHER_HAND)
+	var swing := Swing.new()
+	swing.arm = Arms.find(off_hand()) if left else arm()
+	swing.attack = attack
+	swing.is_left = left
+	swing.yaw = yaw
+	swing.pitch = pitch
+	swing.power = strength
+	swing.harm = harm
+	swing.passes = swing.arm.passes + int(strength >= 0.95 and _mind().has(unit.owner_id, CharacterSystem.Skill.CLEAVE))
+	swing.reach = (attacker.reach if _is_main(left) else attack.reach) + unit.data.radius + (0.8 if unit.is_riding() else 0.4)
+	_swings.append(swing)
+
+
+## Blows on their way, for those who want to see them.
+func swings() -> Array[Swing]:
+	return _swings
+
+
+## From where the arms begin, to the tip of the blade when that much of its way is done: [hilt, tip].
+func blade(swing: Swing, share: float) -> PackedVector3Array:
+	var shoulder := muzzle() + Vector3.DOWN * Swing.SHOULDER * unit.data.soldier_scale
+	var way := swing.direction(share, unit.is_riding())
+	return [shoulder + way * Swing.GRIP, shoulder + way * swing.length(share)]
+
+
+## Moves every blow on, and hits what it touches.
+func _swing_on(delta: float) -> void:
+	for swing in _swings.duplicate() as Array[Swing]:
+		swing.yaw = _yaw
+		for step in Swing.STEPS:
+			swing.time += delta / Swing.STEPS
+			var share := inverse_lerp(Swing.BEGINS, Swing.ENDS, swing.time / swing.arm.swing)
+			if share < 0.0:
+				continue
+			if share > 1.0 or swing.passes <= 0:
+				break
+			var line := blade(swing, share)
+			var met := unit.game.combat.body_at(unit.owner_id, line[0], line[1], Swing.THICKNESS, swing.touched)
+			if met:
+				_touch(swing, met)
+			elif not swing.has_hit and share >= 0.5:
+				_touch_wall(swing, line)
+		if swing.is_over():
+			_swings.erase(swing)
+
+
+## What it does to that body depends on where one aimed: a cut to the chest may well graze a chin on its way.
+func _touch(swing: Swing, met: Array) -> void:
+	var other: Unit = met[0]
+	var combat := unit.game.combat
+	swing.touched[Swing.key(other, met[1])] = true
+	swing.passes -= 1
+	var shoulder := muzzle() + Vector3.DOWN * Swing.SHOULDER * unit.data.soldier_scale
+	var towards := other.squad.stands_at(met[1]) - shoulder
+	var aim := Basis.from_euler(Vector3(swing.pitch, atan2(-towards.x, -towards.z), 0)) * Vector3.FORWARD
+	var eyes := muzzle() + Vector3.DOWN * Swing.CHIN * unit.data.soldier_scale
+	var part := combat.part_along(other, met[1], eyes, eyes + aim * swing.reach)
+	var harm := swing.harm * combat.strike_part(unit, other, met[1], part)
+	if swing.has_hit:
+		harm *= Swing.SPENT if swing.arm.passes > 1 else CharacterSystem.CLEFT
+	else:
+		harm *= (1.0 + RIDE_HARM * _gallop) * unit.take_impact(other.health) * unit.take_surprise(other.health)
+	swing.has_hit = true
+	combat.contact.emit(unit, met[3], part)
+	if swing.arm.staggers > 0.0 and swing.power >= 0.95 and not other.data.is_machine():
+		other.attacker.cooldown_left += swing.arm.staggers
+	combat.hit(swing.attack, unit.entity_id, other.health, harm * _mind().harm_by(unit, swing.attack, other.health))
+
+
+func _touch_wall(swing: Swing, line: PackedVector3Array) -> void:
+	for step in 4:
+		var at := line[0].lerp(line[1], (step + 1) / 4.0)
+		var building := unit.game.combat.building_at(unit.owner_id, at)
+		if building:
+			swing.has_hit = true
+			swing.passes = 0
+			unit.game.combat.contact.emit(unit, at, HurtBoxes.Part.BODY)
+			unit.game.combat.hit(swing.attack, unit.entity_id, building.health,
+					swing.harm * _mind().harm_by(unit, swing.attack, building.health) * unit.take_impact(building.health) * unit.take_surprise(building.health))
+			return
 
 
 ## Whatever whoever leads them has learned.
@@ -316,9 +456,9 @@ func _mind() -> CharacterSystem:
 
 
 ## With that weapon: a named one only helps with its own kind.
-func _skill_with(attack: AttackData) -> float:
+func _skill_with(attack: AttackData, left := false) -> float:
 	var multiplier := unit.attacker.damage_multiplier
-	if second and not unit.is_changed():
+	if not _is_main(left):
 		multiplier *= unit.squad.skilled_with(attack.kind) / unit.squad.skilled_damage()
 	if unit.relic and not unit.is_changed():
 		multiplier /= 1.0 if unit.relic.kind == attack.kind else 1.0 + DigSystem.WEAPON_BONUS
@@ -347,7 +487,9 @@ func _serve(yaw: float, pitch: float, strength: float) -> void:
 	var ahead := unit.global_position - unit.global_basis.z * (unit.data.radius + attacker.reach)
 	var target := unit.game.combat.find_building(unit.owner_id, ahead, attacker.reach + 0.6, {}, true)
 	if target == null:
-		target = unit.game.combat.find_ahead(unit, muzzle(), -unit.global_basis.z, attacker.reach + unit.data.radius + 0.7)
+		var front := unit.global_position + Vector3.UP
+		var met := unit.game.combat.body_at(unit.owner_id, front, front - unit.global_basis.z * (attacker.reach + unit.data.radius + 0.7), 0.4)
+		target = (met[0] as Unit).health if met else null
 	if target:
 		unit.game.combat.hit(attack, unit.entity_id, target, harm)
 
@@ -451,10 +593,10 @@ func let_through(kind: AttackData.Kind, from: Unit) -> float:
 		unit.game.combat.parried.emit(unit)
 		return 0.0
 	warded = true
-	var shield := SHIELD if unit.has_shield() and weapon() != &"bow" else 0.0
+	var shield := SHIELD if off_hand() == Arms.SHIELD else 0.0
 	if shield and unit.worn(GearData.Slot.SHIELD):
 		shield += unit.worn(GearData.Slot.SHIELD).guard
-	return maxf(1.0 - GUARD[kind] - shield, 0.0) * frailty
+	return maxf(1.0 - GUARD[kind] - arm().guard - shield, 0.0) * frailty
 
 
 func _near_a_store() -> bool:

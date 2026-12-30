@@ -32,6 +32,9 @@ var camera_speed := 1
 var edge_scroll := 1
 ## Whether the view jolts in a fight, and the gamepad rumbles.
 var shake := 1
+## Whether one goes on without one's squad in person, and sees what blades and bodies are to the game.
+var alone := 1
+var hit_boxes := 0
 ## See [PlayLog].
 var play_log := 1
 ## Whether a new match explains the basics. Turns itself off after the last lesson.
@@ -94,4 +97,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "play_log", "lessons", "longest_alone"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "play_log", "lessons", "longest_alone"]

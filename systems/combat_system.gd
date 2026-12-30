@@ -19,6 +19,8 @@ signal blasted(at: Vector3, radius: float)
 signal winding_up(attacker: Unit, captain: Unit, seconds: float)
 ## A captain was hurt: by whom, or null, for which share of all health, and whether a raised weapon took part of it.
 signal captain_struck(captain: Unit, attacker: Unit, share: float, warded: bool)
+## A captain's blade touched something: where, and which part of a body it goes for.
+signal contact(captain: Unit, at: Vector3, part: HurtBoxes.Part)
 ## A captain killed somebody by hand.
 signal captain_felled(captain: Unit, target: Unit)
 ## After every blow: by whom, or null, and how many soldiers fell.
@@ -44,17 +46,19 @@ const VOLLEY := 6
 const VOLLEY_SPREAD := 0.8
 ## Seconds by which each shot of a spell takes longer than the one before.
 const SHOT_DELAY := 0.06
-## Of shots that are aimed by hand: how they fall, how long they fly at most, and how close to somebody counts.
+## Of shots that are aimed by hand: how they fall, how long they fly at most, and how thick they are.
 const GRAVITY := 9.8
 const FLIGHT := 4.0
-const GIRTH := 0.42
-## From this share of somebody's height on, it is the head, which hurts more.
-const NECK := 0.76
+const SHAFT := 0.09
+## The middle of a squad may be so much further away than the closest of its bodies.
+const BODY_REACH := 3.0
 const TO_THE_HEAD := 2.5
 ## Without a helmet it kills a soldier at once, unless he is as tough as this to begin with, like trolls and lords.
 const THICK_SKULL := 80.0
-## Cosine of how far beside the middle a blow still lands.
-const SWING := 0.75
+## What blades do there: to a head, bare or in a helmet, and to legs.
+const CLEAVES_HEADS := 1.6
+const CLEAVES_HELMETS := 1.2
+const AT_THE_LEGS := 0.8
 ## Blows of clubs and stones are this much worse for shields.
 const CRUSHES_SHIELDS := 2.0
 ## And so are axes, in the hands of those who know how; see [member Faction.splits_shields].
@@ -62,9 +66,6 @@ const SPLITS_SHIELDS := 2.0
 ## What is left of arrows for those this close to their siege tower.
 const TOWER_SHELTERS := 4.5
 const BEHIND_TOWER := 0.45
-## Blows aimed this far down hit the horse rather than the rider, and so do shots below this share of their height.
-const AT_THE_MOUNT := -0.3
-const SADDLE_LINE := 0.52
 
 
 class Projectile:
@@ -283,7 +284,7 @@ func _splits_shields(striker: Unit) -> bool:
 	if striker == null or striker.is_changed():
 		return false
 	var weapon := striker.led().weapon() if striker.led() else striker.data.weapon
-	return weapon == &"axe" and _game.faction_of(striker.owner_id) != null and _game.faction_of(striker.owner_id).splits_shields
+	return weapon in [&"axe", &"great_axe"] and _game.faction_of(striker.owner_id) != null and _game.faction_of(striker.owner_id).splits_shields
 
 
 ## Whether a siege tower or mantlet of theirs is close enough to hide behind.
@@ -383,37 +384,68 @@ func shoot(attack: AttackData, captain: Unit, from: Vector3, velocity: Vector3, 
 	launched.emit(attack, from)
 
 
-## The enemy that a blow in that direction lands on: whichever soldier is closest, or else a building. Never
-## [param passed].
-func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float, passed: Health = null) -> Health:
-	var forward := (direction * Vector3(1, 0, 1)).normalized()
-	var best: Health = null
-	var best_distance := reach
-	var who := -1
-	for unit in units_near(eyes, reach + 2.0):
-		if not are_enemies(unit.owner_id, captain.owner_id) or unit.data.is_boat or unit.health == passed:
+## The first hostile body that a blade from [param from] to [param to] touches: [unit, which soldier, which part, where], or
+## nothing. Leaves out those in [param touched], by [method Swing.key].
+func body_at(owner_id: int, from: Vector3, to: Vector3, thickness: float, touched: Dictionary[int, bool] = {}) -> Array:
+	var found := []
+	var closest := INF
+	for unit in units_near((from + to) / 2.0, from.distance_to(to) / 2.0 + BODY_REACH):
+		if not are_enemies(unit.owner_id, owner_id) or unit.data.is_boat:
 			continue
 		for i in unit.squad.alive:
-			var offset := unit.squad.stands_at(i) - eyes
-			var level := (offset * Vector3(1, 0, 1)).length() - (unit.data.radius if unit.squad.size == 1 else 0.0)
-			if absf(offset.y) > Attacker.ARMS_LENGTH + 0.6 or level >= best_distance:
+			if touched.has(Swing.key(unit, i)):
 				continue
-			if (offset * Vector3(1, 0, 1)).length() < 0.3 or forward.dot((offset * Vector3(1, 0, 1)).normalized()) >= SWING:
-				best = unit.health
-				best_distance = level
-				who = i
-	if best == null and passed == null:
-		for step in 4:
-			var at := eyes + forward * reach * (step + 1) / 4.0
-			for building in _buildings_near(at, 0.1):
-				if are_enemies(building.owner_id, captain.owner_id) and building.distance_to(at) <= 0.1:
-					return building.health
-	if best:
-		var squad := (best.entity as Unit).squad
-		squad.struck = who
-		squad.struck_mount = squad.is_mounted(who) and direction.y < AT_THE_MOUNT
-		captain_hit.emit(captain, best, false)
-	return best
+			for box in HurtBoxes.of(unit, i):
+				if box.distance_to(from, to) > thickness:
+					continue
+				var middle := (box.from + box.to) / 2.0
+				var away := middle.distance_to(from)
+				if away < closest and not (_game.terrain.is_indoors(from.x) and not _game.interiors.is_clear(from, middle)):
+					closest = away
+					found = [unit, i, box.part, Geometry3D.get_closest_point_to_segment(middle, from, to)]
+	return found
+
+
+## Which part of that soldier a line comes closest to.
+func part_along(unit: Unit, index: int, from: Vector3, to: Vector3) -> HurtBoxes.Part:
+	var part := HurtBoxes.Part.BODY
+	var closest := INF
+	for box in HurtBoxes.of(unit, index):
+		var distance := box.distance_to(from, to)
+		if distance < closest:
+			closest = distance
+			part = box.part
+	return part
+
+
+## The hostile building that [param point] is in, or null.
+func building_at(owner_id: int, point: Vector3) -> Building:
+	for building in _buildings_near(point, 0.1):
+		if are_enemies(building.owner_id, owner_id) and building.distance_to(point) <= 0.1 and point.y < building.global_position.y + building.data.height:
+			return building
+	return null
+
+
+## Whether the blade of somebody at [param from], who aimed that way, meets anyone of [param prey].
+func blow_meets(from: Vector3, aim: Vector3, reach: float, prey: Unit) -> bool:
+	for turn: float in [0.0, -0.2, 0.2, -0.4, 0.4]:
+		var tip := from + aim.rotated(Vector3.UP, turn) * reach
+		for i in prey.squad.alive:
+			for box in HurtBoxes.of(prey, i):
+				if box.distance_to(from, tip) <= Swing.THICKNESS:
+					return true
+	return false
+
+
+## A blade or an arrow is about to hit that one there. Tells what that part of the body makes of it.
+func strike_part(captain: Unit, unit: Unit, index: int, part: HurtBoxes.Part) -> float:
+	unit.squad.struck = index
+	unit.squad.struck_mount = part == HurtBoxes.Part.MOUNT
+	captain_hit.emit(captain, unit.health, part == HurtBoxes.Part.HEAD)
+	match part:
+		HurtBoxes.Part.HEAD: return CLEAVES_HELMETS if unit.has_helmet() else CLEAVES_HEADS
+		HurtBoxes.Part.LEGS: return AT_THE_LEGS
+	return 1.0
 
 
 ## Moves on a shot that was aimed by hand. Returns whether it is over.
@@ -424,30 +456,35 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 	var path := after - before
 	var hits: Unit = null
 	var who := -1
-	var first := 2.0
-	var height := 0.0
-	for unit in units_near((before + after) / 2.0, path.length() / 2.0 + 3.0):
+	var first := INF
+	var part := HurtBoxes.Part.BODY
+	for unit in units_near((before + after) / 2.0, path.length() / 2.0 + BODY_REACH):
 		if not are_enemies(unit.owner_id, projectile.owner_id):
 			continue
-		var girth := maxf(GIRTH, unit.data.radius if unit.squad.size == 1 else 0.0)
 		for i in unit.squad.alive:
-			var feet := unit.squad.stands_at(i)
-			var level := path * Vector3(1, 0, 1)
-			var along := clampf((feet - before).dot(level) / maxf(level.length_squared(), 0.0001), 0.0, 1.0)
-			var at := before + path * along
-			var above := (at.y - feet.y) / unit.squad.height_of(i)
-			if along < first and above > -0.1 and above < 1.05 and ((at - feet) * Vector3(1, 0, 1)).length() < girth:
-				first = along
+			var deepest := INF
+			var entry := INF
+			var grazed := HurtBoxes.Part.BODY
+			for box in HurtBoxes.of(unit, i):
+				var points := Geometry3D.get_closest_points_between_segments(before, after, box.from, box.to)
+				var gap := points[0].distance_to(points[1]) - box.radius
+				# Where it goes in deepest, for its size, or else heads would hide behind shoulders.
+				if gap <= SHAFT and gap / box.radius < deepest:
+					deepest = gap / box.radius
+					entry = (points[0].distance_to(before) - box.radius) / maxf(path.length(), 0.001)
+					grazed = box.part
+			if entry < first:
+				first = entry
 				hits = unit
 				who = i
-				height = above
+				part = grazed
 	projectile.to = after
 	if hits:
-		projectile.to = before + path * first
+		projectile.to = before + path * clampf(first, 0.0, 1.0)
 		projectile.target_id = hits.entity_id
 		hits.squad.struck = who
-		hits.squad.struck_mount = hits.squad.is_mounted(who) and height < SADDLE_LINE
-		var to_the_head := height > NECK
+		hits.squad.struck_mount = part == HurtBoxes.Part.MOUNT
+		var to_the_head := part == HurtBoxes.Part.HEAD
 		var captain := _game.entities.get_unit(projectile.attacker_id)
 		if captain:
 			captain_hit.emit(captain, hits.health, to_the_head)

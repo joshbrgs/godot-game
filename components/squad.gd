@@ -156,6 +156,14 @@ func formation() -> Ability.Formation:
 	return _formation
 
 
+## Everyone walks from there, in the world, to their place.
+func gather_from(points: Array[Vector3]) -> void:
+	var from: Array[Vector3] = []
+	for i in size:
+		from.append(to_local_of_unit(points[mini(i, points.size() - 1)]) + lift(i))
+	_gather(from)
+
+
 func form(formation: Ability.Formation) -> void:
 	_formation = formation
 	if _company:

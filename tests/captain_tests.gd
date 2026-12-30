@@ -43,15 +43,15 @@ func test_blows_land_on_who_is_ahead() -> void:
 	var enemy := _unit(&"ram", 1, Vector3(0, 0, 3.6))
 	await _ticks(4)
 	_blow(unit, PI)
-	await _ticks(2)
+	await _ticks(10)
 	_check(enemy.health.fraction() == 1.0, "not behind one's back")
 	await _until(func() -> bool: return unit.attacker.cooldown_left <= 0.0, 3.0)
 	_blow(unit, 0.0, 0.0)
-	await _ticks(2)
+	await _ticks(10)
 	var light := enemy.health.maximum - enemy.health.current
 	await _until(func() -> bool: return unit.attacker.cooldown_left <= 0.0, 3.0)
 	_blow(unit, 0.0)
-	await _ticks(2)
+	await _ticks(10)
 	var full := enemy.health.maximum - enemy.health.current - light
 	_check(light > 0.0 and is_equal_approx(full, light * LedState.STRONGEST / LedState.WEAKEST), "a full swing hits harder, %.1f and %.1f" % [light, full])
 
@@ -130,6 +130,7 @@ func test_everyone_has_a_name_and_a_rank() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check(not roster.visible, "from above nobody has a name")
+	Settings.alone = 0
 	controller.captain.take_over(unit)
 	await _ticks(3)
 	await get_tree().process_frame
@@ -157,6 +158,7 @@ func test_everyone_has_a_name_and_a_rank() -> void:
 	controller.lead()
 	_check(controller.captain.unit() == unit, "and one goes back to them")
 	controller.captain.let_go()
+	Settings.alone = 1
 
 
 func test_shields_stop_blows_from_the_front() -> void:
@@ -262,6 +264,7 @@ func test_who_falls_chooses_the_next() -> void:
 	var first := _unit(&"soldier", 0, Vector3(0, 0, 6))
 	var second := _unit(&"archer", 0, Vector3(8, 0, 6))
 	_unit(&"worker", 0, Vector3(2, 0, 6))
+	first.squad.restore(1, 0.0)
 	controller.captain.take_over(first)
 	await _ticks(5)
 	_check(first.led() != null and controller.captain.unit() == first, "in the first one's boots")

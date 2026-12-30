@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 		if unit.health.current + unit.vigour * unit.health.maximum < _last_health - 0.01:
 			_flash_left = FLASH_TIME
 		_last_health = unit.health.current + unit.vigour * unit.health.maximum
-		var parts := PackedStringArray(["%s, %s" % [unit.squad.rank_name(), unit.data.display_name], "%d of %d" % [unit.squad.alive, unit.squad.size]])
+		var parts := PackedStringArray(["%s, %s" % [unit.squad.rank_name(), unit.data.display_name], "Alone" if unit.on_their_own else "%d of %d" % [unit.squad.alive, unit.squad.size]])
 		var led := captain.led()
 		if led:
 			var kind := led.attack_in_hand().kind if led.attack_in_hand() else unit.data.attack.kind if unit.data.attack else AttackData.Kind.BLADE
@@ -144,7 +144,9 @@ func _process(delta: float) -> void:
 			elif unit.relic and unit.relic.kind == kind:
 				parts.append(unit.relic.name)
 			else:
-				parts.append(String(led.weapon()).capitalize())
+				parts.append(Arms.title(led.weapon()))
+			if led.strikes_left():
+				parts.append("Left: %s" % Arms.title(led.off_hand()))
 			if captain.weapon() == &"bow":
 				parts.append("%d arrows" % unit.arrows)
 			if unit.squad.skill(kind) > 0:
@@ -170,6 +172,8 @@ func _process(delta: float) -> void:
 				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability")
 		if unit.is_changed():
 			_keys.text = _keys.text.replace("other weapon", "change back").replace("ability", "howl")
+		elif unit.on_their_own:
+			_keys.text = _keys.text.replace("follow", "call squads").replace("hold", "they hold").replace("charge", "they charge")
 		if game.outlaw.active:
 			_keys.text = ("X: use, hold to chop   Look down: camp   Right: other weapon   B: sneak   Y: ability" if controller.using_gamepad
 					else "E: use, hold to chop   Look down: camp   Q other weapon   C sneak   G ability")

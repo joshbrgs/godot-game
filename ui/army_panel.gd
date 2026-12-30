@@ -151,6 +151,7 @@ func _refresh() -> void:
 	var army := squads()
 	var store := game.cargo.armoury(Match.LOCAL_PLAYER)
 	var wagons := game.cargo.laden(Match.LOCAL_PLAYER)
+	var pack := game.characters.of(Match.LOCAL_PLAYER).pack.size()
 	if not army.any(func(u: Unit) -> bool: return u.entity_id == _chosen_id):
 		_chosen_id = army[0].entity_id if army else 0
 	var chosen := game.entities.get_unit(_chosen_id)
@@ -159,11 +160,11 @@ func _refresh() -> void:
 	var dead := game.burials.lying.filter(func(f: Fallen) -> bool: return f.owner_id == Match.LOCAL_PLAYER)
 	var now := [army.map(func(u: Unit) -> int: return u.entity_id), store.map(func(w: Dictionary) -> String: return w.name),
 			wagons.map(func(u: Unit) -> int: return u.entity_id), wares, dead,
-			game.spoils.known_to(Match.LOCAL_PLAYER).map(func(h: Spoils) -> String: return h.describe())]
+			game.spoils.known_to(Match.LOCAL_PLAYER).map(func(h: Spoils) -> String: return h.describe()), pack, game.cargo.smithing(Match.LOCAL_PLAYER)]
 	if now != _made_for:
 		if _made_for.is_empty() or now[0] != _made_for[0]:
 			_list_squads(army)
-		if _made_for.is_empty() or wares != _made_for[3] or at_counter != _at_counter_before:
+		if _made_for.is_empty() or wares != _made_for[3] or pack != _made_for[6] or now[7] != _made_for[7] or at_counter != _at_counter_before:
 			_at_counter_before = at_counter
 			_list_wares(wares)
 		_made_for = now
@@ -220,6 +221,9 @@ func _show_chosen(unit: Unit) -> void:
 	_slots[GearData.Slot.WEAPON].text = unit.relic.name if unit.relic else String(unit.data.weapon).capitalize()
 	var can_use := false
 	for row: Button in (_armoury.get_children() + _smithy.get_children()).filter(func(c: Node) -> bool: return c is Button):
+		if row.has_meta(&"price"):
+			row.disabled = not game.economy.account(Match.LOCAL_PLAYER).can_afford(row.get_meta(&"price"))
+			continue
 		var item: Dictionary = row.get_meta(&"item")
 		var fits := game.digs.suits(unit, item)
 		row.disabled = not (fits and home)
@@ -285,7 +289,18 @@ func _list_wares(wares: Array[GearData]) -> void:
 		row.tooltip_text = "%s\n%s\n%s" % [gear.description, gear.describe(), "For the whole squad"]
 		row.pressed.connect(func() -> void:
 			game.commands.submit(BuyGearCommand.new(Match.LOCAL_PLAYER, gear.id, _chosen_id)))
-	if wares.is_empty():
+	var arms := Arms.for_sale().filter(func(a: ArmData) -> bool:
+		return a.tier <= game.cargo.smithing(Match.LOCAL_PLAYER) and a.id not in game.characters.of(Match.LOCAL_PLAYER).pack) if _at_counter() else []
+	if arms:
+		_label(_smithy, "For your own hands", &"Quiet")
+	for arm: ArmData in arms:
+		var price := game.cargo.price_of(Match.LOCAL_PLAYER, arm.cost)
+		var row := _row(_smithy, ICONS[AttackData.Kind.BLADE], "%s   %s" % [arm.display_name, price.describe()])
+		row.add_theme_font_size_override(&"font_size", 14)
+		row.set_meta(&"price", price)
+		row.tooltip_text = "%s\n%s\nOnly for you. Take it in hand on the captain's page" % [arm.description, arm.describe()]
+		row.pressed.connect(func() -> void: game.commands.submit(BuyArmCommand.new(Match.LOCAL_PLAYER, arm.id)))
+	if wares.is_empty() and arms.is_empty():
 		_label(_smithy, "Build a smithy" if _at_counter() else "Talk to the smith at one of your smithies", &"Quiet")
 
 

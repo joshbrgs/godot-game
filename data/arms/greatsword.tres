@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("2")
+damage = 14.0
+kind = 0
+cooldown = 1.55
+reach = 1.25
+hit_sound = &"blade"
+multipliers = Dictionary[int, float]({3: 0.6})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 140
+ore = 70
+
+[resource]
+script = ExtResource("1")
+id = &"greatsword"
+display_name = "Greatsword"
+description = "Long and heavy. One cut goes through several people."
+hands = 1
+way = 0
+attack = SubResource("attack")
+swing = 0.52
+sweep = 62.0
+passes = 3
+staggers = 0.0
+guard = 0.12
+cost = SubResource("cost")
+tier = 2

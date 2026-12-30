@@ -282,7 +282,7 @@ func nearest_boathouse(player_id: int, from: Vector3) -> Building:
 func population(player_id: int) -> int:
 	var total := 0
 	for unit in _game.entities.units_of(player_id):
-		total += unit.data.population + unit.population_aboard()
+		total += unit.population() + unit.population_aboard()
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
 			total += building.producer.queued_population()
@@ -308,7 +308,7 @@ func _on_walls(player_id: int) -> int:
 		var section := _game.combat.rampart_below(unit.global_position)
 		if section and section.owner_id == player_id and taken.get(section.entity_id, 0) < POSTS:
 			taken[section.entity_id] = taken.get(section.entity_id, 0) + 1
-			total += unit.data.population
+			total += unit.population()
 	return total
 
 

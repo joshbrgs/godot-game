@@ -29,12 +29,12 @@ const DEEP_BRIGHTNESS := 0.13
 const TORCH := Color("ffc896")
 const TORCH_REACH := 11.0
 const TORCH_BRIGHTNESS := 2.1
+const TORCH_BY_DAY := 0.12
 const VIEW := 74.0
 const AIMED_VIEW := 52.0
 ## Seconds to draw back a blade and a bow all the way.
 const DRAW_BLADE := 0.55
 const DRAW_BOW := 0.85
-const SWING_TIME := 0.32
 ## One can draw, or let go, this many seconds before the weapon is ready again. The blow then comes as soon as it is.
 const EARLY := 0.3
 ## The weapon stops for so many seconds in whatever it hits, at this point of the swing.
@@ -96,6 +96,16 @@ const POSES: Dictionary[StringName, Array] = {
 		[Vector3(-0.02, -0.32, -0.7), Vector3(-62, 40, 58)], [Vector3(0.3, -0.24, -0.6), Vector3(12, -20, -14)]],
 	&"pick": [[Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)], [Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)],
 		[Vector3(0.12, -0.34, -0.74), Vector3(-66, 6, 10)], [Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)]],
+	&"dagger": [[Vector3(0.24, -0.25, -0.46), Vector3(-34, 0, 10)], [Vector3(0.32, -0.12, -0.34), Vector3(10, 0, -24)],
+		[Vector3(-0.08, -0.24, -0.64), Vector3(-84, 22, 24)], [Vector3(0.16, -0.16, -0.42), Vector3(-10, 0, 62)]],
+	&"torch": [[Vector3(0.36, -0.3, -0.62), Vector3(-10, 0, -8)], [Vector3(0.42, -0.1, -0.44), Vector3(28, 0, -26)],
+		[Vector3(-0.08, -0.34, -0.66), Vector3(-70, 26, 34)], [Vector3(0.24, -0.2, -0.5), Vector3(-8, 0, 50)]],
+	&"greatsword": [[Vector3(0.2, -0.25, -0.6), Vector3(-26, 0, 12)], [Vector3(0.44, -0.14, -0.56), Vector3(22, 0, -44)],
+		[Vector3(-0.32, -0.26, -0.58), Vector3(-76, 34, 62)], [Vector3(0.24, -0.14, -0.52), Vector3(-6, 0, 78)]],
+	&"great_axe": [[Vector3(0.21, -0.27, -0.62), Vector3(-22, 0, 12)], [Vector3(0.44, -0.15, -0.56), Vector3(26, 0, -40)],
+		[Vector3(-0.28, -0.32, -0.6), Vector3(-80, 30, 56)], [Vector3(0.24, -0.18, -0.52), Vector3(-6, 0, 74)]],
+	&"maul": [[Vector3(0.21, -0.27, -0.62), Vector3(-22, 0, 12)], [Vector3(0.34, -0.08, -0.54), Vector3(44, 0, -16)],
+		[Vector3(0.0, -0.46, -0.66), Vector3(-98, 6, 10)], [Vector3(0.24, -0.18, -0.52), Vector3(-6, 0, 74)]],
 	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
 		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
 }
@@ -137,6 +147,16 @@ var _height := 1.0
 var _stride := 0.0
 var _swing := 1.0
 var _was_drawing := false
+## The same for what is in the left hand, while that is a weapon. It is drawn on the other side of a mirror.
+var _left_side := Node3D.new()
+var _left := MeshInstance3D.new()
+var _off := &""
+var _off_drawn := 0.0
+var _off_waiting := -1.0
+var _off_swing := 1.0
+var _off_was_drawing := false
+## Shows the boxes that blows are about, if wanted.
+var _boxes := HitBoxView.new()
 ## How far the blow that waits for the weapon was drawn, or below zero for none.
 var _waiting := -1.0
 var _caught := 0.0
@@ -190,6 +210,12 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_torch.light_specular = 0.1
 	_torch.hide()
 	camera.add_child(_torch)
+	_left_side.scale.x = -1.0
+	camera.add_child(_left_side)
+	_left_side.add_child(_left)
+	_left.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_boxes)
+	_boxes.setup(game, self)
 	# The systems aren't there yet when this is part of the match's scene.
 	if game.is_node_ready():
 		_listen()
@@ -317,7 +343,7 @@ func take_over(next: Unit) -> void:
 	_height = next.eye_height()
 	_controller.selection.replace([])
 	_controller.captain_changed()
-	_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
+	_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true, Settings.alone > 0))
 	next.squad.hide_first(true)
 	_mark(next, UNSEEN_LAYER)
 	_arm(next, next.data.weapon)
@@ -512,7 +538,7 @@ func at_hand() -> Array:
 	if chore:
 		return [chore[0], _be_an_outlaw.bind(chore[1])]
 	if _game.tradesfolk.keeper_near(Match.LOCAL_PLAYER, _place, &"smithy"):
-		return ["talk to the smith about armour and shields", _controller.army_requested.emit]
+		return ["talk to the smith about weapons, armour and shields", _controller.army_requested.emit]
 	match RideCommand.way_for(_game, own_unit):
 		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
@@ -588,7 +614,6 @@ func _look_around() -> void:
 		_surroundings.background_color = Color.BLACK
 		_surroundings.ambient_light_color = ROOM_LIGHT
 		_surroundings.ambient_light_energy = DEEP_BRIGHTNESS if _room is DelveRoom else ROOM_BRIGHTNESS
-	_torch.visible = _room is DelveRoom
 	_woods_at = Vector3.INF
 
 
@@ -727,19 +752,24 @@ func _process(delta: float) -> void:
 	var body := steered()
 	if body == null:
 		return
-	if led() and not led().is_serving() and (led().weapon() != _weapon or _worn_shield != unit().gear.get(GearData.Slot.SHIELD, &"")):
+	if led() and not led().is_serving() and (led().weapon() != _weapon or led().off_hand() != _off or _worn_shield != unit().gear.get(GearData.Slot.SHIELD, &"")):
 		_arm(unit(), led().weapon())
 		_swing = 0.0
 		drawn = 0.0
 		_waiting = -1.0
+		_off_drawn = 0.0
+		_off_waiting = -1.0
 	if not _controller.menu_open:
 		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
 				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
 	_draw_weapon(body, delta)
+	_draw_left(body, delta)
 	_follow(delta)
 	_pose(body, delta)
 	_hand.set_instance_shader_parameter(&"cursed", unit().curse.pallor() if unit() and unit().curse else 0.0)
 	_show_mark()
+	_torch.visible = led() != null and (_room is DelveRoom or led().has_light())
+	_torch.light_energy = TORCH_BRIGHTNESS * (1.0 if _room else lerpf(TORCH_BY_DAY, 1.0, _game.day_night.darkness()))
 	if _room == null:
 		_match_weather()
 		_show_woods()
@@ -772,7 +802,7 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	elif not drawing and _was_drawing and (drawn > 0.0 or empty or ready_in <= EARLY):
 		_waiting = drawn
 		drawn = 0.0
-	if _is_pressed(&"captain_guard"):
+	if _is_pressed(&"captain_guard") and not body.led().strikes_left():
 		drawn = 0.0 # Changed one's mind.
 		_waiting = -1.0
 	if _waiting >= 0.0 and ready_in <= 0.0:
@@ -782,6 +812,25 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 		_waiting = -1.0
 		_swing = 0.0
 	_was_drawing = drawing
+
+
+## The other button strikes with the left hand, if there is a weapon in it. Otherwise it wards off.
+func _draw_left(body: Unit, delta: float) -> void:
+	if body.led() == null or not body.led().strikes_left():
+		return
+	var drawing := _is_pressed(&"captain_guard")
+	var ready_in := body.led().ready_in(true)
+	if drawing and ready_in <= EARLY:
+		_off_drawn = minf(_off_drawn + delta * _game.characters.draw_speed(Match.LOCAL_PLAYER, false) / DRAW_BLADE, 1.0)
+	elif not drawing and _off_was_drawing and (_off_drawn > 0.0 or ready_in <= EARLY):
+		_off_waiting = _off_drawn
+		_off_drawn = 0.0
+	if _off_waiting >= 0.0 and ready_in <= 0.0:
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _off_waiting, true))
+		Audio.play(&"swing", lerpf(-15.0, -8.0, _off_waiting))
+		_off_waiting = -1.0
+		_off_swing = 0.0
+	_off_was_drawing = drawing
 
 
 func _follow(delta: float) -> void:
@@ -910,7 +959,7 @@ func _pose(body: Unit, delta: float) -> void:
 	if _caught > 0.0 and _swing >= CONTACT:
 		_caught -= delta
 	else:
-		_swing = minf(_swing + delta / (STROKE_TIME if _tool else SWING_TIME), 1.0)
+		_swing = minf(_swing + delta / (STROKE_TIME if _tool else _swing_time(_weapon)), 1.0)
 		if _swing >= 1.0:
 			_caught = 0.0
 	if _stroke and (_swing >= CONTACT or _tool == &""):
@@ -919,7 +968,7 @@ func _pose(body: Unit, delta: float) -> void:
 		_caught = TOOL_CAUGHT if _tool else 0.0
 		_stroke = &""
 	_hand.visible = weapon() != &"" and guide == null
-	_shield.visible = _hand.visible and body.has_shield() and not _is_bow() and _tool == &""
+	_shield.visible = _hand.visible and _off == Arms.SHIELD and _tool == &""
 	var poses: Array = POSES[(&"woodaxe" if _tool == HandTools.AXE else _tool) if _tool else _weapon]
 	var guarding := body.led() != null and body.led().is_guarding()
 	var from: Array = poses[3] if guarding else poses[0]
@@ -935,8 +984,30 @@ func _pose(body: Unit, delta: float) -> void:
 	_hand.position = _hand.position.lerp(place + sway, ease)
 	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
 	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway, ease)
+	_pose_left(delta, sway, ease)
 	_arrow.visible = _is_bow() and _tool == &"" and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
 	_arrow.position = Vector3(0, 0.02, lerpf(0.145, 0.36, drawn))
+
+
+func _pose_left(delta: float, sway: Vector3, ease: float) -> void:
+	_left.visible = _hand.visible and Arms.find(_off) != null and _tool == &""
+	if not _left.visible:
+		return
+	_off_swing = minf(_off_swing + delta / _swing_time(_off), 1.0)
+	var poses: Array = POSES[_off]
+	var place: Vector3 = (poses[0][0] as Vector3).lerp(poses[1][0], smoothstep(0.0, 1.0, _off_drawn))
+	var turn: Vector3 = (poses[0][1] as Vector3).lerp(poses[1][1], smoothstep(0.0, 1.0, _off_drawn))
+	if _off_swing < 1.0:
+		var out := smoothstep(0.0, 0.35, _off_swing) * (1.0 - smoothstep(0.5, 1.0, _off_swing))
+		place = place.lerp(poses[2][0], out)
+		turn = turn.lerp(poses[2][1], out)
+	_left.position = _left.position.lerp(place + sway, ease)
+	_left.quaternion = _left.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
+
+
+static func _swing_time(kind: StringName) -> float:
+	var arm := Arms.find(kind)
+	return arm.swing if arm else 0.34
 
 
 ## Sounds and splinters, where an axe or a pick comes down.
@@ -989,10 +1060,15 @@ func _arm(body: Unit, kind: StringName) -> void:
 	_stroke = &""
 	_weapon = kind
 	_hand.mesh = _mesh_of(_weapon)
+	_off = led().off_hand() if led() else Arms.NOTHING
+	if Arms.find(_off):
+		_left.mesh = _mesh_of(_off)
+		_left.position = POSES[_off][0][0] + Vector3.DOWN * 0.3
+	_off_was_drawing = false
 	var worn := body.worn(GearData.Slot.SHIELD)
 	_worn_shield = worn.id if worn else &""
 	_shield.mesh = worn.held_mesh if worn else SHIELD
-	for part: MeshInstance3D in [_hand, _shield, _arrow]:
+	for part: MeshInstance3D in [_hand, _shield, _arrow, _left]:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
 	_hand.position = POSES[_weapon][0][0]
 	_shield.position = SHIELD_REST

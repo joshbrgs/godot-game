@@ -91,7 +91,7 @@ func test_captains_choose_what_to_carry() -> void:
 	var squad := _unit(&"soldier", 0, Vector3.ZERO)
 	controller.captain.take_over(squad)
 	await _ticks(3)
-	var most := SpoilsSystem.BURDEN * squad.squad.alive
+	var most := SpoilsSystem.most(squad)
 	squad.set_haul({wood = most})
 	game.spoils.drop(Vector3(1, 0, 0), {gold = 50.0, weapons = [CargoSystem.get_gear(&"mail").item(), CargoSystem.get_gear(&"plate").item()]})
 	_check(controller.captain.at_hand().size() == 2, "a full pack can still be searched")

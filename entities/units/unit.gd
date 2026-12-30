@@ -18,6 +18,8 @@ const SHIELDS_HOLD := 0.9
 ## A captain can take as much as this many of their soldiers.
 const CAPTAINS_HOLD := 2.5
 const OWN_SHIELD_HOLDS := 4.5
+## The same for one who went on without them; see [PartySystem]. The whole of every blow is theirs then.
+const LONE_HOLDS := 4.0
 ## What soldiers who are used to a shield no longer avert without one. Can't make anybody worse off than bare.
 const WITHOUT_SHIELDS: Dictionary[AttackData.Kind, float] = {AttackData.Kind.BLADE: 0.08, AttackData.Kind.ARROW: 0.14}
 ## Engines below this share of their health are half broken, and what that leaves of their speed.
@@ -66,6 +68,8 @@ const LANDFALL_TIME := 25.0
 ## Share of a charge that hits those next to whoever it was meant for; see [member Ability.tramples].
 const TRAMPLED := 0.5
 const SNARED_SPEED := 0.5
+## From how much further away a captain with a torch is seen.
+const TORCHLIT := 1.8
 ## How much harder the first blow out of hiding hits.
 const AMBUSH := 2.0
 const STANCE_NAMES: PackedStringArray = ["Aggressive", "Defensive", "Hold position"]
@@ -90,6 +94,9 @@ var horses := Horses.NONE
 var mounts := 0
 ## Whether the captain has lost his, while others still ride. Only while led.
 var leader_afoot := false
+## Whether this is the captain of a squad alone, and which unit the others are. See [PartySystem].
+var on_their_own := false
+var comrades_id := 0
 ## Only counts while led; see [LedState].
 var arrows := QUIVER
 ## Match time at which it last took damage.
@@ -339,6 +346,16 @@ func follow_captain() -> void:
 	_states.transition(&"Led")
 
 
+## How many soldiers' worth of harm one of them stands. More only for captains without a squad around them.
+func hold() -> float:
+	return LONE_HOLDS if on_their_own and led() and not game.outlaw.is_outlaw(self) else 1.0
+
+
+## What it takes up of what the player may have. A captain still counts as one of their squad.
+func population() -> int:
+	return 0 if game.parties.comrades_of(self) else data.population
+
+
 func is_riding() -> bool:
 	return riders() > 0 and not leader_afoot
 
@@ -373,14 +390,14 @@ func gain_mounts(count: int, rides := true) -> void:
 	if rides and not data.is_cavalry() and horses != Horses.RIDDEN:
 		horses = Horses.RIDDEN
 		squad.set_horses(horses)
-	_show_mounts()
+	show_mounts()
 
 
 ## The captain gets up on somebody else's, who walks.
 func take_comrades_mount() -> void:
 	leader_afoot = false
 	_own_mount_left = _mount_left
-	_show_mounts()
+	show_mounts()
 
 
 ## From 0 to 1, for the captain's own.
@@ -431,7 +448,7 @@ func _lose_mount(is_captains: bool) -> void:
 			squad.set_horses(horses)
 		if not is_captains:
 			EventBus.notice.emit(owner_id, "%s: all on foot now" % data.display_name)
-	_show_mounts()
+	show_mounts()
 	if (is_captains or mover.is_moving()) and health.current > 1.0:
 		# A bad fall, but nobody dies of it.
 		health.take_damage(minf(health.maximum / squad.alive * THROWN, health.current - 1.0) / maxf(1.0 - health.protection, 0.01), last_attacker)
@@ -449,7 +466,7 @@ func _on_fell(_count: int) -> void:
 	squad.set_mounts(mounts, leader_afoot)
 
 
-func _show_mounts() -> void:
+func show_mounts() -> void:
 	squad.set_mounts(mounts, leader_afoot)
 	refresh_stats()
 
@@ -466,7 +483,7 @@ func set_horses(value: Horses) -> void:
 	if riders() > 0:
 		set_sneaking(false)
 	squad.set_horses(value)
-	_show_mounts()
+	show_mounts()
 
 
 ## For everyone who has none.
@@ -599,7 +616,7 @@ func knows_woods() -> bool:
 
 ## How close others have to come to see it while it sneaks.
 func seen_from() -> float:
-	return (SEEN_IN_WOODS if is_among_trees() else SEEN_FROM) * (WOODCRAFT_SEEN if knows_woods() else 1.0) * lerpf(1.0, 0.7, game.day_night.darkness())
+	return (SEEN_IN_WOODS if is_among_trees() else SEEN_FROM) * (WOODCRAFT_SEEN if knows_woods() else 1.0) * lerpf(1.0, 0.7, game.day_night.darkness()) * (TORCHLIT if led() and led().has_light() else 1.0)
 
 
 ## Harder on those who don't know that it is there. Gives itself away.
@@ -793,7 +810,7 @@ func averted(kind: AttackData.Kind) -> float:
 ## Call when the owner's research or the squad changes.
 func refresh_stats() -> void:
 	var vigour := RestSystem.VIGOUR[RestSystem.fatigue_of(weariness)]
-	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0) * game.outlaw.toughness_of(self))
+	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0) * game.outlaw.toughness_of(self) * hold())
 	if data.attack:
 		attacker.reach = attacker.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0) * (1.0 + _landfall())
@@ -999,8 +1016,9 @@ func save_state() -> Dictionary:
 		skills = squad.skills,
 		names = squad.names,
 		merits = squad.merits,
-		health = health.current,
-		maximum = health.maximum,
+		health = health.current / hold(),
+		maximum = health.maximum / hold(),
+		alone = [on_their_own, comrades_id],
 		cooldown = attacker.cooldown_left,
 		stance = stance,
 		sneaking = sneaking,
@@ -1034,6 +1052,8 @@ func load_state(state: Dictionary) -> void:
 	reset_physics_interpolation()
 	squad.restore(state.alive, state.experience, state.get("skills", {}))
 	squad.names = state.get("names", PackedStringArray())
+	on_their_own = state.get("alone", [false, 0])[0]
+	comrades_id = state.get("alone", [false, 0])[1]
 	squad.merits = state.get("merits", PackedFloat32Array())
 	_run = state.get("run", 0.0)
 	_age = state.get("age", 0.0)
@@ -1067,7 +1087,7 @@ func load_state(state: Dictionary) -> void:
 	stance = state.stance
 	set_horses(state.get("horses", Horses.NONE))
 	mounts = clampi(state.get("mounts", squad.alive if data.is_cavalry() or horses != Horses.NONE else 0), 0, squad.alive)
-	_show_mounts()
+	show_mounts()
 	set_sneaking(state.get("sneaking", false))
 	arrows = state.get("arrows", QUIVER)
 	passengers.assign(state.get("passengers", []))

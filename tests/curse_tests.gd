@@ -193,7 +193,7 @@ func test_leading_a_beast() -> void:
 	await _clear()
 	_set_hour(22.0)
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
-	unit.squad.rank = Curse.TAMED
+	unit.squad.restore(6, Squad.THRESHOLDS[Curse.TAMED] * unit.data.cost.total() + 1.0)
 	game.curses.turn(unit, Curse.Kind.LYCANTHROPY)
 	controller.selection.replace([unit.selectable])
 	controller.captain.take_over(unit)

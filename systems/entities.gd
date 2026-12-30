@@ -35,7 +35,7 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 	if data.is_boat:
 		unit.global_position.y = Terrain.WATER_LEVEL
 	unit.reset_physics_interpolation()
-	unit.setup(_game, data, _take_id(), owner_id)
+	unit.setup(_game, data, take_id(), owner_id)
 	unit.health.died.connect(remove.bind(unit.entity_id))
 	_units[unit.entity_id] = unit
 	_awake[unit.entity_id] = unit
@@ -49,7 +49,7 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: int) -> Building:
 	var building: Building = data.scene.instantiate()
 	add_child(building)
-	building.setup(_game, data, _take_id(), owner_id, Rect2i(cell, data.rotated_size(turns)), turns)
+	building.setup(_game, data, take_id(), owner_id, Rect2i(cell, data.rotated_size(turns)), turns)
 	building.reset_physics_interpolation()
 	building.health.died.connect(remove.bind(building.entity_id))
 	_buildings[building.entity_id] = building
@@ -336,6 +336,7 @@ static func _cells_in(area: Rect2i) -> Array[Vector2i]:
 	return cells
 
 
-func _take_id() -> int:
+## The next free one.
+func take_id() -> int:
 	_next_id += 1
 	return _next_id - 1

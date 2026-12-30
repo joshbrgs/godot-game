@@ -133,18 +133,18 @@ more player without a keep (`Match.neutral`).
 
 ## In person
 
-Select a squad of soldiers and press Enter to go on in first person as its captain. The match runs on at the same speed; you just can't
+Select a squad of soldiers and press Enter to go on in first person as its captain, [alone](#alone-or-with-your-squad). The match runs on at the same speed; you just can't
 build or manage anything from there.
 
-- **Your squad** comes along and fights, each of them [on their own](#your-squad).
-- **Blades** hit whoever is in front of you, nearly three times as hard when drawn all the way back. **Arrows and spells** fly where you
+- **Your squad** stays on the field, and comes when you call.
+- **Blades** hit [what they touch](#hit-boxes-and-hurt-boxes), nearly three times as hard when drawn all the way back. **Arrows and spells** fly where you
   aim them, arrows drop on the way. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
   once, however weak the shot. Part of every blow on your squad is meant for you: the bar with your name shows how you are. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
-- Your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above
+- With your squad along, your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above
   they are just a squad, but yours keeps a **gold crown and ring**, and a gold diamond on the minimap. A soldier who becomes a lord keeps their name. There is no minimap in person.
-- **The other weapon** (Q, or D-pad right): those who shoot also carry a sword, and everyone else a bow. Only you use it; the rest of the squad
+- **The other weapon** (Q, or D-pad right): those who shoot also carry a sword, and everyone else a bow. You can [choose what is in each hand](#two-hands). Only you use it; the rest of the squad
   keeps to what it knows. A weapon with a name only helps with its own kind.
 - **Horses**: lead riders, or buy horses for a squad on foot next to one of your **stables** (E, or the horse button from above; 15 gold and 10 food for each soldier). Horses need a
   run-up and turn wide at a gallop. Blows from a gallop hit up to twice as hard, and people in the way are run over, but spears and
@@ -175,9 +175,38 @@ and browsers, and Simple, which keeps the trees as they are from above. `Forest`
 along with the player, and `terrain.gdshader` puts needles under the trees. The pictures come from `tools/build_foliage.gd` and the models from
 `tools/build_woods.gd`.
 
+### Alone, or with your squad
+You go in person **alone**. The captain steps out of the squad, and the other five carry on as a squad of their own: they finish what they
+were told to do, stay where they are, and come when you call them (1 or D-pad left), like every other squad nearby. A lone captain stands four times as much
+as one soldier of a squad. When you go back above the map, the captain walks back and falls in; if you die, one of the others is the first
+who can go on. Together they still count as one squad for your population. "In person: With the squad" in the settings brings the others along instead, as described
+under [Your squad](#your-squad). `PartySystem` takes squads apart and puts them together again.
+
+### Hit boxes and hurt boxes
+- Every soldier has **hurt boxes** for legs, body and head, and one more for a mount (`HurtBoxes`). They grow with the model, so new models need no setup.
+- A blow is a **blade that moves through the air** (`Swing`): cuts go from one side to the other, mauls and maces come down from above, spears go straight. It only hits
+  what it touches on its way. Where it touches you decide with your aim: heads take 60% more (20% in a helmet), legs 20% less.
+- One-handed weapons stop in the first body. Two-handed ones go on through two or three, with half the force each time.
+- Arrows you aim use the same boxes. And blows at you have to meet your body too: half way through raising a weapon they commit to a direction, so you can **step aside**.
+- "Show hit boxes" in the settings draws all of it, for trying out new weapons and models. Squads that fight each other don't use any of this.
+
+### Two hands
+Each hand holds something of its own, in **two sets** that Q (D-pad right) changes between. Choose them on the captain's page (L).
+
+| | |
+|---|---|
+| One-handed + shield | Left button strikes, right button blocks |
+| One-handed + a second weapon | Each button strikes with its own hand. You can't block |
+| One-handed + torch | Lights your way at night, and shows you from almost twice as far away |
+| Two-handed: greatsword, great axe, maul | Slow, long and hard. Blocks better than a sword alone. The maul staggers a whole squad, the great axe a little |
+| Bow, staff | Both hands |
+
+You start with whatever your soldier carries, a dagger and a torch. A smith makes the rest for you alone, the two-handed ones from the second tier on (Army page). They stay
+yours when a captain falls. Each one is a file in `data/arms` ([ArmData](economy/arm_data.gd)) with its model in `art/models/hands`: right hand on the grip at the origin, blade along +y.
+
 ### Your squad
 
-The others of your squad have minds of their own while you lead them in person:
+With "In person: With the squad" in the settings, the others come along and have minds of their own:
 
 - They walk with you, ahead, beside and behind, but not in step, and they don't turn when you do. Whoever falls far behind catches up.
 - When you stand still for a while they look around, stroll, talk to each other, or gather at a fire.

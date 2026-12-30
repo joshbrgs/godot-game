@@ -170,7 +170,7 @@ func _refresh() -> void:
 			_empty_row(_worn, "%s: —" % SLOT_NAMES[slot])
 
 	var load := SpoilsSystem.weight(who.haul)
-	var most := SpoilsSystem.BURDEN * who.squad.alive
+	var most := SpoilsSystem.most(who)
 	_pack_heading.text = "Pack  %d / %d" % [roundi(load), roundi(most)]
 	_pack_heading.modulate = FULL if load >= most - 1.0 else Color.WHITE
 	_clear(_pack)

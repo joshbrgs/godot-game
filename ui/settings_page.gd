@@ -34,6 +34,8 @@ func _ready() -> void:
 	_side = VBoxContainer.new()
 	sides.add_child(_side)
 	_add("Plants and stones", OFF_ON, &"scenery")
+	_add("In person", ["With the squad", "Alone"], &"alone")
+	_add("Show hit boxes", OFF_ON, &"hit_boxes")
 	_add("Woods in person", ["Simple", "Light", "Rich"], &"woods")
 	_add("Volume", VOLUMES, &"volume")
 	_add("Music", VOLUMES, &"music")

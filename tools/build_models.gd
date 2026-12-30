@@ -119,7 +119,7 @@ func _initialize() -> void:
 		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip"]:
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul"]:
 		_save("hands/%s" % id, call("_held_" + id))
 	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet"]:
 		_save("weapons/%s" % id, call("_weapon_" + id))
@@ -757,6 +757,66 @@ func _hammer(kit: Kit) -> Kit:
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(0.14, 0.15, 0.04), Vector3(0, 0.46, 0.13 * side), STEEL)
 	return kit.box(Vector3(0.13, 0.03, 0.12), Vector3(0, 0.52, 0), GOLD)
+
+
+## Both hands on one grip, the left one so far below the right.
+func _both_hands(apart := 0.2) -> Kit:
+	var kit := _hand(Kit.new())
+	_hand(kit.within(Transform3D(Basis(Vector3.UP, 0.5), Vector3(0, -apart, 0))), false).within(Transform3D.IDENTITY)
+	return kit
+
+
+func _held_dagger() -> Kit:
+	var kit := _hand(Kit.new())
+	kit.cylinder(0.016, 0.016, 0.13, Vector3(0, -0.07, 0), LEATHER, Vector3.ZERO, 6)
+	kit.ball(0.022, Vector3(0, -0.09, 0), IRON)
+	kit.box(Vector3(0.04, 0.02, 0.12), Vector3(0, 0.055, 0), IRON)
+	kit.box(Vector3(0.01, 0.2, 0.04), Vector3(0, 0.07, 0), STEEL)
+	return kit.cone(0.024, 0.09, Vector3(0, 0.27, 0), STEEL, Vector3(0, 45, 0), 4)
+
+
+func _held_torch() -> Kit:
+	var kit := _hand(Kit.new())
+	kit.cylinder(0.022, 0.016, 0.5, Vector3(0, -0.14, 0), WOOD, Vector3.ZERO, 6)
+	kit.cylinder(0.04, 0.034, 0.12, Vector3(0, 0.32, 0), DARK_WOOD, Vector3.ZERO, 7)
+	kit.ball(0.05, Vector3(0, 0.46, 0), EMBER, 1.3)
+	kit.cone(0.045, 0.16, Vector3(0, 0.47, 0), EMBER, Vector3(0, 0, 6), 6)
+	return kit.cone(0.025, 0.1, Vector3(0.02, 0.52, 0), GOLD, Vector3(0, 0, -10), 5)
+
+
+func _held_greatsword() -> Kit:
+	var kit := _both_hands(0.17)
+	kit.cylinder(0.019, 0.019, 0.36, Vector3(0, -0.27, 0), LEATHER, Vector3.ZERO, 6)
+	kit.ball(0.034, Vector3(0, -0.3, 0), GOLD)
+	kit.box(Vector3(0.05, 0.03, 0.3), Vector3(0, 0.08, 0), DARK_IRON)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.055, 0.05, 0.035), Vector3(0, 0.075, 0.15 * side), GOLD)
+	kit.box(Vector3(0.022, 0.12, 0.05), Vector3(0, 0.11, 0), DARK_IRON)
+	kit.box(Vector3(0.014, 0.9, 0.07), Vector3(0, 0.2, 0), STEEL)
+	kit.box(Vector3(0.019, 0.72, 0.018), Vector3(0, 0.2, 0), IRON)
+	return kit.cone(0.042, 0.14, Vector3(0, 1.1, 0), STEEL, Vector3(0, 45, 0), 4)
+
+
+func _held_great_axe() -> Kit:
+	var kit := _both_hands(0.24)
+	kit.cylinder(0.019, 0.022, 1.2, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
+	kit.cylinder(0.026, 0.026, 0.05, Vector3(0, -0.38, 0), IRON, Vector3.ZERO, 6)
+	kit.box(Vector3(0.056, 0.16, 0.09), Vector3(0, 0.66, 0), DARK_IRON)
+	for side: float in [-1.0, 1.0]:
+		for i in 4:
+			var wide := 0.13 + i * 0.05
+			kit.box(Vector3(0.028 - i * 0.006, wide, 0.042), Vector3(0, 0.74 - wide / 2.0, (0.065 + i * 0.038) * side), STEEL if i > 1 else IRON)
+	return kit.cone(0.026, 0.14, Vector3(0, 0.82, 0), STEEL, Vector3(0, 45, 0), 4)
+
+
+func _held_maul() -> Kit:
+	var kit := _both_hands(0.24)
+	kit.cylinder(0.021, 0.025, 1.12, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
+	kit.box(Vector3(0.17, 0.18, 0.34), Vector3(0, 0.64, 0), IRON)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.2, 0.21, 0.06), Vector3(0, 0.625, 0.17 * side), STEEL)
+	kit.box(Vector3(0.185, 0.05, 0.1), Vector3(0, 0.705, 0), GOLD)
+	return kit.cone(0.03, 0.1, Vector3(0, 0.82, 0), DARK_IRON, Vector3(0, 45, 0), 4)
 
 
 func _held_spear() -> Kit:
