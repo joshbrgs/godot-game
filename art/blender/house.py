@@ -30,6 +30,8 @@ PALETTE = {
 	"ember": ("ffb347", "PLAIN", False),
 	"team": ("e6e6e6", "PLAIN", True),
 	"dark_team": ("b4b4b4", "PLAIN", True),
+	"team_cloth": ("e6e6e6", "CLOTH", True),
+	"dark_team_cloth": ("b4b4b4", "CLOTH", True),
 }
 
 
@@ -374,8 +376,8 @@ def longhouse(h, joined):
 		window(h, x, -upper_y - 0.03, floor_z + 0.95, -1, 0.5, 0.6)
 	banner_x = mid - width * 0.45 if not joined & 1 else mid - width * 0.42
 	h.box((0.06, 0.6, 0.06), (banner_x, -upper_y - 0.3, eave - 0.3), "timber", tag="bannerpole")
-	h.box((0.5, 0.04, 1.1), (banner_x, -upper_y - 0.55, eave - 0.9), "team", tag="banner")
-	h.box((0.5, 0.05, 0.14), (banner_x, -upper_y - 0.55, eave - 1.25), "dark_team", tag="bannerstripe")
+	h.box((0.5, 0.04, 1.1), (banner_x, -upper_y - 0.55, eave - 0.9), "team_cloth", tag="banner")
+	h.box((0.5, 0.05, 0.14), (banner_x, -upper_y - 0.55, eave - 1.25), "dark_team_cloth", tag="bannerstripe")
 	# Back: chimney and a lean-to over a woodpile.
 	chimney(h, mid + width * 0.22, upper_y * 0.4, eave - 0.3, ridge + 0.6)
 	window(h, mid - width * 0.1, upper_y + 0.03, floor_z + 0.95, 1, 0.5, 0.6)
