@@ -134,6 +134,43 @@ func test_workers_with_bones_chop_with_an_axe() -> void:
 
 
 
+func test_armour_they_wear_shows_on_their_bodies() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
+	unit.squad.rig().forced = true
+	await _frames(2)
+	var worn := func() -> Array:
+		var skeleton := _first_body(unit).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		return skeleton.get_children().filter(func(child: Node) -> bool:
+				return child.name == Outfits.WORN and not child.is_queued_for_deletion())
+	_check((worn.call() as Array).is_empty(), "soldiers wear no armour of their own")
+	unit.squad.show_gear(GearData.Slot.ARMOR, load("res://data/gear/mail.tres") as GearData)
+	var mail: Array = worn.call()
+	_check(mail.size() == 1 and (mail[0] as MeshInstance3D).mesh.resource_path.ends_with("mail.res"), "mail when they are given it")
+	var outfit := mail[0] as MeshInstance3D if mail else null
+	_check(outfit != null and outfit.skin != null and outfit.get_node(outfit.skeleton) is Skeleton3D
+			and outfit.skin.get_bind_count() > 50, "on the bones of the body, to bend with it")
+	_check(outfit != null and outfit.mesh.get_surface_count() == 2 and outfit.get_surface_override_material(1) != outfit.get_surface_override_material(0),
+			"with sleeves in the colour of their clothes")
+	unit.squad.show_gear(GearData.Slot.ARMOR, load("res://data/gear/plate.tres") as GearData)
+	var plate: Array = worn.call()
+	_check(plate.size() == 1 and (plate[0] as MeshInstance3D).mesh.resource_path.ends_with("plate.res"), "plate instead, not over it")
+	var corpse := unit.squad.figure(1)
+	_check(corpse != null and corpse.find_child(Outfits.WORN, true, false) != null, "the dead keep it on")
+	corpse.free()
+	unit.squad.show_gear(GearData.Slot.ARMOR, null)
+	_check((worn.call() as Array).is_empty(), "and nothing once it is taken off")
+	_check(Outfits.covers_head(&"mail", &"") and not Outfits.covers_head(&"padded", &""), "mail has a hood, padding none")
+	var dwarves := game.entities.spawn_unit(load("res://data/units/hammerguard.tres") as UnitData, 0, Vector3(8, 0, 0))
+	dwarves.squad.rig().forced = true
+	await _frames(2)
+	var own := _first_body(dwarves).find_child(Outfits.WORN, true, false) as MeshInstance3D
+	_check(own != null and own.mesh.resource_path.ends_with("mail_dwarf.res"), "dwarves in their own cut of the mail of their kind")
+	dwarves.squad.show_gear(GearData.Slot.ARMOR, load("res://data/gear/padded.tres") as GearData)
+	own = _first_body(dwarves).find_children(Outfits.WORN, "", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())[0]
+	_check(own.mesh.resource_path.ends_with("padded.res"), "and in plain padding, as no dwarf has cut that")
+
+
 func test_every_kind_looks_like_itself_with_bones() -> void:
 	await _clear()
 	var legion := game.entities.spawn_unit(load("res://data/units/legionary.tres") as UnitData, 0, Vector3.ZERO)

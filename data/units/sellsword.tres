@@ -35,6 +35,7 @@ soldier_scale = 0.68
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
 rig_cloth = Color(0.427, 0.357, 0.290, 1)
+rig_outfit = &"padded"
 attack = SubResource("attack")
 cost = SubResource("cost")
 train_time = 4.0
