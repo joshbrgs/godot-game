@@ -206,7 +206,7 @@ func _add_upgrades(options: Array[Option]) -> void:
 			&"barracks": score = 0.66 if second else 0.56
 			&"market": score = 0.54
 			&"archery_range": score = 0.55 if second else 0.5
-			&"smithy": score = 0.52 if second else 0.47
+			&"smithy": score = (0.52 if second else 0.47) + (0.1 if _are_smiths() else 0.0)
 			&"shrine": score = 0.45
 			&"mine": score = 0.55
 			&"mill": score = 0.53
@@ -235,12 +235,19 @@ func _add_research(options: Array[Option]) -> void:
 			options.append(Option.new(_research_score(technology), technology.cost, _research.bind(building, technology)))
 
 
+func _are_smiths() -> bool:
+	var faction := _ai.game.faction_of(_ai.player_id)
+	return faction != null and faction.smithcraft > 0.0
+
+
 func _research_score(technology: Technology) -> float:
 	var score := 0.38
 	if technology.effects.any(func(e: TechEffect) -> bool: return e.stat == TechEffect.Stat.INCOME):
 		score = 0.61
 	elif technology.shared:
 		score = {&"keep": 0.64, &"barracks": 0.58, &"smithy": 0.58, &"archery_range": 0.56, &"shrine": 0.5}.get(technology.building, 0.42)
+	if technology.building == &"smithy" and _are_smiths():
+		score += 0.05
 	if technology.trains:
 		# Spears are urgent once somebody comes on horseback.
 		score = 0.7 if _ai.intel.remembered_units().any(func(u: AiIntel.UnitSighting) -> bool: return u.data.armor == AttackData.Armor.CAVALRY) else 0.6
@@ -353,7 +360,7 @@ func _add_buildings(options: Array[Option]) -> void:
 	if barracks >= 1 and _count(&"archery_range") < 1:
 		_add_building(options, 0.77, &"archery_range", _place_in_base)
 	if barracks >= 1 and markets >= 1 and _count(&"tavern") + markets >= 2 and _count(&"smithy") < 1:
-		_add_building(options, 0.58, &"smithy", _place_in_base)
+		_add_building(options, 0.7 if _are_smiths() else 0.58, &"smithy", _place_in_base)
 	if _count(&"stable") < 1 and barracks >= 1 and markets >= 2:
 		_add_building(options, 0.57, &"stable", _place_in_base)
 	var trees: Variant = _nearest_trees()

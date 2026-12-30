@@ -8,6 +8,11 @@ signal sprung(at: Vector3, victim: Unit)
 
 const INTERVAL := 3
 const COST := 15.0
+## The same for peoples who know the woods ([member Faction.woodcraft]). Theirs hurt more, and one more
+## of a squad; and they may lay more of them.
+const COST_OF_WOODCRAFT := 8.0
+const MOST_OF_WOODCRAFT := 20
+const WORSE := 1.5
 ## What whoever takes one apart gets back.
 const SCRAP := 8.0
 const MOST := 12
@@ -154,12 +159,25 @@ static func may_lay(unit: Unit) -> bool:
 	return unit.data.can_be_led() and not unit.is_changed()
 
 
+func _knows_woods(player_id: int) -> bool:
+	var faction := _game.faction_of(player_id)
+	return faction != null and faction.woodcraft
+
+
+func cost(player_id: int) -> float:
+	return COST_OF_WOODCRAFT if _knows_woods(player_id) else COST
+
+
+func most(player_id: int) -> int:
+	return MOST_OF_WOODCRAFT if _knows_woods(player_id) else MOST
+
+
 ## Why that player can't lay another one, or empty.
 func trouble(player_id: int) -> String:
-	if count(player_id) >= MOST:
-		return "You can't keep track of more than %d traps" % MOST
-	if _game.economy.account(player_id).wood < COST:
-		return "A trap takes %d wood" % roundi(COST)
+	if count(player_id) >= most(player_id):
+		return "You can't keep track of more than %d traps" % most(player_id)
+	if _game.economy.account(player_id).wood < cost(player_id):
+		return "A trap takes %d wood" % roundi(cost(player_id))
 	return ""
 
 
@@ -169,7 +187,7 @@ func lay(player_id: int, at: Vector3) -> bool:
 	if reason:
 		EventBus.notice.emit(player_id, reason)
 		return false
-	_game.economy.account(player_id).wood -= COST
+	_game.economy.account(player_id).wood -= cost(player_id)
 	_add(at, player_id)
 	return true
 
@@ -232,10 +250,12 @@ func _physics_process(_delta: float) -> void:
 			if unit.owner_id == trap.owner_id or unit.data.is_boat or unit.is_hidden() or not _game.diplomacy.are_enemies(unit.owner_id, trap.owner_id):
 				continue
 			var gap := Vector2(unit.global_position.x - trap.at.x, unit.global_position.z - trap.at.z).length()
-			if unit.sneaking and not trap.known.has(unit.owner_id):
+			if (unit.sneaking or _knows_woods(unit.owner_id)) and not trap.known.has(unit.owner_id):
 				trap.known[unit.owner_id] = true
 				_show(trap)
 				EventBus.notice.emit(unit.owner_id, "There is a trap here. Sneak up to it to take it apart")
+			if trap.known.has(unit.owner_id) and _knows_woods(unit.owner_id) and not unit.sneaking:
+				continue # They step over what they have seen.
 			if gap > TRIGGER + unit.data.radius:
 				continue
 			_remove(trap, not unit.sneaking)
@@ -250,12 +270,13 @@ func _physics_process(_delta: float) -> void:
 func _spring(trap: Trap, unit: Unit) -> void:
 	var before := unit.health.current
 	var most := unit.health.maximum
-	var harm := most * BREAKS
+	var worse := WORSE if _knows_woods(trap.owner_id) else 1.0
+	var harm := most * minf(BREAKS * worse, 0.6)
 	if unit.data.soldiers > 1 or unit.led():
 		var each := most / unit.squad.alive
-		harm = minf(HARM, each * CAPTAINS_LUCK) if unit.led() else minf(HARM, each) * mini(SWEPT if trap.log else VICTIMS, unit.squad.alive)
+		harm = minf(HARM * worse, each * minf(CAPTAINS_LUCK * worse, 0.9)) if unit.led() else minf(HARM * worse, each) * mini((SWEPT if trap.log else VICTIMS) + int(_knows_woods(trap.owner_id)), unit.squad.alive)
 	elif not unit.data.is_machine():
-		harm = HARM * VICTIMS # Trolls are only annoyed.
+		harm = HARM * worse * VICTIMS # Trolls are only annoyed.
 	if unit.riders() > 0:
 		unit.hurt_mount(INF, unit.led() != null and unit.is_riding())
 	unit.squad.struck_from = trap.at

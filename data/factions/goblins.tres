@@ -71,6 +71,7 @@ never_sleeps = true
 climbs_walls = true
 blights_land = true
 is_cruel = true
+skin = Color(0.576, 0.659, 0.29, 1)
 brood = 0.6
 never_builds = Array[StringName]([&"mill"])
 display_name = "The Goblins"

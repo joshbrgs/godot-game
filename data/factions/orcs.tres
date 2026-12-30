@@ -53,17 +53,37 @@ applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("e24")
 stat = 8
-amount = -0.12
+amount = -0.15
 applies_to = Array[StringName]([&"market"])
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e24")
+stat = 11
+amount = 0.12
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("e24")
+stat = 12
+amount = 0.12
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("e24")
+stat = 9
+amount = -0.1
+applies_to = Array[StringName]([&"barracks", &"archery_range", &"stable"])
 
 [resource]
 script = ExtResource("e25")
 id = &"orcs"
 is_cruel = true
+smithcraft = 0.5
+skin = Color(0.435, 0.541, 0.306, 1)
 display_name = "The Orcs"
-description = "Clans who settle everything by hand. Ravagers replace Ironguards, War Trolls replace Siege Rams. Whoever fights up close does 8% more damage, but magic hurts the army 10% more and markets earn 12% less. They respect effigies and whoever is feared."
+description = "Clans who settle everything by hand. Ravagers replace Ironguards, War Trolls replace Siege Rams. Their skin is so thick that blades and arrows hurt them 12% less, and whoever fights up close does 8% more damage. Nobody has better smiths: weapons gain half as much again from them, and armour comes a tier earlier and a quarter cheaper. But magic hurts the army 10% more, it takes 10% longer to train, and markets earn 15% less. They respect effigies and whoever is feared."
 units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"ram": ExtResource("e1")})
-effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("e5"): ExtResource("e6"), ExtResource("e9"): ExtResource("e10"), ExtResource("e13"): ExtResource("e14"), ExtResource("e17"): ExtResource("e18"), ExtResource("e21"): ExtResource("e22")})
 wood = Color(0.78, 0.66, 0.58, 1)

@@ -89,8 +89,11 @@ func _explain(building: Building) -> void:
 	var faction := game.faction_of(Match.LOCAL_PLAYER)
 	for technology in _buttons:
 		if _buttons[technology].is_hovered() or _buttons[technology].has_focus():
+			var more := game.research.craft(Match.LOCAL_PLAYER, technology)
 			_explained.text = "%s  (%s)" % [faction.wording(technology.description) if faction else technology.description,
 					"for all you own" if technology.shared else "for this building"]
+			if more > 0.0:
+				_explained.text += "  Your smiths get %d%% more out of it" % roundi(more * 100)
 	for i in range(1, _tier_buttons.size()):
 		if _tier_buttons[i].is_hovered() or _tier_buttons[i].has_focus():
 			_explained.text = Describe.tier(building.data.upgrades[i - 1], faction)

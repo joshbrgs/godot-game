@@ -12,6 +12,15 @@ func total() -> int:
 	return gold + wood + ore + food
 
 
+func scaled(share: float) -> Cost:
+	var other := Cost.new()
+	other.gold = roundi(gold * share)
+	other.wood = roundi(wood * share)
+	other.ore = roundi(ore * share)
+	other.food = roundi(food * share)
+	return other
+
+
 func amount(kind: Account.Kind) -> int:
 	return [gold, wood, ore, food][kind]
 

@@ -165,8 +165,9 @@ func _buy_gear() -> void:
 	choice.reverse()
 	for unit: Unit in veterans.slice(0, 4):
 		for gear in choice:
-			if (game.digs.can_bear(unit, gear.item()) and account.gold >= gear.cost.gold * RICH and account.ore >= gear.cost.ore * RICH
-					and account.wood >= gear.cost.wood * RICH and account.food >= gear.cost.food * RICH):
+			var price := game.cargo.price(player_id, gear)
+			if (game.digs.can_bear(unit, gear.item()) and account.gold >= price.gold * RICH and account.ore >= price.ore * RICH
+					and account.wood >= price.wood * RICH and account.food >= price.food * RICH):
 				submit(BuyGearCommand.new(player_id, gear.id, unit.entity_id))
 				return
 

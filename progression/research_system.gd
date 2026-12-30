@@ -33,7 +33,7 @@ func setup(game: Match, player_count: int) -> void:
 func inherit(from: int, to: int) -> void:
 	_add_effects(_players[to], _game.faction_of(to).effects if _game.faction_of(to) else ([] as Array[TechEffect]))
 	for id in _players[from].done:
-		_gain(_players[to], get_technology(id))
+		_gain(to, get_technology(id))
 
 
 func get_technology(id: StringName) -> Technology:
@@ -117,7 +117,7 @@ func abilities() -> Array[Ability]:
 
 ## Gives a player a shared technology.
 func complete(player_id: int, technology: Technology) -> void:
-	_gain(_players[player_id], technology)
+	_gain(player_id, technology)
 	for unit in _game.entities.all_units():
 		if unit.owner_id == player_id:
 			unit.refresh_stats()
@@ -136,22 +136,29 @@ func save_state() -> Array:
 func load_state(states: Array) -> void:
 	for player_id in states.size():
 		for id: StringName in states[player_id]:
-			_gain(_players[player_id], get_technology(id))
+			_gain(player_id, get_technology(id))
 
 
-func _gain(player: PlayerResearch, technology: Technology) -> void:
+func _gain(player_id: int, technology: Technology) -> void:
+	var player := _players[player_id]
 	player.done[technology.id] = true
 	if technology.ability:
 		for id in technology.ability.units:
 			player.abilities[id] = technology.ability
-	_add_effects(player, technology.effects)
+	_add_effects(player, technology.effects, 1.0 + craft(player_id, technology))
 
 
-func _add_effects(player: PlayerResearch, effects: Array[TechEffect]) -> void:
+## How much more that player gets out of it than others, as a share.
+func craft(player_id: int, technology: Technology) -> float:
+	var faction := _game.faction_of(player_id)
+	return faction.smithcraft if faction and technology.building == &"smithy" else 0.0
+
+
+func _add_effects(player: PlayerResearch, effects: Array[TechEffect], share := 1.0) -> void:
 	for effect in effects:
 		var by_id: Dictionary = player.bonuses.get_or_add(effect.stat, {})
 		for id in effect.applies_to:
-			by_id[id] = by_id.get(id, 0.0) + effect.amount
+			by_id[id] = by_id.get(id, 0.0) + effect.amount * share
 
 
 ## Shared ones are only paid for once, however many buildings could do it.

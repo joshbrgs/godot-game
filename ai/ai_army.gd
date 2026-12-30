@@ -276,9 +276,11 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 
 ## On the roads and forest paths that lead home, while nobody is there.
 func _lay_traps(reserve: Array[Unit]) -> void:
-	if _ai.time < maxf(_next_trap, TRAPS_AFTER) or not _is_at_war() or _ai.account().wood < TRAP_WOOD or _ai.game.traps.count(_ai.player_id) >= TRAPS:
+	var faction := _ai.game.faction_of(_ai.player_id)
+	var crafty := faction != null and faction.woodcraft
+	if _ai.time < maxf(_next_trap, TRAPS_AFTER / 2.0 if crafty else TRAPS_AFTER) or not _is_at_war() or _ai.account().wood < TRAP_WOOD or _ai.game.traps.count(_ai.player_id) >= (TRAPS * 2 if crafty else TRAPS):
 		return
-	_next_trap = _ai.time + TRAP_EVERY
+	_next_trap = _ai.time + (TRAP_EVERY / 2.0 if crafty else TRAP_EVERY)
 	var able := reserve.filter(func(u: Unit) -> bool: return TrapSystem.may_lay(u))
 	var way := Vector3.BACK.rotated(Vector3.UP, hash([_ai.player_id, int(_ai.time)]) % 628 / 100.0)
 	var near := _ai.home().global_position + way * TRAPS_FROM_HOME

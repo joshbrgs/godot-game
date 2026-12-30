@@ -15,6 +15,8 @@ const FULL_SIZE := 768.0
 ## Trees keep this far from ore, to leave room for a mine.
 const SITE_CLEARANCE := 6.0
 const MAX_UNEVENNESS := 1.6
+## Room for so many more of a kind is made at once.
+const SPARE := 16
 ## Side of a block, in cells.
 const BLOCK := 16
 const LIT := Color.WHITE
@@ -77,6 +79,8 @@ var _game: Match
 var _wood: Dictionary[Vector2i, float] = {}
 ## Every cell that had a tree at first.
 var _planted: Array[Vector2i] = []
+## Those that came up later.
+var _sprouted: Dictionary[Vector2i, bool] = {}
 ## Which unit is chopping a tree. One each, so that they don't stand in each other.
 var _claims: Dictionary[Vector2i, int] = {}
 ## Trees as drawn. Felled ones stay until the local player sees that they are gone.
@@ -122,20 +126,24 @@ func setup(game: Match) -> void:
 			area = area.expand(position_of(cell))
 		block.middle = Vector2(area.get_center().x, area.get_center().z)
 		for kind: Kind in counts[key]:
-			var trees := MultiMesh.new()
-			trees.transform_format = MultiMesh.TRANSFORM_3D
-			trees.use_colors = true
-			trees.mesh = _simple(kind)
-			trees.instance_count = counts[key][kind]
-			block.trees[kind] = trees
-			var visual := MultiMeshInstance3D.new()
-			visual.multimesh = trees
-			visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-			visual.custom_aabb = area.grow(5.0).expand(area.end + Vector3.UP * TALLEST)
-			visual.visibility_range_end = VISIBLE_RANGE
-			add_child(visual)
+			_add_trees(block, kind, counts[key][kind], area.grow(5.0).expand(area.end + Vector3.UP * TALLEST))
 		for cell in block.indices:
 			_draw_tree(cell, Look.HIDDEN)
+
+
+func _add_trees(block: Block, kind: Kind, count_of_them: int, area: AABB) -> void:
+	var trees := MultiMesh.new()
+	trees.transform_format = MultiMesh.TRANSFORM_3D
+	trees.use_colors = true
+	trees.mesh = _simple(kind)
+	trees.instance_count = count_of_them
+	block.trees[kind] = trees
+	var visual := MultiMeshInstance3D.new()
+	visual.multimesh = trees
+	visual.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	visual.custom_aabb = area
+	visual.visibility_range_end = VISIBLE_RANGE
+	add_child(visual)
 
 
 ## Tall trees for somebody who stands at [param eyes]. Call it again now and then as they walk.
@@ -179,7 +187,11 @@ func _change_model(block: Block, model: Model) -> void:
 		return
 	block.model = model
 	for kind in block.trees:
-		block.trees[kind].mesh = _simple(kind) if model == Model.SIMPLE else load("res://art/models/woods/%s.res" % TALL_MODELS[kind][model - 1])
+		block.trees[kind].mesh = _mesh(kind, model)
+
+
+static func _mesh(kind: Kind, model: Model) -> Mesh:
+	return _simple(kind) if model == Model.SIMPLE else load("res://art/models/woods/%s.res" % TALL_MODELS[kind][model - 1])
 
 
 ## With its material, since a tall one has several of its own.
@@ -278,6 +290,54 @@ func chop(cell: Vector2i, amount: float, from := Vector3.INF) -> float:
 
 
 ## Knocks down whatever grows there. Nobody gets the wood.
+## A young tree with so much wood comes up there. False if none can.
+func grow(cell: Vector2i, wood: float) -> bool:
+	if _wood.has(cell) or not _can_grow(cell):
+		return false
+	_wood[cell] = wood
+	_sprouted[cell] = true
+	if not _looks.has(cell): # Or one stands there that nobody has seen fall.
+		_make_room(cell)
+	if _is_drawn:
+		_refresh_block(_blocks[_block_of(cell)])
+	return true
+
+
+func _make_room(cell: Vector2i) -> void:
+	var key := _block_of(cell)
+	if not _blocks.has(key):
+		_blocks[key] = Block.new()
+		_blocks[key].middle = (Vector2(key) + Vector2.ONE * 0.5) * BLOCK * PlacementSystem.CELL
+	var block := _blocks[key]
+	var kind := kind_of(cell)
+	_kinds[cell] = kind
+	if not block.trees.has(kind):
+		var side := BLOCK * PlacementSystem.CELL
+		var area := AABB(Vector3(key.x * side, position_of(cell).y - TALLEST, key.y * side), Vector3(side, TALLEST * 3.0, side))
+		_add_trees(block, kind, 0, area.grow(5.0))
+		block.trees[kind].mesh = _mesh(kind, block.model)
+	var trees := block.trees[kind]
+	var taken: Dictionary[int, bool] = {}
+	for other in block.indices:
+		if _kinds[other] == kind:
+			taken[block.indices[other]] = true
+	var free := 0
+	while taken.has(free):
+		free += 1
+	_looks[cell] = Look.HIDDEN
+	block.indices[cell] = free
+	if free < trees.instance_count:
+		_draw_tree(cell, Look.HIDDEN)
+		return
+	# This forgets where all of them are.
+	trees.instance_count = free + SPARE
+	for i in range(free, trees.instance_count):
+		trees.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	for other in block.indices:
+		if _kinds[other] == kind:
+			_draw_tree(other, _looks[other])
+
+
 func blast(at: Vector3, radius: float) -> void:
 	var reach := ceili(radius / PlacementSystem.CELL)
 	var middle := Vector2i((Vector2(at.x, at.z) / PlacementSystem.CELL).floor())
@@ -332,7 +392,11 @@ func save_state() -> Dictionary:
 		var left: float = _wood.get(cell, 0.0)
 		if left < WOOD_PER_TREE:
 			cut[cell] = left
-	return {cut = cut, remembered = remembered}
+	var sprouted: Dictionary[Vector2i, float] = {}
+	for cell in _sprouted:
+		if _wood.has(cell):
+			sprouted[cell] = _wood[cell]
+	return {cut = cut, remembered = remembered, sprouted = sprouted}
 
 
 func load_state(state: Dictionary) -> void:
@@ -348,6 +412,8 @@ func load_state(state: Dictionary) -> void:
 		if not _wood.has(cell) and not kept.has(cell):
 			_looks.erase(cell)
 			_blocks[_block_of(cell)].indices.erase(cell)
+	for cell: Vector2i in state.get("sprouted", {}):
+		grow(cell, state.sprouted[cell])
 
 
 func _refresh_block(block: Block) -> void:

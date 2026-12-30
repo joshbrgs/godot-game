@@ -58,6 +58,7 @@ var town_dressing := TownDressing.new()
 var climbs := ClimbSystem.new()
 var appetite := AppetiteSystem.new()
 var blight := Blight.new()
+var groves := ElderGroves.new()
 var renown := RenownSystem.new()
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
@@ -159,12 +160,13 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["RenownSystem", renown]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["RenownSystem", renown]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
 	appetite.setup(self)
 	blight.setup(self)
+	groves.setup(self)
 	renown.setup(self)
 	night_raids.setup(self)
 	curses.setup(self)
@@ -194,6 +196,8 @@ func _tint(player_id: int) -> void:
 		_player_materials[player_id].set_shader_parameter(&"wood_tint", faction.wood)
 		_player_materials[player_id].set_shader_parameter(&"stone_tint", faction.stone)
 		_player_materials[player_id].set_shader_parameter(&"thatch_tint", faction.thatch)
+		var skin := faction.skin
+		_player_materials[player_id].set_shader_parameter(&"skin_tone", Vector3(skin.r, skin.g, skin.b))
 
 
 ## Those who were there from the beginning.
@@ -292,6 +296,7 @@ func save_state() -> Dictionary:
 		roads = roads.save_state(),
 		traps = traps.save_state(),
 		blight = blight.save_state(),
+		groves = groves.save_state(),
 		renown = renown.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
@@ -334,6 +339,7 @@ func _load_pending() -> bool:
 	roads.load_state(state.roads)
 	traps.load_state(state.get("traps", []))
 	blight.load_state(state.get("blight", []))
+	groves.load_state(state.get("groves", {}))
 	renown.load_state(state.get("renown", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)

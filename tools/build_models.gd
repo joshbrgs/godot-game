@@ -34,6 +34,7 @@ const FROST := Color("8fd6ff")
 const HEALING := Color("8fe08a")
 const EMBER := Color("ffb347")
 const ORC := Color("6f8a4e")
+const ELDER_BARK := Color("83705a")
 const CLAY := Color("8c6040")
 const GOBLIN := Color("93a84a")
 const DEMON := Color("8a3a3e")
@@ -2000,38 +2001,84 @@ func _vikingr_keep(tier: int) -> Kit:
 	return kit
 
 
-## White spires around a tree.
+## The Elder Tree. A keep has grown inside of it, and grows with it.
 func _elves_keep(tier: int) -> Kit:
 	var kit := Kit.new()
-	var stone := PALE_STONE.lightened(0.1)
+	var bark := ELDER_BARK
 	var leaves := Color("6f9a56")
-	kit.cylinder(3.7, 3.85, 0.5, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 12)
-	kit.cylinder(3.1, 3.4, 1.6 + 0.3 * tier, Vector3.ZERO, stone, Vector3.ZERO, 12)
-	var terrace := 1.6 + 0.3 * tier
-	kit.cylinder(3.25, 3.15, 0.25, Vector3.UP * terrace, stone.lightened(0.1), Vector3.ZERO, 12)
-	kit.cylinder(3.18, 3.22, 0.18, Vector3.UP * (terrace - 0.4), Kit.team(0.95), Vector3.ZERO, 12)
-	var spires := 2 + tier
-	for i in spires:
-		var angle := TAU * (i + 0.5) / spires + PI / 2.0
-		var at := Vector3(cos(angle), 0, sin(angle)) * 2.65
-		var height := terrace + 2.6 + 0.5 * tier + (0.8 if i % 2 else 0.0)
-		kit.cylinder(0.42, 0.62, height, at, stone, Vector3.ZERO, 8)
-		kit.cylinder(0.62, 0.42, 0.3, at + Vector3.UP * height, stone.lightened(0.12), Vector3.ZERO, 8)
-		kit.cone(0.58, 2.2 + 0.2 * tier, at + Vector3.UP * (height + 0.3), Kit.team(0.85), Vector3.ZERO, 8)
-		kit.box(Vector3(0.2, 0.5, 0.2), at * 1.18 + Vector3.UP * (height - 1.0), EMBER, Vector3(0, -rad_to_deg(angle), 0))
-	# The tree grows with the keep.
-	var trunk := terrace + 1.9 + 0.7 * tier
-	kit.cylinder(0.3, 0.6, trunk, Vector3.ZERO, WHITE.darkened(0.1), Vector3.ZERO, 7)
-	for i in 5:
-		var angle := TAU * i / 5.0
-		var out := Vector3(cos(angle), 0, sin(angle)) * (0.75 + 0.2 * tier)
-		kit.ball(0.85 + 0.16 * tier, Vector3(out.x, trunk - 0.7 + 0.25 * (i % 2), out.z), leaves.darkened(0.08 * (i % 3)), 0.75)
-	kit.ball(1.05 + 0.2 * tier, Vector3(0, trunk, 0), leaves.lightened(0.12), 0.85)
-	_door(kit, Vector3(0, 0.3, 3.2), 1.1, 1.3)
-	kit.cylinder(0.0, 0.75, 0.6, Vector3(0, 1.75, 3.2), stone.lightened(0.12), Vector3(0, 45, 0), 4)
-	kit.box(Vector3(1.8, 0.35, 0.8), Vector3(0, 0, 3.55), DARK_STONE)
+	var trunk := 5.2 + 1.35 * tier
+	var girth := 1.8 + 0.16 * tier
+	kit.cylinder(3.75, 3.9, 0.35, Vector3.ZERO, MOSSY_STONE, Vector3.ZERO, 14)
+	# The trunk narrows, and then spreads again where the boughs begin.
+	kit.cylinder(girth * 1.12, girth * 1.6, 1.3, Vector3.UP * 0.2, bark.darkened(0.12), Vector3.ZERO, 11)
+	kit.cylinder(girth * 0.86, girth * 1.12, trunk * 0.4, Vector3.UP * 1.5, bark, Vector3(0, 9, 0), 11)
+	kit.cylinder(girth * 0.95, girth * 0.86, trunk * 0.6 - 1.5, Vector3.UP * (1.5 + trunk * 0.4), bark.lightened(0.05), Vector3(0, 18, 0), 11)
+	# Its bark has turned with the centuries.
+	for i in 9:
+		var last := Vector3.INF
+		for j in 6:
+			var part := j / 5.0
+			var angle := TAU * i / 9.0 + part * 0.9
+			var out := girth * lerpf(1.22, 0.9, minf(part * 1.8, 1.0)) + 0.02
+			var next := Vector3(sin(angle) * out, 1.3 + part * (trunk - 1.6), cos(angle) * out)
+			if last != Vector3.INF and not (j == 1 and absf(angle_difference(angle, 0.0)) < 0.6):
+				kit.rod(last, next, 0.17, bark.darkened(0.16 if i % 2 else 0.05), 5)
+			last = next
+	# Roots like walls. None of them in front of the gate.
+	var roots := 9
+	for i in roots:
+		var angle := TAU * (i + 0.5) / roots
+		if absf(angle_difference(angle, 0.0)) < 0.5:
+			continue
+		var out := Vector3(sin(angle), 0, cos(angle))
+		var aside := Vector3(out.z, 0, -out.x) * (0.45 if i % 2 else -0.4)
+		kit.rod(out * girth * 0.9 + Vector3.UP * (2.6 + 0.4 * (i % 3)), out * girth * 1.6 + Vector3.UP * 1.05, 0.42, bark.darkened(0.06), 6)
+		kit.rod(out * girth * 1.5 + Vector3.UP * 1.15, out * 3.35 + aside + Vector3.UP * 0.2, 0.34, bark.darkened(0.1), 6)
+	# Boughs, and a crown that is a wood by itself.
+	var boughs := 7 + tier
+	for i in boughs:
+		var angle := TAU * i / boughs + 0.3
+		var out := Vector3(sin(angle), 0, cos(angle))
+		var tip := out * (3.9 + 0.3 * tier + 0.6 * (i % 2)) + Vector3.UP * (trunk + 0.3 + 0.75 * (i % 3))
+		var elbow := out * 2.3 + Vector3.UP * (trunk - 0.5 + 0.3 * (i % 2))
+		kit.rod(Vector3.UP * (trunk - 1.7) + out * girth * 0.5, elbow, 0.5, bark, 6)
+		kit.rod(elbow, tip, 0.32, bark, 5)
+		kit.ball(1.75 + 0.12 * tier, tip - Vector3.UP * 0.8, leaves.darkened(0.07 * (i % 3)), 0.72)
+		kit.ball(1.5 + 0.12 * tier, tip * Vector3(0.6, 1, 0.6) + Vector3.UP * (0.7 + 0.4 * (i % 2)), leaves.lightened(0.05 * (i % 3)), 0.8)
+	kit.ball(2.7 + 0.25 * tier, Vector3.UP * (trunk + 0.9), leaves.lightened(0.1), 0.9)
+	kit.ball(1.7 + 0.2 * tier, Vector3(0.6, trunk + 3.6 + 0.3 * tier, -0.5), leaves.lightened(0.18), 0.95)
+	# Lanterns hang from the boughs.
+	for i in boughs:
+		var angle := TAU * i / boughs + 0.3
+		var at := Vector3(sin(angle), 0, cos(angle)) * (2.9 + 0.5 * (i % 2)) + Vector3.UP * (trunk - 1.6 - 0.35 * (i % 3))
+		kit.rod(at + Vector3.UP * 0.3, at + Vector3.UP * 1.5, 0.02, DARK_WOOD, 3)
+		kit.ball(0.17, at, EMBER, 1.2)
+	# Galleries go around it, one more with each tier, with lights in the bark.
+	for floor_number in tier:
+		var up := 3.5 + 1.75 * floor_number
+		var wide := girth + 0.75 - 0.1 * floor_number
+		kit.cylinder(wide, wide - 0.45, 0.24, Vector3.UP * up, PALE_STONE.lightened(0.1), Vector3.ZERO, 14)
+		kit.cylinder(wide + 0.02, wide + 0.02, 0.12, Vector3.UP * (up + 0.5), Kit.team(0.95), Vector3.ZERO, 14)
+		for i in 14:
+			var angle := TAU * i / 14.0
+			kit.box(Vector3(0.07, 0.42, 0.07), Vector3(sin(angle) * (wide - 0.04), up + 0.2, cos(angle) * (wide - 0.04)), PALE_STONE.lightened(0.15))
+		for i in 5:
+			var angle := TAU * (i + 0.5 * (floor_number % 2)) / 5.0
+			kit.box(Vector3(0.34, 0.68, 0.24), Vector3(sin(angle), 0, cos(angle)) * girth * 0.88 + Vector3.UP * (up + 0.45), EMBER, Vector3(0, rad_to_deg(angle), 0))
+	# White spires stand among the roots.
+	for i in 1 + tier:
+		var angle := PI + (i - tier / 2.0) * 1.0
+		var at := Vector3(sin(angle), 0, cos(angle)) * 3.1
+		var height := 3.0 + 0.5 * tier + 0.6 * (i % 2)
+		kit.cylinder(0.32, 0.45, height, at, PALE_STONE.lightened(0.12), Vector3.ZERO, 8)
+		kit.cone(0.48, 1.7, at + Vector3.UP * height, Kit.team(0.85), Vector3.ZERO, 8)
+	var front := girth * 1.6
+	_door(kit, Vector3(0, 0.3, front - 0.12), 1.2, 1.5)
 	for side: float in [-1.0, 1.0]:
+		kit.rod(Vector3(0.95 * side, 0.2, front + 0.25), Vector3(0.62 * side, 1.7, front + 0.1), 0.2, bark.lightened(0.08), 6)
+		kit.rod(Vector3(0.62 * side, 1.7, front + 0.1), Vector3(0, 2.45, front - 0.15), 0.17, bark.lightened(0.08), 6)
 		_banner(kit, Vector3(1.9 * side - 0.25, 0, 3.4), 3.0, 0.8)
+	kit.box(Vector3(1.8, 0.3, 0.9), Vector3(0, 0, 3.5), MOSSY_STONE)
 	return kit
 
 
@@ -2290,9 +2337,9 @@ func _window(kit: Kit, at: Vector3, turn := 0.0) -> void:
 ## how wide the doors are.
 const ROWS: Dictionary[String, Array] = {
 	"vikingr_": [Color("5b4433"), WOOD, THATCH, 1.9, 0.6],
-	"elves_": [Color("d8dad2"), PALE_STONE, Color("5b7f73"), 2.0, 0.55],
+	"elves_": [],
 	"dwarves_": [STONE, PALE_STONE, SLATE, 0.8, 0.8],
-	"orcs_": [WOOD, DARK_WOOD, LEATHER, 1.7, 0.75],
+	"orcs_": [],
 	"goblins_": [],
 }
 
@@ -2300,8 +2347,10 @@ const ROWS: Dictionary[String, Array] = {
 ## Part of a duplex or a longhouse along x, one to each home, with its doors towards z. See [method _gateway] for
 ## [param goes_on].
 func _row_house(people: String, tier: int, goes_on: int) -> Kit:
-	if people == "goblins_":
-		return _row_mounds(tier, goes_on)
+	match people:
+		"goblins_": return _row_mounds(tier, goes_on)
+		"orcs_": return _row_huts(tier, goes_on)
+		"elves_": return _row_trees(tier, goes_on)
 	var kit := Kit.new()
 	var style := ROWS[people]
 	var high := 1.45 if tier == 1 else 2.35
@@ -2353,20 +2402,71 @@ func _vikingr_house(tier: int) -> Kit:
 	return kit
 
 
-## Round, with a tall roof and a small tree beside it.
+## A tree that was asked to grow hollow, with a door between its roots.
 func _elves_house(tier: int) -> Kit:
 	var kit := Kit.new()
-	var radius := 1.0 + 0.14 * tier
-	var height := 1.2 + 0.45 * tier
-	kit.cylinder(radius + 0.15, radius + 0.25, 0.25, Vector3(-0.15, 0, 0), PALE_STONE, Vector3.ZERO, 9)
-	kit.cylinder(radius * 0.92, radius, height, Vector3(-0.15, 0.1, 0), WHITE, Vector3.ZERO, 9)
-	kit.cone(radius + 0.4, 1.7 + 0.35 * tier, Vector3(-0.15, height + 0.05, 0), Color("5b7f73"), Vector3.ZERO, 9)
-	kit.cylinder(radius * 0.96, radius * 0.96, 0.14, Vector3(-0.15, height - 0.25, 0), Kit.team(1.0), Vector3.ZERO, 9)
-	_door(kit, Vector3(-0.15, 0.1, radius - 0.02), 0.5, 0.95)
-	_window(kit, Vector3(-0.15 - radius * 0.93, 0.75, 0), 90.0)
-	_window(kit, Vector3(-0.15 + radius * 0.93, 0.75, 0), 90.0)
-	kit.cylinder(0.07, 0.11, 1.1, Vector3(1.4, 0, -0.6), WHITE.darkened(0.1), Vector3.ZERO, 5)
-	return kit.ball(0.45, Vector3(1.4, 0.95, -0.6), Color("6f9a56"), 1.1)
+	kit.cylinder(1.45, 1.6, 0.15, Vector3.ZERO, MOSSY_STONE, Vector3.ZERO, 10)
+	_hollow_tree(kit, Vector3(0, 0.05, -0.1), 0.88, 1.9 + 1.0 * (tier - 1), tier)
+	if tier == 2:
+		kit.cylinder(1.22, 0.95, 0.14, Vector3(0, 1.75, -0.1), PALE_STONE.lightened(0.1), Vector3.ZERO, 11)
+		kit.cylinder(1.24, 1.24, 0.09, Vector3(0, 2.1, -0.1), Kit.team(0.95), Vector3.ZERO, 11)
+		for i in 9:
+			kit.box(Vector3(0.05, 0.3, 0.05), Vector3(sin(TAU * i / 9.0) * 1.18, 1.85, cos(TAU * i / 9.0) * 1.18 - 0.1), WHITE)
+	return kit
+
+
+func _hollow_tree(kit: Kit, at: Vector3, girth: float, trunk: float, luck: int) -> void:
+	var bark := ELDER_BARK.darkened(0.04 * (luck % 3))
+	var leaves := Color("6f9a56")
+	kit.within(Transform3D(Basis.IDENTITY, at))
+	kit.cylinder(girth * 0.95, girth * 1.3, 0.6, Vector3.ZERO, bark.darkened(0.1), Vector3.ZERO, 9)
+	kit.cylinder(girth * 0.72, girth * 0.95, trunk - 0.5, Vector3.UP * 0.6, bark, Vector3(0, 20, 0), 9)
+	for i in 7:
+		var angle := TAU * (i + 0.5) / 7.0
+		if absf(angle_difference(angle, 0.0)) < 0.5:
+			continue
+		var out := Vector3(sin(angle), 0, cos(angle))
+		kit.rod(out * girth * 0.85 + Vector3.UP * 0.95, out * girth * 1.65 + Vector3.UP * 0.08, 0.17, bark.darkened(0.08), 5)
+	for i in 5:
+		var angle := TAU * i / 5.0 + luck
+		var out := Vector3(sin(angle), 0, cos(angle)) * girth
+		kit.rod(out * 0.5 + Vector3.UP * (trunk - 0.4), out * 1.0 + Vector3.UP * (trunk + 0.35), 0.13, bark, 5)
+		kit.ball(0.85 + 0.06 * (i % 2), out * 1.02 + Vector3.UP * (trunk + 0.05 + 0.18 * (i % 3)), leaves.darkened(0.07 * ((i + luck) % 3)), 0.8)
+	kit.ball(1.15, Vector3.UP * (trunk + 0.45), leaves.lightened(0.1), 0.95)
+	_door(kit, Vector3(0, 0.08, girth * 1.2), 0.5, 0.95)
+	for side: float in [-1.0, 1.0]:
+		kit.rod(Vector3(0.45 * side, 0, girth * 1.32), Vector3(0.32 * side, 1.0, girth * 1.15), 0.09, bark.lightened(0.1), 5)
+		kit.rod(Vector3(0.32 * side, 1.0, girth * 1.15), Vector3(0, 1.35, girth * 0.98), 0.08, bark.lightened(0.1), 5)
+		kit.box(Vector3(0.26, 0.38, 0.14), Vector3(0.62 * girth * side, 0.95 + 0.25 * (side + 1.0), 0.66 * girth), EMBER, Vector3(0, 43 * side, 0))
+		if trunk > 2.5:
+			kit.box(Vector3(0.24, 0.4, 0.14), Vector3(0.5 * girth * side, 2.25, 0.62 * girth), EMBER, Vector3(0, 40 * side, 0))
+	kit.box(Vector3(0.3, 0.55, 0.04), Vector3(0, 1.42, girth * 0.98), Kit.team(1.0), Vector3(-6, 0, 0))
+	kit.within(Transform3D.IDENTITY)
+
+
+## Trees that have grown together. What is between them is woven out of branches.
+func _row_trees(tier: int, goes_on: int) -> Kit:
+	var kit := Kit.new()
+	var left := -2.0 if goes_on & 1 else -1.6
+	var right := 2.0 if goes_on & 2 else 1.6
+	var wide := right - left
+	var middle := (left + right) / 2.0
+	var high := 1.35 if tier == 1 else 2.2
+	kit.box(Vector3(wide, 0.15, 2.8), Vector3(middle, 0, 0), MOSSY_STONE)
+	kit.box(Vector3(wide, high, 1.5), Vector3(middle, 0.1, -0.15), WHITE.darkened(0.06))
+	for i in 6:
+		var x := left + wide * i / 5.0
+		for z: float in [-0.92, 0.62]:
+			kit.rod(Vector3(x, 0.1, z), Vector3(clampf(x + (0.3 if i % 2 else -0.3), left, right), high + 0.15, z), 0.08, ELDER_BARK, 5)
+	kit.within(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(left, high, -0.15)))
+	kit.cylinder(0.98, 0.98, wide, Vector3.ZERO, Color("6f9a56").darkened(0.08), Vector3(0, 22.5, 0), 8)
+	kit.within(Transform3D.IDENTITY)
+	for x: float in [1.05, -1.4]:
+		kit.box(Vector3(0.3, 0.45, 0.1), Vector3(x, 0.65, 0.6), EMBER)
+		if tier == 2:
+			kit.box(Vector3(0.3, 0.45, 0.1), Vector3(x, 1.55, 0.6), EMBER)
+	_hollow_tree(kit, Vector3(-0.2, 0.05, -0.1), 0.8, high + 0.55, goes_on + tier)
+	return kit
 
 
 ## Half under the ground, with a round door.
@@ -2388,32 +2488,82 @@ func _dwarves_house(tier: int) -> Kit:
 	return kit
 
 
-## A tent of hides over long poles.
+## A squat round hut: rough logs, a domed roof of hides that is held down with bones, and tusks around the door.
 func _orcs_house(tier: int) -> Kit:
 	var kit := Kit.new()
-	var radius := 1.25 + 0.15 * tier
-	var height := 1.9 + 0.35 * tier
-	kit.cylinder(radius + 0.1, radius + 0.2, 0.2, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 8)
-	kit.cylinder(radius * 0.86, radius, 0.6, Vector3.UP * 0.1, WOOD, Vector3.ZERO, 8)
-	for i in 8:
-		var hide := func(u: float, v: float) -> Vector3:
-			var angle := (u - 0.5) * TAU / 8.0
-			var r := lerpf(0.1, radius + 0.18, v) - 0.09 * sin(PI * v) - 0.05 * sin(PI * u) * v
-			return Vector3(sin(angle) * r, 0.65 + height * (1.0 - v) + 0.1 * sin(PI * u) * pow(v, 6.0), cos(angle) * r)
-		kit.within(Transform3D(Basis(Vector3.UP, TAU * i / 8.0), Vector3.ZERO))
-		kit.cloth(hide, 3, 5, LEATHER.lightened(0.12 + 0.09 * (i * 3 % 4)), Vector3(0, 0.6, 1))
-	kit.within(Transform3D.IDENTITY)
-	kit.cylinder(radius * 0.93, radius * 0.98, 0.14, Vector3.UP * 0.5, Kit.team(1.05), Vector3.ZERO, 8)
-	for i in 4:
-		var angle := TAU * (i + 0.5) / 4.0
-		kit.cylinder(0.05, 0.05, 0.9, Vector3(sin(angle) * 0.12, height + 0.3, cos(angle) * 0.12), DARK_WOOD, Vector3(cos(angle) * 28, 0, -sin(angle) * 28), 4)
-	_door(kit, Vector3(0, 0.1, radius - 0.12), 0.6, 0.9)
-	for side: float in [-1.0, 1.0]:
-		kit.cone(0.09, 1.1, Vector3(0.55 * side, 0, radius + 0.05), WHITE, Vector3(0, 0, 16 * side), 5)
-	kit.box(Vector3(0.3, 0.24, 0.34), Vector3(0, 1.25, radius - 0.2), WHITE)
+	kit.cylinder(1.6, 1.7, 0.2, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 9)
+	_hut(kit, Vector3(0, 0.1, -0.1), 1.38, 0.95 + 0.4 * (tier - 1), 1.15 + 0.15 * tier, tier)
 	if tier == 2:
-		kit.box(Vector3(0.1, 1.5, 0.1), Vector3(-1.4, 0, 0.9), DARK_WOOD)
-		kit.box(Vector3(0.06, 0.7, 0.8), Vector3(-1.4, 0.7, 0.5), Kit.team(0.9))
+		kit.box(Vector3(0.1, 1.9, 0.1), Vector3(-1.45, 0, 1.0), DARK_WOOD)
+		kit.box(Vector3(0.05, 0.8, 0.6), Vector3(-1.45, 0.9, 0.68), Kit.team(0.95))
+		_horns(kit, Vector3(0, 2.75, -0.1), 0.16, 1.5)
+	return kit
+
+
+## [param luck] makes each one a little different.
+func _hut(kit: Kit, at: Vector3, radius: float, walls: float, dome: float, luck: int) -> void:
+	kit.cylinder(radius * 0.93, radius * 0.95, walls, at, CLAY.darkened(0.3), Vector3.ZERO, 12)
+	var logs := 14
+	for i in logs:
+		var angle := TAU * (i + 0.5) / logs
+		if absf(angle_difference(angle, 0.0)) < 0.36:
+			continue
+		kit.cylinder(0.1, 0.13, walls + 0.12 * ((i * 5 + luck) % 3), at + Vector3(sin(angle), 0, cos(angle)) * radius,
+				WOOD.darkened(0.08 * ((i + luck) % 3)), Vector3(cos(angle) * -4, 0, sin(angle) * 4), 5)
+	# Hides, one lapped over the next.
+	var hides := 9
+	for i in hides:
+		var hide := func(u: float, v: float) -> Vector3:
+			var turn := (u - 0.5) * TAU / hides * 1.12
+			var up := (1.0 - v) * PI / 2.0
+			var out := (radius + 0.32) * pow(cos(up), 0.8) + 0.05 * u - 0.07 * sin(PI * u) * v
+			return Vector3(sin(turn) * out, sin(up) * dome - 0.16 * v * sin(PI * u), cos(turn) * out)
+		kit.within(Transform3D(Basis(Vector3.UP, TAU * i / hides), at + Vector3.UP * walls))
+		kit.cloth(hide, 3, 5, LEATHER.lightened(0.08 + 0.1 * ((i * 4 + luck) % 4)), Vector3(0, 0.7, 1))
+	# Ribs over the roof keep the wind from taking it.
+	for i in 5:
+		var angle := TAU * (i + 0.5) / 5.0
+		kit.within(Transform3D(Basis(Vector3.UP, angle), at + Vector3.UP * walls))
+		var last := Vector3(0, dome + 0.12, 0.1)
+		for j in 3:
+			var up := PI / 2.0 * (1.0 - (j + 1) / 3.0)
+			var next := Vector3(0, sin(up) * dome + 0.05, cos(up) * (radius + 0.36))
+			kit.rod(last, next, 0.055, WHITE.darkened(0.12), 4)
+			last = next
+	kit.within(Transform3D(Basis.IDENTITY, at))
+	kit.cylinder(0.24, 0.3, 0.16, Vector3.UP * (walls + dome - 0.02), DARK_WOOD, Vector3.ZERO, 7)
+	kit.box(Vector3(0.9, 0.95, 0.5), Vector3(0, 0, radius - 0.12), DARK_WOOD)
+	kit.box(Vector3(0.6, 0.8, 0.06), Vector3(0, 0, radius + 0.13), HOLLOW)
+	kit.box(Vector3(1.05, 0.14, 0.62), Vector3(0, 0.93, radius - 0.08), WOOD)
+	kit.box(Vector3(0.3, 0.26, 0.26), Vector3(0, 1.05, radius + 0.1), WHITE)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.07, 0.03), Vector3(0.07 * side, 1.18, radius + 0.24), HOLLOW)
+		kit.cone(0.1, 1.15, Vector3(0.6 * side, 0, radius + 0.16), WHITE, Vector3(0, 0, 15 * side), 5)
+		kit.box(Vector3(0.24, 0.45, 0.05), Vector3(radius * 0.72 * side, walls * 0.42, radius * 0.72), Kit.team(1.0), Vector3(0, 45 * side, 0))
+	kit.within(Transform3D.IDENTITY)
+
+
+## Huts that have grown into one, with a long roof of hides between them.
+func _row_huts(tier: int, goes_on: int) -> Kit:
+	var kit := Kit.new()
+	var left := -2.0 if goes_on & 1 else -1.6
+	var right := 2.0 if goes_on & 2 else 1.6
+	var wide := right - left
+	var middle := (left + right) / 2.0
+	var walls := 0.95 + 0.4 * (tier - 1)
+	kit.box(Vector3(wide, 0.2, 2.9), Vector3(middle, 0, 0), DARK_STONE)
+	kit.box(Vector3(wide, walls + 0.1, 1.9), Vector3(middle, 0.1, -0.1), CLAY.darkened(0.3))
+	var steps := 8
+	for i in steps:
+		var x := left + wide * (i + 0.5) / steps
+		for z: float in [-1.06, 0.86]:
+			kit.cylinder(0.11, 0.13, walls + 0.1, Vector3(x, 0.1, z), WOOD.darkened(0.08 * (i % 3)), Vector3.ZERO, 5)
+	for i in 4:
+		var hide := func(u: float, v: float) -> Vector3:
+			var around := (v - 0.5) * PI
+			return Vector3(left + wide * (i + u) / 4.0, walls + cos(around) * 0.95 - 0.06 * sin(PI * u), -0.1 + sin(around) * 1.25)
+		kit.cloth(hide, 3, 8, LEATHER.lightened(0.08 + 0.1 * (i * 3 % 4)), Vector3(0, 1, 0.2))
+	_hut(kit, Vector3(-0.35, 0.1, -0.05), 1.3, walls, 1.15 + 0.15 * tier, goes_on + tier)
 	return kit
 
 

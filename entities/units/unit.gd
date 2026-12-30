@@ -58,6 +58,9 @@ const SEEN_IN_WOODS := 4.5
 const THICKET := 3
 const THICKET_RADIUS := 4.5
 const SNEAKING_SPEED := 0.55
+## The same for those at home in the woods, and how much closer others have to come to see them.
+const WOODCRAFT_SPEED := 0.8
+const WOODCRAFT_SEEN := 0.6
 const SNARED_SPEED := 0.5
 ## How much harder the first blow out of hiding hits.
 const AMBUSH := 2.0
@@ -565,11 +568,19 @@ func set_sneaking(value: bool) -> void:
 		refresh_stats()
 
 
+func is_among_trees() -> bool:
+	return game.forest.count_near(Vector2(global_position.x, global_position.z), THICKET_RADIUS) >= THICKET
+
+
+## Whether its people are at home there.
+func knows_woods() -> bool:
+	var faction := game.faction_of(owner_id)
+	return faction != null and faction.woodcraft
+
+
 ## How close others have to come to see it while it sneaks.
 func seen_from() -> float:
-	var at := Vector2(global_position.x, global_position.z)
-	var hidden := game.forest.count_near(at, THICKET_RADIUS) >= THICKET
-	return (SEEN_IN_WOODS if hidden else SEEN_FROM) * lerpf(1.0, 0.7, game.day_night.darkness())
+	return (SEEN_IN_WOODS if is_among_trees() else SEEN_FROM) * (WOODCRAFT_SEEN if knows_woods() else 1.0) * lerpf(1.0, 0.7, game.day_night.darkness())
 
 
 ## Harder on those who don't know that it is there. Gives itself away.
@@ -775,7 +786,7 @@ func refresh_stats() -> void:
 	var burden := 1.0
 	for slot in gear if not is_changed() else {}:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * (SNEAKING_SPEED if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * ((WOODCRAFT_SPEED if knows_woods() else SNEAKING_SPEED) if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 

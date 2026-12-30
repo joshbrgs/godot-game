@@ -8,6 +8,8 @@ extends Node
 
 signal delivered(player_id: int, haul: Dictionary)
 
+## What armour costs born smiths ([member Faction.smithcraft]), as a share.
+const MASTERS_PRICE := 0.75
 ## Everything there is, the plainest first; see [GearData].
 const GEAR: Array[GearData] = [
 	preload("res://data/gear/padded.tres"), preload("res://data/gear/mail.tres"), preload("res://data/gear/plate.tres"),
@@ -62,8 +64,19 @@ static func fits(unit: Unit, gear: GearData) -> bool:
 func wares(player_id: int) -> Array[GearData]:
 	var best := 0
 	for smithy in _smithies(player_id):
-		best = maxi(best, smithy.upgrader.tier)
+		best = maxi(best, smithy.upgrader.tier + int(_are_masters(player_id)))
 	return GEAR.filter(func(g: GearData) -> bool: return not g.is_rare() and g.tier <= best)
+
+
+## Born smiths make everything a tier earlier, and cheaper.
+func _are_masters(player_id: int) -> bool:
+	var faction := _game.faction_of(player_id)
+	return faction != null and faction.smithcraft > 0.0
+
+
+## What that costs this player.
+func price(player_id: int, gear: GearData) -> Cost:
+	return gear.cost.scaled(MASTERS_PRICE) if _are_masters(player_id) else gear.cost
 
 
 ## Into the armoury with it. False if they can't make or pay for it.
@@ -71,8 +84,8 @@ func buy(player_id: int, gear: GearData) -> bool:
 	if gear not in wares(player_id):
 		EventBus.notice.emit(player_id, "No smithy of yours can make that")
 		return false
-	if not _game.economy.account(player_id).spend(gear.cost):
-		EventBus.notice.emit(player_id, "%s cost %s" % [gear.display_name, gear.cost.describe()])
+	if not _game.economy.account(player_id).spend(price(player_id, gear)):
+		EventBus.notice.emit(player_id, "%s cost %s" % [gear.display_name, price(player_id, gear).describe()])
 		return false
 	armoury(player_id).append(gear.item())
 	return true

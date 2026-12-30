@@ -29,6 +29,17 @@ extends Resource
 @export var is_cruel := false
 ## How many more fit into each home, as a share. Their army may be larger by half as much.
 @export var brood := 0.0
+## How much more they get out of what a smithy can learn, as a share. If any, their smiths also make armour a tier
+## earlier, and cheaper; see [CargoSystem].
+@export var smithcraft := 0.0
+## Rest does them good anywhere, and among trees twice as much; see [RecoverySystem].
+@export var mends_alone := false
+## Hard to see when they sneak, and quick; their traps are cheaper and worse to walk into, and they notice those of others.
+@export var woodcraft := false
+## The woods close in around their keeps; see [ElderGroves].
+@export var grows_woods := false
+## What they call a keep, if anything else.
+@export var keep_name := ""
 ## Ids of buildings that they have no use for.
 @export var never_builds: Array[StringName] = []
 
@@ -39,6 +50,8 @@ extends Resource
 @export var wood := Color.WHITE
 @export var stone := Color.WHITE
 @export var thatch := Color.WHITE
+## Of whoever has no colours of their own, and of a captain's hands.
+@export var skin := Color("c99a78")
 
 ## For making up the names of its people.
 @export var first_names := PackedStringArray()

@@ -21,7 +21,7 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 1. **What the play logs show**: the first half hour above all, then pace and prices.
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Each people its own way to play**: the Orcs next, then the rest; see [below](#the-peoples).
+3. **Each people its own way to play**: the Dwarves next, then the Vikingr and the Empire; see [below](#the-peoples).
 4. **Moats**: see below.
 
 ## Towns and earth, what is left
@@ -43,18 +43,10 @@ The others walk, look around, fight and talk on their own; see the [README](READ
 
 ## The peoples
 
-Each should play, look and be fought differently. The Goblins are the first that do: see the [README](README.md#goblins). What the others
+Each should play, look and be fought differently. The [Goblins](README.md#goblins), the [Orcs](README.md#orcs) and
+the [Elves](README.md#elves) do. What the others
 are to become:
 
-- **Orcs: thick skin and heavy hands.**
-  - They shrug off more of every blow than anybody else.
-  - Their smithies are the best there are: better weapons, and terrible damage with them.
-  - They live in huts of hide, bone and rough timber.
-- **Elves: the forest itself.**
-  - The best archers, and at home in the dark of the woods: great at sneaking and at booby traps.
-  - They heal by themselves, away from campfires, keeps and menders.
-  - They build like trees grow, and their keeps stand in thick forest. Founding one raises an **Elder Tree**: huge, ancient and mythical, and
-    the woods close in around it.
 - **Dwarves: stone and powder.**
   - Fantastic miners, with mighty walls and siege engines.
   - They dabble in explosives: charges under walls, kegs, mines in the ground.
@@ -67,6 +59,13 @@ are to become:
 - **The Empire: gold and knights.** The way it is headed already.
   - Gold comes in more readily than for anybody else.
   - Armies built around knights and heavy cavalry.
+
+For the Orcs and the Elves, still missing:
+
+- Barracks, markets and the like that look like theirs. So far that is only keeps and homes; the rest has its colours.
+- A smithy for the Orcs that looks the part, and weapons that nobody else can make.
+- Elves by computer who ambush from the woods, rather than only laying traps there.
+- A great hall inside the Elder Tree that looks like the inside of a tree.
 
 For the Goblins and for cruelty, still missing:
 

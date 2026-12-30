@@ -278,15 +278,34 @@ Choose yours under New match; opponents get different ones as long as there are 
 |---|---|---|---|---|
 | The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks and archery ranges train 10% slower | Arcane Wards: Battlemages learn the Ward |
 | The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Longship for Ferry | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
-| The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
+| The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +12% damage and +8% reach, 15% less from magic; see below | Buildings -15% health, Swordsmen and Ironguards -8% | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
-| The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
+| The Orcs | Ravager for Ironguard, War Troll for Siege Ram | 12% less from blades and arrows, whoever fights up close +8% damage, the best smiths; see below | 10% more from magic, markets -15%, armies train 10% slower | Blood Oath: Ravagers learn the Blood Oath |
 | The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks, archery ranges and stables train 35% faster, and most of it is cheap; see below | Buildings -12% health, homes -45% | Bigger Kegs: Sappers hit harder and run faster |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
 standard unit it counts as, so upgrades and abilities for that one work for it too. Use
 `Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
+
+### Orcs
+
+- **Thick skin.** Blades and arrows hurt them 12% less, on top of any armour. Only magic gets through it.
+- **Born smiths** (`smithcraft`). Whatever a smithy can learn does half as much again for them: +22% instead of +15% from Sharpened Steel, +30% instead of
+  +20% from Runeforged Arms. Armour and shields come one tier of the smithy earlier, and a quarter cheaper. Computer players build and improve a smithy
+  sooner.
+- **Huts** of rough logs under hides, held down with bones. In a row they grow into one long hut.
+- Cruelty impresses them; see [below](#a-name-for-cruelty).
+
+### Elves
+
+- **An Elder Tree** (`grows_woods`, `keep_name`) grows where they found a keep, and the keep is inside of it. Over the next three minutes the woods close in
+  around the town, at the edge of what the keep reaches, and leave roads, buildings and fields alone. Trees that are cut come back, slowly
+  (`ElderGroves`). Homes are trees as well.
+- **Wounds close by themselves** (`mends_alone`), away from keeps, campfires and menders: 8 seconds after the last blow, at half the pace of resting near a
+  keep, and just as fast among trees. The fallen stay dead.
+- **At home in the woods** (`woodcraft`). When they sneak, others have to come 40% closer to see them, and they lose less speed. Their traps take 8 wood instead
+  of 15, they may have 20 instead of 12, and each costs one more soldier. They notice other people's traps without sneaking, and step over them.
 
 ### Goblins
 
@@ -925,6 +944,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] Orcs with thick skin, great smiths and huts; Elves whose keeps are Elder Trees in woods that close in, who heal alone and are masters of traps
 - [x] Goblins that eat meat, never sleep, climb walls and kill the land around them; names for cruelty and mercy
 - [x] An opening on the road in first person, and lessons for the basics
 - [x] Great halls and taverns to walk into, and last stands inside them

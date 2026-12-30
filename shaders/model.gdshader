@@ -32,6 +32,8 @@ uniform vec3 team_color : source_color = vec3(0.6);
 uniform vec3 wood_tint = vec3(1.0);
 uniform vec3 stone_tint = vec3(1.0);
 uniform vec3 thatch_tint = vec3(1.0);
+// Of the people that wear this. Like COLOR, not linear.
+uniform vec3 skin_tone = vec3(0.788, 0.604, 0.471);
 uniform vec3 tint : source_color = vec3(1.0);
 // How much it is walking and fighting, from 0 to 1.
 instance uniform float walking = 0.0;
@@ -115,8 +117,9 @@ void vertex() {
 	VERTEX = mix(VERTEX, vec3(VERTEX.x, VERTEX.y * 0.68, VERTEX.z - VERTEX.y * 0.16), crouching);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;
+	float skin = 1.0 - smoothstep(0.08, 0.16, distance(COLOR.rgb, vec3(0.788, 0.604, 0.471)));
+	COLOR.rgb = mix(COLOR.rgb, skin_tone, skin * COLOR.a);
 	if (cursed > 0.0) {
-		float skin = 1.0 - smoothstep(0.08, 0.16, distance(COLOR.rgb, vec3(0.788, 0.604, 0.471)));
 		COLOR.rgb = mix(COLOR.rgb, vec3(0.74, 0.79, 0.83), skin * cursed * COLOR.a);
 		COLOR.rgb *= mix(1.0 - 0.4 * cursed, 1.0, COLOR.a);
 	}

@@ -242,6 +242,8 @@ func title() -> String:
 	var name_now := reached[-1].display_name if reached else data.display_name
 	if row_length > 1 and data.row_names:
 		name_now = data.row_names[row_length - 2]
+	if data.is_base and _faction and _faction.keep_name:
+		name_now = "%s, %s" % [_faction.keep_name, name_now] if reached else _faction.keep_name
 	var fitting := upgrader.fitting()
 	return "%s, %s" % [name_now, fitting.row_name if row_length > 1 else fitting.display_name] if fitting else name_now
 

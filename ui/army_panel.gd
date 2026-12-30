@@ -275,10 +275,10 @@ func _list_armoury(store: Array) -> void:
 func _list_wares(wares: Array[GearData]) -> void:
 	_clear(_smithy)
 	for gear in wares:
-		var row := _row(_smithy, SLOT_ICONS[gear.slot], "%s   %s" % [gear.display_name, gear.cost.describe()])
+		var row := _row(_smithy, SLOT_ICONS[gear.slot], "%s   %s" % [gear.display_name, game.cargo.price(Match.LOCAL_PLAYER, gear).describe()])
 		row.add_theme_font_size_override(&"font_size", 14)
 		row.set_meta(&"item", gear.item())
-		row.set_meta(&"cost", gear.cost)
+		row.set_meta(&"cost", game.cargo.price(Match.LOCAL_PLAYER, gear))
 		row.tooltip_text = "%s\n%s\n%s" % [gear.description, gear.describe(), "For the whole squad"]
 		row.pressed.connect(func() -> void:
 			game.commands.submit(BuyGearCommand.new(Match.LOCAL_PLAYER, gear.id, _chosen_id)))
