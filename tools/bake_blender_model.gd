@@ -6,7 +6,7 @@ extends SceneTree
 ## - Each material's colour becomes the vertex colour. A material with skarnhold_team = true becomes a shade of the
 ##   owner's colour instead (alpha 0), as bright as its grey.
 ## - A material with skarnhold_surface = "WOOD", "STONE", "THATCH", "SHINGLES", "PLASTER", "CANVAS", "IRON", "LEATHER",
-##   "ROPE", "CLOTH", "MAIL" or "FUR" gets that texture, as ModelKit.cover() gives buildings. Wood grain runs along the longest side of
+##   "ROPE", "CLOTH", "MAIL", "FUR" or "STEEL" gets that texture, as ModelKit.cover() gives buildings. Wood grain runs along the longest side of
 ##   each object, so keep beams apart. Iron is metal: steel, bands, nails and chains too.
 ## - An object with skarnhold_part = "LEG_A", "LEG_B" or "ARM" moves like ModelKit.moving(): about the point
 ##   skarnhold_pivot_y up and skarnhold_pivot_z along (Godot axes), by skarnhold_swing.

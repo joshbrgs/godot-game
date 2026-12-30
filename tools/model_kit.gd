@@ -8,7 +8,7 @@ extends RefCounted
 
 enum Part { STILL, LEG_A, LEG_B, ARM }
 ## What something is made of, for its texture. Has to match shaders/model.gdshader.
-enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER, CANVAS, IRON, LEATHER, ROPE, CLOTH, MAIL, FUR }
+enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER, CANVAS, IRON, LEATHER, ROPE, CLOTH, MAIL, FUR, STEEL }
 ## Surfaces from here on don't fit in the three bits there are for them: they all have this number, and which one they
 ## are goes in the two bits where wood keeps the way its grain runs, with the way theirs runs in the two above that, and
 ## the fifth one on (MAIL) and those after it above those again. Older models don't have to be made again.

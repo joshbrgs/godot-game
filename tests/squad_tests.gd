@@ -152,6 +152,16 @@ func test_armour_they_wear_shows_on_their_bodies() -> void:
 			and outfit.skin.get_bind_count() > 50, "on the bones of the body, to bend with it")
 	_check(outfit != null and outfit.mesh.get_surface_count() == 2 and outfit.get_surface_override_material(1) != outfit.get_surface_override_material(0),
 			"with sleeves in the colour of their clothes")
+	if outfit:
+		# Grime in whole numbers, wear after the point: see tools/bake_outfit.gd.
+		var weather: PackedVector2Array = outfit.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+		var grimy := 0
+		var worn_bright := 0
+		for each in weather:
+			grimy += int(each.y >= 128.0)
+			worn_bright += int(fposmod(each.y, 1.0) > 0.5)
+		_check(grimy > weather.size() / 20 and worn_bright > 0 and grimy < weather.size(),
+				"dirty in places and rubbed bright on edges, %d and %d of %d" % [grimy, worn_bright, weather.size()])
 	unit.squad.show_gear(GearData.Slot.ARMOR, load("res://data/gear/plate.tres") as GearData)
 	var plate: Array = worn.call()
 	_check(plate.size() == 1 and (plate[0] as MeshInstance3D).mesh.resource_path.ends_with("plate.res"), "plate instead, not over it")
