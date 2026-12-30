@@ -303,15 +303,20 @@ func _equip(body: Node3D) -> void:
 		_attach(skeleton, LEFT_FOREARM, _shield, STRAP)
 	elif _data.rig_off_hand and not _tool and ResourceLoader.exists(WEAPONS % _data.rig_off_hand):
 		_attach(skeleton, LEFT_HAND, String(_data.rig_off_hand), LEFT_GRIP)
-	if _head_covered():
+	if _wears_helmet():
 		_attach(skeleton, HEAD, "helmet", CAP)
 	if body.has_meta(&"look"):
 		_dress_head(skeleton, body.get_meta(&"look") as Features)
 
 
-## Whether something covers the hair. Lords go bareheaded, in their circlet.
-func _head_covered() -> bool:
+## Lords go bareheaded, in their circlet.
+func _wears_helmet() -> bool:
 	return _helmet and not _data.is_lord
+
+
+## Whether something covers the hair: a helmet, or a hood or helm of their outfit.
+func _head_covered() -> bool:
+	return _wears_helmet() or Outfits.covers_head(_outfit, _data.rig_style)
 
 
 func _look_of(index: int) -> Features:
