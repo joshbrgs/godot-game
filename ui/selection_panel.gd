@@ -275,6 +275,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 		elif building.villagers() < building.room() and game.time_played - building.last_hurt < SettlementSystem.FEAR:
 			_info.text += "\nNobody dares to move in after the attack"
 	var own := building.owner_id == Match.LOCAL_PLAYER
+	if seen and own and game.economy.tax_of(building) > 0.0:
+		_info.text += "\nThey pay %.1f gold a second in taxes" % game.economy.tax_of(building)
 	if seen and own and building.is_complete() and building.data.earns():
 		_info.text = "+%.1f %s a second%s\n" % [game.economy.income_at(building.data, building.footprint, building.owner_id, building.entity_id) * building.income_multiplier(),
 				Account.NAMES[building.data.income_kind], "" if game.economy.is_open(building) else ", but closed: no food or firewood"] + _info.text

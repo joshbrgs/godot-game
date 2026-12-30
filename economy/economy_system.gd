@@ -65,7 +65,8 @@ func setup(game: Match, player_count: int) -> void:
 	_game = game
 	for i in player_count:
 		var new_account := Account.new()
-		new_account.gold = starting_gold
+		var faction := game.faction_of(i)
+		new_account.gold = starting_gold + (faction.treasury if faction else 0)
 		new_account.wood = starting_wood
 		new_account.ore = starting_ore
 		new_account.food = starting_food
@@ -183,6 +184,7 @@ func refresh_income() -> void:
 			_earn(building, worked * building.data.income * building.richness / _crowding(
 					_rivals(earning, building.data, building.owner_id), building.footprint, building.entity_id))
 	for home in homes:
+		_accounts[home.owner_id].gold_income += tax_of(home)
 		# One of each kind: a market to shop at, and a tavern to drink in.
 		var nearest: Dictionary[StringName, Building] = {}
 		for shop in shops:
@@ -193,6 +195,12 @@ func refresh_income() -> void:
 					nearest[shop.data.id] = shop
 		for shop: Building in nearest.values():
 			_earn(shop, home.villagers() * shop.data.spending)
+
+
+## What those who live there pay per second, to those who raise a tax.
+func tax_of(home: Building) -> float:
+	var faction := _game.faction_of(home.owner_id)
+	return home.villagers() * faction.tax if faction else 0.0
 
 
 ## A mill for those who don't touch bread.

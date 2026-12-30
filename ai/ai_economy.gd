@@ -19,6 +19,8 @@ const GATHER_RADIUS := 45.0
 const LONG_WALK := 14.0
 const FIGHTERS_PER_HEALER := 12
 const FIGHTERS_PER_WITCH := 9
+## How much more those who live by their cavalry like to train it than it is worth.
+const KNIGHTS := 1.5
 ## Hired swords and the like can fill gaps, but an army should be more than that.
 const HIRED_SHARE := 0.25
 ## Repair what has less than this share of its health, one building at a time.
@@ -247,6 +249,11 @@ func _has_witches() -> bool:
 	return faction != null and faction.units.has(&"mender") and not faction.units[&"mender"].knows.is_empty()
 
 
+func _are_horsemen() -> bool:
+	var faction := _ai.game.faction_of(_ai.player_id)
+	return faction != null and faction.horse_trade > 0.0
+
+
 func _are_smiths() -> bool:
 	var faction := _ai.game.faction_of(_ai.player_id)
 	return faction != null and faction.smithcraft > 0.0
@@ -260,6 +267,8 @@ func _research_score(technology: Technology) -> float:
 		score = {&"keep": 0.64, &"barracks": 0.58, &"smithy": 0.58, &"archery_range": 0.56, &"shrine": 0.5}.get(technology.building, 0.42)
 	if technology.building == &"smithy" and _are_smiths():
 		score += 0.05
+	if technology.building == &"stable" and _are_horsemen():
+		score += 0.16
 	if technology.building == &"shrine" and technology.ability and _has_witches():
 		score += 0.1
 	if technology.trains:
@@ -376,7 +385,7 @@ func _add_buildings(options: Array[Option]) -> void:
 	if barracks >= 1 and markets >= 1 and _count(&"tavern") + markets >= 2 and _count(&"smithy") < 1:
 		_add_building(options, 0.7 if _are_smiths() else 0.58, &"smithy", _place_in_base)
 	if _count(&"stable") < 1 and barracks >= 1 and markets >= 2:
-		_add_building(options, 0.57, &"stable", _place_in_base)
+		_add_building(options, 0.71 if _are_horsemen() else 0.57, &"stable", _place_in_base)
 	# Engines to break walls with, once a Stronghold allows them.
 	var works := _ai.game.get_building_data(&"siege_works")
 	if works and _count(&"siege_works") < 1 and barracks >= 1 and markets >= 2 and economy.base_tier(_ai.player_id) >= works.base_tier:
@@ -753,6 +762,8 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 			score += _matchup(choice, enemy) / enemies.size()
 		var same := own.filter(func(u: Unit) -> bool: return u.data == choice).size()
 		score *= 1.0 - 0.5 * same / maxf(own.size(), 1.0)
+		if choice.is_cavalry() and _are_horsemen():
+			score *= KNIGHTS
 		if score > best_score:
 			best = choice
 			best_score = score

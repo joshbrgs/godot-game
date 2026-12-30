@@ -21,8 +21,20 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 1. **What the play logs show**: the first half hour above all, then pace and prices.
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Each people its own way to play**: the Empire next; see [below](#the-peoples).
+3. **Each people its own way to play**: all six do now. Next, a balance between them, and keeps inside mountains for the Dwarves; see [below](#the-peoples).
 4. **Moats**: see below.
+5. **[Skelerealms](#skelerealms-to-add)**: try the addon out for life in first person.
+
+## Skelerealms, to add
+
+[Skelerealms](https://github.com/SlashScreen/skelerealms) is an addon for Godot 4 with the groundwork of an open world role-playing game in the manner of
+Bethesda's: listed as MIT, last seen as version 0.6 for Godot 4.3, and in early alpha by its own account.
+
+- **What for**: life in person, such as people with a day of their own, quests, and a world that remembers them.
+- **Try it on a branch first**: whether it runs on the Godot we use, and in which of its parts. Its latest work is in
+  [a repository of its own](https://github.com/SlashScreen/skelerealms-submodule). Check the licence there, and credit it.
+- **Where it has to fit in**: changes to a match go through a `Command`, saves through `MatchSave`, and hundreds of units have to stay fast. It should look
+  after a few people with a name, not after the armies.
 
 ## Towns and earth, what is left
 
@@ -44,11 +56,10 @@ The others walk, look around, fight and talk on their own; see the [README](READ
 ## The peoples
 
 Each should play, look and be fought differently. The [Goblins](README.md#goblins), the [Orcs](README.md#orcs) and
-the [Elves](README.md#elves) do, and so do the [Dwarves](README.md#dwarves) and the [Vikingr](README.md#vikingr). What is left:
+the [Elves](README.md#elves) do, and so do the [Dwarves](README.md#dwarves), the [Vikingr](README.md#vikingr) and the [Empire](README.md#empire). What is left:
 
-- **The Empire: gold and knights.** The way it is headed already.
-  - Gold comes in more readily than for anybody else.
-  - Armies built around knights and heavy cavalry.
+For the Empire, still missing: barracks, stables and markets in a style of their own, tournaments that make knights of soldiers, and tax rates to set that
+people may resent.
 
 For the Vikingr, still missing: raids from the water by the computer on maps with fords, see [below](#boats-what-is-left), and other buildings than homes and keeps in their style.
 
@@ -235,7 +246,7 @@ All six are in the game; see the [README](README.md#factions). Still missing:
 |---|---|---|
 | Elves | Archers | Glade Warden, Stag Rider |
 | Dwarves | Siege, walls | Hammerguard, Steam Cannon |
-| Empire | Heavy infantry | Legionary, Battlemage |
+| Empire | Gold, heavy infantry and knights | Legionary, Knight, Battlemage |
 | Vikingr | Raids, boats | Berserker, Shieldmaiden |
 | Goblins | Cheap swarms | Runts, Sapper, Wolf Rider |
 | Orcs | Melee | Ravager, War Troll |

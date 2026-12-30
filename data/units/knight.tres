@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/knight.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/knight.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="ArrayMesh" path="res://art/models/mounts/charger.res" id="steed"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/knight_on_foot.res" id="foot"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 15.5
+cooldown = 1.0
+reach = 0.9
+projectile_speed = 0.0
+multipliers = Dictionary[int, float]({0: 0.9, 2: 1.5, 3: 0.5})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 85
+ore = 45
+food = 50
+
+[resource]
+script = ExtResource("1")
+id = &"knight"
+display_name = "Knight"
+description = "Plate on the rider, and plate on the horse. Not the fastest, but nobody wants to stand in their way."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 8.2
+build_power = 0.0
+vision = 18.0
+max_health = 150.0
+armor = 1
+radius = 0.9
+soldiers = 3
+soldier_scale = 0.72
+body_mesh = ExtResource("model")
+attack = SubResource("attack")
+cost = SubResource("cost")
+train_time = 14.0
+population = 2
+has_helmet = true
+steed = ExtResource("steed")
+foot_mesh = ExtResource("foot")
+weapon = &"spear"
+gear_lift = 0.55
+stands_for = &"rider"
+averts = Dictionary[int, float]({0: 0.15, 1: 0.25})
+gear_bulk = 1.08

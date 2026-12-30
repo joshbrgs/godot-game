@@ -285,7 +285,7 @@ Choose yours under New match; opponents get different ones as long as there are 
 
 | Faction | Own units | Good at | Pays for it with | Own upgrade |
 |---|---|---|---|---|
-| The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks and archery ranges train 10% slower | Arcane Wards: Battlemages learn the Ward |
+| The Empire | Legionary for Ironguard, Knight for Rider, Battlemage for Stormcaller | Taxes, markets +20%, taverns +10%, stables train 25% faster, heavy infantry +10% health; see below | Barracks and archery ranges train 15% slower, wood 10% slower | Arcane Wards: Battlemages learn the Ward. Knightly Orders: Knights learn to Ride Them Down |
 | The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Witch for Mender, Longship for Ferry | Army 8% faster, more loot, better boats, axes; see below | Archers -15% damage, walls and watchtowers -12% health | Bear Shirts: Berserkers learn to Rage. Ravens' Doom: Witches learn a second curse |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +12% damage and +8% reach, 15% less from magic; see below | Buildings -15% health, Swordsmen and Ironguards -8% | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +35% health, siege engines +20% health and damage, ore 30% faster, mines +25%; see below | Army 8% slower, wood 15% slower, Riders -12% health | Black Powder: Steam Cannons and rams hit harder |
@@ -296,6 +296,17 @@ A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.F
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
 standard unit it counts as, so upgrades and abilities for that one work for it too. Use
 `Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
+
+### Empire
+
+- **Taxes** (`tax`). Every villager pays 0.05 gold a second, wherever they live, on top of what they spend at markets and taverns. A home says how much
+  comes from it. The Empire also starts with 150 gold more than others (`treasury`).
+- **Knights** wear plate, and so do their horses: 150 health to a Rider's 108, 15% less from blades and 25% less from arrows, harder blows, and even on foot
+  no pushovers. They are slower, and cost 180 in all rather than 135.
+- **Ride Them Down** (`Ability.tramples`), learned at the Stable with **Knightly Orders**, takes the place of the Charge: half of the first blow also hits every
+  enemy within 3 m. Spears take the edge off it, and a shield wall stops it altogether.
+- **Horses** cost 40% less at their stables (`horse_trade`), for squads on foot and for Knights who lost theirs.
+- By computer, they build a stable early and like to ride.
 
 ### Vikingr
 
@@ -998,6 +1009,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] An Empire with taxes, a full treasury, and knights whose charge tramples
 - [x] Vikingr with witches who curse, landings from the sea, more loot and axes that split shields
 - [x] Dwarves who find gold in the rock, blow up walls and bury kegs of powder, with keeps like mountains
 - [x] Orcs with thick skin, great smiths and huts; Elves whose keeps are Elder Trees in woods that close in, who heal alone and are masters of traps

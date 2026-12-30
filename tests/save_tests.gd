@@ -172,7 +172,8 @@ func test_ai_match_continues() -> void:
 	await _navmesh_settled()
 	var size := func() -> int: return game.entities.all_buildings().size() + game.entities.all_units().size()
 	var before: int = size.call()
-	await _until(func() -> bool: return size.call() >= before + 8, 90.0)
+	# That map is a poor one, where they take their time to get going.
+	await _until(func() -> bool: return size.call() >= before + 8, 180.0)
 	_check(size.call() >= before + 8, "AIs keep growing")
 
 

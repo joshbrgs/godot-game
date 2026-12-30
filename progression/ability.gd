@@ -26,6 +26,8 @@ enum Formation { RING, LINE, WEDGE, TRAIL, BESIDE }
 @export var impact := 1.0
 ## Their arrows also hurt enemies this close to the target, for half the damage.
 @export var splash := 0.0
+## A blow with that [member impact] also hits everybody this close to whoever it meets, half as hard.
+@export var tramples := 0.0
 ## Enemies neither see nor target them, until they strike or get hurt. The first blow needs no run-up then.
 @export var hides := false
 ## A run-up doesn't help against them.

@@ -5,11 +5,12 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
 [ext_resource type="Resource" path="res://data/units/legionary.tres" id="u0"]
 [ext_resource type="Resource" path="res://data/units/battlemage.tres" id="u1"]
+[ext_resource type="Resource" path="res://data/units/knight.tres" id="u2"]
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")
 stat = 8
-amount = 0.15
+amount = 0.2
 applies_to = Array[StringName]([&"market"])
 
 [sub_resource type="Resource" id="effect_1"]
@@ -21,20 +22,41 @@ applies_to = Array[StringName]([&"ironguard"])
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("2")
 stat = 9
-amount = -0.1
+amount = -0.15
 applies_to = Array[StringName]([&"barracks", &"archery_range"])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+stat = 8
+amount = 0.1
+applies_to = Array[StringName]([&"tavern"])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+stat = 9
+amount = 0.25
+applies_to = Array[StringName]([&"stable"])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+stat = 4
+amount = -0.1
+applies_to = Array[StringName]([&"worker"])
 
 [resource]
 script = ExtResource("1")
 id = &"empire"
 is_human = true
 display_name = "The Empire"
-description = "Heavy infantry and a full treasury. Legionaries replace Ironguards, Battlemages replace Stormcallers. Markets earn 15% more and heavy infantry has 10% more health, but barracks and archery ranges train 10% slower."
-units = Dictionary[StringName, ExtResource("3")]({&"ironguard": ExtResource("u0"), &"stormcaller": ExtResource("u1")})
-effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
+description = "Taxes, a full treasury, and knights. Legionaries, Knights and Battlemages replace Ironguards, Riders and Stormcallers. Every villager pays taxes, markets earn 20% more and taverns 10%, and they start with 150 gold more. Stables train 25% faster and sell horses 40% cheaper, and heavy infantry has 10% more health. But barracks and archery ranges train 15% slower, and wood comes in 10% slower."
+units = Dictionary[StringName, ExtResource("3")]({&"ironguard": ExtResource("u0"), &"stormcaller": ExtResource("u1"), &"rider": ExtResource("u2")})
+effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3"), SubResource("effect_4"), SubResource("effect_5")])
+tax = 0.05
+treasury = 150
+horse_trade = 0.4
 wood = Color(1, 1, 1, 1)
 stone = Color(1.12, 1.05, 0.92, 1)
 thatch = Color(1.05, 1, 0.92, 1)
 first_names = PackedStringArray("Aurelia", "Cassian", "Marcella", "Titus", "Octavia", "Lucan", "Severa", "Valerius", "Drusa", "Corvin", "Livia", "Adrastus", "Junia", "Maro", "Camilla", "Quintus")
 bynames = PackedStringArray("Ironhand", "the Just", "of the Ninth", "Goldenshield", "Varro", "the Elder", "Castellan", "the Steadfast", "Aquilo", "Lionheart", "of the Marches", "the Lawgiver")
-words = Dictionary[String, String]({"Ironguards": "Legionaries", "Ironguard": "Legionary", "Stormcallers": "Battlemages", "Stormcaller": "Battlemage"})
+words = Dictionary[String, String]({"Ironguards": "Legionaries", "Ironguard": "Legionary", "Riders": "Knights", "Rider": "Knight", "Stormcallers": "Battlemages", "Stormcaller": "Battlemage"})

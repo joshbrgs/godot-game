@@ -63,6 +63,8 @@ const WOODCRAFT_SPEED := 0.8
 const WOODCRAFT_SEEN := 0.6
 ## Seconds that a landing gives strength; see [member Faction.landfall].
 const LANDFALL_TIME := 25.0
+## Share of a charge that hits those next to whoever it was meant for; see [member Ability.tramples].
+const TRAMPLED := 0.5
 const SNARED_SPEED := 0.5
 ## How much harder the first blow out of hiding hits.
 const AMBUSH := 2.0
@@ -470,8 +472,10 @@ func set_horses(value: Horses) -> void:
 ## For everyone who has none.
 func horse_price() -> Cost:
 	var price := Cost.new()
-	price.gold = HORSE_GOLD * (squad.alive - mounts)
-	price.food = HORSE_FOOD * (squad.alive - mounts)
+	var faction := game.faction_of(owner_id)
+	var share := 1.0 - faction.horse_trade if faction else 1.0
+	price.gold = roundi(HORSE_GOLD * (squad.alive - mounts) * share)
+	price.food = roundi(HORSE_FOOD * (squad.alive - mounts) * share)
 	return price
 
 
@@ -772,8 +776,13 @@ func take_impact(target: Health) -> float:
 		impact /= maxf(other.data.attack.multipliers.get(health.armor, 1.0), 1.0)
 	if not active.hides:
 		impact = lerpf(1.0, impact, minf(_run / RUN_UP, 1.0))
+	var tramples := active.tramples
 	_end_ability()
-	return 1.0 if other and other.active and other.active.braces else impact
+	if other and other.active and other.active.braces:
+		return 1.0
+	if tramples > 0.0 and impact > 1.0:
+		game.combat.trample(self, target, tramples, impact * TRAMPLED)
+	return impact
 
 
 ## Share of such damage that its armour averts.

@@ -12,6 +12,12 @@ extends Resource
 @export var units: Dictionary[StringName, UnitData] = {}
 ## In force from the beginning, like a shared [Technology].
 @export var effects: Array[TechEffect] = []
+## Gold that every villager pays per second, even far from any market; see [EconomySystem].
+@export var tax := 0.0
+## Gold they start with beyond what everybody has.
+@export var treasury := 0
+## How much cheaper horses are for them, as a share. Their computer players build an army around cavalry, too.
+@export var horse_trade := 0.0
 ## Share of the price that destroying a building brings in.
 @export var plunder := 0.0
 ## How much more they find on those they defeat and in keeps they take, as a share.

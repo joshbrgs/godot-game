@@ -51,7 +51,7 @@ const SURFACES: Dictionary[Color, Kit.Surface] = {
 
 func _initialize() -> void:
 	for id: String in ["worker", "soldier", "spearman", "archer", "rider", "caravan", "ironguard", "sellsword", "stormcaller", "mender", "witch",
-			"legionary", "battlemage", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
+			"legionary", "battlemage", "knight", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
 			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "spirit_wolf", "stone_guardian", "deer", "boar",
 			"fishing_boat", "ferry", "warship", "longship",
 			"ram", "catapult", "siege_tower", "ladder", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager",
@@ -111,9 +111,9 @@ func _initialize() -> void:
 			_save("interiors/%s_%s" % [id, piece], call("_%s_%s" % [id, piece.get_slice("_", 0)], piece.ends_with("_b")))
 	for id: String in ["chest", "chest_open", "brazier", "brazier_lit", "eggs", "eggs_open", "web", "web_torn"]:
 		_save("interiors/delve_%s" % id, call("_delve_" + id))
-	for id: String in ["rider", "stag_rider", "wolf_rider"]:
+	for id: String in ["rider", "stag_rider", "wolf_rider", "knight"]:
 		_save("units/%s_on_foot" % id, call("_%s_on_foot" % id))
-	for id: String in ["horse", "stag", "wolf"]:
+	for id: String in ["horse", "stag", "wolf", "charger"]:
 		_save("mounts/%s" % id, call("_ridden_" + id, Kit.new()))
 	for id: String in ["vampire", "werewolf"]:
 		_save("cursed/%s" % id, call("_cursed_" + id))
@@ -1650,6 +1650,67 @@ func _rider_on_foot() -> Kit:
 	_arm(kit, IRON, 1.0, -0.5)
 	kit.cylinder(0.035, 0.05, 2.1, Vector3(0.33, 0.2, -0.45), WOOD, Vector3.ZERO, 4)
 	return kit.cone(0.09, 0.34, Vector3(0.33, 2.3, -0.45), STEEL, Vector3.ZERO, 4)
+
+
+## In plate, with a plume, a shield and a long lance.
+func _knight() -> Kit:
+	var kit := _ridden_charger(Kit.new())
+	kit.cylinder(0.27, 0.3, 0.6, Vector3(0, 1.18, 0.05), STEEL)
+	kit.box(Vector3(0.3, 0.42, 0.06), Vector3(0, 1.25, -0.25), Kit.team(1.05))
+	kit.box(Vector3(0.09, 0.3, 0.02), Vector3(0, 1.32, -0.29), GOLD)
+	_great_helm(kit, 1.76)
+	for side: float in [-1.0, 1.0]:
+		kit.ball(0.15, Vector3(0.3 * side, 1.62, 0.04), STEEL.lightened(0.1), 0.8)
+		kit.box(Vector3(0.17, 0.62, 0.24), Vector3(0.36 * side, 0.72, -0.08), STEEL, Vector3(-14, 0, 0))
+	kit.box(Vector3(0.52, 0.82, 0.06), Vector3(0, 0.98, 0.36), Kit.team(0.95), Vector3(-14, 0, 0))
+	kit.box(Vector3(0.07, 0.56, 0.42), Vector3(-0.46, 1.12, -0.06), Kit.team(1.15))
+	kit.box(Vector3(0.03, 0.4, 0.09), Vector3(-0.5, 1.2, -0.06), GOLD)
+	kit.moving(Kit.Part.ARM, 1.6, 0.0, -0.35)
+	kit.box(Vector3(0.17, 0.17, 0.42), Vector3(0.36, 1.35, -0.12), STEEL)
+	kit.cylinder(0.04, 0.065, 2.7, Vector3(0.38, 1.38, 0.7), Kit.team(1.1), Vector3(-82, 0, 0), 5)
+	kit.cylinder(0.16, 0.05, 0.14, Vector3(0.38, 1.46, 0.1), STEEL, Vector3(-82, 0, 0), 7)
+	return kit.cone(0.09, 0.38, Vector3(0.38, 1.76, -1.98), STEEL.lightened(0.15), Vector3(-82, 0, 0), 4)
+
+
+func _great_helm(kit: Kit, up: float) -> void:
+	kit.cylinder(0.17, 0.18, 0.3, Vector3(0, up, 0.02), STEEL, Vector3.ZERO, 7)
+	kit.cylinder(0.06, 0.17, 0.1, Vector3(0, up + 0.3, 0.02), STEEL.lightened(0.1), Vector3.ZERO, 7)
+	kit.box(Vector3(0.24, 0.035, 0.03), Vector3(0, up + 0.17, -0.16), HOLLOW)
+	kit.box(Vector3(0.04, 0.26, 0.03), Vector3(0, up + 0.02, -0.165), GOLD)
+	kit.box(Vector3(0.07, 0.24, 0.2), Vector3(0, up + 0.36, 0.08), Kit.team(1.2), Vector3(18, 0, 0))
+	kit.box(Vector3(0.06, 0.34, 0.1), Vector3(0, up + 0.1, 0.27), Kit.team(1.05), Vector3(-22, 0, 0))
+
+
+func _knight_on_foot() -> Kit:
+	var kit := _person(STEEL, IRON, STEEL, 1.06)
+	kit.box(Vector3(0.36, 0.72, 0.06), Vector3(0, 0.45, -0.24), Kit.team(1.05))
+	kit.box(Vector3(0.09, 0.3, 0.02), Vector3(0, 0.82, -0.28), GOLD)
+	_great_helm(kit, 1.22)
+	for side: float in [-1.0, 1.0]:
+		kit.ball(0.15, Vector3(0.32 * side, 1.1, 0), STEEL.lightened(0.1), 0.8)
+	kit.box(Vector3(0.52, 0.85, 0.06), Vector3(0, 0.4, 0.3), Kit.team(0.95), Vector3(-12, 0, 0))
+	kit.box(Vector3(0.4, 0.55, 0.07), Vector3(-0.38, 0.6, -0.32), Kit.team(1.15))
+	kit.box(Vector3(0.09, 0.4, 0.02), Vector3(-0.38, 0.67, -0.37), GOLD)
+	_arm(kit, STEEL, 1.06, -0.5)
+	kit.cylinder(0.04, 0.055, 2.3, Vector3(0.35, 0.1, -0.45), Kit.team(1.1), Vector3.ZERO, 5)
+	return kit.cone(0.09, 0.36, Vector3(0.35, 2.4, -0.45), STEEL.lightened(0.15), Vector3.ZERO, 4)
+
+
+## A horse in a cloth down to its knees, with steel on its head, neck and chest.
+func _ridden_charger(kit: Kit) -> Kit:
+	_ridden_horse(kit)
+	kit.box(Vector3(0.62, 0.62, 0.62), Vector3(0, 0.42, 0.5), Kit.team(1.0))
+	kit.box(Vector3(0.62, 0.62, 0.5), Vector3(0, 0.42, -0.5), Kit.team(1.0))
+	for end: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.635, 0.045, 0.635 if end > 0.0 else 0.515), Vector3(0, 0.43, 0.5 * end), GOLD)
+	kit.box(Vector3(0.5, 0.42, 0.08), Vector3(0, 0.74, -0.78), STEEL, Vector3(8, 0, 0))
+	for i in 3:
+		kit.box(Vector3(0.32 - 0.02 * i, 0.2, 0.4 - 0.03 * i), Vector3(0, 1.1 + 0.18 * i, -0.74 - 0.09 * i), STEEL.lightened(0.04 * i), Vector3(-28, 0, 0))
+	kit.box(Vector3(0.27, 0.08, 0.44), Vector3(0, 1.72, -1.1), STEEL, Vector3(-18, 0, 0))
+	kit.cone(0.05, 0.24, Vector3(0, 1.76, -1.12), GOLD, Vector3(-30, 0, 0), 5)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.03, 0.16, 0.3), Vector3(0.14 * side, 1.56, -1.04), STEEL, Vector3(-18, 0, 0))
+	return kit
 
 
 func _stag_rider_on_foot() -> Kit:
