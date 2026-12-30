@@ -315,6 +315,24 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
 
 `CargoSystem` moves the goods, `EquipCommand` hands them out, and `ArmyPanel` shows it all.
 
+## Spoils
+
+- **After a fight** the fallen lie in heaps with gold and arrows, and now and then armour or shields that are still good. A named weapon
+  goes to whoever struck its bearer down, or to a friend nearby; if neither can use it, it lies there, too. Animals leave nothing.
+- **From above**, squads that pass by or wait there take what they can carry (20 for each soldier), once it is quiet. They put on what
+  they can use. A wagon sent there takes everything. Heaps you have seen are on the minimap and in the army screen, and gone after a day.
+- **In person** you pick things up yourself with E (X on a gamepad). That is also a way to refill your quiver.
+- It is yours once it reaches a keep. Whoever is beaten on the way leaves it all to the enemy.
+- **Buildings** that are brought down leave a fifth of what they cost, and some gold for everyone who lived there.
+- **Keeps** give much more. Beat the lord, and up to 60% of his master's stores and what lies in the armoury are yours at once: all of
+  that if it was the only keep, otherwise its share. The lord's own chest stands in the great hall, behind the high seat, for somebody who
+  comes in person: gold, and sometimes something rare. You can lose all this in the same way.
+- Then **rule or raze**: a keep with a new lord keeps what is there. Razed before that, all that it was worth lies in a heap in front of
+  the ruins, with the chest, and has to be brought to another keep. Honourable lords don't like that.
+- The computer's squads take what they find as well, and its wagons fetch what is worth the trip.
+
+`SpoilsSystem` decides what there is and who takes it, `Spoils` is one heap, and `LootCommand` picks it up in person.
+
 ## You, the captain
 
 In first person, whatever your squad brings down gives **you** experience: the violet bar below your health. So do keeps that you help take,
@@ -371,7 +389,7 @@ setup of a match: none, rare or common. The quick match in the valley has none.
 - **The fever.** Bitten squads are a little weaker for a day. Two hours next to a mender or at a shrine, and it is over. Otherwise they
   turn, always at night.
 - **Vampires**: pale, with a red-lined cape and eyes that glow. At night they hit 30% harder and run 20% faster, and they heal from whom
-  they hit. In the sun they hit 25% weaker and are slower. They can turn into **mist** for a while, fast and unseen. They don't need
+  they hit. In the sun they hit like anybody else and are a little slower, but nothing heals them: no rest, no spell and no blood. They can turn into **mist** for a while, fast and unseen. They don't need
   sleep but blood: kills quench their thirst, and so does cattle (food) under a roof or at a camp. When they go without for too long, a
   villager disappears, or they bite the squad next to them.
 - **Werewolves**: fur, claws and yellow eyes. At night they become beasts, 60% tougher and 40% faster, with claws in place of any weapon
@@ -710,6 +728,7 @@ Add `-- test_name` to run just some of them.
 - [x] Dig sites, weapons with a name, and an ancient vampire
 - [x] Mines and temples in the mountains
 - [x] Vampirism and lycanthropy
+- [x] Loot from battles, buildings and keeps
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

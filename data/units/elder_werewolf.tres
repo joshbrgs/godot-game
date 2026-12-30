@@ -22,6 +22,7 @@ gold = 600
 [resource]
 script = ExtResource("1")
 id = &"elder_werewolf"
+has_nothing = true
 display_name = "Elder Werewolf"
 description = "The first of its pack. Kill it, and whoever was bitten by its kind is free again."
 icon = ExtResource("icon")

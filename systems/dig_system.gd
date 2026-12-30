@@ -453,6 +453,8 @@ func find_relic(random: RandomNumberGenerator) -> Dictionary:
 	for player_id in _game.player_count:
 		for weapon: Dictionary in _game.cargo.armoury(player_id):
 			taken[weapon.name] = true
+	for called in _game.spoils.names():
+		taken[called] = true
 	var old := CargoSystem.GEAR.filter(func(g: GearData) -> bool: return g.is_rare() and not taken.has(g.display_name))
 	if old and random.randf() < GEAR_SHARE:
 		var gear: GearData = old[random.randi() % old.size()]
@@ -518,7 +520,7 @@ func arm(unit: Unit, weapon: Dictionary) -> void:
 
 
 ## To whoever struck the bearer down, or to a friend nearby.
-## Armour that a smith can make again is left where it lies.
+## Armour that a smith can make again is left where it lies, if there is anything left of it.
 func _pass_on(unit: Unit) -> void:
 	var left: Array[Dictionary] = []
 	if unit.relic:
@@ -526,6 +528,8 @@ func _pass_on(unit: Unit) -> void:
 	for slot in unit.gear:
 		if unit.worn(slot).is_rare():
 			left.append(unit.worn(slot).item())
+		elif randf() < SpoilsSystem.INTACT:
+			_game.spoils.drop(unit.global_position, {weapons = [unit.worn(slot).item()]})
 	unit.relic = {}
 	unit.gear.clear()
 	for item in left:
@@ -543,7 +547,8 @@ func _pass(unit: Unit, weapon: Dictionary) -> void:
 	if friend:
 		arm(friend, weapon)
 	else:
-		EventBus.notice.emit(unit.owner_id, "%s is lost" % weapon.name)
+		EventBus.notice.emit(unit.owner_id, "%s lies where they fell" % weapon.name)
+		_game.spoils.drop(unit.global_position, {weapons = [weapon]})
 
 
 # Sites ------------------------------------------------------------------------------------------------------------

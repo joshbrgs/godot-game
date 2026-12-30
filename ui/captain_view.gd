@@ -104,6 +104,8 @@ func _process(delta: float) -> void:
 				parts.append("%d arrows" % unit.arrows)
 			if unit.squad.skill(kind) > 0:
 				parts.append("%s %d" % [Squad.CRAFTS[kind], unit.squad.skill(kind)])
+		if unit.haul:
+			parts.append("Carrying " + CargoSystem.describe(unit.haul))
 		if unit.curse:
 			parts.append(unit.curse.describe())
 		if unit.curse and unit.complaint():

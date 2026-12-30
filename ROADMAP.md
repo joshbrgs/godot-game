@@ -16,19 +16,18 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **Loot from battles and keeps**: see [below](#loot-from-battles-and-keeps).
-2. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
-3. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-4. **Moats**: see below.
+1. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
+2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
+3. **Moats**: see below.
 
-## Loot from battles and keeps
+## Loot, what is left
 
-- **After a battle** there is something on the ground: gold, arrows, now and then a shield or armour of those who fell, and the named
-  weapon of somebody who carried one. In first person you pick it up yourself; from above, soldiers and wagons gather it.
-- **Much more from a keep.** Whoever takes one gets a share of its owner's treasury and stores, what lies in its armoury, and a chest in
-  the great hall. Villages and lone buildings give a little.
-- What is taken is carried like every other haul, so it can be lost again on the way home; see `CargoSystem`.
-- Sacking a place pays more and angers the honourable among your lords.
+Battles, buildings and keeps leave something behind; see the [README](README.md#spoils).
+
+- Looting single bodies in person, with a look at what each of them had.
+- Sacking villages, not only keeps, and other rulers who hold it against you.
+- Prisoners: lords who can be ransomed, or won over.
+- Loose horses after a fight, and trophies in the great hall.
 
 ## The last one out
 

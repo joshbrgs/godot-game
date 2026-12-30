@@ -17,6 +17,8 @@ const GEAR: Array[GearData] = [
 const INTERVAL := 10
 ## A wagon this close to the walls of a keep is unloaded, in metres.
 const GATE := 6.0
+## Squads only have to be around for that.
+const DOORWAY := 16.0
 ## Weapons are handed out around keeps.
 const ARMOURY_REACH := 30.0
 ## Health of a wagon that was taken, as a share.
@@ -78,11 +80,14 @@ func buy(player_id: int, gear: GearData) -> bool:
 
 static func describe(haul: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for kind: String in ["gold", "ore"]:
+	for kind: String in SpoilsSystem.KINDS:
 		if haul.get(kind, 0.0) >= 1.0:
 			parts.append("%d %s" % [haul[kind], kind])
+	var counts: Dictionary[String, int] = {}
 	for weapon: Dictionary in haul.get("weapons", []):
-		parts.append(weapon.name)
+		counts[weapon.name] = counts.get(weapon.name, 0) + 1
+	for called in counts:
+		parts.append(called if counts[called] == 1 else "%d × %s" % [counts[called], called])
 	for dead: Dictionary in haul.get("fallen", []):
 		parts.append(Fallen.title_of(dead))
 	return ", ".join(parts)
@@ -107,23 +112,24 @@ func way_home(wagon: Unit) -> Variant:
 	return best.approach_point(wagon.global_position, wagon.data.radius + 0.5) if best else null
 
 
-## Those on the road that carry something.
+## Those on the road that carry something: wagons, and squads with what they took.
 func laden(player_id: int) -> Array[Unit]:
 	return _game.entities.units_of(player_id).filter(func(u: Unit) -> bool: return not u.haul.is_empty())
 
 
+## Squads do the same with what they took from a battlefield.
 func unload(wagon: Unit) -> void:
 	var haul := wagon.haul
 	wagon.set_haul({})
 	var account := _game.economy.account(wagon.owner_id)
-	account.gold += haul.get("gold", 0.0)
-	account.ore += haul.get("ore", 0.0)
+	for kind: Account.Kind in Account.COLORS:
+		account.add(kind, haul.get(Account.NAMES[kind], 0.0))
 	armoury(wagon.owner_id).append_array(haul.get("weapons", []))
 	if haul.get("fallen", []):
 		_game.burials.bury(wagon.owner_id, haul.fallen, wagon.global_position)
 		haul.erase("fallen")
 	if describe(haul):
-		EventBus.notice.emit(wagon.owner_id, "A wagon is home with %s" % describe(haul))
+		EventBus.notice.emit(wagon.owner_id, ("A wagon is home with %s" if wagon.data.is_caravan else "Spoils brought home: %s") % describe(haul))
 	delivered.emit(wagon.owner_id, haul)
 
 
@@ -171,7 +177,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	for player_id in _game.player_count:
 		for wagon in laden(player_id):
-			if _keeps(player_id).any(func(k: Building) -> bool: return k.distance_to(wagon.global_position) <= GATE):
+			if _keeps(player_id).any(func(k: Building) -> bool: return k.distance_to(wagon.global_position) <= (GATE if wagon.data.is_caravan else DOORWAY)):
 				unload(wagon)
 
 
@@ -185,8 +191,8 @@ func _change_hands(wagon: Unit) -> void:
 	for dead: Dictionary in wagon.haul.get("fallen", []):
 		_game.burials.lay_down(dead, wagon.global_position)
 	wagon.haul.erase("fallen")
-	if describe(wagon.haul).is_empty():
-		return
+	if describe(wagon.haul).is_empty() or not wagon.data.is_caravan:
+		return # What squads carry is left on the ground; see [SpoilsSystem].
 	var health := _game.entities.get_health(wagon.last_attacker)
 	var taker := health.owner_id if health else _game.neutral
 	if taker == wagon.owner_id:

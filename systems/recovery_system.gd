@@ -43,7 +43,7 @@ func find_patient(healer: Unit, radius: float) -> Unit:
 
 
 func _is_hurt(unit: Unit) -> bool:
-	return unit.health.fraction() < 0.999
+	return unit.health.fraction() < 0.999 and unit.can_heal()
 
 
 func _is_resting(unit: Unit) -> bool:

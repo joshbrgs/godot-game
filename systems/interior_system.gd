@@ -222,6 +222,7 @@ func visit(unit: Unit, what: StringName) -> void:
 		DRINKS: _treat(unit, building)
 		RUMOUR: _tell(unit.owner_id, building)
 		SLEEP: _game.rest.sleep()
+		SpoilsSystem.CHEST: _game.spoils.open_chest(unit, building)
 
 
 func round_trouble(inn: Building, _player_id: int) -> String:

@@ -22,6 +22,7 @@ gold = 50
 [resource]
 script = ExtResource("1")
 id = &"wolf"
+has_nothing = true
 display_name = "Wolves"
 description = "Hunts in packs."
 icon = ExtResource("icon")

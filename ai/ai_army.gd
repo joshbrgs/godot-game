@@ -65,6 +65,11 @@ func is_attacking() -> bool:
 	return not _force.is_empty() and _raid_until == 0.0
 
 
+## Out with the others, and not to be called back for anything.
+func is_away(unit: Unit) -> bool:
+	return _force.has(unit.entity_id)
+
+
 func waves_launched() -> int:
 	return _waves
 

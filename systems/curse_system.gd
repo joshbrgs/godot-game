@@ -80,7 +80,8 @@ func on_blow(attacker: Unit, target: Unit, harm: float, killed: int) -> void:
 	var chance := PER_BLOW * FACTORS[spread] * (ELDER if attacker.data.is_elder else 1.0)
 	if curse and curse.is_turned():
 		if curse.is_vampire():
-			attacker.health.heal(harm * Curse.DRAIN)
+			if curse.can_heal():
+				attacker.health.heal(harm * Curse.DRAIN)
 			if killed > 0 and not target.data.is_machine():
 				attacker.set_weariness(maxf(attacker.weariness - BLOOD * killed, 0.0))
 		kind = curse.kind if curse.is_vampire() or curse.changed else Curse.Kind.NONE

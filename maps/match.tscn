@@ -102,6 +102,8 @@
 [ext_resource type="Resource" path="res://data/units/brood_mother.tres" id="brood_mother"]
 [ext_resource type="Resource" path="res://data/units/elder_werewolf.tres" id="elder_werewolf"]
 [ext_resource type="Script" path="res://systems/curse_system.gd" id="curses"]
+[ext_resource type="Script" path="res://systems/spoils_system.gd" id="spoils"]
+[ext_resource type="ArrayMesh" path="res://art/models/nature/spoils.res" id="spoils_model"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/mine_door.res" id="mine_door"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/temple_door.res" id="temple_door"]
 [ext_resource type="Script" path="res://systems/dig_system.gd" id="digs"]
@@ -307,6 +309,10 @@ doors = Array[Mesh]([ExtResource("mine_door"), ExtResource("temple_door")])
 
 [node name="CurseSystem" type="Node" parent="."]
 script = ExtResource("curses")
+
+[node name="SpoilsSystem" type="Node3D" parent="."]
+script = ExtResource("spoils")
+model = ExtResource("spoils_model")
 
 [node name="CargoSystem" type="Node" parent="."]
 script = ExtResource("cargo")

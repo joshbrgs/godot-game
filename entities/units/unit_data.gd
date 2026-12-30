@@ -55,6 +55,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var vision := 15.0
 ## Can't stand the sun; see [NightRaids].
 @export var burns_in_daylight := false
+## Animals: nothing to take from them. See [SpoilsSystem].
+@export var has_nothing := false
 ## What its bite may pass on, and whether its death lifts that from others; see [CurseSystem].
 @export var carries_curse := Curse.Kind.NONE
 @export var is_elder := false

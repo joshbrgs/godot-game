@@ -22,6 +22,7 @@ gold = 190
 [resource]
 script = ExtResource("1")
 id = &"werewolf"
+has_nothing = true
 display_name = "Werewolf"
 description = "Faster than a horse, and it only comes out at night."
 icon = ExtResource("icon")

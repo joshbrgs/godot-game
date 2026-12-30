@@ -184,6 +184,11 @@ func set_curse(value: Curse) -> void:
 	refresh_stats()
 
 
+## Not for vampires in the sun.
+func can_heal() -> bool:
+	return curse == null or curse.can_heal()
+
+
 ## Nobody lets in those with a fever, or beasts.
 func can_garrison() -> bool:
 	return Garrison.may_enter(data) and not is_changed() and (curse == null or curse.is_turned())

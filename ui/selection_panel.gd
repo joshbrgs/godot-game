@@ -65,7 +65,7 @@ func _ready() -> void:
 	_lead.pressed.connect(func() -> void: controller.lead())
 	_release = _add_action("Send out", "The garrison leaves the building (X)")
 	_release.pressed.connect(func() -> void: controller.stop())
-	_raze = _add_action("Raze", "Tear it down, so that nobody has it (Delete)")
+	_raze = _add_action("Raze", "Tear it down, so that nobody has it. All that it is worth lies there in a heap, and has to be brought to another keep. Honourable lords won't like it (Delete)")
 	_raze.pressed.connect(func() -> void: controller.demolish())
 	_land = _add_action("Land", "Everyone aboard gets off here. Or send the boat to a place on land")
 	_land.pressed.connect(func() -> void: controller.land())
@@ -210,7 +210,7 @@ func _show_unit(unit: Unit) -> void:
 	for slot in unit.gear:
 		lines.append(unit.worn(slot).display_name)
 	if unit.haul:
-		lines.append("Loaded with %s" % CargoSystem.describe(unit.haul))
+		lines.append(("Loaded with %s" if unit.data.is_caravan else "Carrying %s") % CargoSystem.describe(unit.haul))
 	if unit.curse and (unit.owner_id == Match.LOCAL_PLAYER or unit.curse.is_turned()):
 		lines.append(unit.curse.describe())
 	if unit.complaint():

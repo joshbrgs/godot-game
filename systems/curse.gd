@@ -1,7 +1,7 @@
 class_name Curse
 extends RefCounted
 ## What a squad caught from a bite. First there is a fever, which anybody who heals can break. After a day, at night, they
-## turn: vampires are strong in the dark and weak in the sun, and live on blood; werewolves turn into beasts. What to do
+## turn: vampires are strong in the dark and ordinary in the sun, where nothing heals them, and live on blood; werewolves turn into beasts. What to do
 ## about it is up to their owner. See [CurseSystem].
 
 enum Kind { NONE, VAMPIRISM, LYCANTHROPY }
@@ -16,7 +16,6 @@ const TAMED := 2
 const FEVERISH := 0.95
 const NIGHT_DAMAGE := 1.3
 const NIGHT_SPEED := 1.2
-const SUN_DAMAGE := 0.75
 const SUN_SPEED := 0.9
 const TOUGHER := 1.1
 const DRAIN := 0.3
@@ -77,7 +76,7 @@ func health() -> float:
 func damage() -> float:
 	if not is_turned():
 		return FEVERISH
-	return 1.0 if not is_vampire() else SUN_DAMAGE if in_sun else NIGHT_DAMAGE
+	return 1.0 if not is_vampire() else 1.0 if in_sun else NIGHT_DAMAGE
 
 
 func speed() -> float:
@@ -109,6 +108,11 @@ static func claws(data: UnitData) -> AttackData:
 	return _claws[data.id]
 
 
+## Whether their wounds close at all right now.
+func can_heal() -> bool:
+	return not (is_vampire() and in_sun)
+
+
 ## How pale they are, from 0 to 1.
 func pallor() -> float:
 	return 0.45 if not is_turned() else 1.0 if kind == Kind.VAMPIRISM else 0.0
@@ -121,7 +125,7 @@ func describe() -> String:
 	if changed:
 		state += ", changed"
 	elif in_sun and kind == Kind.VAMPIRISM:
-		state += ", weak in the sun"
+		state += ", no healing in the sun"
 	if is_paid:
 		state += ", being cured (%d%%)" % roundi(treatment * 100)
 	return state

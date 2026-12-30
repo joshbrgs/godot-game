@@ -93,7 +93,7 @@ func _initialize() -> void:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
 			"daisies", "poppies", "bluebells", "wheat", "fish", "tome",
-			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "gravestone", "mine_door", "temple_door"]:
+			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "spoils", "gravestone", "mine_door", "temple_door"]:
 		_save("nature/%s" % id, call("_" + (id if id != "temple_door" else "temple_gate")))
 	for id: String in ["great_hall", "feast", "inn"]:
 		_save("interiors/%s" % id, call("_room_" + id))
@@ -2537,6 +2537,24 @@ func _fallen() -> Kit:
 	kit.box(Vector3(0.06, 0.24, 0.06), Vector3(-0.075, 1.1, -1.15), LEATHER, Vector3(0, 0, 4))
 	kit.cylinder(0.36, 0.36, 0.06, Vector3(0.66, 0.04, 0.05), Kit.team(1.1), Vector3(8, 0, 6), 10)
 	return kit.cylinder(0.1, 0.1, 0.1, Vector3(0.66, 0.05, 0.05), STEEL, Vector3(8, 0, 6), 6)
+
+
+## A sack of coins, a shield and a sword that nobody needs any more.
+func _spoils() -> Kit:
+	var kit := Kit.new()
+	var sack := Color("8a6a44")
+	kit.cylinder(0.2, 0.34, 0.36, Vector3(0, 0, 0), sack, Vector3(0, 15, 5), 8)
+	kit.cylinder(0.07, 0.2, 0.12, Vector3(-0.03, 0.35, 0), sack.lightened(0.08), Vector3(0, 0, 5), 8)
+	kit.cylinder(0.13, 0.07, 0.08, Vector3(-0.04, 0.46, 0), sack.lightened(0.14), Vector3(0, 0, 9), 8)
+	kit.cylinder(0.24, 0.3, 0.26, Vector3(0.48, 0, 0.22), sack.darkened(0.12), Vector3(0, 40, -8), 8)
+	for i in 14:
+		var at := Vector3(0.36 + 0.021 * i, 0, 0).rotated(Vector3.UP, i * 2.4)
+		kit.cylinder(0.055, 0.055, 0.025, at + Vector3(0.05, 0.02 + 0.012 * (i % 3), 0.05), GOLD, Vector3(12 * (i % 3 - 1), 0, 9 * (i % 2)), 7)
+	kit.cylinder(0.36, 0.36, 0.05, Vector3(-0.45, 0.2, -0.05), Color("7b3b2e"), Vector3(12, 0, 52), 10)
+	kit.cylinder(0.1, 0.1, 0.09, Vector3(-0.47, 0.21, -0.05), STEEL, Vector3(12, 0, 52), 6)
+	kit.box(Vector3(0.07, 0.95, 0.025), Vector3(0.16, 0.03, -0.3), STEEL, Vector3(0, 0, -14))
+	kit.box(Vector3(0.3, 0.06, 0.06), Vector3(0.39, 0.93, -0.3), GOLD, Vector3(0, 0, -14))
+	return kit.box(Vector3(0.05, 0.2, 0.05), Vector3(0.4, 0.98, -0.3), LEATHER, Vector3(0, 0, -14))
 
 
 func _gravestone() -> Kit:

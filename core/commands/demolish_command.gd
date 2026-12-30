@@ -17,6 +17,9 @@ func execute(game: Match) -> void:
 	var building := game.entities.get_building(building_id)
 	if building == null or building.owner_id != player_id or (building.data.capturable and building.is_complete()) or building.breached:
 		return
+	if game.spoils.can_sack(building):
+		game.spoils.sack(building)
+		return
 	var account := game.economy.account(player_id)
 	if building.is_started():
 		account.refund(building.data.cost, REFUND * building.health.fraction())

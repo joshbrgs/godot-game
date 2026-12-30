@@ -14,6 +14,7 @@ const SLOT_ICONS: Dictionary[GearData.Slot, Texture2D] = {
 }
 const CURSE := preload("res://art/icons/symbols/curse.svg")
 const HEAL := preload("res://art/icons/symbols/heal.svg")
+const SPOILS := preload("res://art/icons/symbols/spoils.svg")
 const CREST := preload("res://art/icons/symbols/captain.svg")
 const FALLEN := preload("res://art/icons/symbols/fallen.svg")
 const CARAVAN := preload("res://art/icons/units/caravan.png")
@@ -155,7 +156,8 @@ func _refresh() -> void:
 	var wares := game.cargo.wares(Match.LOCAL_PLAYER)
 	var dead := game.burials.lying.filter(func(f: Fallen) -> bool: return f.owner_id == Match.LOCAL_PLAYER)
 	var now := [army.map(func(u: Unit) -> int: return u.entity_id), store.map(func(w: Dictionary) -> String: return w.name),
-			wagons.map(func(u: Unit) -> int: return u.entity_id), wares, dead]
+			wagons.map(func(u: Unit) -> int: return u.entity_id), wares, dead,
+			game.spoils.known_to(Match.LOCAL_PLAYER).map(func(h: Spoils) -> String: return h.describe())]
 	if now != _made_for:
 		if _made_for.is_empty() or now[0] != _made_for[0]:
 			_list_squads(army)
@@ -287,18 +289,26 @@ func _list_wares(wares: Array[GearData]) -> void:
 func _list_wagons(wagons: Array[Unit], dead: Array[Fallen]) -> void:
 	_clear(_wagons)
 	for wagon in wagons:
-		var row := _row(_wagons, CARAVAN, CargoSystem.describe(wagon.haul))
+		var row := _row(_wagons, CARAVAN if wagon.data.is_caravan else wagon.data.icon, CargoSystem.describe(wagon.haul))
 		row.tooltip_text = "Go there"
 		row.pressed.connect(func() -> void:
 			if is_instance_valid(wagon):
 				_look_at(wagon))
+	var heaps := game.spoils.known_to(Match.LOCAL_PLAYER).filter(func(h: Spoils) -> bool: return not CargoSystem.describe(h.haul).is_empty())
+	heaps.sort_custom(func(a: Spoils, b: Spoils) -> bool: return SpoilsSystem.weight(a.haul) > SpoilsSystem.weight(b.haul))
+	for heap: Spoils in heaps.slice(0, 2):
+		var row := _row(_wagons, SPOILS, heap.describe())
+		row.tooltip_text = "Lies on the ground. Send a squad or a wagon there"
+		row.pressed.connect(func() -> void:
+			toggle()
+			controller.rig.look_at_point(heap.position))
 	for fallen: Fallen in dead.slice(0, 2):
 		var row := _row(_wagons, FALLEN, fallen.title())
 		row.tooltip_text = "Still lies where they fell. Send a wagon there"
 		row.pressed.connect(func() -> void:
 			toggle()
 			controller.rig.look_at_point(fallen.position))
-	if wagons.is_empty() and dead.is_empty():
+	if wagons.is_empty() and dead.is_empty() and heaps.is_empty():
 		_label(_wagons, "No loaded wagons", &"Quiet")
 
 

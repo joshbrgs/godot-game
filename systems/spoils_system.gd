@@ -1,0 +1,335 @@
+class_name SpoilsSystem
+extends Node3D
+## What there is to gain from a victory. The fallen leave gold, arrows and now and then their armour in heaps on the ground,
+## and so do buildings that are brought down. Squads that pass by take it, as much as they can carry, and so do wagons that
+## wait there. It is only worth something at a keep, like every haul; see [CargoSystem].
+##
+## Whoever takes a keep gets a share of its owner's stores at once, and there is a chest in the hall for somebody who
+## comes in person. Razing it instead of ruling it leaves everything it was made of in a heap.
+
+const INTERVAL := 15
+## Share of the price of a squad that they had on them, and how much more for each rank.
+const PURSE := 0.15
+const PER_RANK := 0.2
+## How likely armour that a smith can make is still good, for each piece.
+const INTACT := 0.35
+const ARROWS_EACH := 3
+## Share of what a building cost that can be saved from the ruins, and gold for each villager who lived there.
+const RUBBLE := 0.2
+const VILLAGER := 6.0
+## Things closer together than this make one heap, and it is there for so many seconds.
+const HEAP := 7.0
+const LASTS := DayNight.DAY_LENGTH
+## How close squads pass by, and how close idle ones and wagons wait. They need so many seconds of peace.
+const PASSING := 4.0
+const WAITING := 10.0
+const PEACE := 5.0
+## How much of everything one soldier carries. Wagons take all there is.
+const BURDEN := 20.0
+## Share of the stores of whoever loses their only keep. With more keeps, each has its part.
+const TREASURY := 0.6
+## Gold in the chest for each tier of the keep, and how likely there is something rare in it.
+const CHEST_GOLD := 150.0
+const CHEST_RELIC := 0.4
+const SACKED := 12.0
+const KINDS: PackedStringArray = ["gold", "wood", "ore", "food"]
+## See [VisitCommand].
+const CHEST := &"chest"
+
+@export var model: Mesh
+
+var heaps: Array[Spoils] = []
+
+var _game: Match
+## What is still in the chests of keeps that were taken, by the id of the keep. Empty once it has been opened.
+var _chests: Dictionary[int, Dictionary] = {}
+
+
+func setup(game: Match) -> void:
+	_game = game
+	game.entities.unit_lost.connect(_on_unit_lost)
+	game.entities.building_lost.connect(_on_building_lost)
+
+
+## Puts that on the ground, onto the closest heap if there is one.
+func drop(at: Vector3, haul: Dictionary, arrows := 0) -> void:
+	at = _game.interiors.outside(at)
+	var heap := heap_near(at, HEAP)
+	if heap == null:
+		heap = Spoils.new()
+		heap.position = _game.navigation.closest_point(at)
+		heap.position.y = _game.terrain.height_at(heap.position.x, heap.position.z)
+	merge(heap.haul, haul)
+	heap.arrows += arrows
+	heap.since = _game.time_played
+	if heap.is_empty():
+		return
+	if heap not in heaps:
+		_add(heap)
+
+
+func heap_near(at: Vector3, reach: float) -> Spoils:
+	var best: Spoils = null
+	for heap in heaps:
+		var gap := _gap(heap.position, at)
+		if gap <= reach:
+			best = heap
+			reach = gap
+	return best
+
+
+## Those that a player knows of.
+func known_to(player_id: int) -> Array[Spoils]:
+	return heaps.filter(func(h: Spoils) -> bool: return h.known.has(player_id))
+
+
+## Adds one haul to another.
+static func merge(to: Dictionary, from: Dictionary) -> void:
+	for kind in KINDS:
+		if from.get(kind, 0.0) > 0.0:
+			to[kind] = to.get(kind, 0.0) + from[kind]
+	if from.get("weapons", []):
+		to.weapons = to.get("weapons", []) + from.weapons
+
+
+static func weight(haul: Dictionary) -> float:
+	var total := 0.0
+	for kind in KINDS:
+		total += haul.get(kind, 0.0)
+	return total
+
+
+## Whether it could take along anything at all.
+func can_carry(unit: Unit) -> bool:
+	return unit.owner_id != _game.neutral and not unit.health.is_dead() and unit.data.lifetime <= 0.0 and not unit.data.is_boat \
+			and (unit.data.is_caravan or (unit.data.attack != null and not unit.data.is_machine() and not unit.data.is_lord))
+
+
+## Whether there is something in it for them.
+func has_use(unit: Unit, heap: Spoils) -> bool:
+	if not can_carry(unit):
+		return false
+	return heap.haul.get("weapons", []).size() > 0 or (unit.led() != null and heap.arrows > 0 and unit.arrows < _game.characters.quiver(unit.owner_id)) \
+			or (weight(heap.haul) > 0.0 and (unit.data.is_caravan or weight(unit.haul) < BURDEN * unit.squad.alive - 1.0))
+
+
+## As much as they can carry of what lies there. What somebody can wear or wield, they put on.
+func take(unit: Unit, heap: Spoils) -> void:
+	var haul := unit.haul.duplicate(true)
+	var room := INF if unit.data.is_caravan else BURDEN * unit.squad.alive - weight(haul)
+	var taken := {}
+	for kind in KINDS:
+		var amount := minf(heap.haul.get(kind, 0.0), maxf(room, 0.0))
+		if amount > 0.0:
+			taken[kind] = amount
+			heap.haul[kind] -= amount
+			room -= amount
+	var gear: Array = heap.haul.get("weapons", [])
+	heap.haul.erase("weapons")
+	if gear:
+		taken.weapons = gear
+	if unit.led() and heap.arrows > 0:
+		var fits := clampi(_game.characters.quiver(unit.owner_id) - unit.arrows, 0, heap.arrows)
+		unit.arrows += fits
+		heap.arrows -= fits
+	var text := CargoSystem.describe(taken)
+	if gear:
+		taken.weapons = gear.filter(func(item: Dictionary) -> bool:
+			if not _game.digs.can_bear(unit, item):
+				return true
+			_game.digs.arm(unit, item)
+			return false)
+	merge(haul, taken)
+	if text:
+		unit.set_haul(haul)
+		if unit.owner_id == Match.LOCAL_PLAYER:
+			Audio.play_at(&"coins", unit.global_position)
+		if unit.led() or gear:
+			EventBus.notice.emit(unit.owner_id, "%s took %s" % [unit.data.display_name, text])
+	if weight(heap.haul) < 1.0 and (heap.arrows == 0 or not unit.led()):
+		_remove(heap)
+
+
+## Call as a keep changes hands, before it does. Returns what somebody finds in the chest; see [method put_chest].
+func seize(keep: Building, victor: int) -> Dictionary:
+	var loser := keep.owner_id
+	var others := _game.entities.all_buildings().filter(func(b: Building) -> bool: return b.data.is_base and b.owner_id == loser and b != keep).size()
+	var share := TREASURY / (others + 1)
+	var from := _game.economy.account(loser)
+	var to := _game.economy.account(victor)
+	var taken := {}
+	for kind: Account.Kind in Account.COLORS:
+		var amount := floorf(from.stock(kind) * share)
+		from.add(kind, -amount)
+		to.add(kind, amount)
+		taken[Account.NAMES[kind]] = amount
+	var store := _game.cargo.armoury(loser)
+	var gear := []
+	for i in ceili(float(store.size()) / (others + 1)):
+		gear.append(store.pop_at(randi() % store.size()))
+	_game.cargo.armoury(victor).append_array(gear)
+	taken.weapons = gear
+	var text := CargoSystem.describe(taken)
+	if text:
+		EventBus.notice.emit(victor, "In its stores: %s" % text)
+		EventBus.notice.emit(loser, "They have your stores there: %s" % text)
+	var random := RandomNumberGenerator.new()
+	random.randomize()
+	var chest := {gold = roundf(CHEST_GOLD * keep.upgrader.tier * random.randf_range(0.8, 1.2)), weapons = []}
+	var relic := _game.digs.find_relic(random) if random.randf() < CHEST_RELIC else {}
+	if relic:
+		chest.weapons.append(relic)
+	return chest
+
+
+## A keep that was taken has another id now.
+func put_chest(keep: Building, chest: Dictionary) -> void:
+	_chests[keep.entity_id] = chest
+
+
+## Whether nobody has opened the chest in that hall since the keep was taken.
+func has_chest(keep: Building) -> bool:
+	return not _chests.get(keep.entity_id, {}).is_empty()
+
+
+func was_opened(keep: Building) -> bool:
+	return _chests.has(keep.entity_id) and not has_chest(keep)
+
+
+## By somebody who stands in front of it.
+func open_chest(unit: Unit, keep: Building) -> void:
+	if not has_chest(keep) or keep.owner_id != unit.owner_id:
+		return
+	var chest := _chests[keep.entity_id]
+	_chests[keep.entity_id] = {}
+	_game.economy.account(unit.owner_id).gold += chest.gold
+	for item: Dictionary in chest.weapons:
+		if _game.digs.can_bear(unit, item):
+			_game.digs.arm(unit, item)
+		else:
+			_game.cargo.armoury(unit.owner_id).append(item)
+	EventBus.notice.emit(unit.owner_id, "The lord's own chest: %s" % CargoSystem.describe(chest))
+	Audio.play(&"coins")
+
+
+## Whether that is a keep which was taken and nobody rules yet, so that it can be sacked.
+func can_sack(keep: Building) -> bool:
+	return _chests.has(keep.entity_id) and keep.needs_lord() and not keep.breached
+
+
+## Tears it down for all that it is worth. That has to be brought to another keep.
+func sack(keep: Building) -> void:
+	var haul := _worth(keep, 1.0)
+	merge(haul, _chests.get(keep.entity_id, {}))
+	var at := keep.approach_point(keep.global_position + Vector3.BACK * 20.0, 2.0)
+	var owner := keep.owner_id
+	_game.entities.remove(keep.entity_id)
+	drop(at, haul)
+	_game.court.stir(owner, -SACKED, "You sacked a keep", CourtSystem.Nature.HONOURABLE, true)
+	EventBus.notice.emit(owner, "Sacked. %s lie in front of the ruins: bring it to a keep" % CargoSystem.describe(haul))
+
+
+## Names of what lies around and in chests, none of which is found twice.
+func names() -> PackedStringArray:
+	var found := PackedStringArray()
+	for haul: Dictionary in heaps.map(func(h: Spoils) -> Dictionary: return h.haul) + _chests.values():
+		for item: Dictionary in haul.get("weapons", []):
+			found.append(item.name)
+	return found
+
+
+func save_state() -> Dictionary:
+	return {heaps = heaps.map(func(h: Spoils) -> Dictionary: return h.save_state()), chests = _chests}
+
+
+## Empty for matches from before there was any.
+func load_state(state: Dictionary) -> void:
+	for each: Dictionary in state.get("heaps", []):
+		_add(Spoils.from_state(each))
+	_chests.assign(state.get("chests", {}))
+
+
+func _physics_process(_delta: float) -> void:
+	if Engine.get_physics_frames() % INTERVAL != 0:
+		return
+	for id: int in _chests.keys():
+		if _game.entities.get_building(id) == null:
+			_chests.erase(id)
+	for heap: Spoils in heaps.duplicate():
+		if _game.time_played - heap.since > LASTS:
+			_remove(heap)
+			continue
+		for player_id in _game.player_count:
+			if not heap.known.has(player_id) and _game.fog.can_see(player_id, heap.position):
+				heap.known[player_id] = true
+		heap.model.visible = heap.known.has(Match.LOCAL_PLAYER)
+		_offer(heap)
+
+
+## To whoever is there. Captains pick things up themselves; see [LootCommand].
+func _offer(heap: Spoils) -> void:
+	for unit in _game.combat.units_near(heap.position, WAITING):
+		if unit.led() or _game.time_played - unit.last_hurt < PEACE:
+			continue
+		if not unit.is_idle() and (unit.data.is_caravan or _gap(unit.global_position, heap.position) > PASSING):
+			continue
+		if not has_use(unit, heap):
+			continue
+		if _game.burials.is_dangerous(unit.owner_id, heap.position):
+			continue
+		take(unit, heap)
+		if unit.data.is_caravan and unit.haul:
+			_game.cargo.load_up(unit, unit.haul)
+		if heap not in heaps:
+			return
+
+
+func _on_unit_lost(unit: Unit) -> void:
+	if unit.haul and not unit.data.is_caravan:
+		drop(unit.global_position, unit.haul)
+		unit.haul = {}
+	if unit.data.attack == null or unit.data.lifetime > 0.0 or unit.data.is_machine() or unit.data.has_nothing or unit.data.is_lord:
+		return
+	if _game.interiors.room_at(unit.global_position) is DelveRoom:
+		return # What there is to find down there is in the chests.
+	var purse := roundf(unit.data.cost.total() * PURSE * (1.0 + PER_RANK * unit.squad.rank))
+	drop(unit.global_position, {gold = purse}, ARROWS_EACH * unit.data.soldiers if unit.data.attack.kind == AttackData.Kind.ARROW else 0)
+
+
+func _on_building_lost(building: Building) -> void:
+	var data := building.data
+	if not building.is_complete() or data.is_road or data.is_bridge or data.walkway > 0.0 or data.is_effigy or data.is_cemetery or data.is_camp:
+		return
+	drop(building.global_position, _worth(building, RUBBLE))
+
+
+func _worth(building: Building, share: float) -> Dictionary:
+	var haul := {}
+	for kind: Account.Kind in Account.COLORS:
+		var amount := roundf(building.data.cost.amount(kind) * share) if building.data.cost else 0.0
+		if amount > 0.0:
+			haul[Account.NAMES[kind]] = amount
+	haul.gold = haul.get("gold", 0.0) + VILLAGER * building.villagers()
+	return haul
+
+
+func _add(heap: Spoils) -> void:
+	var shown := MeshInstance3D.new()
+	shown.mesh = model
+	shown.material_override = _game.get_player_material(_game.neutral)
+	shown.position = heap.position
+	shown.rotation.y = heap.position.x * 2.3
+	shown.visible = heap.known.has(Match.LOCAL_PLAYER)
+	add_child(shown)
+	heap.model = shown
+	heaps.append(heap)
+
+
+func _remove(heap: Spoils) -> void:
+	heaps.erase(heap)
+	heap.model.queue_free()
+	heap.model = null
+
+
+static func _gap(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z))

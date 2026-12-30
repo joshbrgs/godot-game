@@ -106,7 +106,7 @@ func _tune(interval: float, attack_time: float, strength_wanted: float, growth: 
 ## Sends loaded wagons on that lost their way, and hands out what lies in the armoury.
 func _look_after_finds() -> void:
 	for wagon in game.cargo.laden(player_id):
-		var goal: Variant = game.cargo.way_home(wagon) if wagon.is_idle() else null
+		var goal: Variant = game.cargo.way_home(wagon) if wagon.is_idle() and not army.is_away(wagon) else null
 		if goal != null:
 			submit(MoveCommand.new(player_id, PackedInt32Array([wagon.entity_id]), goal))
 	for weapon: Dictionary in game.cargo.armoury(player_id):

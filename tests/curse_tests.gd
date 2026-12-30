@@ -63,7 +63,16 @@ func test_vampires_by_night_and_day() -> void:
 	game.entities.remove(foe.entity_id)
 	_set_hour(24.0 + 12.0)
 	await _ticks(CurseSystem.INTERVAL + 2)
-	_check(unit.curse.in_sun and unit.attacker.damage_multiplier < strong * 0.7, "and weak in the sun")
+	_check(unit.curse.in_sun and unit.curse.damage() == 1.0 and unit.attacker.damage_multiplier < strong, "in the sun they hit like anybody")
+	foe = game.entities.spawn_unit(game.soldier, 1, Vector3(3, 0, 0))
+	game._place_finished(&"keep", 0, Vector3(0, 0, 14))
+	unit.health.take_damage(20.0, 0)
+	unit.last_hurt = -100.0
+	before = unit.health.current
+	game.combat.hit(unit.data.attack, unit.entity_id, foe.health, 1.0)
+	game.entities.remove(foe.entity_id)
+	await _ticks(RecoverySystem.INTERVAL * 2)
+	_check(unit.health.current == before, "but neither blood nor rest heals them")
 
 
 func test_thirst_makes_them_bite_friends() -> void:

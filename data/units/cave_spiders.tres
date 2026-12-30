@@ -23,6 +23,7 @@ gold = 70
 [resource]
 script = ExtResource("1")
 id = &"cave_spiders"
+has_nothing = true
 display_name = "Cave Spiders"
 description = "As big as dogs. Their webs hold whoever they bite."
 icon = ExtResource("icon")

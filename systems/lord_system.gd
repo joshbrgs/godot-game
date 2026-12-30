@@ -268,7 +268,12 @@ func _fall(keep: Building, victor: int) -> void:
 	EventBus.notice.emit(victor, "%s has fallen. The %s is yours, to rule or to raze" % [lord, title])
 	if _around(keep).any(func(u: Unit) -> bool: return u.owner_id == victor and u.led() != null):
 		_game.characters.earn(victor, CharacterSystem.KEEP_TAKEN)
+	var at := keep.cells.position
+	var chest := _game.spoils.seize(keep, victor)
 	_game.entities.change_owner(keep, victor)
+	for other in _game.entities.all_buildings():
+		if other.data.is_base and other.cells.position == at:
+			_game.spoils.put_chest(other, chest)
 
 
 func _on_unit_lost(unit: Unit) -> void:

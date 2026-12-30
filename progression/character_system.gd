@@ -231,7 +231,7 @@ func _physics_process(delta: float) -> void:
 		if not has(player_id, Skill.SECOND_WIND):
 			continue
 		for unit in _game.entities.units_of(player_id):
-			if unit.led() and _game.time_played - unit.last_hurt >= CATCH_BREATH:
+			if unit.led() and unit.can_heal() and _game.time_played - unit.last_hurt >= CATCH_BREATH:
 				unit.health.heal(unit.health.maximum * WIND * delta * INTERVAL)
 
 

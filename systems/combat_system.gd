@@ -392,7 +392,7 @@ func cast(caster: Unit, ability: Ability, at: Vector3) -> void:
 				hit(ability.strike, caster.entity_id, target, power)
 	if ability.heal > 0.0:
 		for unit in units_near(at, ability.radius):
-			if unit.owner_id == caster.owner_id and not unit.data.is_machine():
+			if unit.owner_id == caster.owner_id and not unit.data.is_machine() and unit.can_heal():
 				unit.health.heal(unit.health.maximum * ability.heal * power)
 	for i in ability.summon_count:
 		var beside := at + Vector3.BACK.rotated(Vector3.UP, TAU * i / ability.summon_count) * 2.5

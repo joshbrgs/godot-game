@@ -23,6 +23,7 @@ gold = 420
 [resource]
 script = ExtResource("1")
 id = &"brood_mother"
+has_nothing = true
 display_name = "Brood Mother"
 description = "The mine is hers. She fills a passage from wall to wall."
 icon = ExtResource("icon")

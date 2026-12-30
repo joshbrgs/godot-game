@@ -1,6 +1,6 @@
 class_name AiUndertaker
 extends RefCounted
-## Looks after the dead: sends wagons for its own, has effigies made of others, and those of its own torn down.
+## Looks after battlefields: sends wagons for spoils. And after the dead: sends wagons for its own, has effigies made of others, and those of its own torn down.
 
 ## Never goes further from the keep than this for any of it.
 const FAR := 220.0
@@ -9,6 +9,8 @@ const HOME_LAND := 60.0
 ## No more of them at a time, and not next to each other.
 const MOST_EFFIGIES := 2
 const APART := 45.0
+## From this much on it sends a wagon for what lies on a battlefield.
+const WORTH_IT := 60.0
 const WRECKERS := 3
 
 var _ai: AiPlayer
@@ -35,15 +37,29 @@ func waiting() -> Array[Fallen]:
 ## One wagon at a time; it looks for others by itself once it is there.
 func fetch() -> void:
 	var dead := waiting()
-	if dead.is_empty():
+	var spoils := _spoils() if dead.is_empty() else ([] as Array[Spoils])
+	if dead.is_empty() and spoils.is_empty():
 		return
-	var goal := _ai.game.navigation.closest_point(dead[0].position)
+	var goal := _ai.game.navigation.closest_point(dead[0].position if dead else spoils[0].position)
 	var free := _ai.game.placement.free_caravans(_ai.player_id)
 	if free.any(func(u: Unit) -> bool: return u.order and AiPlayer.flat_distance(u.order.position, goal) < BurialSystem.PICKUP):
 		return
 	free = free.filter(func(u: Unit) -> bool: return u.is_idle())
 	if free:
 		_ai.submit(MoveCommand.new(_ai.player_id, PackedInt32Array([free[0].entity_id]), goal))
+
+
+## Heaps that are worth a trip, the largest first.
+func _spoils() -> Array[Spoils]:
+	var home := _ai.home()
+	if home == null:
+		return []
+	var found := _ai.game.spoils.known_to(_ai.player_id).filter(func(h: Spoils) -> bool:
+		return (SpoilsSystem.weight(h.haul) + 100.0 * h.haul.get("weapons", []).size() >= WORTH_IT and AiPlayer.flat_distance(h.position, home.global_position) < FAR
+				and _ai.game.water.is_same_land(home.global_position, h.position) and not _ai.economy.is_dangerous(h.position)
+				and not _ai.game.burials.is_dangerous(_ai.player_id, h.position)))
+	found.sort_custom(func(a: Spoils, b: Spoils) -> bool: return SpoilsSystem.weight(a.haul) > SpoilsSystem.weight(b.haul))
+	return found
 
 
 ## Whether it should train a wagon for them.

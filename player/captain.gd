@@ -337,6 +337,9 @@ func at_hand() -> Array:
 		return [] if spot.is_empty() else [spot[0], _leave_room if spot[1] == InteriorSystem.LEAVE else _visit.bind(spot[1])]
 	if led().is_serving():
 		return ["leave it", func() -> void: _man(0)]
+	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
+	if heap and _game.spoils.has_use(own_unit, heap):
+		return ["take %s" % heap.describe(), func() -> void: _game.commands.submit(LootCommand.new(Match.LOCAL_PLAYER, unit_id))]
 	var nearest: Unit = null
 	for other in _game.combat.units_near(_place, ManCommand.REACH + 1.5):
 		if ManCommand.can_push(own_unit, other) and (nearest == null

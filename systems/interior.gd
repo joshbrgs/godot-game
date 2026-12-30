@@ -12,6 +12,9 @@ const SEATED := 0.3
 ## How close one has to be to do something there.
 const REACH := 2.1
 
+## In the corner behind the high seat.
+const CHEST_AT := Vector3(2.4, 0, -9.3)
+
 const WARM := Color("ffa65a")
 const CANDLE := Color("ffc98a")
 
@@ -57,6 +60,7 @@ var _seen := ""
 var _figures: Node3D
 var _lights: Array[OmniLight3D] = []
 var _feast: MeshInstance3D
+var _chest: MeshInstance3D
 
 
 func setup(game: Match, building: Building, in_slot: int) -> void:
@@ -82,6 +86,10 @@ func setup(game: Match, building: Building, in_slot: int) -> void:
 		_feast = MeshInstance3D.new()
 		_feast.mesh = load("res://art/models/interiors/feast.res")
 		add_child(_feast)
+		_chest = MeshInstance3D.new()
+		_chest.position = CHEST_AT
+		_chest.rotation.y = PI
+		add_child(_chest)
 	_dress(building)
 
 
@@ -158,10 +166,16 @@ func _spots(player_id: int) -> Array[Array]:
 		if _game.day_night.is_night():
 			spots.append([Vector3(4.2, 0, 4.0), "sleep until morning", InteriorSystem.SLEEP])
 		return spots
-	if home.owner_id != player_id or home.breached or not home.is_ruled():
+	if home.owner_id != player_id or home.breached:
+		return spots
+	if not home.is_ruled():
+		if _game.spoils.has_chest(home):
+			spots.append([CHEST_AT + Vector3(0, 0, 0.8), "open the lord's chest", SpoilsSystem.CHEST])
 		return spots
 	if not home.garrison.lord.has("away"):
 		spots.append([Vector3(0, 0, -5.9), "talk to %s" % home.garrison.lord.name, InteriorSystem.TALK])
+	if _game.spoils.has_chest(home):
+		spots.append([CHEST_AT + Vector3(0, 0, 0.8), "open the lord's chest", SpoilsSystem.CHEST])
 	var guest := _game.court.next_toast(home)
 	for x: float in [-1.0, 1.0]:
 		if guest:
@@ -187,6 +201,7 @@ func _dress(home: Building) -> void:
 	var is_in: bool = not home.garrison.lord.is_empty() and not home.garrison.lord.has("away") and not home.breached
 	var seen := "%s %s %s %s" % [home.owner_id, is_in, home.garrison.lord.get("name", ""), guests.map(func(g: Building) -> int: return g.entity_id)]
 	seen += str(_game.interiors.has_stranger(home), _game.day_night.is_night())
+	seen += str(_game.spoils.was_opened(home))
 	if seen == _seen:
 		return
 	_seen = seen
@@ -201,6 +216,7 @@ func _dress(home: Building) -> void:
 	if kind == INN:
 		_fill_inn(home)
 		return
+	_chest.mesh = load("res://art/models/interiors/delve_chest%s.res" % ("_open" if _game.spoils.was_opened(home) else ""))
 	_feast.visible = not guests.is_empty()
 	if is_in:
 		_stand(_game.lords.figure_of(home), home.owner_id, Vector3(0, 0, -7.1), PI)
