@@ -131,6 +131,38 @@ func test_captains_choose_what_to_carry() -> void:
 	_check(wagon.haul.get("gold", 0.0) == 50.0 and not squad.haul.has("gold"), "into a wagon nearby")
 
 
+func test_the_loot_page_compares() -> void:
+	var mail := CargoSystem.get_gear(&"mail")
+	var plate := CargoSystem.get_gear(&"plate")
+	var lines := ItemCompare.lines(plate.item(), mail.item())
+	var by_label := {}
+	for line in lines:
+		by_label[line.label] = line
+	_check(is_equal_approx(by_label["Averts blades"].change, 12.0) and by_label["Averts blades"].value == "32%", "better against blades: %s" % [lines])
+	_check(is_equal_approx(by_label["Speed"].change, -8.0), "but slower")
+
+	await _clear()
+	var squad := _unit(&"soldier", 0, Vector3.ZERO)
+	controller.captain.take_over(squad)
+	await _ticks(3)
+	squad.wear(GearData.Slot.ARMOR, mail)
+	game.spoils.drop(Vector3(1, 0, 0), {gold = 20.0, weapons = [plate.item()]})
+	var view: LootView = get_tree().root.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c is LootView).front()
+	view.open()
+	await _ticks(1)
+	var Place := SpoilsSystem.Place
+	var lying := {what = plate.display_name, from = Place.GROUND, item = plate.item()}
+	_check(view._first_choice(lying) == Place.WORN, "a double click puts on what fits")
+	_check(view._first_choice({what = "gold", from = Place.GROUND}) == Place.PACK, "and picks up goods")
+	_check(view._first_choice({what = mail.display_name, from = Place.WORN, item = mail.item()}) == Place.PACK, "and takes off what is worn")
+	view._point(lying)
+	var said := view._details.get_parsed_text()
+	_check("(+12)" in said and "(-8)" in said and mail.display_name in said, "pointing at it sets it beside what they wear: %s" % said)
+	var worn_tiles: Array = view._slots[GearData.Slot.ARMOR].get_children().filter(func(c: Node) -> bool: return c is Button)
+	_check(worn_tiles.size() == 1 and (worn_tiles[0] as Button).text == mail.display_name, "what they wear sits in its slot")
+	view.close()
+
+
 func test_buildings_leave_rubble() -> void:
 	await _clear()
 	var house := game._place_finished(&"house", 1, Vector3(0, 0, 0))

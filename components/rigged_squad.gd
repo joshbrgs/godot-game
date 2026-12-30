@@ -319,6 +319,14 @@ func _make_bodies() -> void:
 	show_hidden(_hidden)
 
 
+## A copy of the first of them as they are dressed now, standing still, for a screen to show on its own; see [LootView].
+func portrait() -> Node3D:
+	# Made again rather than duplicated: what is held hangs from bones by attachments that don't duplicate.
+	var copy := _make_body(0)
+	_equip(copy)
+	return copy
+
+
 ## The one at [param index], in their own looks.
 func _make_body(index: int) -> Node3D:
 	var body := _data.rig.instantiate() as Node3D
