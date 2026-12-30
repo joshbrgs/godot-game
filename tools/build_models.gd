@@ -119,7 +119,7 @@ func _initialize() -> void:
 		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul"]:
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell"]:
 		_save("hands/%s" % id, call("_held_" + id))
 	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet"]:
 		_save("weapons/%s" % id, call("_weapon_" + id))
@@ -764,6 +764,19 @@ func _both_hands(apart := 0.2) -> Kit:
 	var kit := _hand(Kit.new())
 	_hand(kit.within(Transform3D(Basis(Vector3.UP, 0.5), Vector3(0, -apart, 0))), false).within(Transform3D.IDENTITY)
 	return kit
+
+
+## An open hand with the palm up, for spells.
+func _held_spell() -> Kit:
+	var kit := Kit.new()
+	kit.box(Vector3(0.095, 0.035, 0.1), Vector3(0, -0.01, 0), SKIN, Vector3(24, 0, 0))
+	for i in 4:
+		var x := -0.036 + i * 0.024
+		kit.box(Vector3(0.02, 0.06, 0.022), Vector3(x, 0.005, -0.062), SKIN.lightened(0.05), Vector3(-26, 0, (i - 1.5) * -7.0))
+		kit.box(Vector3(0.018, 0.045, 0.02), Vector3(x * 1.12, 0.052, -0.078), SKIN.lightened(0.05), Vector3(12, 0, (i - 1.5) * -7.0))
+	kit.box(Vector3(0.022, 0.07, 0.024), Vector3(-0.06, 0.0, 0.005), SKIN.lightened(0.05), Vector3(0, 0, 32))
+	kit.box(Vector3(0.085, 0.36, 0.09), Vector3(0.03, -0.32, 0.2), Kit.team(0.8), Vector3(-38, 0, 6.0))
+	return kit.box(Vector3(0.1, 0.09, 0.1), Vector3(0.012, -0.12, 0.07), LEATHER, Vector3(-38, 0, 6.0))
 
 
 func _held_dagger() -> Kit:

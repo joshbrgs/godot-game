@@ -19,6 +19,12 @@ const GUARD: Dictionary[AttackData.Kind, float] = {
 	AttackData.Kind.BLADE: 0.55, AttackData.Kind.ARROW: 0.15, AttackData.Kind.MAGIC: 0.15, AttackData.Kind.CRUSHING: 0.3,
 }
 const SHIELD := 0.3
+## The same without a shield, for blows from the side where one holds the weapon, and from any other.
+const RIGHT_SIDE: Dictionary[AttackData.Kind, float] = {AttackData.Kind.BLADE: 0.85, AttackData.Kind.CRUSHING: 0.6}
+const WRONG_SIDE := 0.1
+## A spell only goes off once it is gathered this far. Those from tomes that hurt are this much weaker by hand, but need no rest.
+const GATHERED := 0.95
+const BY_HAND := 0.35
 ## Whoever strikes at a weapon raised no longer ago than this is thrown off for a moment.
 const PARRY_TIME := 0.3
 const THROWN_OFF := 0.9
@@ -84,6 +90,8 @@ var _yaw := 0.0
 var _runs := false
 var _guards := false
 var _guarding := 0.0
+## Where the weapon is held up, as one of [enum Swing.Side], or everywhere a little.
+var _guard_side := Swing.ANY
 ## The rest of the squad, each on their own; null for engines and those who are alone.
 var _company: Companions
 ## Where a horse or an engine is headed, and how fast the horse is, as a share of its full speed.
@@ -147,7 +155,7 @@ func exit() -> void:
 
 
 ## What the captain is up to; [param direction] is on the ground, and no longer than 1.
-func steer(direction: Vector3, yaw: float, runs: bool, guards: bool) -> void:
+func steer(direction: Vector3, yaw: float, runs: bool, guards: bool, side := Swing.ANY) -> void:
 	_direction = (direction * Vector3(1, 0, 1)).limit_length(1.0)
 	_yaw = yaw
 	_runs = runs
@@ -155,8 +163,9 @@ func steer(direction: Vector3, yaw: float, runs: bool, guards: bool) -> void:
 		_direction = Vector3.ZERO
 		guards = false
 	guards = guards and not strikes_left()
-	if guards != _guards:
+	if guards != _guards or side != _guard_side:
 		_guards = guards
+		_guard_side = side
 		_guarding = 0.0
 
 
@@ -174,6 +183,11 @@ func is_down() -> bool:
 
 func is_guarding() -> bool:
 	return _guards
+
+
+## Where, or [constant Swing.ANY] for everywhere, as behind a shield.
+func guard_side() -> int:
+	return Swing.ANY if off_hand() == Arms.SHIELD else _guard_side
 
 
 ## Takes the other set into both hands.
@@ -194,8 +208,14 @@ func swap() -> void:
 func weapon() -> StringName:
 	if unit.is_changed():
 		return &"claws"
-	var chosen := _mind().held(unit.owner_id, int(second), false)
+	var chosen := _held(second, false)
 	return chosen if chosen else own_weapon(second)
+
+
+## What that hand was told to hold, unless it is a spell that nobody here knows.
+func _held(other: bool, left: bool) -> StringName:
+	var chosen := _mind().held(unit.owner_id, int(other), left)
+	return Arms.OWN if Arms.is_spell(chosen) and chosen not in Arms.spells_of(unit.game, unit.owner_id, unit) else chosen
 
 
 ## What the soldier brought along for that set.
@@ -213,7 +233,7 @@ static func brought(data: UnitData, other: bool) -> StringName:
 func off_hand() -> StringName:
 	if is_serving() or arm().hands == ArmData.Hands.BOTH:
 		return Arms.NOTHING
-	var chosen := _mind().held(unit.owner_id, int(second), true)
+	var chosen := _held(second, true)
 	if chosen in [Arms.OWN, Arms.SHIELD]:
 		return Arms.SHIELD if unit.has_shield() else Arms.NOTHING
 	return chosen
@@ -235,7 +255,7 @@ func has_light() -> bool:
 
 ## Whether that is the weapon that the whole squad fights with.
 func _is_main(left := false) -> bool:
-	return unit.is_changed() or (not left and not second and _mind().held(unit.owner_id, 0, false) == Arms.OWN)
+	return unit.is_changed() or (not left and not second and _held(false, false) == Arms.OWN)
 
 
 func attack_in_hand(left := false) -> AttackData:
@@ -245,7 +265,7 @@ func attack_in_hand(left := false) -> AttackData:
 		return Arms.find(off_hand()).attack if strikes_left() else null
 	if _is_main() or is_serving():
 		return unit.attacker.attack
-	return unit.data.second_attack() if _mind().held(unit.owner_id, int(second), false) == Arms.OWN else arm().attack
+	return unit.data.second_attack() if _held(second, false) == Arms.OWN else arm().attack
 
 
 ## What it is that has to be ready again before the next blow.
@@ -336,20 +356,27 @@ func physics_update(delta: float) -> void:
 
 ## A blow or a shot in that direction. [param power] is how far it was drawn, from 0 to 1. A blow takes a moment to get
 ## there; see [Swing].
-func strike(yaw: float, pitch: float, power: float, left := false) -> void:
+func strike(yaw: float, pitch: float, power: float, left := false, side := Swing.ANY) -> void:
 	var attacker := unit.attacker
 	var attack := attack_in_hand(left)
 	var strength := clampf(power, 0.0, 1.0)
 	if is_serving():
 		_serve(yaw, pitch, strength)
 		return
-	if attack == null or ready_in(left) > 0.0 or _guards:
+	if ready_in(left) > 0.0 or _guards:
+		return
+	var spell := (Arms.find(off_hand()) if left else arm()).spell if not left or strikes_left() else null
+	if attack == null and spell == null:
 		return
 	_yaw = yaw
 	if not unit.is_riding():
 		unit.rotation.y = yaw
 	var direction := Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
 	var eyes := muzzle()
+	if spell:
+		if strength >= GATHERED:
+			_cast(spell, eyes, direction, left)
+		return
 	var harm := _skill_with(attack, left) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
 	var quick := _mind().quickness(unit.owner_id)
 	if attack.projectile_speed > 0.0:
@@ -372,13 +399,56 @@ func strike(yaw: float, pitch: float, power: float, left := false) -> void:
 	swing.arm = Arms.find(off_hand()) if left else arm()
 	swing.attack = attack
 	swing.is_left = left
+	swing.side = swing.arm.pick(side, left)
 	swing.yaw = yaw
 	swing.pitch = pitch
 	swing.power = strength
-	swing.harm = harm
-	swing.passes = swing.arm.passes + int(strength >= 0.95 and _mind().has(unit.owner_id, CharacterSystem.Skill.CLEAVE))
+	swing.harm = harm * Swing.FORCE[swing.side] / Swing.FORCE[swing.arm.natural(left)]
+	swing.passes = (swing.arm.passes if swing.side in [Swing.Side.LEFT, Swing.Side.RIGHT] else 1) + int(strength >= 0.95 and _mind().has(unit.owner_id, CharacterSystem.Skill.CLEAVE))
 	swing.reach = (attacker.reach if _is_main(left) else attack.reach) + unit.data.radius + (0.8 if unit.is_riding() else 0.4)
+	if swing.side == Swing.Side.THRUST and swing.arm.way != ArmData.Way.THRUST:
+		swing.reach += Swing.LUNGE
 	_swings.append(swing)
+
+
+## Magicka instead of rest. Bolts fly where one looks, and the rest lands there, or around oneself.
+func _cast(spell: Ability, eyes: Vector3, direction: Vector3, left: bool) -> void:
+	if spell.heal > 0.0 and unit.game.outlaw.is_outlaw(unit):
+		EventBus.notice.emit(unit.owner_id, "Only rest by a fire can heal you now")
+		return
+	if not _mind().spend_magicka(unit.owner_id, spell.effort):
+		EventBus.notice.emit(unit.owner_id, "Not enough magicka for %s" % spell.display_name)
+		return
+	var pause := Arms.find(spell.id).swing / _mind().quickness(unit.owner_id)
+	if left:
+		_left_cooldown = pause
+		unit.attacker.cooldown_left = maxf(unit.attacker.cooldown_left, OTHER_HAND)
+	else:
+		unit.attacker.cooldown_left = pause
+		_left_cooldown = maxf(_left_cooldown, OTHER_HAND)
+	var share := (1.0 if spell.id in Arms.FIRST_SPELLS or spell.strike == null else BY_HAND) * _mind().sorcery(unit.owner_id)
+	if spell.strike and spell.strike.projectile_speed > 0.0 and spell.shots == 1:
+		var side := direction.cross(Vector3.UP).normalized() * (-0.25 if left else 0.25)
+		var target := eyes + direction * 14.0
+		var from := eyes + direction * 0.4 + side + Vector3.DOWN * 0.15
+		unit.game.combat.shoot(spell.strike, unit, from, (target - from).normalized() * spell.strike.projectile_speed * SHOT_SPEED,
+				unit.spell_power() * share * unit.take_surprise(null))
+		return
+	unit.use_ability(spell, _spot(eyes, direction, spell.reach), share)
+
+
+## Whom or what one looks at, no further than that.
+func _spot(eyes: Vector3, direction: Vector3, reach: float) -> Vector3:
+	if reach <= 0.0:
+		return unit.global_position
+	var met := unit.game.combat.body_at(unit.owner_id, eyes, eyes + direction * reach, 0.15)
+	if met:
+		return (met[0] as Unit).squad.stands_at(met[1])
+	if unit.game.terrain.is_indoors(eyes.x):
+		var down := eyes.y - unit.global_position.y
+		return eyes + direction * minf(reach, down / maxf(-direction.y, 0.001))
+	var ground: Variant = unit.game.terrain.intersect_ray(eyes, direction)
+	return ground if ground != null else eyes + direction * reach
 
 
 ## Blows on their way, for those who want to see them.
@@ -432,6 +502,11 @@ func _touch(swing: Swing, met: Array) -> void:
 		harm *= (1.0 + RIDE_HARM * _gallop) * unit.take_impact(other.health) * unit.take_surprise(other.health)
 	swing.has_hit = true
 	combat.contact.emit(unit, met[3], part)
+	if other.attacker.wards(met[1], swing.side) and not (swing.arm.breaks_guards() and swing.power >= 0.95):
+		harm *= 1.0 - Attacker.WARDED
+		swing.passes = 0
+		combat.warded_off.emit(unit, other)
+	other.attacker.expect(swing.side)
 	if swing.arm.staggers > 0.0 and swing.power >= 0.95 and not other.data.is_machine():
 		other.attacker.cooldown_left += swing.arm.staggers
 	combat.hit(swing.attack, unit.entity_id, other.health, harm * _mind().harm_by(unit, swing.attack, other.health))
@@ -587,16 +662,21 @@ func let_through(kind: AttackData.Kind, from: Unit) -> float:
 	var towards := ((from.global_position - unit.global_position) * Vector3(1, 0, 1)).normalized()
 	if towards.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < FRONT:
 		return frailty
+	var shielded := off_hand() == Arms.SHIELD
+	var side := from.attacker.side if from.attacker.warns else Swing.ANY
+	var knows_side := not shielded and _guard_side != Swing.ANY and side != Swing.ANY and RIGHT_SIDE.has(kind)
+	if knows_side and side != _guard_side:
+		return (1.0 - WRONG_SIDE) * frailty
 	var parrying := PARRY_TIME * (CharacterSystem.GUARD_TIME if _mind().has(unit.owner_id, CharacterSystem.Skill.QUICK_GUARD) else 1.0)
 	if _guarding < parrying and kind == AttackData.Kind.BLADE:
 		from.attacker.cooldown_left += THROWN_OFF
 		unit.game.combat.parried.emit(unit)
 		return 0.0
 	warded = true
-	var shield := SHIELD if off_hand() == Arms.SHIELD else 0.0
+	var shield := SHIELD if shielded else 0.0
 	if shield and unit.worn(GearData.Slot.SHIELD):
 		shield += unit.worn(GearData.Slot.SHIELD).guard
-	return maxf(1.0 - GUARD[kind] - arm().guard - shield, 0.0) * frailty
+	return maxf(1.0 - (RIGHT_SIDE[kind] if knows_side else GUARD[kind]) - arm().guard - shield, 0.0) * frailty
 
 
 func _near_a_store() -> bool:

@@ -36,6 +36,9 @@ enum Formation { RING, LINE, WEDGE, TRAIL, BESIDE }
 @export var changes := false
 
 @export_group("Spell")
+## Magicka that it takes a captain to cast it by hand, and how many seconds to gather it; see [method LedState.strike].
+@export var effort := 0.0
+@export var gather := 0.8
 ## How far away it can be aimed. Zero for around the caster.
 @export var reach := 0.0
 @export var radius := 0.0

@@ -19,3 +19,5 @@ color = Color(0.624, 0.847, 0.784, 1)
 summons = ExtResource("e2")
 summon_count = 2
 units = Array[StringName]([&"stormcaller"])
+effort = 100.0
+gather = 1.6

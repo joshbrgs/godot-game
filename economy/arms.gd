@@ -17,8 +17,34 @@ const STARTING: Array[StringName] = [&"dagger", &"torch"]
 ## What those who fight with both hands really hold.
 const LARGE: Dictionary[StringName, StringName] = {&"sword": &"greatsword", &"axe": &"great_axe", &"hammer": &"maul"}
 
+## What a captain can cast by hand: the first few need no teacher, and the others come from tomes, or from what the captain's
+## own soldiers know.
+const FIRST_SPELLS: Array[StringName] = [&"firebolt", &"healing_hands"]
+const SPELLS: Array[Ability] = [
+	preload("res://data/abilities/firebolt.tres"), preload("res://data/abilities/healing_hands.tres"), preload("res://data/abilities/fireball.tres"),
+	preload("res://data/abilities/thunderbolt.tres"), preload("res://data/abilities/northern_wrath.tres"), preload("res://data/abilities/healing_spring.tres"),
+	preload("res://data/abilities/blink.tres"), preload("res://data/abilities/vanish.tres"), preload("res://data/abilities/ward.tres"),
+	preload("res://data/abilities/winters_grip.tres"), preload("res://data/abilities/ravens_doom.tres"),
+	preload("res://data/abilities/spirit_wolves.tres"), preload("res://data/abilities/stone_guardian.tres"),
+]
+
+## Each spell as something to hold.
+static var _spells: Dictionary[StringName, ArmData] = {}
+
 
 static func find(id: StringName) -> ArmData:
+	if _spells.is_empty():
+		for spell in SPELLS:
+			var hand := ArmData.new()
+			hand.id = spell.id
+			hand.display_name = spell.display_name
+			hand.description = spell.description
+			hand.way = ArmData.Way.SPELL
+			hand.swing = 0.4
+			hand.spell = spell
+			_spells[spell.id] = hand
+	if _spells.has(id):
+		return _spells[id]
 	for arm in ALL:
 		if arm.id == id:
 			return arm
@@ -30,9 +56,22 @@ static func for_sale() -> Array[ArmData]:
 	return ALL.filter(func(a: ArmData) -> bool: return a.cost != null)
 
 
+static func is_spell(id: StringName) -> bool:
+	return find(id) != null and find(id).spell != null
+
+
+## Those that a captain of that unit could cast. Without one, all that the player has ever been taught.
+static func spells_of(game: Match, player_id: int, unit: Unit = null) -> Array[StringName]:
+	var known: Array[StringName] = []
+	for spell in SPELLS:
+		if spell.id in FIRST_SPELLS or game.tomes.knows(player_id, spell) or (unit != null and unit.known_ability(spell.id) != null):
+			known.append(spell.id)
+	return known
+
+
 ## Whether it can be held in the left hand, next to something else.
 static func fits_left(id: StringName) -> bool:
-	return id in [OWN, NOTHING, SHIELD] or (find(id) != null and find(id).hands == ArmData.Hands.ONE and find(id).attack != null)
+	return id in [OWN, NOTHING, SHIELD] or (find(id) != null and find(id).hands == ArmData.Hands.ONE and (find(id).attack != null or find(id).spell != null))
 
 
 static func title(id: StringName) -> String:

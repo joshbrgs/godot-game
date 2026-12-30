@@ -88,7 +88,7 @@ func learn(player_id: int, kind: Ability) -> void:
 	_known[player_id].append(kind)
 	for unit in _game.entities.units_of(player_id):
 		unit.refresh_stats()
-	EventBus.notice.emit(player_id, "An ancient tome: your casters learn %s" % kind.display_name)
+	EventBus.notice.emit(player_id, "An ancient tome: you and your casters learn %s" % kind.display_name)
 	read.emit(player_id, kind)
 
 

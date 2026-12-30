@@ -10,7 +10,7 @@ const ARMS_LENGTH := 1.6
 const HIGH_GROUND := 3.0
 ## Whoever strikes at a captain raises the weapon for so many seconds first, or half the time between two blows if that is
 ## less, so that one sees it coming. It counts towards the time between blows.
-const WIND_UP := 0.45
+const WIND_UP := 0.6
 ## They lean in this far. A captain whose body the blade doesn't meet isn't hit; see [HurtBoxes]. The next blow comes in half the time.
 const STRETCH := 0.2
 ## So late in that they no longer turn after a captain, as a share of it.
@@ -18,6 +18,12 @@ const COMMITTED := 0.5
 ## Where the blade comes from, as a share of their height.
 const CHEST := 0.68
 const FOLLOW_THROUGH := 0.25
+## Between blows, whoever stands closest to a captain holds the weapon up on one side for so many seconds, within so many
+## metres. Blows from there lose this share of their force. So often they go where the last blow came from.
+const WARD_TIME := 1.5
+const WARD_REACH := 4.5
+const WARDED := 0.65
+const LEARNS := 0.6
 
 var attack: AttackData
 ## Includes upgrades, unlike the values in [member attack].
@@ -33,6 +39,13 @@ var cooldown_left := 0.0
 var warns := false
 ## Which one of the squad does that.
 var striker := 0
+## Where that blow comes from, as one of [enum Swing.Side], as the captain sees it: this is where to hold up a weapon.
+var side := Swing.ANY
+## Where they hold theirs, seen the same way, and which one of them does.
+var ward := Swing.ANY
+var warder := 0
+
+var _ward_left := 0.0
 
 var _prey: Health
 ## Which way the blow goes, once they are committed.
@@ -69,6 +82,8 @@ func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
 func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 	_following = maxf(_following - delta, 0.0)
+	if warns:
+		_hold_up(delta)
 	if _raising > 0.0:
 		_raising -= delta
 		if _raising > _takes * COMMITTED:
@@ -90,6 +105,25 @@ func is_raising() -> bool:
 ## How far the weapon is raised, from 0 to 1, and below zero right after a blow.
 func raised() -> float:
 	return 1.0 - _raising / _takes if is_raising() else -0.4 * _following / FOLLOW_THROUGH
+
+
+## How far to the side they lean with it: below zero to their left, above to their right.
+func leaning() -> float:
+	var towards := side if is_raising() else ward
+	var strength := raised() if is_raising() else 0.5
+	return strength * (-1.0 if towards == Swing.Side.RIGHT else 1.0 if towards == Swing.Side.LEFT else 0.0)
+
+
+## Whether that one of them wards off a blow from there.
+func wards(index: int, from: int) -> bool:
+	return ward != Swing.ANY and ward == from and index == warder
+
+
+## A captain struck them from there, and may well do so again.
+func expect(from: int) -> void:
+	if warns and _can_ward():
+		ward = from if randf() < LEARNS else _any_side()
+		_ward_left = WARD_TIME
 
 
 ## Whether this tick is this entity's turn to look for targets.
@@ -147,6 +181,8 @@ func strike(target: Health) -> void:
 	warns = _entity is Unit and attack.projectile_speed <= 0.0 and captain != null and captain.led() != null
 	if warns:
 		_prey = target
+		side = _pick_side()
+		ward = Swing.ANY
 		striker = (_entity as Unit).squad.closest_to(captain.global_position)
 		_takes = minf(WIND_UP, attack.cooldown / rate / 2.0)
 		_raising = _takes
@@ -165,6 +201,39 @@ func _come_down() -> void:
 		_deliver(_prey)
 	else:
 		cooldown_left /= 2.0
+
+
+## Between two blows, not while they strike: that is when to hit them.
+func _hold_up(delta: float) -> void:
+	_ward_left -= delta
+	var captain := _prey.entity as Unit if is_instance_valid(_prey) and not _prey.is_dead() else null
+	if captain == null or is_raising() or _following > 0.0 or not _can_ward() or captain.global_position.distance_to(_entity.global_position) > WARD_REACH:
+		ward = Swing.ANY
+		return
+	warder = (_entity as Unit).squad.closest_to(captain.global_position)
+	if ward == Swing.ANY or _ward_left <= 0.0:
+		ward = _any_side()
+		_ward_left = WARD_TIME
+
+
+## Beasts and machines have nothing to hold up, and riders have their hands full.
+func _can_ward() -> bool:
+	var unit := _entity as Unit
+	var arm := Arms.find(unit.data.weapon) if unit else null
+	return arm != null and arm.attack != null and attack.projectile_speed <= 0.0 and arm.id != &"claws" and not unit.data.is_machine() and not unit.is_riding() and not unit.is_changed()
+
+
+static func _any_side() -> int:
+	return [Swing.Side.LEFT, Swing.Side.RIGHT, Swing.Side.ABOVE].pick_random()
+
+
+func _pick_side() -> int:
+	var arm := Arms.find((_entity as Unit).data.weapon)
+	if arm and arm.way == ArmData.Way.THRUST:
+		return Swing.Side.THRUST if randf() < 0.65 else Swing.Side.ABOVE
+	if arm and arm.thrusts and randf() < 0.2:
+		return Swing.Side.THRUST
+	return _any_side()
 
 
 func _take_aim() -> void:

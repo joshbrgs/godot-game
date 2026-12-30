@@ -42,6 +42,8 @@ const STANCES: Dictionary[StringName, Array] = {
 }
 ## A flinch this much harder than the last one is a new blow.
 const NEW_BLOW := 0.2
+## Radians that somebody leans to the side a blow comes from.
+const LEAN := 0.3
 ## Bones that carry things, by the names of the rig (the Unreal mannequin's).
 const RIGHT_HAND := &"hand_r"
 const LEFT_HAND := &"hand_l"
@@ -115,6 +117,9 @@ var _left_next := PackedByteArray()
 var _fit := 1.0
 var _shown := false
 var _raised := false
+## Who leans to one side with the weapon, and how far; below zero for the left.
+var _leans := 0
+var _leaning := 0.0
 var _hidden := false
 var _last_position := Vector3.INF
 var _speed := 0.0
@@ -186,7 +191,9 @@ func corpse(index: int) -> Node3D:
 
 
 ## One of them swings for a blow that is about to come; see [method Squad.raise_weapons].
-func raise(value: float, index: int) -> void:
+func raise(value: float, index: int, leaning := 0.0) -> void:
+	_leans = index
+	_leaning = leaning
 	var raising := value > 0.0
 	if raising and not _raised:
 		_play_strike(index)
@@ -522,6 +529,8 @@ func _follow(delta: float) -> void:
 			continue
 		# The rig looks towards +z, and squads towards -z.
 		body.transform = Transform3D(placed.basis.orthonormalized() * Basis.from_scale(_data.rig_build * size * _fit) * Basis(Vector3.UP, PI), placed.origin)
+		if i == _leans and _leaning != 0.0:
+			body.transform.basis = Basis(placed.basis.orthonormalized().z, -_leaning * LEAN) * body.transform.basis
 		var looping := together
 		var speed := _speed
 		var one := company.mate(i) if company else null

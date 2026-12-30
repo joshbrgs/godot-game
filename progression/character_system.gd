@@ -68,6 +68,10 @@ const BEARER := 1.25
 const WIND := 0.012
 const CATCH_BREATH := 6.0
 const INTERVAL := 15
+## What spells by hand are paid with: how much there is, what each level adds, and what comes back each second.
+const MAGICKA := 100.0
+const MAGICKA_A_LEVEL := 4.0
+const MAGICKA_BACK := 5.0
 
 
 class Character:
@@ -82,6 +86,8 @@ class Character:
 	var pack: Array[StringName] = Arms.STARTING.duplicate()
 	## Two sets to change between, each what is in the right hand and in the left.
 	var sets: Array[Array] = [[Arms.OWN, Arms.OWN], [Arms.OWN, Arms.OWN]]
+
+	var magicka := MAGICKA
 
 	## How far above what everybody has.
 	func above(stat: Stat) -> int:
@@ -148,11 +154,36 @@ func held(player_id: int, which: int, left: bool) -> StringName:
 
 
 func hold(player_id: int, which: int, left: bool, id: StringName) -> void:
-	var known := id in [Arms.OWN, Arms.NOTHING, Arms.SHIELD] or id in of(player_id).pack
+	var known := id in [Arms.OWN, Arms.NOTHING, Arms.SHIELD] or id in of(player_id).pack or (Arms.is_spell(id) and _knows(player_id, id))
 	if not known or (left and not Arms.fits_left(id)) or (not left and id in [Arms.NOTHING, Arms.SHIELD]):
 		return
 	of(player_id).sets[which][int(left)] = id
 	changed.emit(player_id)
+
+
+func _knows(player_id: int, spell: StringName) -> bool:
+	return spell in Arms.spells_of(_game, player_id) or _game.entities.units_of(player_id).any(func(u: Unit) -> bool: return u.known_ability(spell) != null)
+
+
+func magicka(player_id: int) -> float:
+	return of(player_id).magicka
+
+
+func most_magicka(player_id: int) -> float:
+	return MAGICKA + MAGICKA_A_LEVEL * (of(player_id).level - 1)
+
+
+## Whether there was enough.
+func spend_magicka(player_id: int, amount: float) -> bool:
+	if of(player_id).magicka < amount:
+		return false
+	of(player_id).magicka -= amount
+	return true
+
+
+## What spells by hand are multiplied by.
+func sorcery(player_id: int) -> float:
+	return 1.0 + MIGHT * of(player_id).above(Stat.MIGHT)
 
 
 ## Has a smith make it for the captain alone.
@@ -241,7 +272,7 @@ func save_state() -> Dictionary:
 	var states := {}
 	for player_id in _characters:
 		var c := _characters[player_id]
-		states[player_id] = [c.level, c.experience, c.stat_points, c.skill_points, c.stats, c.skills.keys(), c.pack, c.sets]
+		states[player_id] = [c.level, c.experience, c.stat_points, c.skill_points, c.stats, c.skills.keys(), c.pack, c.sets, c.magicka]
 	return states
 
 
@@ -258,12 +289,15 @@ func load_state(states: Dictionary) -> void:
 		if states[player_id].size() > 6:
 			c.pack.assign(states[player_id][6])
 			c.sets.assign(states[player_id][7])
+		if states[player_id].size() > 8:
+			c.magicka = states[player_id][8]
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % INTERVAL != 0:
 		return
 	for player_id in _characters:
+		_characters[player_id].magicka = minf(magicka(player_id) + MAGICKA_BACK * delta * INTERVAL, most_magicka(player_id))
 		if not has(player_id, Skill.SECOND_WIND):
 			continue
 		for unit in _game.entities.units_of(player_id):

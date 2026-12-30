@@ -9,6 +9,8 @@ signal landed(attack: AttackData, target: Health, at: Vector3)
 ## A captain struck somebody, and how. See [LedState].
 signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
 signal parried(captain: Unit)
+## Somebody held up a weapon where a captain struck.
+signal warded_off(captain: Unit, by: Unit)
 ## Whoever led that squad in person died, and others are left.
 signal captain_fell(captain: Unit)
 ## The shields of a squad, or only that of its captain, fell to pieces.
@@ -510,8 +512,8 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 
 
 ## Carries out a spell at [param at].
-func cast(caster: Unit, ability: Ability, at: Vector3) -> void:
-	var power := caster.spell_power()
+func cast(caster: Unit, ability: Ability, at: Vector3, share := 1.0) -> void:
+	var power := caster.spell_power() * share
 	if ability.leaps:
 		caster.leap(_game.navigation.closest_point(at))
 	if ability.strike and ability.strike.projectile_speed > 0.0:

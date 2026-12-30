@@ -23,6 +23,18 @@ const WARNING := Color("ffb347")
 const BEARING := 84.0
 const BEARING_WIDTH := 0.32
 const HURT_TIME := 0.9
+## Marks around the aim for where a blow comes from or a weapon is held up: one's own, theirs, and a blow on its way.
+const SIDES: Dictionary[int, Vector2] = {
+	Swing.Side.RIGHT: Vector2.RIGHT, Swing.Side.LEFT: Vector2.LEFT, Swing.Side.ABOVE: Vector2.UP, Swing.Side.THRUST: Vector2.DOWN,
+}
+const OWN_MARK := 40.0
+const THEIR_MARK := 56.0
+const BLOW_MARK := 70.0
+const GOLD := Color("ffd24a")
+const STEEL := Color("9fd0ff")
+const MAGICKA := Color("5b8dff")
+## Whose guard is shown: whoever is this close, and ahead.
+const FACING := 4.5
 ## How long one can read what somebody said, and how much longer for each letter.
 const SPEECH_TIME := 2.2
 const SPEECH_LETTER := 0.045
@@ -81,7 +93,7 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 				_mark_color = FELLED)
 	game.combat.winding_up.connect(func(attacker: Unit, unit: Unit, seconds: float) -> void:
 		if unit == captain.unit():
-			_bearings.append([attacker.global_position, seconds, seconds, WARNING]))
+			_bearings.append([attacker.global_position, seconds, seconds, WARNING, attacker.attacker.side]))
 	game.collapses.looming.connect(func(unit: Unit, from: Vector3, seconds: float) -> void:
 		if unit == captain.unit():
 			_bearings.append([from, seconds, seconds, WARNING]))
@@ -225,6 +237,9 @@ func _draw() -> void:
 		draw_line(center + way * gap, center + way * (gap + 7.0), TINT, 2.0)
 	if captain.drawn > 0.0:
 		draw_arc(center, 22.0, -PI / 2, -PI / 2 + TAU * captain.drawn, 32, TINT, 3.0, true)
+	if captain.off_drawn() > 0.0:
+		draw_arc(center, 27.0, -PI / 2, -PI / 2 - TAU * captain.off_drawn(), 32, TINT, 3.0, true)
+	_draw_sides(center)
 	if _mark_left > 0.0:
 		for way: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(center + way * 9.0, center + way * (9.0 + _mark_length), _mark_color, 3.0)
@@ -249,6 +264,7 @@ func _draw() -> void:
 		var others := Rect2(bar.position + Vector2(0, 24), Vector2(bar.size.x, 4))
 		draw_rect(others.grow(1.5), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(others.position, Vector2(others.size.x * unit.health.fraction(), others.size.y)), Color(TINT, 0.8))
+	_draw_magicka(Rect2(bar.position - Vector2(0, 22 if unit.is_riding() else 11), Vector2(bar.size.x, 5)))
 	_draw_ways_out()
 	if _speech_left > 0.0:
 		var font := get_theme_font(&"font", &"Label")
@@ -259,6 +275,67 @@ func _draw() -> void:
 		draw_rect(ridden.grow(1.5), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(ridden.position, Vector2(ridden.size.x * unit.mount_fraction(), ridden.size.y)), MOUNT)
 	_draw_experience(Rect2(bar.position + Vector2(0, 13), Vector2(bar.size.x, 5)))
+
+
+## One's own weapon in gold, that of whoever one faces in steel, and blows on their way in orange.
+func _draw_sides(center: Vector2) -> void:
+	var led := captain.led()
+	if led == null or led.is_serving():
+		return
+	if captain.drawn > 0.0 and SIDES.has(captain.side):
+		_draw_chevron(center, captain.side, OWN_MARK, GOLD, 15.0)
+	if captain.off_drawn() > 0.0 and SIDES.has(captain.off_side):
+		_draw_chevron(center, captain.off_side, OWN_MARK, GOLD, 15.0)
+	if led.is_guarding() and SIDES.has(led.guard_side()):
+		_draw_bar(center, led.guard_side(), OWN_MARK, GOLD)
+	var facing := _facing()
+	if facing:
+		_draw_bar(center, facing.attacker.ward, THEIR_MARK, STEEL)
+	for bearing in _bearings:
+		if bearing.size() > 4 and SIDES.has(bearing[4]):
+			var nearly: float = 1.0 - bearing[1] / bearing[2]
+			_draw_chevron(center, bearing[4], BLOW_MARK, Color(WARNING, 0.5 + 0.5 * nearly), 18.0 + 12.0 * nearly)
+
+
+## Whoever holds up a weapon right in front of one, or null.
+func _facing() -> Unit:
+	var best: Unit = null
+	var closest := 0.6
+	for other in game.combat.units_near(captain.global_position, FACING):
+		if not SIDES.has(other.attacker.ward) or not other.visible:
+			continue
+		var way := ((other.squad.stands_at(other.attacker.warder) - captain.global_position) * Vector3(1, 0, 1)).normalized()
+		var ahead := way.dot(Vector3.FORWARD.rotated(Vector3.UP, captain.yaw))
+		if ahead > closest:
+			closest = ahead
+			best = other
+	return best
+
+
+## Points from that side towards the middle.
+func _draw_chevron(center: Vector2, side: int, away: float, color: Color, wide: float) -> void:
+	var out := SIDES[side]
+	var tip := center + out * away
+	var ends := PackedVector2Array([tip + out * wide * 0.7 + out.orthogonal() * wide, tip, tip + out * wide * 0.7 - out.orthogonal() * wide])
+	draw_polyline(ends, Color(0, 0, 0, color.a * 0.8), 10.0, true)
+	draw_polyline(ends, color, 6.0, true)
+
+
+func _draw_bar(center: Vector2, side: int, away: float, color: Color) -> void:
+	var out := SIDES[side]
+	var ends := [center + out * away + out.orthogonal() * 22.0, center + out * away - out.orthogonal() * 22.0]
+	draw_line(ends[0], ends[1], Color(0, 0, 0, 0.8), 11.0)
+	draw_line(ends[0], ends[1], color, 7.0)
+
+
+## Only while there is a spell in hand, or some of it is gone.
+func _draw_magicka(bar: Rect2) -> void:
+	var led := captain.led()
+	var share := game.characters.magicka(Match.LOCAL_PLAYER) / game.characters.most_magicka(Match.LOCAL_PLAYER)
+	if led == null or (share >= 1.0 and not Arms.is_spell(led.weapon()) and not Arms.is_spell(led.off_hand())):
+		return
+	draw_rect(bar.grow(1.5), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), MAGICKA)
 
 
 ## Where everything else is, for whoever doesn't know the keys yet.

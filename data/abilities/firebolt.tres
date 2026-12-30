@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="e0"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e1"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e1")
+damage = 8.0
+kind = 2
+projectile_speed = 20.0
+launch_sound = &"spell"
+hit_sound = &"spell"
+multipliers = Dictionary[int, float]({3: 0.4})
+
+[resource]
+script = ExtResource("e0")
+id = &"firebolt"
+display_name = "Firebolt"
+description = "A small bolt of fire that flies straight ahead."
+sound = &"spell"
+duration = 0.0
+cooldown = 3.0
+reach = 40.0
+color = Color(1, 0.6, 0.29, 1)
+strike = SubResource("s1")
+effort = 20.0
+gather = 0.5

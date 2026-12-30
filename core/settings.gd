@@ -35,6 +35,8 @@ var shake := 1
 ## Whether one goes on without one's squad in person, and sees what blades and bodies are to the game.
 var alone := 1
 var hit_boxes := 0
+## Whether a weapon is held up on one side, where one flicks, rather than everywhere a little.
+var aimed_guard := 1
 ## See [PlayLog].
 var play_log := 1
 ## Whether a new match explains the basics. Turns itself off after the last lesson.
@@ -97,4 +99,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "play_log", "lessons", "longest_alone"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "aimed_guard", "play_log", "lessons", "longest_alone"]

@@ -25,4 +25,5 @@ sweep = 30.0
 passes = 1
 staggers = 0.0
 guard = 0.0
+thrusts = true
 tier = 1
