@@ -8,11 +8,15 @@ extends RefCounted
 
 enum Part { STILL, LEG_A, LEG_B, ARM }
 ## What something is made of, for its texture. Has to match shaders/model.gdshader.
-enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER, CANVAS, IRON, LEATHER, ROPE, CLOTH }
+enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER, CANVAS, IRON, LEATHER, ROPE, CLOTH, MAIL }
 ## Surfaces from here on don't fit in the three bits there are for them: they all have this number, and which one they
-## are goes in the two bits where wood keeps the way its grain runs, with the way theirs runs above that. Older models
-## don't have to be made again.
+## are goes in the two bits where wood keeps the way its grain runs, with the way theirs runs in the two above that, and
+## the fifth one on (MAIL) and those after it above those again. Older models don't have to be made again.
 const MORE := 7
+## The way a piece runs (in place of 0 to 2) that says where it is on its picture comes with it, in UV.y and UV2.x, as
+## metres across and up the face where it stands still. For meshes on bones, see tools/bake_outfit.gd. Only for [enum
+## Part] STILL, since the others keep their pivot there.
+const PINNED := 3
 
 const SEGMENTS := 6
 
@@ -210,7 +214,8 @@ func cover(surfaces: Dictionary[Color, Surface]) -> ModelKit:
 ## strands.
 static func code(surface: Surface, grain: int) -> int:
 	if surface >= MORE:
-		return 4 * (MORE + 8 * (surface - MORE + 4 * grain))
+		var kind := surface - MORE
+		return 4 * (MORE + 8 * (kind % 4 + 4 * grain + 16 * (kind / 4)))
 	return 4 * (surface + 8 * grain)
 
 

@@ -10,7 +10,7 @@ extends SceneTree
 const SIDE := 256
 const SHEETS: Dictionary[String, Array] = {
 	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving", "litter"],
-	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas", "iron", "leather", "rope", "cloth"],
+	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas", "iron", "leather", "rope", "cloth", "mail"],
 }
 
 var _random := RandomNumberGenerator.new()
@@ -397,6 +397,32 @@ func _cloth() -> void:
 		_heights[i] = 0.45 + 0.25 * weave + 0.3 * (fold - 0.5) + 0.06 * (fine[i] - 0.5)
 		var dirt := smoothstep(0.6, 0.8, broad[i])
 		_colors[i] = Vector3.ONE.lerp(Vector3(0.9, 0.86, 0.8), dirt) * (0.86 + 0.14 * weave + 0.12 * (fine[i] - 0.5)) * (0.82 + 0.36 * fold)
+
+
+## Riveted rings, each through four others, in rows that lie over the row above; dark where the padding shows through.
+func _mail() -> void:
+	const RING := 8
+	var broad := _cloud(3, 3)
+	var fine := _cloud(32, 2)
+	for i in _colors.size():
+		_heights[i] = 0.05
+		_colors[i] = Vector3.ONE * 0.22
+	for row in SIDE / RING * 2:
+		for column in SIDE / RING:
+			var middle := Vector2((column + 0.5 * (row % 2)) * RING, row * RING * 0.5)
+			var shade := 0.9 + 0.2 * _random.randf()
+			for y in range(-RING, RING + 1):
+				for x in range(-RING, RING + 1):
+					# A little wider than tall, as they hang.
+					var out := Vector2(x / 1.1, y).length() / (RING * 0.62)
+					if out > 1.0 or out < 0.45:
+						continue
+					var i := posmod(int(middle.y) + y, SIDE) * SIDE + posmod(int(middle.x) + x, SIDE)
+					var round := sin((out - 0.45) / 0.55 * PI)
+					# Lit from above, so the top of each ring is bright and its lower edge is in its own shadow.
+					var lit := 0.75 + 0.35 * (-y / float(RING))
+					_heights[i] = 0.4 + 0.55 * round
+					_colors[i] = Vector3.ONE * shade * lit * (0.75 + 0.3 * round) * (0.92 + 0.16 * broad[i] + 0.1 * (fine[i] - 0.5))
 
 
 ## Paints a soft dot, a little over one pixel wide. Goes round the edges, so that the picture repeats.

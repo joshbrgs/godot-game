@@ -7,14 +7,14 @@ global uniform float night;
 // Made by tools/build_textures.gd, and set by Settings. Grey in the middle, to multiply with the colours.
 global uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform bool surfaces_shown;
-// For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope and cloth, as in ModelKit.Surface: the metres
+// For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope, cloth and mail, as in ModelKit.Surface: the metres
 // that each picture covers, how deep its relief is in metres, how rough it is in the hollows and on top, and how much
 // of a metal it is. Its height is in the alpha of the picture.
-const float TILE[10] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2};
-const float RELIEF[10] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005};
-const float ROUGH_LOW[10] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96};
-const float ROUGH_HIGH[10] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9};
-const float METAL[10] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.0, 0.0};
+const float TILE[11] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2, 0.36};
+const float RELIEF[11] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005, 0.006};
+const float ROUGH_LOW[11] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96, 0.9};
+const float ROUGH_HIGH[11] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9, 0.5};
+const float METAL[11] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.0, 0.0, 0.7};
 // Surfaces past this one all have this number, and which one they are is where wood keeps its grain. See ModelKit.MORE.
 const int MORE = 7;
 // Texels over which the slope of the relief is measured.
@@ -23,6 +23,9 @@ const float RELIEF_STEP = 2.5;
 const float STEEPEST = 2.5;
 const int WOOD = 1;
 const int ROPE = 9;
+// The way a piece runs that says it brings where it is on the pictures along, in UV.y and UV2.x (metres), worked out
+// where it stands still: outfits on bones, whose points move while the picture has to stay on them. See ModelKit.PINNED.
+const int PINNED = 3;
 
 uniform vec3 team_color : source_color = vec3(0.6);
 // What a faction builds with, by what it is made of.
@@ -75,10 +78,11 @@ void vertex() {
 	int part = code & 3;
 	int surface = (code >> 2) & 7;
 	// Only wood and the surfaces past MORE say anything with what is above; elsewhere it is whatever the grain was.
-	// For those past MORE, the lowest two bits say which one, and the rest which way it runs.
+	// For those past MORE, the lowest two bits say which one, the next two which way it runs, and the rest how many
+	// fours further on it is.
 	int above = code >> 5;
-	int kind = surface == MORE ? MORE + (above & 3) : surface;
-	int axis = surface == MORE ? above >> 2 : above;
+	int kind = surface == MORE ? MORE + (above & 3) + 4 * (above >> 4) : surface;
+	int axis = surface == MORE ? (above >> 2) & 3 : above;
 	layer = float(kind) - 1.0;
 	if (surface > 0) {
 		// Flat on each face, with up the slope being up, and the grain of wood along the piece.
@@ -88,7 +92,8 @@ void vertex() {
 			grain -= NORMAL * dot(grain, NORMAL);
 			along = length(grain) > 0.3 ? normalize(grain) : along;
 		}
-		spot = vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL))) / TILE[kind - 1];
+		spot = axis == PINNED ? vec2(UV.y, UV2.x) : vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL)));
+		spot /= TILE[kind - 1];
 		// So that the relief knows which way is which on the picture.
 		TANGENT = along;
 		BINORMAL = cross(along, NORMAL);
