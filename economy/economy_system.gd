@@ -312,7 +312,7 @@ func population_cap(player_id: int) -> int:
 ## Most units that a player can have, whatever they build.
 func limit_of(player_id: int) -> int:
 	var faction := _game.faction_of(player_id)
-	return roundi(population_limit * (1.0 + (faction.brood if faction else 0.0)))
+	return roundi(population_limit * (1.0 + (faction.brood / 2.0 if faction else 0.0)))
 
 
 func worker_limit(player_id: int) -> int:

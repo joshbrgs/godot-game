@@ -27,7 +27,7 @@ extends Resource
 @export var blights_land := false
 ## Thinks well of effigies and of whoever is feared, and little of mercy; see [method CourtSystem.judge].
 @export var is_cruel := false
-## How many more fit into each home, as a share, and how many more their army may have.
+## How many more fit into each home, as a share. Their army may be larger by half as much.
 @export var brood := 0.0
 ## Ids of buildings that they have no use for.
 @export var never_builds: Array[StringName] = []
