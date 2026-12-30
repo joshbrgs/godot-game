@@ -24,7 +24,7 @@ signal blasted(at: Vector3, radius: float)
 signal winding_up(attacker: Unit, captain: Unit, seconds: float)
 ## A captain was hurt: by whom, or null, for which share of all health, and whether a raised weapon took part of it.
 signal captain_struck(captain: Unit, attacker: Unit, share: float, warded: bool)
-## A captain's blade touched something: where, and which part of a body it goes for.
+## A captain's blade touched something, or an arrow of theirs struck or landed: where, and which part of a body it goes for.
 signal contact(captain: Unit, at: Vector3, part: HurtBoxes.Part)
 ## A captain killed somebody by hand.
 signal captain_felled(captain: Unit, target: Unit)
@@ -501,6 +501,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		var captain := _game.entities.get_unit(projectile.attacker_id)
 		if captain:
 			captain_hit.emit(captain, hits.health, to_the_head)
+			contact.emit(captain, projectile.to, part)
 		var harm := projectile.multiplier * (TO_THE_HEAD * (CharacterSystem.EYE if _game.characters.has(projectile.owner_id, CharacterSystem.Skill.HUNTERS_EYE) else 1.0) if to_the_head else 1.0)
 		if to_the_head and not hits.has_helmet() and hits.data.max_health / hits.data.soldiers < THICK_SKULL:
 			var least := hits.health.maximum / hits.squad.alive + 0.01
@@ -516,6 +517,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 			hit(projectile.attack, projectile.attacker_id, building.health, projectile.multiplier)
 			_splash(projectile)
 			_stick(projectile, before, after)
+			_lands(projectile, after)
 			return true
 	var ground := _game.terrain.height_at(after.x, after.z)
 	if after.y <= ground or (_game.terrain.is_indoors(after.x) and not _game.interiors.is_clear(before, after)):
@@ -523,6 +525,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		if after.y <= ground and before.y > ground:
 			after = before.lerp(after, (before.y - ground) / (before.y - after.y))
 		_stick(projectile, before, after)
+		_lands(projectile, after)
 		return true
 	return projectile.time >= projectile.duration
 
@@ -538,6 +541,13 @@ func _stick(projectile: Projectile, before: Vector3, after: Vector3) -> void:
 	_stuck.append([lies, STUCK_TIME])
 	if _stuck.size() > MOST_STUCK:
 		_stuck.pop_front()
+
+
+## Where a shot of a captain's ends in a wall or the ground, for the grit it throws up; see [Impacts].
+func _lands(projectile: Projectile, at: Vector3) -> void:
+	var captain := _game.entities.get_unit(projectile.attacker_id)
+	if captain and projectile.attack.kind != AttackData.Kind.MAGIC:
+		contact.emit(captain, at, HurtBoxes.Part.BODY)
 
 
 ## How many arrows stick somewhere now.
