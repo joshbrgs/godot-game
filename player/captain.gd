@@ -99,9 +99,11 @@ const POSES: Dictionary[StringName, Array] = {
 	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
 		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
 }
-## Where one stands at the helm: how high above the water, and how far aft, as a share of half the hull.
-const DECK_VIEW := 1.75
-const AFT := 0.6
+## Where one stands at the helm: how far aft, as a share of half the hull, how high one's eyes are above what is
+## underfoot there, and what that is when the hull says nothing.
+const AFT := 0.7
+const EYES := 1.6
+const DECK := 0.3
 ## Where one looks from behind an engine: how far back and up.
 const ENGINE_VIEW := Vector3(0, 2.7, 3.2)
 ## Seconds to get an engine ready.
@@ -802,13 +804,41 @@ func _stand_at_helm(boat: Unit, at: Vector3) -> void:
 	var hull := boat.get_global_transform_interpolated()
 	hull.origin = at
 	var sway := boat.squad.transform
-	var aft := boat.data.body_mesh.get_aabb().end.z * AFT * boat.data.soldier_scale if boat.data.body_mesh else 1.0
-	global_position = hull * sway * Vector3(0, DECK_VIEW, aft)
+	var helm := _helm_of(boat.data.body_mesh) * boat.data.soldier_scale
+	global_position = hull * sway * (helm + Vector3.UP * EYES)
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * get_process_delta_time()))
 	var tilt := hull.basis * sway.basis * hull.basis.inverse()
 	camera.global_basis = tilt * Basis.from_euler(Vector3(pitch, yaw, 0) + _jolt)
 	camera.fov = VIEW
 	_controller.rig.position = at
+
+
+## Where on a hull one stands to steer: aft, on the highest floor there, such as a castle at the stern.
+static func _helm_of(mesh: Mesh) -> Vector3:
+	if mesh == null:
+		return Vector3(0, DECK, 1.0)
+	if _helms.has(mesh):
+		return _helms[mesh]
+	var aft := mesh.get_aabb().end.z * AFT
+	var floor_y := -INF
+	var faces := mesh.get_faces()
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		var up := (b - a).cross(c - a).normalized()
+		if absf(up.y) < 0.8:
+			continue
+		var weights := Geometry3D.get_triangle_barycentric_coords(Vector3(0, 0, aft), Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z), Vector3(c.x, 0, c.z))
+		if weights.x >= 0.0 and weights.y >= 0.0 and weights.z >= 0.0 and weights != Vector3.ZERO:
+			var y := a.y * weights.x + b.y * weights.y + c.y * weights.z
+			if y < mesh.get_aabb().end.y * 0.5:
+				floor_y = maxf(floor_y, y)
+	_helms[mesh] = Vector3(0, floor_y if floor_y > -INF else DECK, aft)
+	return _helms[mesh]
+
+
+static var _helms: Dictionary[Mesh, Vector3] = {}
 
 
 ## The one below oneself, which isn't drawn with the others.
