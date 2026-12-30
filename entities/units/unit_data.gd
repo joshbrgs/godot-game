@@ -26,6 +26,10 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var rig_cloth := Color(0.42, 0.37, 0.3)
 @export var rig_shield := &""
 @export var rig_off_hand := &""
+## How they are built, against a body as tall as their blocks: broader (x and z), taller (y), and the size of their
+## head. Dwarves are short and broad, orcs tall and broad, goblins small and big-headed.
+@export var rig_build := Vector3.ONE
+@export var rig_head := 1.0
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0

@@ -798,8 +798,10 @@ glTF scene with a skeleton and animations. The units of the line on foot (swords
 one, and so does the Worker: the mannequin of Quaternius's Universal Animation Library (CC0, in
 `art/people/animations/ual`). Mages, menders, sappers and the undead are still blocks. It carries the weapons of
 `art/models/weapons`, made by `build_models.gd`: the weapon of its kind in the right hand (a bow in the left), a shield
-on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite or the oathwall
-instead of the round shield) and `rig_off_hand` (a second weapon). Each weapon is fought with its own animations
+on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite, or the
+legionary's tower, instead of the round shield), `rig_off_hand` (a second weapon, struck with by turns in a mirrored
+blow), and `rig_build` and `rig_head`: orcs are tall and broad, dwarves short and broad, goblins small with big heads.
+Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
 archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from
 `art/models/tools` and swing it at trees and rock, and kneel to build and to work the fields. Armour that is found

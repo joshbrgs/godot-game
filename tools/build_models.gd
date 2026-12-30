@@ -119,7 +119,7 @@ func _initialize() -> void:
 		_save("gear/%s" % id, call("_worn_" + id))
 	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip"]:
 		_save("hands/%s" % id, call("_held_" + id))
-	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "helmet"]:
+	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet"]:
 		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
 
@@ -891,8 +891,35 @@ func _weapon_shield() -> Kit:
 	return _round_shield(Kit.new())
 
 
+## Round at the top and pointed at the bottom, in rows that narrow downwards.
 func _weapon_kite() -> Kit:
-	return _long(Kit.new(), Kit.team(1.1), IRON)
+	var kit := Kit.new()
+	for i in 7:
+		var y := 0.26 - i * 0.12
+		var width := 0.5 * cos(clampf((i - 1.5) / 5.0, 0.0, 1.0) * PI * 0.5) + 0.06
+		if i == 0:
+			width = 0.4
+		kit.box(Vector3(width + 0.04, 0.13, 0.03), Vector3(0, y, -0.06), IRON)
+		kit.box(Vector3(width, 0.13, 0.025), Vector3(0, y, -0.08), Kit.team(1.1))
+	kit.box(Vector3(0.05, 0.78, 0.02), Vector3(0, -0.08, -0.095), WHITE)
+	kit.box(Vector3(0.36, 0.05, 0.02), Vector3(0, 0.12, -0.095), WHITE)
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
+
+
+## The legionary's: as tall as a child, curved around the one behind it, with a boss in the middle.
+func _weapon_tower() -> Kit:
+	var kit := Kit.new()
+	for i in 5:
+		var across := (i - 2) / 2.0
+		var x := across * 0.25
+		var z := -0.06 - 0.05 * (1.0 - across * across)
+		kit.box(Vector3(0.13, 1.0, 0.03), Vector3(x, -0.12, z), Kit.team(1.05), Vector3(0, -across * 22.0, 0))
+		for y: float in [0.38, -0.62]:
+			kit.box(Vector3(0.135, 0.05, 0.045), Vector3(x, y, z - 0.005), GOLD, Vector3(0, -across * 22.0, 0))
+	kit.box(Vector3(0.04, 0.9, 0.02), Vector3(0, -0.12, -0.125), GOLD)
+	kit.box(Vector3(0.5, 0.04, 0.02), Vector3(0, -0.12, -0.12), GOLD)
+	kit.ball(0.08, Vector3(0, -0.12, -0.13), GOLD, 0.6)
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
 
 
 func _weapon_oathwall() -> Kit:

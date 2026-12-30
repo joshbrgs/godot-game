@@ -32,6 +32,8 @@ const LOOPED: Array[StringName] = [&"Idle", &"Sword_Idle", &"Pistol_Idle", &"Fix
 ## blow, which ends as it begins, under a name of its own so that it repeats while the blow doesn't.
 const CHOP := &"Chop"
 const KNEEL := &"Fixing_Kneeling"
+## The sword's blow mirrored, for the weapon in the left hand of those who carry two; see [method _mirrored].
+const LEFT_STRIKE := &"Sword_Attack_Left"
 ## How each weapon is fought with, by [member UnitData.weapon]: the stance between blows, and the blow. The rest are
 ## swung like a sword. The library has no bow, but holding a pistol in both hands looks like drawing one.
 const STANCES: Dictionary[StringName, Array] = {
@@ -92,6 +94,8 @@ var _busy := PackedFloat32Array()
 var _flinches := PackedFloat32Array()
 ## Whether each one is in the middle of a blow of their own; see [Companions].
 var _striking := PackedByteArray()
+## Whether each one strikes with the left hand next, for those with a weapon in each.
+var _left_next := PackedByteArray()
 ## How much larger the rig must be drawn than the blocks, for the same height.
 var _fit := 1.0
 var _shown := false
@@ -163,7 +167,7 @@ func corpse(index: int) -> Node3D:
 func raise(value: float, index: int) -> void:
 	var raising := value > 0.0
 	if raising and not _raised:
-		_play_once(index, _strike())
+		_play_strike(index)
 	_raised = raising
 
 
@@ -234,6 +238,8 @@ func _make_bodies() -> void:
 	_busy.resize(_squad.size)
 	_flinches.resize(_squad.size)
 	_striking.resize(_squad.size)
+	_left_next.resize(_squad.size)
+	# As tall as the blocks, but no taller than a man for what sticks up above them; see rig_build for the rest.
 	var blocks := minf(_data.body_mesh.get_aabb().end.y, Squad.TALLEST)
 	_fit = blocks / tallest if tallest > 0.0 else 1.0
 	show_hidden(_hidden)
@@ -245,6 +251,11 @@ func _make_body() -> Node3D:
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for surface in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(surface, materials[mini(surface, materials.size() - 1)])
+	if not is_equal_approx(_data.rig_head, 1.0):
+		var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var head := skeleton.find_bone(HEAD)
+		if head >= 0:
+			skeleton.set_bone_pose_scale(head, Vector3.ONE * _data.rig_head)
 	return body
 
 
@@ -308,7 +319,7 @@ func _follow(delta: float) -> void:
 		if not body.visible:
 			continue
 		# The rig looks towards +z, and squads towards -z.
-		body.transform = Transform3D(placed.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * size * _fit) * Basis(Vector3.UP, PI), placed.origin)
+		body.transform = Transform3D(placed.basis.orthonormalized() * Basis.from_scale(_data.rig_build * size * _fit) * Basis(Vector3.UP, PI), placed.origin)
 		var looping := together
 		var speed := _speed
 		var one := company.mate(i) if company else null
@@ -316,7 +327,7 @@ func _follow(delta: float) -> void:
 			speed = company.speed_of(one)
 			looping = _looped_animation(speed, speed > STANDS, one.doing == Companions.Doing.FIGHT)
 			if one.blow >= 0.0 and not _striking[i]:
-				_play_once(i, _strike())
+				_play_strike(i)
 			_striking[i] = int(one.blow >= 0.0)
 		var player := _players[i]
 		_grip(body, _busy[i] > 0.0 and player.current_animation == _strike())
@@ -326,7 +337,7 @@ func _follow(delta: float) -> void:
 				continue
 		if player.current_animation != looping:
 			player.play(looping, BLEND)
-		player.speed_scale = _pace_of(looping, speed, size * _fit)
+		player.speed_scale = _pace_of(looping, speed, size * _fit * _data.rig_build.y)
 
 
 func _looped_animation(speed: float, walking: bool, fighting: bool) -> StringName:
@@ -363,6 +374,16 @@ func _work() -> StringName:
 
 func _strike() -> StringName:
 	return STANCES[_data.weapon][1] if STANCES.has(_data.weapon) else STRIKE
+
+
+## A blow, with the left hand every other time for those with a weapon in each.
+func _play_strike(index: int) -> void:
+	if index < 0 or index >= _left_next.size():
+		return
+	var left := _data.rig_off_hand and _left_next[index] == 1 and _players[index].has_animation(LEFT_STRIKE)
+	_play_once(index, LEFT_STRIKE if left else _strike())
+	if _data.rig_off_hand:
+		_left_next[index] = 1 - _left_next[index]
 
 
 ## Holds the weapon for a thrust, or as it is carried.
@@ -416,7 +437,71 @@ static func _prepare(rig: PackedScene) -> void:
 		var chop := player.get_animation(STRIKE).duplicate() as Animation
 		chop.loop_mode = Animation.LOOP_LINEAR
 		player.get_animation_library(&"").add_animation(CHOP, chop)
+	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	if player.has_animation(STRIKE) and not player.has_animation(LEFT_STRIKE):
+		player.get_animation_library(&"").add_animation(LEFT_STRIKE, _mirrored(player.get_animation(STRIKE), skeleton))
 	body.free()
+
+
+## The animation done the other way round, left for right: every pose is mirrored across the body and given to the
+## bone on the other side. Sampled into keys, since mirrored bones don't share their axes.
+static func _mirrored(source: Animation, skeleton: Skeleton3D) -> Animation:
+	var count := skeleton.get_bone_count()
+	var other := PackedInt32Array()
+	for bone in count:
+		var name := skeleton.get_bone_name(bone)
+		var swapped := name.left(-2) + ("_r" if name.ends_with("_l") else "_l") if name.ends_with("_l") or name.ends_with("_r") else name
+		var found := skeleton.find_bone(swapped)
+		other.append(found if found >= 0 else bone)
+	var turns: Dictionary[int, int] = {}
+	var moves: Dictionary[int, int] = {}
+	var skeleton_path := ""
+	for track in source.get_track_count():
+		var path := source.track_get_path(track)
+		var bone := skeleton.find_bone(path.get_concatenated_subnames())
+		if bone < 0:
+			continue
+		skeleton_path = path.get_concatenated_names()
+		if source.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			turns[bone] = track
+		elif source.track_get_type(track) == Animation.TYPE_POSITION_3D:
+			moves[bone] = track
+	var mirrored := Animation.new()
+	mirrored.length = source.length
+	var new_turns: Dictionary[int, int] = {}
+	var new_moves: Dictionary[int, int] = {}
+	for bone in turns:
+		new_turns[other[bone]] = mirrored.add_track(Animation.TYPE_ROTATION_3D)
+		mirrored.track_set_path(new_turns[other[bone]], "%s:%s" % [skeleton_path, skeleton.get_bone_name(other[bone])])
+	for bone in moves:
+		new_moves[other[bone]] = mirrored.add_track(Animation.TYPE_POSITION_3D)
+		mirrored.track_set_path(new_moves[other[bone]], "%s:%s" % [skeleton_path, skeleton.get_bone_name(other[bone])])
+	var flip := Basis.FLIP_X
+	var steps := ceili(source.length * 30.0)
+	for step in steps + 1:
+		var time := minf(step / 30.0, source.length)
+		var posed: Array[Transform3D] = []
+		posed.resize(count)
+		for bone in count:
+			var local := skeleton.get_bone_rest(bone)
+			if turns.has(bone):
+				local.basis = Basis(source.rotation_track_interpolate(turns[bone], time)) * Basis.from_scale(local.basis.get_scale())
+			if moves.has(bone):
+				local.origin = source.position_track_interpolate(moves[bone], time)
+			var parent := skeleton.get_bone_parent(bone)
+			posed[bone] = posed[parent] * local if parent >= 0 else local
+		var flipped: Array[Transform3D] = []
+		flipped.resize(count)
+		for bone in count:
+			flipped[other[bone]] = Transform3D(flip * posed[bone].basis * flip, flip * posed[bone].origin)
+		for bone in count:
+			var parent := skeleton.get_bone_parent(bone)
+			var local := flipped[parent].affine_inverse() * flipped[bone] if parent >= 0 else flipped[bone]
+			if new_turns.has(bone):
+				mirrored.rotation_track_insert_key(new_turns[bone], time, local.basis.get_rotation_quaternion())
+			if new_moves.has(bone):
+				mirrored.position_track_insert_key(new_moves[bone], time, local.origin)
+	return mirrored
 
 
 static func _materials_for(team: Color, clothes: Color) -> Array:
