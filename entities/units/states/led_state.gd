@@ -5,6 +5,11 @@ extends UnitState
 
 ## Share of its speed for those who don't run, and for those behind a raised weapon.
 const WALK := 0.68
+## On foot one walks slower than a squad marches, and comes up to speed and stops over a moment rather than at once:
+## so much of a full stride gained, or lost, each second.
+const STROLL := 0.5
+const SPEEDING_UP := 2.6
+const SLOWING := 4.2
 const GUARDED := 0.45
 ## The same for going backwards, or else one could always just back away from a fight.
 const BACKWARDS := 0.65
@@ -121,6 +126,8 @@ var crew_id := 0
 var warded := false
 
 var _direction := Vector3.ZERO
+## How one is moving on foot, eased towards where one wants to go; see [constant SPEEDING_UP].
+var _stride := Vector3.ZERO
 var _yaw := 0.0
 var _runs := false
 var _guards := false
@@ -147,6 +154,7 @@ static var _bash: AttackData
 
 func enter(_context: Variant) -> void:
 	_direction = Vector3.ZERO
+	_stride = Vector3.ZERO
 	_yaw = unit.rotation.y
 	_heading = _yaw
 	_gallop = 0.0
@@ -377,6 +385,7 @@ func physics_update(delta: float) -> void:
 			post_id = 0
 		_direction = Vector3.ZERO
 	if unit.is_riding():
+		_stride = Vector3.ZERO
 		_ride(delta)
 	else:
 		_heading = _yaw
@@ -385,10 +394,12 @@ func physics_update(delta: float) -> void:
 		var runs := _runs and not _guards and _direction.length() > 0.1
 		if runs and (_mind().is_winded(unit.owner_id) or _mind().tire(unit.owner_id, RUN_COST * delta) < 1.0):
 			runs = false
-		var pace := GUARDED if _guards else 1.0 if runs else WALK
+		var pace := GUARDED if _guards else 1.0 if runs else STROLL
 		if _direction.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < -0.5 * _direction.length():
 			pace *= BACKWARDS
-		unit.mover.steering = _around_obstacles(_direction) * pace
+		var wish := _around_obstacles(_direction) * pace
+		_stride = _stride.move_toward(wish, (SPEEDING_UP if wish.length() > _stride.length() else SLOWING) * delta)
+		unit.mover.steering = _stride
 	_swing_on(delta)
 	if _company:
 		_company.update(delta)

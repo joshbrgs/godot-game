@@ -19,6 +19,8 @@ func test_the_captain_walks_where_told() -> void:
 	var before := unit.global_position
 	_steer(unit, Vector3.ZERO, 0.0)
 	await _ticks(3)
+	_check(unit.global_position.distance_to(before) > 0.05, "slowing down over a moment, not at once")
+	await _ticks(6)
 	before = unit.global_position
 	await _ticks(15)
 	_check(unit.global_position.distance_to(before) < 0.05, "stands when told to")
