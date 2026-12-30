@@ -213,6 +213,7 @@ func test_the_smith_has_bones_up_close() -> void:
 	_check(person != null and person.visible and not person.find_children("*", "Skeleton3D", true, false).is_empty(), "a person with bones")
 	_check(not (stand.get_node(^"Far") as Node3D).visible, "instead of the plain figure")
 	_check(RiggedSquad._player_of(person).current_animation == &"Idle", "idling at the door")
+	_check(not person.find_children(Outfits.WORN, "MeshInstance3D", true, false).is_empty(), "in the smith's apron")
 	_check(stand.global_position.distance_to(Tradesfolk.spot(smithy)) < 1.0, "of their smithy")
 	var market := game._place_finished(&"market", 0, Vector3(10, 0, -14))
 	await _ticks(Tradesfolk.INTERVAL + Tradesfolk.NEAR_CHECK + 2)

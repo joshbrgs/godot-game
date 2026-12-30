@@ -13,9 +13,9 @@ const KEEPERS: Dictionary[StringName, String] = {
 	&"smithy": "smith",
 	&"market": "merchant",
 }
-## What each one wears over a worker's clothes, and in which colour; see [Outfits]. None for the smith until there is an
-## apron to put on.
+## What each one wears over a worker's clothes, and in which colour; see [Outfits]. The smith's leather apron isn't dyed.
 const DRESS: Dictionary[StringName, Array] = {
+	&"smithy": [&"apron", Color.WHITE],
 	&"stable": [&"padded", Color("6b4a2e")],
 	&"market": [&"padded", Color("7a2f3a")],
 }
