@@ -80,6 +80,12 @@ var _marks: MultiMeshInstance3D
 ## How much larger than usual they are in another shape.
 var _growth := 1.0
 var _is_beast := false
+## People with bones, drawn instead of the blocks up close, for those whose data has a rig. Null otherwise.
+var _rig: RiggedSquad
+## What the blocks are drawn on: none while the rig is.
+var _block_layers := 1
+## Where each body stands and how large it is, as last given to the multimesh, which can't be asked reliably.
+var _members: Array[Transform3D] = []
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -93,10 +99,52 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = data.body_mesh
 	multimesh.instance_count = size
+	_members.resize(size)
 	for i in size:
-		multimesh.set_instance_transform(i, Transform3D(
-				Basis.from_scale(Vector3.ONE * data.soldier_scale), _place(i)))
+		_members[i] = Transform3D(Basis.from_scale(Vector3.ONE * data.soldier_scale), _place(i))
+		multimesh.set_instance_transform(i, _members[i])
 	health.changed.connect(_count_soldiers)
+	if data.rig:
+		_rig = RiggedSquad.new()
+		add_child(_rig)
+		_rig.setup(self, data, material)
+
+
+## Whether the rig may stand in for the blocks: not on horseback, nor in another shape.
+func can_be_rigged() -> bool:
+	return not _is_beast and not _data.is_cavalry() and _riding == Unit.Horses.NONE and _mounts == 0
+
+
+## Draws the blocks, or leaves them out while the rig is drawn instead.
+func show_blocks(value: bool) -> void:
+	_block_layers = 1 if value else 0
+	for layer in _layers():
+		layer.layers = _block_layers
+
+
+## Where that one's body stands in the squad, and how large it is drawn.
+func member(index: int) -> Transform3D:
+	return _members[index]
+
+
+func is_rigged() -> bool:
+	return _rig != null and _rig.is_shown()
+
+
+func rig() -> RiggedSquad:
+	return _rig
+
+
+func is_walking() -> bool:
+	return _walking
+
+
+func is_fighting() -> bool:
+	return _fighting
+
+
+func is_crouching() -> bool:
+	return _crouching
 
 
 ## Everyone walks to a new place. Only for looks.
@@ -110,7 +158,7 @@ func form(formation: Ability.Formation) -> void:
 		_forming.kill()
 	var from: Array[Vector3] = []
 	for i in size:
-		from.append(multimesh.get_instance_transform(i).origin)
+		from.append(_members[i].origin)
 	_forming = create_tween()
 	_forming.tween_method(func(t: float) -> void:
 		for i in size:
@@ -175,6 +223,8 @@ func show_gear(slot: GearData.Slot, piece: GearData) -> void:
 		_gear[slot] = _add_layer(piece.mesh)
 		_gear[slot].visible = not _is_beast
 		_line_up()
+	if _rig:
+		_rig.show_gear(slot, piece)
 
 
 ## Pale skin, and [param marks] that everyone wears over the rest. Null for none.
@@ -223,6 +273,7 @@ func _add_layer(mesh: Mesh) -> MultiMeshInstance3D:
 	layer.multimesh.mesh = mesh
 	layer.multimesh.instance_count = size
 	layer.material_override = material_override
+	layer.layers = _block_layers
 	add_child(layer)
 	layer.multimesh.visible_instance_count = alive
 	layer.set_instance_shader_parameter(&"walking", float(_walking))
@@ -256,7 +307,8 @@ func lift(index: int) -> Vector3:
 ## Moves one of them there, with his horse.
 func _put(index: int, at: Vector3) -> void:
 	var unhorsed := _is_unhorsed(index)
-	multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * (0.001 if unhorsed else _size_of(index))), at))
+	_members[index] = Transform3D(Basis.from_scale(Vector3.ONE * (0.001 if unhorsed else _size_of(index))), at)
+	multimesh.set_instance_transform(index, _members[index])
 	if _unhorsed:
 		_unhorsed.multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * (_size_of(index) if unhorsed else 0.001)), at))
 	var bulk := 1.0 if unhorsed else _data.gear_bulk
@@ -285,7 +337,7 @@ func _spot(index: int, formation: Ability.Formation) -> Vector3:
 ## Leaves out the first soldier, whose eyes one looks through.
 func hide_first(value: bool) -> void:
 	_headless = value
-	_put(0, multimesh.get_instance_transform(0).origin)
+	_put(0, _members[0].origin)
 
 
 func _size_of(index: int) -> float:
@@ -315,6 +367,8 @@ func raise_weapons(value: float, index: int) -> void:
 		_raised = value
 		for layer in _layers():
 			layer.set_instance_shader_parameter(&"raised", Vector2(value, index))
+		if _rig:
+			_rig.raise(value, index)
 
 
 ## One of them bends that way and flashes, as strongly as [param strength], from 0 to 1.
@@ -322,6 +376,8 @@ func show_flinch(index: int, strength: float, way: Vector3) -> void:
 	for layer in _layers():
 		if layer != _horses:
 			layer.set_instance_shader_parameter(&"struck", Vector4(index, strength, way.x, way.z))
+	if _rig:
+		_rig.flinch(index, strength)
 
 
 ## Whoever of them stands closest to that point in the world.
@@ -333,8 +389,11 @@ func closest_to(point: Vector3) -> int:
 	return best
 
 
-## A likeness of one of them, with what he wears, for lying around.
-func figure() -> Node3D:
+## A likeness of one of them, with what he wears, for lying around. Up close, where the rig is drawn, a body
+## that falls down by itself instead (with the meta falls_itself).
+func figure(index := 0) -> Node3D:
+	if is_rigged():
+		return _rig.corpse(index)
 	var body := Node3D.new()
 	for layer in _layers():
 		if layer == _horses or layer == _unhorsed or not layer.visible and layer != self:
@@ -369,6 +428,8 @@ func show_hidden(hidden: bool) -> void:
 	if hidden != _hidden:
 		_hidden = hidden
 		_set_look(&"hidden", hidden)
+		if _rig:
+			_rig.show_hidden(hidden)
 
 
 ## Sets what one soldier can take, without healing or hurting anyone.

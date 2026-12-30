@@ -51,3 +51,43 @@ func test_veterans_beat_recruits() -> void:
 	veteran.issue_order(UnitOrder.attack(id))
 	await _until(func() -> bool: return game.entities.get_unit(id) == null, 40.0)
 	_check(game.entities.get_unit(id) == null and is_instance_valid(veteran), "experience decides an even fight")
+
+
+func test_rigged_people_up_close() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
+	var rig := unit.squad.rig()
+	_check(rig != null and not unit.squad.is_rigged(), "soldiers have a rig, but no camera is near")
+	rig.forced = true
+	await _frames(2)
+	_check(unit.squad.is_rigged() and unit.squad.layers == 0, "up close the rig is drawn instead of the blocks")
+	var bodies := rig.get_children().filter(func(child: Node) -> bool: return child is Node3D)
+	_check(bodies.size() == 6, "one body for each soldier (%d)" % bodies.size())
+	var first := bodies[0] as Node3D
+	_check(first.position.is_equal_approx(unit.squad.member(0).origin), "each stands where the squad puts him")
+	_check(absf(first.scale.y * 1.83 - unit.squad.height_of(0)) < 0.15, "as tall as the blocks (%.2f)" % (first.scale.y * 1.83))
+	var carried := first.find_children("*", "BoneAttachment3D", true, false).map(func(held: BoneAttachment3D) -> StringName: return held.bone_name)
+	_check(carried.has(RiggedSquad.RIGHT_HAND) and carried.has(RiggedSquad.LEFT_FOREARM) and carried.has(RiggedSquad.HEAD),
+			"a sword in the hand, a shield on the arm and a helmet on the head (%s)" % [carried])
+	unit.squad.show_gear(GearData.Slot.SHIELD, load("res://data/gear/kite_shield.tres") as GearData)
+	var shield := first.find_children("*", "BoneAttachment3D", true, false).filter(
+			func(held: BoneAttachment3D) -> bool: return held.bone_name == RiggedSquad.LEFT_FOREARM and not held.is_queued_for_deletion())
+	_check(shield.size() == 1 and ((shield[0] as Node).get_child(0) as MeshInstance3D).mesh.resource_path.ends_with("kite.res"), "and a shield they find")
+	var corpse := unit.squad.figure(2)
+	_check(corpse != null and corpse.has_meta(&"falls_itself"), "the dead fall down by themselves")
+	corpse.free()
+	unit.health.take_damage(unit.health.maximum / 6 * 2.0, 0)
+	await _frames(2)
+	_check(bodies.filter(func(body: Node3D) -> bool: return body.visible).size() == 4, "the fallen are gone from the rig too")
+	unit.squad.take_shape(Curse.BEAST)
+	await _frames(2)
+	_check(not unit.squad.is_rigged() and unit.squad.layers == 1, "blocks again in another shape")
+	unit.squad.take_shape(null)
+	unit.squad.set_horses(Unit.Horses.RIDDEN)
+	await _frames(2)
+	_check(not unit.squad.is_rigged(), "and on horseback")
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame

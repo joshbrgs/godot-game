@@ -122,6 +122,8 @@ func _initialize() -> void:
 		_save("gear/%s" % id, call("_worn_" + id))
 	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws"]:
 		_save("hands/%s" % id, call("_held_" + id))
+	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "helmet"]:
+		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
 
 
@@ -723,7 +725,10 @@ func _hand(kit: Kit, right := true) -> Kit:
 
 
 func _held_sword() -> Kit:
-	var kit := _hand(Kit.new())
+	return _sword(_hand(Kit.new()))
+
+
+func _sword(kit: Kit) -> Kit:
 	kit.cylinder(0.018, 0.018, 0.16, Vector3(0, -0.08, 0), LEATHER, Vector3.ZERO, 6)
 	kit.ball(0.028, Vector3(0, -0.12, 0), GOLD)
 	kit.box(Vector3(0.05, 0.025, 0.2), Vector3(0, 0.07, 0), GOLD)
@@ -733,7 +738,10 @@ func _held_sword() -> Kit:
 
 
 func _held_axe() -> Kit:
-	var kit := _hand(Kit.new())
+	return _axe(_hand(Kit.new()))
+
+
+func _axe(kit: Kit) -> Kit:
 	kit.cylinder(0.017, 0.021, 0.78, Vector3(0, -0.16, 0), DARK_WOOD, Vector3.ZERO, 6)
 	kit.box(Vector3(0.05, 0.1, 0.08), Vector3(0, 0.46, -0.01), DARK_IRON)
 	for i in 4:
@@ -742,7 +750,10 @@ func _held_axe() -> Kit:
 
 
 func _held_hammer() -> Kit:
-	var kit := _hand(Kit.new())
+	return _hammer(_hand(Kit.new()))
+
+
+func _hammer(kit: Kit) -> Kit:
 	kit.cylinder(0.02, 0.023, 0.8, Vector3(0, -0.18, 0), DARK_WOOD, Vector3.ZERO, 6)
 	kit.box(Vector3(0.12, 0.13, 0.26), Vector3(0, 0.47, 0), IRON)
 	for side: float in [-1.0, 1.0]:
@@ -754,6 +765,10 @@ func _held_spear() -> Kit:
 	# Held level, unlike the others, so the arm comes from another side.
 	var kit := Kit.new()
 	_hand(kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(76.0)), Vector3.ZERO))).within(Transform3D.IDENTITY)
+	return _spear(kit)
+
+
+func _spear(kit: Kit) -> Kit:
 	kit.cylinder(0.014, 0.017, 1.75, Vector3(0, -0.75, 0), WOOD, Vector3.ZERO, 6)
 	kit.cylinder(0.022, 0.022, 0.09, Vector3(0, 0.96, 0), Kit.team(1.1), Vector3.ZERO, 6)
 	return kit.cone(0.036, 0.24, Vector3(0, 1.04, 0), STEEL, Vector3(0, 45, 0), 4)
@@ -761,7 +776,10 @@ func _held_spear() -> Kit:
 
 ## Held in the left hand. The string is towards one's eyes, at the back.
 func _held_bow() -> Kit:
-	var kit := _hand(Kit.new(), false)
+	return _bow(_hand(Kit.new(), false))
+
+
+func _bow(kit: Kit) -> Kit:
 	kit.box(Vector3(0.03, 0.18, 0.035), Vector3(0, -0.09, 0), LEATHER)
 	for side: float in [-1.0, 1.0]:
 		var middles := [Vector3(0, 0.17, 0.012), Vector3(0, 0.33, 0.05), Vector3(0, 0.46, 0.115)]
@@ -773,7 +791,10 @@ func _held_bow() -> Kit:
 
 
 func _held_staff() -> Kit:
-	var kit := _hand(Kit.new())
+	return _staff(_hand(Kit.new()))
+
+
+func _staff(kit: Kit) -> Kit:
 	kit.cylinder(0.022, 0.018, 1.2, Vector3(0, -0.6, 0), DARK_WOOD, Vector3.ZERO, 6)
 	for i in 3:
 		kit.box(Vector3(0.018, 0.16, 0.018), Vector3(0, 0.58, 0) + Vector3(0, 0, 0.05).rotated(Vector3.UP, TAU * i / 3), GOLD, Vector3(0, rad_to_deg(TAU * i / 3), 0))
@@ -782,15 +803,23 @@ func _held_staff() -> Kit:
 
 ## Seen from behind, with the arm that carries it.
 func _held_shield() -> Kit:
-	var kit := Kit.new()
+	return _arm_behind(_round_shield(Kit.new()))
+
+
+## The hand and forearm that carry a shield, seen from behind.
+func _arm_behind(kit: Kit) -> Kit:
+	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
+	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+
+
+## Its face towards -z, and the grip behind at the origin.
+func _round_shield(kit: Kit) -> Kit:
 	kit.cylinder(0.3, 0.3, 0.03, Vector3(0, 0, -0.06), WOOD, Vector3(90, 0, 0), 12)
 	kit.cylinder(0.31, 0.31, 0.02, Vector3(0, 0, -0.08), Kit.team(1.1), Vector3(90, 0, 0), 12)
 	kit.cylinder(0.325, 0.325, 0.022, Vector3(0, 0, -0.072), IRON, Vector3(90, 0, 0), 12)
 	for x: float in [-0.13, 0.0, 0.13]:
 		kit.box(Vector3(0.012, 0.52, 0.012), Vector3(x, -0.26, -0.036), DARK_WOOD)
-	kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
-	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
 
 
 ## Points forward, with its feathers at the origin.
@@ -805,7 +834,11 @@ func _held_arrow() -> Kit:
 
 ## A long shield from behind.
 func _held_long(face: Color, rim: Color) -> Kit:
-	var kit := Kit.new()
+	return _arm_behind(_long(Kit.new(), face, rim))
+
+
+## Its face towards -z, and the grip behind at the origin.
+func _long(kit: Kit, face: Color, rim: Color) -> Kit:
 	# Planks, the outer ones lower, so that the top is an arch.
 	for i in 5:
 		var x := (i - 2) * 0.088
@@ -819,9 +852,7 @@ func _held_long(face: Color, rim: Color) -> Kit:
 		kit.box(Vector3(0.028, 0.46, 0.055), Vector3(0.23 * side, -0.33, -0.07), rim)
 		for y: float in [0.02, -0.24]:
 			kit.box(Vector3(0.03, 0.03, 0.02), Vector3(0.15 * side, y, -0.04), rim)
-	kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
-	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
 
 
 func _held_kite() -> Kit:
@@ -830,6 +861,54 @@ func _held_kite() -> Kit:
 
 func _held_oathwall() -> Kit:
 	return _held_long(DARK_IRON, GOLD)
+
+
+# Weapons alone, for people with bones (components/rigged_squad.gd), in metres. What is held has its grip at the
+# origin and points along +y; shields face -z with the grip at the origin; the helmet sits on the head's bone, with
+# its front towards -z. ------------------------------------------------------------------------------------------
+
+func _weapon_sword() -> Kit:
+	return _sword(Kit.new())
+
+
+func _weapon_axe() -> Kit:
+	return _axe(Kit.new())
+
+
+func _weapon_hammer() -> Kit:
+	return _hammer(Kit.new())
+
+
+func _weapon_spear() -> Kit:
+	return _spear(Kit.new())
+
+
+func _weapon_bow() -> Kit:
+	return _bow(Kit.new())
+
+
+func _weapon_staff() -> Kit:
+	return _staff(Kit.new())
+
+
+func _weapon_shield() -> Kit:
+	return _round_shield(Kit.new())
+
+
+func _weapon_kite() -> Kit:
+	return _long(Kit.new(), Kit.team(1.1), IRON)
+
+
+func _weapon_oathwall() -> Kit:
+	return _long(Kit.new(), DARK_IRON, GOLD)
+
+
+## A pointed steel cap with a band and a nose guard, like the soldier's.
+func _weapon_helmet() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.118, 0.122, 0.06, Vector3(0, 0.1, 0.01), IRON, Vector3.ZERO, 10)
+	kit.cylinder(0.025, 0.115, 0.17, Vector3(0, 0.155, 0.01), STEEL, Vector3.ZERO, 10)
+	return kit.box(Vector3(0.026, 0.1, 0.02), Vector3(0, 0.03, -0.112), STEEL)
 
 
 # Armour and shields, worn over somebody of ordinary size -------------------------------------------

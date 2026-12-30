@@ -80,7 +80,9 @@ func test_the_dead_fall_over() -> void:
 	enemy.health.take_damage(1e6, unit.entity_id)
 	await _ticks(25)
 	_check(game.reactions.bodies.size() == before, "all of them, %d" % game.reactions.bodies.size())
-	_check(game.reactions.bodies[0].global_basis.y.y < 0.3, "flat on the ground")
+	var body := game.reactions.bodies[0]
+	# Up close the soldiers are drawn with bones, and those fall down by themselves (see RiggedSquad.corpse).
+	_check(body.global_basis.y.y < 0.3 or body.has_meta(&"falls_itself"), "flat on the ground")
 
 
 func test_nobody_sees_what_happens_in_the_fog() -> void:

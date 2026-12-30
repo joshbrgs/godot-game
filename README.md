@@ -722,7 +722,7 @@ The interface names things and shows what matters right now. It explains them on
 Tents, awnings and wagon covers are sheets of cloth (`ModelKit.cloth`) that sag between their poles, with ropes and pegs.
 
 Every model is put together from boxes, cones and cylinders by `tools/build_models.gd`, so there are
-no files from elsewhere apart from the two fonts. After changing it, make the models and then the
+no files from elsewhere apart from the two fonts and the animation library below. After changing it, make the models and then the
 icons, which are photographs of them:
 
     godot --headless --path . -s res://tools/build_models.gd
@@ -733,6 +733,13 @@ One shader, `shaders/model.gdshader`, draws all of it: it puts in the team's col
 weapons on the graphics card, and darkens what is in the fog of war. To use a model from Blender
 instead, set it as the `body_mesh` of a unit or in the `models` of a building; vertex colours with an
 alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
+
+Up close, soldiers are people with bones instead: `components/rigged_squad.gd` draws them within about 32 m of the camera,
+and the blocks come back further out, on horseback and in another shape. A unit gets them from the `rig` in its data, a
+glTF scene with a skeleton and animations. For now only the Swordsman has one: the mannequin of Quaternius's Universal
+Animation Library (CC0, in `art/people/animations/ual`). It carries the weapons of `art/models/weapons`, made by
+`build_models.gd`: the weapon of its kind in the right hand, a shield on the left forearm and a helmet. Armour that is
+found doesn't show on it yet. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
 
 People are smaller than real ones, so buildings are made to their size and then stretched upwards, and out to their
 footprint, so that they tower over one in first person: see `TALLER` in `build_models.gd`, which the heights in
