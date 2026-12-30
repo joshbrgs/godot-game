@@ -27,7 +27,11 @@ const STRIKE := &"Sword_Attack"
 const FLINCH := &"Hit_Chest"
 const DEATH := &"Death01"
 ## These repeat; the library leaves some of them playing once.
-const LOOPED: Array[StringName] = [&"Idle", &"Sword_Idle", &"Pistol_Idle", &"Walk", &"Jog_Fwd", &"Crouch_Idle", &"Crouch_Fwd"]
+const LOOPED: Array[StringName] = [&"Idle", &"Sword_Idle", &"Pistol_Idle", &"Fixing_Kneeling", &"Walk", &"Jog_Fwd", &"Crouch_Idle", &"Crouch_Fwd"]
+## Work, looped: a swing for wood, ore and gold, and kneeling for building and the fields. The swing is the sword's
+## blow, which ends as it begins, under a name of its own so that it repeats while the blow doesn't.
+const CHOP := &"Chop"
+const KNEEL := &"Fixing_Kneeling"
 ## How each weapon is fought with, by [member UnitData.weapon]: the stance between blows, and the blow. The rest are
 ## swung like a sword. The library has no bow, but holding a pistol in both hands looks like drawing one.
 const STANCES: Dictionary[StringName, Array] = {
@@ -80,6 +84,8 @@ var _gear_material: Material
 ## What they carry besides the weapon of their kind: the name of a model in [constant WEAPONS], or "" for none.
 var _shield := ""
 var _helmet := false
+## A tool of [HandTools] in the right hand instead of the weapon, or empty.
+var _tool := &""
 var _bodies: Array[Node3D] = []
 var _players: Array[AnimationPlayer] = []
 var _meshes: Array[MeshInstance3D] = []
@@ -115,6 +121,15 @@ func show_gear(slot: GearData.Slot, piece: GearData) -> void:
 		_shield = SHIELDS.get(piece.id, "shield") if piece else ("shield" if _data.has_shield else "")
 	elif slot == GearData.Slot.ARMOR:
 		_helmet = _data.has_helmet or (piece != null and piece.has_helmet)
+	for body in _bodies:
+		_equip(body)
+
+
+## See [method Squad.hold].
+func hold(tool: StringName) -> void:
+	if tool == _tool:
+		return
+	_tool = tool
 	for body in _bodies:
 		_equip(body)
 
@@ -235,9 +250,12 @@ func _equip(body: Node3D) -> void:
 		if old is BoneAttachment3D:
 			skeleton.remove_child(old)
 			old.queue_free()
-	body.remove_meta(&"held")
+	if body.has_meta(&"held"):
+		body.remove_meta(&"held")
 	var weapon := String(_data.weapon)
-	if ResourceLoader.exists(WEAPONS % weapon):
+	if _tool:
+		_attach_node(skeleton, RIGHT_HAND, HandTools.FILES[_tool].instantiate(), RIGHT_GRIP)
+	elif ResourceLoader.exists(WEAPONS % weapon):
 		var left := _data.weapon in LEFT_HANDED
 		body.set_meta(&"held", _attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, _carried()))
 	if _shield and _data.weapon not in LEFT_HANDED:
@@ -247,14 +265,20 @@ func _equip(body: Node3D) -> void:
 
 
 func _attach(skeleton: Skeleton3D, bone: StringName, model: String, where: Transform3D) -> Node3D:
+	var part := MeshInstance3D.new()
+	part.mesh = _weapon_mesh(model)
+	part.material_override = _gear_material
+	return _attach_node(skeleton, bone, part, where)
+
+
+## Something made elsewhere, in its own colours.
+func _attach_node(skeleton: Skeleton3D, bone: StringName, part: Node3D, where: Transform3D) -> Node3D:
 	if skeleton.find_bone(bone) < 0:
+		part.free()
 		return null
 	var holder := BoneAttachment3D.new()
 	holder.bone_name = bone
 	skeleton.add_child(holder)
-	var part := MeshInstance3D.new()
-	part.mesh = _weapon_mesh(model)
-	part.material_override = _gear_material
 	part.transform = where
 	holder.add_child(part)
 	return part
@@ -304,6 +328,9 @@ func _looped_animation(speed: float, walking: bool, fighting: bool) -> StringNam
 	if walking:
 		var size := _bodies[0].scale.y if not _bodies.is_empty() else 1.0
 		return &"Jog_Fwd" if speed > lerpf(WALK_PACE, JOG_PACE, JOG_FROM) * size else &"Walk"
+	var work := _work()
+	if work:
+		return work
 	if fighting:
 		return STANCES[_data.weapon][0] if STANCES.has(_data.weapon) else &"Sword_Idle"
 	return &"Idle"
@@ -317,13 +344,23 @@ func _pace_of(animation: StringName, speed: float, size: float) -> float:
 	return clampf(speed / (pace * size), SLOWEST, FASTEST)
 
 
+## What they do with their hands while they work, or empty while they don't.
+func _work() -> StringName:
+	var unit := _squad.get_parent() as Unit
+	if unit == null or not unit.is_working():
+		return &""
+	if unit.order.state == &"Gather" and unit.order.kind != Account.Kind.FOOD:
+		return CHOP
+	return KNEEL
+
+
 func _strike() -> StringName:
 	return STANCES[_data.weapon][1] if STANCES.has(_data.weapon) else STRIKE
 
 
 ## Holds the weapon for a thrust, or as it is carried.
 func _grip(body: Node3D, thrusting: bool) -> void:
-	var held := body.get_meta(&"held", null) as Node3D
+	var held := (body.get_meta(&"held") if body.has_meta(&"held") else null) as Node3D
 	if held == null or not THRUSTS.has(_data.weapon):
 		return
 	var where: Transform3D = THRUSTS[_data.weapon] if thrusting else _carried()
@@ -368,6 +405,10 @@ static func _prepare(rig: PackedScene) -> void:
 	for animation in LOOPED:
 		if player.has_animation(animation):
 			player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+	if player.has_animation(STRIKE) and not player.has_animation(CHOP):
+		var chop := player.get_animation(STRIKE).duplicate() as Animation
+		chop.loop_mode = Animation.LOOP_LINEAR
+		player.get_animation_library(&"").add_animation(CHOP, chop)
 	body.free()
 
 

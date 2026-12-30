@@ -32,6 +32,14 @@ static func in_hand(tool: StringName) -> ArrayMesh:
 	return _in_hand[tool]
 
 
+## Which tool that is, of those made by [method in_hand], or empty.
+static func named(mesh: Mesh) -> StringName:
+	for tool in _in_hand:
+		if _in_hand[tool] == mesh:
+			return tool
+	return &""
+
+
 static func _build(tool: StringName) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var scene: Node3D = FILES[tool].instantiate()

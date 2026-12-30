@@ -345,6 +345,8 @@ func show_curse(marks: Mesh, pallor: float) -> void:
 func hold(tool: Mesh) -> void:
 	if (_tool.multimesh.mesh if _tool else null) == tool:
 		return
+	if _rig:
+		_rig.hold(HandTools.named(tool))
 	if tool == null:
 		_tool.queue_free()
 		_tool = null
