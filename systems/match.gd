@@ -22,6 +22,7 @@ var rebel_seats := 0
 @export var soldier: UnitData
 @export var archer: UnitData
 @export var rider: UnitData
+@export var ladder: UnitData
 
 ## Set before [method _ready] to play on a generated map.
 var plan: MapPlan
@@ -62,6 +63,7 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var curses: CurseSystem = $CurseSystem
 @onready var spoils: SpoilsSystem = $SpoilsSystem
 @onready var mounts: MountSystem = $MountSystem
+@onready var debris: Debris = $Debris
 @onready var cargo: CargoSystem = $CargoSystem
 @onready var diplomacy: DiplomacySystem = $DiplomacySystem
 @onready var characters: CharacterSystem = $CharacterSystem
@@ -145,6 +147,7 @@ func _ready() -> void:
 	autosave.setup(self)
 	alarm.setup(self, $CameraRig)
 	reactions.setup(self)
+	debris.setup(self)
 	play_log.setup(self)
 	($Soundscape as Soundscape).setup(self, $CameraRig)
 
@@ -318,7 +321,7 @@ func ai_players() -> Array[AiPlayer]:
 func get_unit_data(id: StringName) -> UnitData:
 	if id.begins_with(LordSystem.PREFIX):
 		return lords.kind(id)
-	for data: UnitData in [worker, caravan, soldier, archer, rider]:
+	for data: UnitData in [worker, caravan, soldier, archer, rider, ladder]:
 		if data.id == id:
 			return data
 	for technology in research.technologies:

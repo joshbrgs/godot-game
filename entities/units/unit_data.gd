@@ -92,6 +92,11 @@ func can_gather() -> bool:
 
 
 ## Siege engines and boats have no wounds to tend.
+## Put up at a wall, and never moves; see [RaiseLadderCommand].
+func is_ladder() -> bool:
+	return scales_walls and speed <= 0.0
+
+
 func is_machine() -> bool:
 	return is_boat or is_caravan or scales_walls or (attack != null and attack.siege)
 

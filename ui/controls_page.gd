@@ -15,6 +15,7 @@ const CONTROLS: Array[Array] = [
 	["Stance of units / open or bar a gate", "V", "D-pad up"],
 	["Abilities; again for the next spell", "G", "LT + D-pad down"],
 	["Sneak", "C", "LT + B"],
+	["Raise a ladder at an enemy wall", "J, or the button", "LT + LB"],
 	["Lead in person / let go", "Enter", "LT + Y / Back"],
 	["Stop / cancel training / send garrison out", "X", "D-pad down"],
 	["Add to selection / queue orders", "Hold Shift", "Hold LT"],

@@ -29,6 +29,7 @@ var _cure: Button
 var _sneak: Button
 var _ride: Button
 var _lead: Button
+var _ladder: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
@@ -61,6 +62,8 @@ func _ready() -> void:
 	_ride = _add_order(preload("res://art/icons/symbols/horse.svg"), "")
 	_ride.toggle_mode = true
 	_ride.pressed.connect(func() -> void: controller.ride())
+	_ladder = _add_order(preload("res://art/icons/symbols/ladder.svg"), "Raise a ladder at the nearest enemy wall (30 wood). Everyone can climb it, until defenders push it over (J)")
+	_ladder.pressed.connect(func() -> void: controller.raise_ladder())
 	_lead = _add_order(preload("res://art/icons/symbols/lead.svg"), "Lead them in person, in first person (Enter)")
 	_lead.pressed.connect(func() -> void: controller.lead())
 	_release = _add_action("Send out", "The garrison leaves the building (X)")
@@ -141,6 +144,7 @@ func _process(_delta: float) -> void:
 	_ride.set_pressed_no_signal(not horsemen.is_empty() and horsemen.all(func(u: Unit) -> bool: return RideCommand.way_for(game, u) == RideCommand.Way.DISMOUNT))
 	if horsemen:
 		_ride.tooltip_text = _horse_text(horsemen)
+	_ladder.visible = not placing and controller.ladder_wall() != null
 	_lead.visible = Array(controller.selection.unit_ids()).any(func(id: int) -> bool:
 		return game.entities.get_unit(id).data.can_be_led())
 	_show_abilities()
@@ -226,7 +230,7 @@ func _show_unit(unit: Unit) -> void:
 	if unit.data.fish_rate > 0.0 and unit.owner_id == Match.LOCAL_PLAYER:
 		lines.append("%d of %d fish" % [unit.cargo, unit.data.carry_capacity])
 	if unit.data.scales_walls and unit.owner_id == Match.LOCAL_PLAYER:
-		lines.append("Send it to an enemy wall")
+		lines.append("Your army can climb over the wall here" if unit.data.is_ladder() else "Send it to an enemy wall")
 	_info.text = "  ·  ".join(lines) + "\n" + _more(Describe.armor(unit.averted) + "\n") + _more(unit.data.description)
 
 

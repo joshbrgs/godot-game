@@ -207,6 +207,22 @@ def chop():
             + 0.9 * band(noise(0.25), 400, 2600) * decay(0.25, 0.014))
 
 
+def timber():
+    """Wood that cracks, slowly and then all at once."""
+    seconds = 1.8
+    out = [(some(0, 1) ** 0.6 * 1.3, some(0.15, 0.5) * chop()) for _ in range(12)]
+    t = time(seconds)
+    creak = band(tone(150 + 60 * t + 25 * np.sin(2 * np.pi * 9 * t), seconds) * (0.5 + band(noise(seconds), 0, 40) * 9), 120, 1400) * swell(seconds, 0.5, 0.6)
+    return mix(seconds, (0, creak * 0.5), *out)
+
+
+def thud():
+    seconds = 1.1
+    out = [(0, tone(glide(75, 34, seconds, 0.07), seconds) * decay(seconds, 0.13)), (0, band(noise(seconds), 50, 700) * decay(seconds, 0.1))]
+    out += [(some(0, 0.35), some(0.1, 0.3) * chop()) for _ in range(5)]
+    return mix(seconds, *out, (0, band(noise(seconds), 1500, 5000) * swell(seconds, 0.05, 0.8) * 0.25))
+
+
 def pick():
     base = some(2300, 2900)
     return 0.8 * ring([base, base * 1.52, base * 2.31], 0.3, 0.035) + 0.8 * stone_at(0.3)
@@ -634,7 +650,7 @@ def fire():
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
-    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55),
+    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
     pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),

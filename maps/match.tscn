@@ -155,6 +155,8 @@
 
 [ext_resource type="Resource" path="res://data/units/archer.tres" id="16"]
 [ext_resource type="Resource" path="res://data/units/rider.tres" id="17"]
+[ext_resource type="Resource" path="res://data/units/ladder.tres" id="ladder"]
+[ext_resource type="Script" path="res://systems/debris.gd" id="debris"]
 [ext_resource type="Script" path="res://systems/combat_system.gd" id="18"]
 [ext_resource type="Resource" path="res://data/abilities/blink.tres" id="sp0"]
 [ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="sp1"]
@@ -210,6 +212,7 @@ caravan = ExtResource("u_caravan")
 soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
+ladder = ExtResource("ladder")
 buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("b_stable"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs"), ExtResource("b_camp"), ExtResource("b_dig"), ExtResource("b_effigy"), ExtResource("b_cemetery")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
@@ -363,6 +366,9 @@ script = ExtResource("85")
 
 [node name="MountSystem" type="Node3D" parent="."]
 script = ExtResource("mounts")
+
+[node name="Debris" type="Node3D" parent="."]
+script = ExtResource("debris")
 
 [node name="Reactions" type="Node3D" parent="."]
 script = ExtResource("reactions")

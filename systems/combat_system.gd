@@ -9,6 +9,8 @@ signal landed(attack: AttackData, target: Health, at: Vector3)
 ## A captain struck somebody, and how. See [LedState].
 signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
 signal parried(captain: Unit)
+## A stone or a bomb came down there.
+signal blasted(at: Vector3, radius: float)
 ## Somebody raises a weapon against a captain, and strikes after so many seconds.
 signal winding_up(attacker: Unit, captain: Unit, seconds: float)
 ## A captain was hurt: by whom, or null, for which share of all health, and whether a raised weapon took part of it.
@@ -44,6 +46,9 @@ const TO_THE_HEAD := 2.5
 const THICK_SKULL := 80.0
 ## Cosine of how far beside the middle a blow still lands.
 const SWING := 0.75
+## What is left of arrows for those this close to their siege tower.
+const TOWER_SHELTERS := 4.5
+const BEHIND_TOWER := 0.45
 ## Blows aimed this far down hit the horse rather than the rider, and so do shots below this share of their height.
 const AT_THE_MOUNT := -0.3
 const SADDLE_LINE := 0.52
@@ -191,6 +196,8 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	if squad:
 		var struck := target.entity as Unit
 		multiplier *= 1.0 - struck.averted(attack.kind)
+		if attack.kind == AttackData.Kind.ARROW and _is_behind_tower(struck):
+			multiplier *= BEHIND_TOWER
 		var striker := _game.entities.get_unit(attacker_id)
 		squad.struck_from = striker.global_position if striker else Vector3.INF
 		led = struck.led()
@@ -226,6 +233,12 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_teach(attacker, squad.value_of(before - squad.alive))
 	elif target.is_dead():
 		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+
+
+## Whether a siege tower of theirs is close enough to hide behind.
+func _is_behind_tower(unit: Unit) -> bool:
+	return units_near(unit.global_position, TOWER_SHELTERS).any(func(u: Unit) -> bool:
+		return u != unit and u.owner_id == unit.owner_id and u.data.scales_walls and not u.data.is_ladder())
 
 
 ## Whoever leads them learns from it, too.
@@ -454,6 +467,9 @@ func _splash(projectile: Projectile) -> void:
 	var radius := projectile.splash
 	if radius <= 0.0:
 		return
+	if projectile.attack.kind == AttackData.Kind.CRUSHING and not projectile.attack.pours:
+		_game.forest.blast(projectile.to, radius)
+		blasted.emit(projectile.to, radius)
 	var targets: Dictionary[Health, bool] = {}
 	for unit in units_near(projectile.to, radius):
 		targets[unit.health] = true

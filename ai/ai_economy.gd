@@ -719,6 +719,11 @@ func _best_unit(choices: Array[UnitData]) -> UnitData:
 			var healers := own.filter(func(u: Unit) -> bool: return u.data == choice).size()
 			if healers < own.size() / FIGHTERS_PER_HEALER:
 				return choice
+		if choice.scales_walls: # One is enough, for those who hide behind walls.
+			if (AiPlayer.strength(own) > 900.0 and choice.cost.ore <= _ai.account().ore and not own.any(func(u: Unit) -> bool: return u.data == choice)
+					and _ai.intel.buildings().any(func(b: BuildingSighting) -> bool: return b.data.is_wall and _ai.intel.is_hostile(b.owner_id))):
+				return choice
+			continue
 		if choice.attack == null or (choice.cost.ore > _ai.account().ore and _ai.account().ore_income <= 0.0):
 			continue
 		if _breaks_buildings(choice): # Useful in small numbers, with an army to protect them.

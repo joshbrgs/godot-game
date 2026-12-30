@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://entities/units/states/attack_move_state.gd" id="14"]
 [ext_resource type="Script" path="res://entities/units/states/gather_state.gd" id="15"]
 [ext_resource type="Script" path="res://entities/units/states/dock_state.gd" id="dock"]
+[ext_resource type="Script" path="res://entities/units/states/raise_state.gd" id="raise"]
 [ext_resource type="Script" path="res://entities/units/states/garrison_state.gd" id="garrison"]
 [ext_resource type="Script" path="res://entities/units/states/fish_state.gd" id="fish"]
 [ext_resource type="Script" path="res://entities/units/states/board_state.gd" id="board"]
@@ -107,6 +108,9 @@ script = ExtResource("14")
 
 [node name="Dock" type="Node" parent="StateMachine"]
 script = ExtResource("dock")
+
+[node name="Raise" type="Node" parent="StateMachine"]
+script = ExtResource("raise")
 
 [node name="Garrison" type="Node" parent="StateMachine"]
 script = ExtResource("garrison")

@@ -205,6 +205,24 @@ func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0, onto := Vec
 	return not passage.lanes.is_empty()
 
 
+## From the middle of a wall there, the side closest to [param from] that somebody could climb from. With [param over], they
+## have to come down on the other side. Zero if there is no such side.
+func side_to_climb(area: Rect2, from: Vector3, over: bool) -> Vector2:
+	var best := Vector2.ZERO
+	var closest := INF
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var reach := side * (area.size / 2.0 + Vector2.ONE * PASSAGE_OVERLAP)
+		var foot := area.get_center() + reach
+		var far := area.get_center() - reach
+		if _is_obstructed(foot) or _terrain.is_deck(foot) or (over and (_is_obstructed(far) or _terrain.is_deck(far))):
+			continue
+		var distance := foot.distance_to(Vector2(from.x, from.z))
+		if distance < closest:
+			best = side
+			closest = distance
+	return best
+
+
 func has_passage(id: int) -> bool:
 	return _passages.has(id)
 

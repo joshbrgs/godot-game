@@ -312,6 +312,24 @@ func is_started() -> bool:
 	return _work > 0.0
 
 
+## Whether anything of it stands.
+func has_begun() -> bool:
+	return _shown > 0.1
+
+
+## What it looks like right now, on its own.
+func likeness() -> Node3D:
+	var whole := Node3D.new()
+	for part: MeshInstance3D in [_body, _fitting, _doors]:
+		if part and part.visible and part.mesh:
+			var copy := MeshInstance3D.new()
+			copy.mesh = part.mesh
+			copy.material_override = part.material_override
+			copy.transform = part.transform
+			whole.add_child(copy)
+	return whole
+
+
 func is_complete() -> bool:
 	return _work >= data.build_time
 

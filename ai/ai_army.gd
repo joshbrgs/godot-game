@@ -3,6 +3,14 @@ extends RefCounted
 ## Runs the fighting units: gather at a rally point, defend the base, and attack in
 ## waves that travel together, retreating when badly outmatched.
 
+## How far to look for walls in the way, how close to the goal a way has to lead, seconds between ladders, and how far
+## from the wall the others wait.
+const WALLS_NEAR := 14.0
+const WAY_IN := 8.0
+const LADDER_EVERY := 14.0
+const WAIT_BEFORE := 5.0
+## Only that many walls are looked at more closely.
+const MOST_CHOICES := 6
 const DEFEND_RADIUS := 20.0
 ## An attack force this close to home turns back to help defend.
 const RECALL_RADIUS := 45.0
@@ -57,6 +65,11 @@ var _tome := Vector3.INF
 var _camping := false
 
 
+## The one they are climbing, and when they may put up the next ladder.
+var _wall_id := 0
+var _next_ladder := 0.0
+
+
 func _init(ai: AiPlayer) -> void:
 	_ai = ai
 
@@ -80,7 +93,7 @@ func think() -> void:
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
 		return u.data.attack != null and not _ai.is_patient(u) and not (u.order and u.order.state == &"Garrison"))
 	_ai.scout.think(soldiers)
-	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0))
+	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0 or (u.data.scales_walls and not u.data.is_ladder())))
 	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
 	var force := soldiers.filter(func(u: Unit) -> bool: return _force.has(u.entity_id))
 	var reserve := soldiers.filter(func(u: Unit) -> bool: return not _force.has(u.entity_id))
@@ -365,7 +378,80 @@ func _advance(force: Array[Unit]) -> void:
 		_crossing_to = goal
 		_cross(force)
 		return
+	var first := force[0].global_position
+	for unit in force:
+		if AiPlayer.flat_distance(unit.global_position, goal) < AiPlayer.flat_distance(first, goal):
+			first = unit.global_position
+	var before_wall := _scale_walls(force, first, goal)
+	if before_wall != Vector3.INF:
+		_send(force, before_wall)
+		return
 	_send(force, _next_leg(center, goal))
+
+
+## Siege towers and ladders against the wall nearest to [param from], if there is no other way to [param goal]. Returns where to wait in
+## front of it, or INF to go on: they are inside, or have to hack their way through.
+func _scale_walls(force: Array[Unit], from: Vector3, goal: Vector3) -> Vector3:
+	var game := _ai.game
+	var walls := game.placement.buildings_around(from, WALLS_NEAR).filter(func(b: Building) -> bool:
+		return b.data.is_wall and b.is_complete() and _ai.intel.is_hostile(b.owner_id) and game.fog.is_known(_ai.player_id, b.health))
+	if walls.is_empty():
+		_wall_id = 0
+		return Vector3.INF
+	var path := game.navigation.find_path(game.navigation.closest_point(from), goal, _ai.player_id)
+	if path and AiPlayer.flat_distance(path[-1], goal) < WAY_IN:
+		if _wall_id != 0:
+			_wall_id = 0
+			_sent.clear() # Leave that wall alone, and climb.
+		return Vector3.INF
+	# Once they have picked a place they stay there.
+	var wall := game.entities.get_building(_wall_id)
+	if wall == null or wall not in walls:
+		walls = walls.filter(func(b: Building) -> bool: return game.navigation.side_to_climb(b.footprint, from, not b.data.is_rampart()) != Vector2.ZERO)
+		if walls.is_empty():
+			return Vector3.INF
+		walls.sort_custom(func(a: Building, b: Building) -> bool: return a.distance_to(from) < b.distance_to(from))
+		wall = null
+		for choice: Building in walls.slice(0, MOST_CHOICES):
+			if _leads_in(choice, from, goal):
+				wall = choice
+				break
+		if wall == null:
+			_wall_id = 0
+			return Vector3.INF
+		_wall_id = wall.entity_id
+	var ids := PackedInt32Array()
+	var is_coming := RaiseLadderCommand.has_ladder(game, _ai.player_id, wall)
+	for unit in force:
+		if unit.data.scales_walls:
+			is_coming = true
+			if unit.order == null or unit.order.state != &"Dock":
+				_ai.submit(AttackCommand.new(_ai.player_id, PackedInt32Array([unit.entity_id]), wall.entity_id))
+		elif unit.can_raise_ladder():
+			ids.append(unit.entity_id)
+	# A tower takes its time, and a ladder may be pushed over: they put up another one now and then.
+	if ids and not RaiseLadderCommand.has_ladder(game, _ai.player_id, wall) and _ai.time >= _next_ladder and _ai.account().can_afford(game.ladder.cost):
+		_next_ladder = _ai.time + LADDER_EVERY
+		var carrier := ids[0]
+		for id in ids:
+			if wall.distance_to(game.entities.get_unit(id).global_position) < wall.distance_to(game.entities.get_unit(carrier).global_position):
+				carrier = id
+		_ai.submit(RaiseLadderCommand.new(_ai.player_id, PackedInt32Array([carrier]), wall.entity_id))
+		_sent[carrier] = wall.approach_point(from, WAIT_BEFORE) # Not to be called back.
+		is_coming = true
+	return wall.approach_point(from, WAIT_BEFORE) if is_coming else Vector3.INF
+
+
+## Whether there is a way on from the top of that wall, or from its other side if one can't stand on it.
+func _leads_in(wall: Building, from: Vector3, goal: Vector3) -> bool:
+	var start := wall.global_position
+	if wall.data.is_rampart():
+		start.y += wall.data.walkway
+	else:
+		var side := _ai.game.navigation.side_to_climb(wall.footprint, from, true)
+		start -= Vector3(side.x, 0, side.y) * (wall.data.size.x + 1.0)
+	var path := _ai.game.navigation.find_path(start, goal, _ai.player_id)
+	return not path.is_empty() and AiPlayer.flat_distance(path[-1], goal) < WAY_IN
 
 
 ## Spends the night around a fire, if they are tired enough. Returns whether they do.
@@ -497,6 +583,8 @@ func _rally_point() -> Vector3:
 func _send(units: Array[Unit], point: Vector3, aggressive := true) -> void:
 	var ids := PackedInt32Array()
 	for unit in units:
+		if unit.order and unit.order.state in [&"Dock", &"Raise"]:
+			continue # Has something better to do.
 		var changed: bool = not _sent.has(unit.entity_id) or AiPlayer.flat_distance(_sent[unit.entity_id], point) > 6.0
 		var strayed := unit.is_idle() and AiPlayer.flat_distance(unit.global_position, point) > 12.0
 		if changed or strayed:

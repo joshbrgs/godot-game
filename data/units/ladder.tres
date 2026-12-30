@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/ladder.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/ladder.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+wood = 30
+
+[resource]
+script = ExtResource("1")
+id = &"ladder"
+display_name = "Siege Ladder"
+description = "Your army climbs over the wall here. Defenders on top push it over if nobody keeps them busy. It is gone once it is taken down."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+armor = 3
+body_mesh = ExtResource("model")
+cost = SubResource("cost")
+speed = 0.0
+max_health = 150.0
+radius = 0.3
+population = 0
+sight = 3.0
+vision = 5.0
+scales_walls = true

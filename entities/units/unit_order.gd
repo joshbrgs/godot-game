@@ -39,6 +39,14 @@ static func dock(wall_id: int) -> UnitOrder:
 	return order
 
 
+## Put a ladder up at an enemy wall.
+static func raise_ladder(wall_id: int) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Raise"
+	order.target_id = wall_id
+	return order
+
+
 ## Go into one of our own buildings.
 static func garrison(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()

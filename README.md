@@ -37,6 +37,7 @@ trying things out; F2 sends an enemy wave.
 | Abilities; again for the next spell | G, or their buttons | LT + D-pad down |
 | Sleep until morning | Z, or the button at night | LT + Back |
 | Sneak | C, or the button | LT + B |
+| Raise a ladder at the nearest enemy wall | J, or the button | LT + LB |
 | Lead a squad in person (your own, if none is selected), and let go again | Enter, or the button | LT + Y, Back |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
@@ -51,11 +52,18 @@ In first person:
 | Raise shield or weapon, or ease the bow | Right-click | LT |
 | Sneak / ability | C / G | B / Y |
 | The other weapon | Q | D-pad right |
-| Gate, horse, siege engine or wall weapon | E | X |
+| Gate, horse, ladder, siege engine or wall weapon | E | X |
 | Follow me / hold / charge | 1 / 2 / 3 | D-pad left / down / up |
 
 Hold and drag to draw a wall, road or bridge; double-click a section to select everything connected to it.
 The same list is in the game, under Controls in the main menu and the pause menu.
+
+### Things that break
+
+`Debris` is a small simulation of falling and bouncing, with gravity, spin and friction. Felled trees tip over away from whoever cut them and shake the
+ground, bombs flatten the trees they hit, stones and bombs knock pieces out of walls, palisades topple away from the last blow, and
+ramparts and buildings cave in. It is for the eye only: rubble blocks nobody and hurts nobody, there is a limit to how much there is, and nothing is drawn
+where you can't see. Bombs do take trees away for good.
 
 ## Layout
 
@@ -487,7 +495,15 @@ everything connected to it, and upgrade it all at once. One section can hold one
 Units ignore walls unless one is in their way. Against stone, everything but siege weapons does
 about a third of its damage. **Rams** hit hard from close by, **Catapults** outrange every tower and
 hurt whatever is near the target, and a **Siege Tower** sent to an enemy wall lets its owner's units
-climb over that section for as long as it stays there. On generated maps the AI walls in its first
+climb over that section for as long as it stays there. Bowmen inside it shoot at defenders, and whoever stays within
+4.5 m of it takes less than half the damage from arrows.
+
+**Siege ladders** need no building: any squad on foot raises one for 30 wood (J, the button that appears near an enemy wall, or E in
+person). It takes three seconds, then everyone on your side can climb it. Defenders on top of the wall push it over after four
+seconds, unless one of your squads is up there with them. It is gone once it is taken down or the wall falls.
+
+The computer uses both: if a town is closed, its army picks a section with a way down inside, and climbs. If there is none, it hacks
+its way through. On generated maps the AI walls in its first
 keep (`AiWalls`).
 
 **Ramparts** are thick walls (4 m) to stand on, made of stone from the start. Drag them like a palisade, put

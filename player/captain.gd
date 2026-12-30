@@ -43,6 +43,8 @@ const JOLT_HITTING := 0.014
 const JOLT_HURT := 0.03
 const JOLT_MOST := 0.09
 const SETTLING := 11.0
+## How far one feels it when something heavy comes down.
+const TREMOR := 16.0
 ## Height of the eyes of somebody who was thrown.
 const LYING := 0.35
 ## For the health bars and such of one's own unit, which would hang in front of one's eyes.
@@ -188,6 +190,10 @@ func _listen() -> void:
 			_shake(Vector3(JOLT_HITTING, 0, -JOLT_HITTING), 0.6, 0.12))
 	_game.combat.captain_struck.connect(_on_struck)
 	_game.mounts.thrown.connect(_on_thrown)
+	_game.debris.crashed.connect(func(at: Vector3, weight: float) -> void:
+		var near := 1.0 - at.distance_to(_place) / TREMOR
+		if unit() and near > 0.0:
+			_shake(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * JOLT_HURT * near * minf(weight / 5.0, 1.5), near, 0.3))
 
 
 func _on_thrown(captain: Unit) -> void:
@@ -418,6 +424,10 @@ func at_hand() -> Array:
 		if ManCommand.can_serve(_game, own_unit, building):
 			var fitting := building.upgrader.fitting()
 			return ["use the %s" % (fitting.display_name if fitting else building.data.display_name), _man.bind(building.entity_id)]
+	var wall := RaiseLadderCommand.wall_near(_game, Match.LOCAL_PLAYER, _place, RaiseLadderCommand.REACH, RaiseLadderCommand.REACH) if own_unit.can_raise_ladder() else null
+	if wall:
+		return ["raise a ladder (%s)" % _game.ladder.cost.describe(), func() -> void:
+			_game.commands.submit(RaiseLadderCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id]), wall.entity_id))]
 	var gate := gate_at_hand()
 	if gate:
 		return ["%s the gate" % ("bar" if gate.gate == Building.Gate.OPEN else "open"), _use_gate]

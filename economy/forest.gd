@@ -4,6 +4,9 @@ extends Node3D
 ## Trees are plain data, because there can be thousands. They are drawn and searched in
 ## square blocks, so that the size of the map hardly matters.
 
+## A tree that the local player sees came down: what it looked like, where it stood, and which way it falls.
+signal felled(mesh: Mesh, stands: Transform3D, away: Vector3)
+
 const WOOD_PER_TREE := 120.0
 const DENSITY := 0.55
 ## Of the large woods, on maps up to this size. Those on larger ones are thinner, to start quicker.
@@ -237,9 +240,36 @@ func chop(cell: Vector2i, amount: float) -> float:
 	if cut > 0.0:
 		_wood[cell] -= cut
 		if _wood[cell] <= 0.001:
+			var by := _game.entities.get_unit(_claims.get(cell, 0))
 			_wood.erase(cell)
 			_claims.erase(cell)
+			_come_down(cell, position_of(cell) - by.global_position if by else Vector3.ZERO)
 	return cut
+
+
+## Knocks down whatever grows there. Nobody gets the wood.
+func blast(at: Vector3, radius: float) -> void:
+	var reach := ceili(radius / PlacementSystem.CELL)
+	var middle := Vector2i((Vector2(at.x, at.z) / PlacementSystem.CELL).floor())
+	for y in range(-reach, reach + 1):
+		for x in range(-reach, reach + 1):
+			var cell := middle + Vector2i(x, y)
+			var away := position_of(cell) - at if _wood.has(cell) else Vector3.INF
+			if away != Vector3.INF and Vector2(away.x, away.z).length() <= radius:
+				_wood.erase(cell)
+				_claims.erase(cell)
+				_come_down(cell, away)
+
+
+## No longer drawn where it stood, if anybody sees it. Otherwise it stays until somebody does.
+func _come_down(cell: Vector2i, away: Vector3) -> void:
+	if _looks.get(cell, Look.HIDDEN) == Look.HIDDEN or not _game.fog.can_see(Match.LOCAL_PLAYER, position_of(cell)):
+		return
+	var block := _blocks[_block_of(cell)]
+	_draw_tree(cell, Look.HIDDEN)
+	_looks.erase(cell)
+	block.indices.erase(cell)
+	felled.emit(block.trees[kind_of(cell)].mesh, _place_of(cell, _size_of(cell)), away)
 
 
 ## Matches the trees to what the local player knows. Called by [FogSystem] with the areas
@@ -362,12 +392,19 @@ func _can_grow(cell: Vector2i) -> bool:
 func _draw_tree(cell: Vector2i, look: Look) -> void:
 	var block := _blocks[_block_of(cell)]
 	var index := block.indices[cell]
-	# Varied by cell, so that a tree always looks the same.
-	var size := 0.0 if look == Look.HIDDEN else 0.8 + 0.4 * (posmod(cell.x * 7 + cell.y * 13, 10) / 10.0)
-	var tree_basis := Basis(Vector3.UP, cell.x * 1.7 + cell.y * 2.9).scaled(Vector3.ONE * size)
 	var trees := block.trees[kind_of(cell)]
+	trees.set_instance_transform(index, _place_of(cell, 0.0 if look == Look.HIDDEN else _size_of(cell)))
+	trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)
+
+
+## Varied by cell, so that a tree always looks the same.
+func _size_of(cell: Vector2i) -> float:
+	return 0.8 + 0.4 * (posmod(cell.x * 7 + cell.y * 13, 10) / 10.0)
+
+
+func _place_of(cell: Vector2i, size: float) -> Transform3D:
+	var tree_basis := Basis(Vector3.UP, cell.x * 1.7 + cell.y * 2.9).scaled(Vector3.ONE * size)
 	var astray := Vector2(sin(cell.x * 12.9 + cell.y * 78.2), cos(cell.x * 39.3 + cell.y * 11.1)) * ASTRAY
 	var at := position_of(cell)
 	at = Vector3(at.x + astray.x, _game.terrain.height_at(at.x + astray.x, at.z + astray.y), at.z + astray.y)
-	trees.set_instance_transform(index, Transform3D(tree_basis, at))
-	trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)
+	return Transform3D(tree_basis, at)

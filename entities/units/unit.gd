@@ -34,6 +34,8 @@ const MOUNT_HEALS := 60.0
 const THROWN := 0.3
 ## How fast those are on foot who were trained to ride.
 const UNHORSED := 0.58
+## How far from a wall the foot of a ladder is.
+const LADDER_GAP := 0.75
 ## Height of a rider's eyes for a soldier of size 1.
 const SADDLE_VIEW := 1.95
 ## Arrows that a captain carries.
@@ -170,6 +172,9 @@ func _physics_process(delta: float) -> void:
 	if data.lifetime > 0.0 and _age >= data.lifetime:
 		game.entities.remove(entity_id)
 		return
+	if data.is_ladder() and (order == null or order.state != &"Dock"):
+		game.entities.remove(entity_id) # Taken down, or the wall is gone.
+		return
 	if ability_left > 0.0:
 		_run += mover.speed * delta if mover.is_moving() else 0.0
 		ability_left -= delta
@@ -182,7 +187,7 @@ func _physics_process(delta: float) -> void:
 
 ## Building or gathering, rather than on the way there.
 func is_working() -> bool:
-	return order != null and order.state in [&"Build", &"Gather", &"Fish"] and not mover.is_moving()
+	return order != null and order.state in [&"Build", &"Gather", &"Fish", &"Raise"] and not mover.is_moving()
 
 
 ## Null if it hasn't learned that.
@@ -520,6 +525,37 @@ func leap(to: Vector3) -> void:
 	clear_orders()
 	global_position = Vector3(to.x, game.terrain.height_at(to.x, to.z), to.z)
 	reset_physics_interpolation()
+
+
+## Any squad on foot can.
+func can_raise_ladder() -> bool:
+	return data.can_have_horses() and riders() == 0 and not is_changed() and not game.terrain.is_indoors(global_position.x)
+
+
+## Where a ladder at that wall would stand, on the side closest to here. INF if there is no room for one.
+func foot_of_ladder(wall: Building) -> Vector3:
+	var side := game.navigation.side_to_climb(wall.footprint, global_position, not wall.data.is_rampart())
+	if side == Vector2.ZERO:
+		return Vector3.INF
+	var at := wall.footprint.get_center() + side * (wall.footprint.size / 2.0 + Vector2.ONE * LADDER_GAP)
+	return Vector3(at.x, game.terrain.height_at(at.x, at.y), at.y)
+
+
+## Puts one up right now, if they can pay for it.
+func raise_ladder(wall: Building) -> bool:
+	var foot := foot_of_ladder(wall)
+	if foot == Vector3.INF:
+		EventBus.notice.emit(owner_id, "No room for a ladder there: try a straight part of the wall")
+		return false
+	if not game.economy.account(owner_id).spend(game.ladder.cost):
+		EventBus.notice.emit(owner_id, "A ladder takes %s" % game.ladder.cost.describe())
+		return false
+	var ladder := game.entities.spawn_unit(game.ladder, owner_id, foot)
+	ladder.global_position = foot
+	ladder.look_at(Vector3(wall.global_position.x if absf(foot.x - wall.global_position.x) > 0.5 else foot.x, foot.y, wall.global_position.z if absf(foot.z - wall.global_position.z) > 0.5 else foot.z))
+	ladder.reset_physics_interpolation()
+	ladder.issue_order(UnitOrder.dock(wall.entity_id))
+	return true
 
 
 func has_room() -> bool:

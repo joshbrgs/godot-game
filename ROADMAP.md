@@ -113,6 +113,7 @@ See the [README](README.md#dig-sites) for how they work now.
 ## Wall defences, what is left
 
 - **Gates** that can be rammed open on their own, and a computer that opens and bars them on purpose.
+- **Ladders and debris, what is left**: rubble that has to be climbed over or cleared, falling trees and walls that hurt whoever is below, catching fire together, and siege towers pushed in person.
 - **Moats**, which first need ground that can be dug.
 - **Arrow stores**, where players in first person refill. A soldier next to a catapult platform is its crew already,
   so taking over from him comes easily then.

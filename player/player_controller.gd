@@ -29,6 +29,12 @@ const PICK_RADIUS_GAMEPAD := 45.0
 @export var game: Match
 @export var rig: CameraRig
 
+## How far squads would carry a ladder, and seconds between looks for walls.
+const LADDER_RANGE := 24.0
+const LOOK_FOR_WALLS := 0.4
+
+var _wall_id := 0
+var _next_wall_look := 0.0
 var using_gamepad := false
 ## Whether options were last picked with the keyboard.
 var uses_keys := false
@@ -329,6 +335,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		lead()
 	elif event.is_action_pressed(&"sneak") or (held and event.is_action_pressed(&"cancel")):
 		sneak()
+	elif event.is_action_pressed(&"raise_ladder") or (held and event.is_action_pressed(&"select_army")):
+		raise_ladder()
 	elif event.is_action_pressed(&"details") or (held and event.is_action_pressed(&"go_home")):
 		details = not details
 	elif event.is_action_pressed(&"cancel"):
@@ -697,6 +705,26 @@ func horsemen() -> Array[Unit]:
 		if RideCommand.way_for(game, unit) != RideCommand.Way.NOTHING:
 			found.append(unit)
 	return found
+
+
+## The enemy wall that the selected squads could put a ladder up at, or null.
+func ladder_wall() -> Building:
+	var able := Array(selection.unit_ids()).map(func(id: int) -> Unit: return game.entities.get_unit(id)).filter(func(u: Unit) -> bool: return u.can_raise_ladder())
+	if able.is_empty():
+		_wall_id = 0
+		return null
+	if game.time_played >= _next_wall_look or game.time_played < _next_wall_look - LOOK_FOR_WALLS:
+		_next_wall_look = game.time_played + LOOK_FOR_WALLS
+		var wall := RaiseLadderCommand.wall_near(game, Match.LOCAL_PLAYER, (able[0] as Unit).global_position, LADDER_RANGE)
+		_wall_id = wall.entity_id if wall else 0
+	return game.entities.get_building(_wall_id)
+
+
+func raise_ladder() -> void:
+	var wall := ladder_wall()
+	if wall:
+		game.commands.submit(RaiseLadderCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), wall.entity_id))
+		_next_wall_look = 0.0
 
 
 ## They buy horses or mount up, or get off if they all ride already.

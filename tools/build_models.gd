@@ -51,7 +51,7 @@ func _initialize() -> void:
 			"legionary", "battlemage", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
 			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "spirit_wolf", "stone_guardian",
 			"fishing_boat", "ferry", "warship", "longship",
-			"ram", "catapult", "siege_tower", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager",
+			"ram", "catapult", "siege_tower", "ladder", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager",
 			"barrow_king", "ancient_vampire", "cave_spiders", "brood_mother"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
@@ -1578,6 +1578,18 @@ func _siege_tower() -> Kit:
 		kit.box(Vector3(0.1, 0.5, 1.8), Vector3(0.78 * side, 3.4, 0), LIGHT_WOOD)
 	kit.box(Vector3(1.5, 0.5, 0.1), Vector3(0, 3.4, 0.85), LIGHT_WOOD)
 	return kit.box(Vector3(1.3, 0.1, 1.1), Vector3(0, 3.35, -0.9), LIGHT_WOOD, Vector3(-62, 0, 0))
+
+
+## Leans forward, onto a wall that begins three quarters of a metre ahead.
+func _ladder() -> Kit:
+	var kit := Kit.new()
+	var lean := -17.0
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.1, 3.1, 0.1), Vector3(0.34 * side, 0, 0.12), LIGHT_WOOD, Vector3(lean, 0, 0))
+	for i in 9:
+		var up := 0.3 + i * 0.32
+		kit.box(Vector3(0.7, 0.07, 0.07), Vector3(0, up * cos(deg_to_rad(lean)), 0.12 + up * sin(deg_to_rad(lean))), WOOD)
+	return kit.box(Vector3(0.5, 0.2, 0.04), Vector3(0, 2.62, -0.62), Kit.team(1.0), Vector3(lean, 0, 0))
 
 
 # Boats -------------------------------------------------------------------------------------------
