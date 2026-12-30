@@ -2,9 +2,10 @@ extends MatchTest
 ## Armour and shields: bought, found, handed out and worn.
 
 
-func test_a_keep_makes_armour() -> void:
+func test_a_smithy_makes_armour() -> void:
 	await _clear()
-	var keep := game._place_finished(&"keep", 0, Vector3(-20, 0, -20))
+	game._place_finished(&"keep", 0, Vector3(-36, 0, -20))
+	var smithy := game._place_finished(&"smithy", 0, Vector3(-20, 0, -14))
 	var account := _riches(0)
 	var squad := _unit(&"soldier", 0, Vector3(-20, 0, -8))
 	var far := _unit(&"soldier", 0, Vector3(40, 0, 40))
@@ -12,16 +13,16 @@ func test_a_keep_makes_armour() -> void:
 	game.commands.submit(BuyGearCommand.new(0, &"mail", squad.entity_id))
 	game.commands.submit(BuyGearCommand.new(0, &"barrow_mail", squad.entity_id))
 	await _ticks(2)
-	_check(squad.gear.is_empty() and account.gold >= gold, "a plain keep can't make mail, and nobody can make what is old")
+	_check(squad.gear.is_empty() and account.gold >= gold, "a plain smithy can't make mail, and nobody can make what is old")
 	game.commands.submit(BuyGearCommand.new(0, &"padded", squad.entity_id))
 	game.commands.submit(BuyGearCommand.new(0, &"padded", far.entity_id))
 	await _ticks(2)
 	_check(squad.gear.get(GearData.Slot.ARMOR) == &"padded" and account.gold < gold - 90.0, "coats for those who are near")
 	_check(far.gear.is_empty() and game.cargo.armoury(0).size() == 1, "and for others they go to the armoury")
-	keep.upgrader.finish_tier()
+	smithy.upgrader.finish_tier()
 	game.commands.submit(BuyGearCommand.new(0, &"mail", squad.entity_id))
 	await _ticks(2)
-	_check(squad.gear.get(GearData.Slot.ARMOR) == &"mail", "a better keep makes mail")
+	_check(squad.gear.get(GearData.Slot.ARMOR) == &"mail", "a better smithy makes mail")
 	_check(game.cargo.armoury(0).size() == 2, "and the old coats are kept")
 	account.gold = 0.0
 	game.commands.submit(BuyGearCommand.new(0, &"round_shield", squad.entity_id))
@@ -141,7 +142,7 @@ func test_ai_buys_armour_once_it_is_rich() -> void:
 	var ai := AiPlayer.new()
 	ai.player_id = 1
 	game.add_child(ai)
-	game._place_finished(&"keep", 1, Vector3(-20, 0, -20))
+	game._place_finished(&"smithy", 1, Vector3(-20, 0, -14))
 	var squad := _unit(&"soldier", 1, Vector3(-20, 0, -8))
 	game.economy.account(1).gold = 100.0
 	ai._buy_gear()

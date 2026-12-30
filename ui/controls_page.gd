@@ -6,7 +6,7 @@ signal closed
 
 ## What it does, mouse and keyboard, gamepad.
 const CONTROLS: Array[Array] = [
-	["Select", "Click, or drag a box", "A, hold to paint"],
+	["Select", "Click. Shift and drag for a box", "A, hold to paint"],
 	["Move, attack, gather, build, repair", "Right-click", "X"],
 	["Man a wall or building, make a lord", "Right-click it", "X on it"],
 	["Board a boat / land", "Right-click the boat / the shore", "X on it"],
@@ -34,7 +34,7 @@ const CONTROLS: Array[Array] = [
 	["Explain what is selected", "N, or click its panel", "LT + press left stick"],
 	["Go to a keep", "H, or the minimap", "Press left stick"],
 	["Demolish", "Delete", "Back"],
-	["Camera", "WASD, Q and E, wheel", "Sticks"],
+	["Camera", "Drag the map or WASD, Q and E, wheel", "Sticks"],
 	["Menu", "Esc or F10", "Start"],
 	["In person: strike, or draw and loose", "Hold and let go of left", "RT"],
 	["In person: raise shield or weapon", "Right-click", "LT"],

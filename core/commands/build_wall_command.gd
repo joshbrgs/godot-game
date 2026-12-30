@@ -8,16 +8,19 @@ var building_id: StringName
 var from: Vector2i
 var to: Vector2i
 var queued: bool
+## For an earthwork: how much higher than where the line begins.
+var lift: float
 
 
 func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_building_id: StringName,
-		p_from: Vector2i, p_to: Vector2i, p_queued := false) -> void:
+		p_from: Vector2i, p_to: Vector2i, p_queued := false, p_lift := 0.0) -> void:
 	super(p_player_id)
 	unit_ids = p_unit_ids
 	building_id = p_building_id
 	from = p_from
 	to = p_to
 	queued = p_queued
+	lift = p_lift
 
 
 func execute(game: Match) -> void:
@@ -27,14 +30,19 @@ func execute(game: Match) -> void:
 		return
 	var sites: Array[int] = []
 	var problem := PlacementSystem.Result.OK
+	var height := game.earthworks.height_from(from, lift) if data.is_earthwork else 0.0
 	for cell in PlacementSystem.sections(data, from, to):
 		var result := game.placement.check(data, cell, 0, player_id)
 		if result != PlacementSystem.Result.OK:
 			problem = result
 			continue
+		if data.is_earthwork and not game.earthworks.can_shape(Rect2i(cell, data.size), height):
+			continue
 		if not game.economy.try_spend(player_id, data.cost):
 			break
-		sites.append(game.entities.spawn_building(data, player_id, cell, 0).entity_id)
+		var site := game.entities.spawn_building(data, player_id, cell, 0)
+		site.earth_to = height
+		sites.append(site.entity_id)
 	if sites.is_empty() and problem != PlacementSystem.Result.OK:
 		EventBus.notice.emit(player_id, PlacementSystem.describe(problem))
 	if data.is_bridge:

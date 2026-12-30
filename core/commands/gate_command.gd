@@ -16,7 +16,9 @@ func execute(game: Match) -> void:
 	for id in building_ids:
 		var building := game.entities.get_building(id)
 		if building and building.owner_id == player_id and building.is_gate():
-			if gate == Building.Gate.BARRED and building.is_gateway_busy():
+			var sections := building.row()
+			if gate == Building.Gate.BARRED and sections.any(func(b: Building) -> bool: return b.is_gateway_busy()):
 				EventBus.notice.emit(player_id, "Somebody is in the gateway")
-			else:
-				building.set_gate(gate)
+				continue
+			for section in sections:
+				section.set_gate(gate)

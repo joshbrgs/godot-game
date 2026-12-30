@@ -58,18 +58,18 @@ static func fits(unit: Unit, gear: GearData) -> bool:
 	return not (gear.only_melee and unit.data.attack.projectile_speed > 0.0) and not (gear.has_iron and unit.data.attack.kind == AttackData.Kind.MAGIC)
 
 
-## What the smiths of that player know how to make, as good as their best keep.
+## What the smiths of that player know how to make, as good as their best smithy.
 func wares(player_id: int) -> Array[GearData]:
 	var best := 0
-	for keep in _keeps(player_id):
-		best = maxi(best, keep.upgrader.tier)
+	for smithy in _smithies(player_id):
+		best = maxi(best, smithy.upgrader.tier)
 	return GEAR.filter(func(g: GearData) -> bool: return not g.is_rare() and g.tier <= best)
 
 
 ## Into the armoury with it. False if they can't make or pay for it.
 func buy(player_id: int, gear: GearData) -> bool:
 	if gear not in wares(player_id):
-		EventBus.notice.emit(player_id, "None of your keeps can make that")
+		EventBus.notice.emit(player_id, "No smithy of yours can make that")
 		return false
 	if not _game.economy.account(player_id).spend(gear.cost):
 		EventBus.notice.emit(player_id, "%s cost %s" % [gear.display_name, gear.cost.describe()])
@@ -133,17 +133,22 @@ func unload(wagon: Unit) -> void:
 	delivered.emit(wagon.owner_id, haul)
 
 
+func _smithies(player_id: int) -> Array[Building]:
+	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return b.data.id == &"smithy" and b.owner_id == player_id and b.is_complete())
+
+
 ## Whether weapons can be handed to that unit, or taken from it, where it is.
 func is_at_armoury(unit: Unit) -> bool:
 	var at := _game.interiors.outside(unit.global_position)
-	return _keeps(unit.owner_id).any(func(k: Building) -> bool: return k.distance_to(at) <= ARMOURY_REACH)
+	return (_keeps(unit.owner_id) + _smithies(unit.owner_id)).any(func(k: Building) -> bool: return k.distance_to(at) <= ARMOURY_REACH)
 
 
 ## Gives a unit something from the armoury, and puts back what it had in its place. Without a name, only the latter,
 ## with what is in [param slot].
 func equip(unit: Unit, item_name: String, slot := GearData.Slot.WEAPON) -> void:
 	if not is_at_armoury(unit):
-		EventBus.notice.emit(unit.owner_id, "Only close to one of your keeps")
+		EventBus.notice.emit(unit.owner_id, "Only close to one of your keeps or smithies")
 		return
 	var store := armoury(unit.owner_id)
 	var found := store.filter(func(w: Dictionary) -> bool: return w.name == item_name)

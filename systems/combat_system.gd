@@ -9,6 +9,8 @@ signal landed(attack: AttackData, target: Health, at: Vector3)
 ## A captain struck somebody, and how. See [LedState].
 signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
 signal parried(captain: Unit)
+## Whoever led that squad in person died, and others are left.
+signal captain_fell(captain: Unit)
 ## The shields of a squad, or only that of its captain, fell to pieces.
 signal shield_broke(unit: Unit, is_captains: bool)
 ## A stone or a bomb came down there.
@@ -24,6 +26,11 @@ signal harmed(attacker: Unit, target: Health, felled: int)
 signal ability_used(unit: Unit, ability: Ability)
 signal spell_cast(ability: Ability, at: Vector3)
 
+## What archer posts in a row do on top of what each would alone.
+const GALLERY_COVER := 0.1
+const GALLERY_REACH := 1.0
+## Share of the harm to a squad that is meant for whoever leads it in person.
+const AIMED := 0.45
 const MAX_PROJECTILES := 256
 ## Side of the squares that buildings are sorted into, in metres.
 const BUILDING_CELL := 16.0
@@ -218,10 +225,20 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	var harm := attack.damage_against(target.armor) * multiplier
 	var on_mount := (target.entity as Unit).take_on_mount(harm) if squad else 0.0
 	landed.emit(attack, target, target.aim_point())
-	target.take_damage(harm - on_mount, attacker_id)
+	# With others around, part of it is meant for the captain alone.
+	var aimed := (harm - on_mount) * AIMED if led and squad.alive > 1 else 0.0
+	target.take_damage(harm - on_mount - aimed, attacker_id)
+	var fell := aimed > 0.0 and not target.is_dead() and (target.entity as Unit).wound_captain(aimed)
+	if aimed > 0.0 and squad.alive == 1 and not target.is_dead(): # Now all of it is theirs.
+		target.restore(minf(target.current, target.maximum * maxf((target.entity as Unit).vigour, 0.05)))
+		fell = false
 	var attacker := _game.entities.get_unit(attacker_id)
-	if led and target.current < health_before:
+	if led and (target.current < health_before or aimed > 0.0):
 		captain_struck.emit(target.entity as Unit, attacker, (health_before - target.current) / target.maximum, led.warded)
+	if fell:
+		_game.burials.captain_fell(target.entity as Unit)
+		(target.entity as Unit).lose_captain()
+		captain_fell.emit(target.entity as Unit)
 	if squad:
 		if attacker and squad.struck >= 0 and squad.alive < before:
 			captain_felled.emit(attacker, target.entity as Unit)
@@ -285,7 +302,7 @@ func cover_at(point: Vector3) -> float:
 	if rampart == null:
 		return 0.0
 	var fitting := rampart.upgrader.fitting()
-	return maxf(COVER, fitting.cover if fitting else 0.0)
+	return maxf(COVER, fitting.cover + (GALLERY_COVER if rampart.row_length > 1 and fitting.cover > 0.0 else 0.0) if fitting else 0.0)
 
 
 ## What standing there adds to the reach of those who shoot.
@@ -294,7 +311,7 @@ func high_ground(point: Vector3) -> float:
 	if rampart == null:
 		return 0.0
 	var fitting := rampart.upgrader.fitting()
-	return Attacker.HIGH_GROUND + (fitting.high_ground if fitting else 0.0)
+	return Attacker.HIGH_GROUND + (fitting.high_ground + (GALLERY_REACH if rampart.row_length > 1 and fitting.high_ground > 0.0 else 0.0) if fitting else 0.0)
 
 
 ## The nearest enemy unit that is at least so much lower than [param from], give or take a slope.

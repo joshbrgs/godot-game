@@ -23,10 +23,20 @@ func test_workers_help_at_a_mine() -> void:
 	var mine := _finished(&"mine", 0, HOME_ORE)
 	_check(game.economy.gatherable_at(0, HOME_ORE) == Account.Kind.ORE, "but at one")
 	var ore := account.ore
+	await _ticks(30)
+	_check(account.ore_income == 0.0 and account.ore == ore, "nobody there, nothing dug")
 	_gather(Account.Kind.ORE, HOME_ORE)
 	await _ticks(20 * 30)
-	_check(account.ore > ore + account.ore_income * 20.0 + 15.0, "they bring more than it digs by itself (%d)" % (account.ore - ore))
+	_check(account.ore > ore + 15.0, "they dig (%d)" % (account.ore - ore))
+	_check(is_equal_approx(account.ore_income, game.economy.income_at(mine.data, mine.footprint, 0, mine.entity_id)) and game.economy.crew_of(mine) == 3, "as much as was promised with three (%s)" % account.ore_income)
 	_check(not _any_idle(), "and carry on")
+	var all := account.ore_income
+	game.entities.remove(_ids(&"worker")[0])
+	await _ticks(3)
+	_check(is_equal_approx(account.ore_income, all * 2.0 / 3.0), "one less, a third less (%s of %s)" % [account.ore_income, all])
+	game.commands.submit(MoveCommand.new(0, _ids(&"worker").slice(0, 1), Vector3(0, 0, 8)))
+	await _ticks(5)
+	_check(is_equal_approx(account.ore_income, all / 3.0), "also when somebody is sent away")
 	game.entities.remove(mine.entity_id)
 	_finished(&"mine", 1, HOME_ORE)
 	await _until(_any_idle, 20.0)
@@ -40,7 +50,7 @@ func test_mine_has_limited_room() -> void:
 	_gather(Account.Kind.ORE, HOME_ORE)
 	await _ticks(10)
 	var mining := _workers().filter(func(u: Unit) -> bool: return not u.is_idle())
-	_check(mining.size() == GatherSpot.MAX_HELPERS, "four at a time (%d)" % mining.size())
+	_check(mining.size() == GatherSpot.MAX_HELPERS, "three at a time (%d)" % mining.size())
 
 
 func test_lumber_yard_shortens_the_trip() -> void:
@@ -71,6 +81,49 @@ func test_gathering_resumes_after_building() -> void:
 	_check(site.is_complete() and worker.order != null and worker.order.state == &"Gather", "then back to the trees")
 
 
+func test_one_site_after_another() -> void:
+	var ids := _ids(&"worker").slice(0, 1)
+	var worker := game.entities.get_unit(ids[0])
+	game.economy.account(0).wood = 1000.0
+	game.economy.account(0).gold = 1000.0
+	game.commands.submit(BuildCommand.new(0, ids, &"lumber_yard", Vector2i(-6, 4)))
+	await _ticks(20)
+	var first := _newest_building()
+	game.commands.submit(BuildCommand.new(0, ids, &"house", Vector2i(-10, 4)))
+	await _ticks(3)
+	var second := _newest_building()
+	_check(second != first and worker.order.target_id == first.entity_id, "finishes what it has begun")
+	await _until(first.is_complete, 60.0)
+	await _ticks(3)
+	_check(worker.order != null and worker.order.target_id == second.entity_id, "then the next")
+	await _until(second.is_complete, 60.0)
+	await _ticks(3)
+	_check(worker.order != null and worker.order.state == &"Gather", "and then finds something to do")
+	game.commands.submit(BuildCommand.new(0, ids, &"house", Vector2i(-10, 8)))
+	await _ticks(3)
+	_check(worker.order.state == &"Build", "which can wait when there is something to build")
+
+
+func test_who_builds_a_mill_works_there() -> void:
+	var ids := _ids(&"worker")
+	game.economy.account(0).wood = 1000.0
+	game.economy.account(0).gold = 1000.0
+	game.commands.submit(BuildCommand.new(0, ids, &"mill", game.placement.cells_at(game.get_building_data(&"mill"), Vector3(-16, 0, 6), 0).position))
+	await _ticks(3)
+	var mill := _newest_building()
+	await _until(mill.is_complete, 60.0)
+	await _until(func() -> bool: return game.economy.hands_at(mill.entity_id) >= 3.0, 20.0)
+	_check(game.economy.crew_of(mill) == 3 and game.economy.account(0).food_income > 2.0, "all three (%s)" % game.economy.account(0).food_income)
+
+
+func test_a_lumber_yard_takes_workers() -> void:
+	var yard := _finished(&"lumber_yard", 0, Vector3(-32, 0, 10))
+	_check(game.economy.gatherable_at(0, yard.global_position) == Account.Kind.WOOD, "they can be sent to it")
+	_gather(Account.Kind.WOOD, yard.global_position)
+	await _ticks(10)
+	_check(game.economy.crew_of(yard) == 3, "and chop around it (%d)" % game.economy.crew_of(yard))
+
+
 func test_trees_block_building_until_chopped() -> void:
 	var tower := game.get_building_data(&"watchtower")
 	var cell: Vector2i = game.forest.nearest(0, GROVE, 10.0)
@@ -96,14 +149,16 @@ func test_worker_limit() -> void:
 	var account := game.economy.account(0)
 	account.gold = 5000.0
 	var keep := game.economy.nearest_drop_off(0, Vector3.ZERO)
-	for id in _ids(&"soldier") + _ids(&"archer"): # Make room.
+	for id in _ids(&"soldier") + _ids(&"archer") + _ids(&"rider"): # Make room.
 		game.entities.remove(id)
+	for i in 6:
+		game.entities.spawn_unit(game.worker, 0, Vector3(i * 2, 0, 12))
 	for i in 8:
 		game.commands.submit(TrainCommand.new(0, keep.entity_id, &"worker"))
 	await _ticks(2)
 	var limit := game.economy.worker_limit(0)
 	_check(game.economy.worker_count(0) == limit, "stops at the limit (%d of %d)" % [game.economy.worker_count(0), limit])
-	_check(absf(account.gold - (5000.0 - 50.0 * (limit - 3))) < 0.5, "and doesn't charge for the rest")
+	_check(absf(account.gold - (5000.0 - 50.0 * (limit - 9))) < 0.5, "and doesn't charge for the rest")
 
 
 ## Used to hold units back on slopes: see NavigationSystem._closest_on_plane().

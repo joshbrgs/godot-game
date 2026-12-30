@@ -306,7 +306,7 @@ func _on_unit_lost(unit: Unit) -> void:
 
 func _on_building_lost(building: Building) -> void:
 	var data := building.data
-	if not building.is_complete() or data.is_road or data.is_bridge or data.walkway > 0.0 or data.is_effigy or data.is_cemetery or data.is_camp:
+	if not building.is_complete() or data.is_road or data.is_earthwork or data.is_bridge or data.walkway > 0.0 or data.is_effigy or data.is_cemetery or data.is_camp:
 		return
 	drop(building.global_position, _worth(building, RUBBLE))
 

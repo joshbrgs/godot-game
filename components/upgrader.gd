@@ -3,6 +3,9 @@ extends Node
 ## Works on a building's upgrade tree, one project at a time: its next tier, or a technology.
 ## Training pauses for a new tier, but not for a technology.
 
+## Everything but towers and gates takes this many times as long as it says; see [method time_of].
+const PATIENCE := 2.5
+
 ## A project was finished.
 signal upgraded(project: Resource)
 
@@ -31,6 +34,11 @@ func reached() -> Array[BuildingTier]:
 	return _data.upgrades.slice(0, tier - 1)
 
 
+## Seconds for a tier or a technology.
+static func time_of(what: Resource) -> float:
+	return what.time * (1.0 if what is Technology and what.is_fitting else PATIENCE)
+
+
 func is_working() -> bool:
 	return project != null
 
@@ -42,7 +50,7 @@ func is_upgrading() -> bool:
 
 ## From 0 to 1.
 func progress() -> float:
-	return _elapsed / project.time if project else 0.0
+	return _elapsed / time_of(project) if project else 0.0
 
 
 ## The cost must have been paid already.
@@ -125,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	if (get_parent() as Building).breached:
 		return
 	_elapsed += delta
-	if _elapsed < project.time:
+	if _elapsed < time_of(project):
 		return
 	if project is BuildingTier:
 		finish_tier()

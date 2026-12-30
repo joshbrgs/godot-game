@@ -25,9 +25,12 @@ extends Resource
 @export var is_fitting := false
 ## What that looks like. Gates look like [member BuildingData.gate_models] instead.
 @export var model: Mesh
+## What up to three of them in a row along a wall are called, and how those look that go on: towards -x, towards +x, both.
+@export var row_name := ""
+@export var row_models: Array[Mesh] = []
 ## Its -z side belongs at the outer edge of a rampart, and it shoots from there.
 @export var faces_out := false
-## What closes the gate, for one in a rampart.
+## One leaf of what closes the gate, for one in a rampart.
 @export var doors: Mesh
 ## Makes the section a gate that only the owner's units can pass.
 @export var is_gate := false

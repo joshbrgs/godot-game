@@ -15,6 +15,8 @@ const MOST_AVERTED := 0.8
 ## Harm that the shields of a squad hold out against, of its health at full strength. And a captain's own while it is
 ## raised, of the health of one soldier.
 const SHIELDS_HOLD := 0.9
+## A captain can take as much as this many of their soldiers.
+const CAPTAINS_HOLD := 2.5
 const OWN_SHIELD_HOLDS := 4.5
 ## What soldiers who are used to a shield no longer avert without one. Can't make anybody worse off than bare.
 const WITHOUT_SHIELDS: Dictionary[AttackData.Kind, float] = {AttackData.Kind.BLADE: 0.08, AttackData.Kind.ARROW: 0.14}
@@ -128,6 +130,8 @@ var shield_wear := 0.0
 var own_shield_wear := 0.0
 var shields_broken := false
 var own_shield_broken := false
+## What is left of its captain alone, from 0 to 1; see [method wound_captain].
+var vigour := 1.0
 
 @onready var mover: Mover = $Mover
 @onready var health: Health = $Health
@@ -285,6 +289,20 @@ func is_using_ability() -> bool:
 ## Its state while somebody walks around as its captain; null otherwise.
 func led() -> LedState:
 	return _states.current as LedState
+
+
+## Part of a blow lands on the captain. They can take less than all the others together, and fall alone. Returns
+## whether they did.
+func wound_captain(harm: float) -> bool:
+	vigour = maxf(vigour - harm * (1.0 - health.protection) / (squad.toughness() * CAPTAINS_HOLD), 0.0)
+	return vigour <= 0.0
+
+
+## Another one of them takes over.
+func lose_captain() -> void:
+	vigour = 1.0
+	squad.lose_first()
+	clear_orders()
 
 
 func follow_captain() -> void:
@@ -792,8 +810,20 @@ func set_mood(value: Mood) -> void:
 
 
 func issue_order(new_order: UnitOrder, queued := false) -> void:
+	var is_building := order != null and order.state == &"Build" and data.can_build()
+	# What workers are building gets finished before they begin with the next thing.
+	if new_order.state == &"Build" and is_building and not queued:
+		if order.target_id == new_order.target_id:
+			return
+		queued = true
+	# There is no end to gathering, so everything else comes before it.
+	if queued and order != null and order.state == &"Gather" and new_order.state != &"Gather":
+		queued = false
 	if queued and not is_idle():
-		_orders.append(new_order)
+		if new_order.state != &"Gather" and _orders and _orders[-1].state == &"Gather":
+			_orders.insert(_orders.size() - 1, new_order)
+		else:
+			_orders.append(new_order)
 		return
 	_orders.clear()
 	# Called away to build: go back to gathering afterwards.
@@ -807,6 +837,15 @@ func finish_order() -> void:
 	if order and order.repeats:
 		_orders.append(order)
 	_start(null if _orders.is_empty() else _orders.pop_front())
+
+
+## Whether there is something else for it to do after this, other than going back to gather.
+func has_plans() -> bool:
+	return _orders.any(func(o: UnitOrder) -> bool: return o.state != &"Gather")
+
+
+func is_going_to_build(site_id: int) -> bool:
+	return ([order] + _orders).any(func(o: UnitOrder) -> bool: return o != null and o.state == &"Build" and o.target_id == site_id)
 
 
 func clear_orders() -> void:
@@ -882,6 +921,7 @@ func save_state() -> Dictionary:
 		gear = gear,
 		shields = [shield_wear, own_shield_wear, shields_broken, own_shield_broken],
 		haul = haul,
+		vigour = vigour,
 		age = _age,
 		run = _run,
 		passengers = passengers,
@@ -911,6 +951,7 @@ func load_state(state: Dictionary) -> void:
 	own_shield_broken = shields[3]
 	set_curse(Curse.from_state(state.get("curse", {})))
 	set_haul(state.get("haul", {}))
+	vigour = state.get("vigour", 1.0)
 	refresh_stats()
 	active = known_ability(state.get("ability", &""))
 	if active:

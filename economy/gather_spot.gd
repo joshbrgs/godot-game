@@ -4,7 +4,7 @@ extends RefCounted
 ## spread out instead of crowding the same spot.
 
 ## Workers who can help at one building at the same time.
-const MAX_HELPERS := 4
+const MAX_HELPERS := 3
 
 var kind: Account.Kind
 ## The tree or building itself.
@@ -40,6 +40,22 @@ func is_valid() -> bool:
 	if _building_id:
 		return _game.economy.is_workplace(_game.entities.get_building(_building_id), kind, _owner_id)
 	return _game.forest.has_tree(_cell)
+
+
+## A mine or a mill, where one stays and nothing has to be carried away.
+func is_workplace() -> bool:
+	return _building_id != 0
+
+
+## Somebody else may stand in the way. As long as one is at the building, that will do.
+func is_close_enough(point: Vector3) -> bool:
+	var building := _game.entities.get_building(_building_id)
+	return building != null and building.distance_to(point) < 3.0
+
+
+func begin() -> void:
+	if _building_id:
+		_game.economy.start_work(_unit_id)
 
 
 ## Returns how much was gathered.
@@ -84,5 +100,4 @@ func _claim_workplace(near: Vector3, radius: float) -> bool:
 	stand = building.approach_point(center + direction * 20.0, 0.9)
 	stand.y = _game.terrain.height_at(stand.x, stand.z)
 	reach = 1.0
-	pace = lerpf(0.4, 1.0, building.richness)
 	return true

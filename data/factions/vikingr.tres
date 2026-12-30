@@ -1,5 +1,17 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_1.res" id="hs11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/vikingr_house_1_1.res" id="hf11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_2.res" id="hs12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/vikingr_house_1_2.res" id="hf12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_3.res" id="hs13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/vikingr_house_1_3.res" id="hf13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_1.res" id="hs21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/vikingr_house_2_1.res" id="hf21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_2.res" id="hs22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/vikingr_house_2_2.res" id="hf22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_3.res" id="hs23"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/vikingr_house_2_3.res" id="hf23"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
@@ -48,7 +60,7 @@ description = "Raiders from the cold coasts. Shieldmaidens replace Swordsmen, Be
 units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1")])
 plunder = 0.3
-models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4")})
+models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4")})
 wood = Color(0.8, 0.74, 0.7, 1)
 stone = Color(0.86, 0.9, 0.98, 1)

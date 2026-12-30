@@ -16,6 +16,7 @@ var _game: Match
 var building_changes := 0
 
 var _next_id := 1
+var _restoring := false
 var _units: Dictionary[int, Unit] = {}
 var _buildings: Dictionary[int, Building] = {}
 var _by_owner: Dictionary[int, Dictionary] = {}
@@ -48,7 +49,7 @@ func spawn_unit(data: UnitData, owner_id: int, at: Vector3) -> Unit:
 func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: int) -> Building:
 	var building: Building = data.scene.instantiate()
 	add_child(building)
-	building.setup(_game, data, _take_id(), owner_id, Rect2i(cell, data.rotated_size(turns)), turns >= 2)
+	building.setup(_game, data, _take_id(), owner_id, Rect2i(cell, data.rotated_size(turns)), turns)
 	building.reset_physics_interpolation()
 	building.health.died.connect(remove.bind(building.entity_id))
 	_buildings[building.entity_id] = building
@@ -62,16 +63,24 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	if data.is_road:
 		building.completed.connect(_finish_road.bind(building))
 		return building
+	if data.is_earthwork:
+		building.completed.connect(_finish_earthwork.bind(building))
+		return building
 	if data.is_bridge:
 		building.completed.connect(_open_bridge.bind(building))
 		return building
 	building.construction_started.connect(func() -> void:
+		if data.is_wall and not _restoring:
+			_game.earthworks.level(building)
 		_game.navigation.set_obstacle(building.entity_id, building.footprint)
 		_game.roads.remove(building.cells))
 	building.completed.connect(_game.economy.refresh_income)
 	if data.walkway > 0.0:
 		building.completed.connect(_open_walkway.bind(building))
-		_update_joints(building)
+	if data.row_models:
+		building.completed.connect(update_joints.bind(building))
+	if data.walkway > 0.0 or data.is_wall:
+		update_joints(building)
 	return building
 
 
@@ -84,8 +93,11 @@ func remove(id: int) -> void:
 		_game.navigation.close_passage(id)
 		_by_owner[_units[id].owner_id].erase(id)
 		_awake.erase(id)
+		var worked := _units[id].order != null and _units[id].order.state == &"Gather"
 		_units[id].queue_free()
 		_units.erase(id)
+		if worked:
+			_game.economy.refresh_income()
 	elif _buildings.has(id):
 		var building := _buildings[id]
 		if building.health.is_dead():
@@ -105,7 +117,8 @@ func remove(id: int) -> void:
 			_game.water.refresh(building.footprint)
 		if building.data.walkway > 0.0:
 			_drop_walkway(building)
-			_update_joints(building)
+		if building.data.walkway > 0.0 or building.data.is_wall or building.data.row_models:
+			update_joints(building)
 		_game.economy.refresh_income()
 
 
@@ -123,6 +136,24 @@ func change_owner(building: Building, owner_id: int) -> void:
 	load_building(state)
 	_game.fog.remember(before, _buildings[state.id])
 	_game.interiors.attach(room, _buildings[state.id])
+
+
+## Takes a building down and puts it up again somewhere else, with everything that it had become. It gets a new id,
+## and [param work] of what it takes to build it is still done.
+func relocate(building: Building, cell: Vector2i, turns: int, work: float) -> Building:
+	building.garrison.release()
+	var state := building.save_state()
+	remove(building.entity_id)
+	state.id = _next_id
+	state.cell = cell
+	state.turns = turns
+	state.work = work
+	state.producer.queue = []
+	state.producer.rally += _game.placement.middle_of(Rect2i(cell, building.data.rotated_size(turns))) - _game.placement.middle_of(building.cells)
+	state.upgrader.elapsed = -1.0
+	load_building(state)
+	_next_id = maxi(_next_id, state.id + 1)
+	return _buildings[state.id]
 
 
 ## Null when the unit no longer exists.
@@ -207,12 +238,20 @@ func restore_unit(state: Dictionary) -> Unit:
 func load_building(state: Dictionary) -> void:
 	var data := _game.get_building_data(state.type)
 	_next_id = state.id
+	_restoring = true # The ground below is already the way it should be.
 	spawn_building(data, state.owner, state.cell, state.turns).load_state(state)
+	_restoring = false
 
 
 func resume_orders(state: Dictionary) -> void:
 	for each: Dictionary in state.units:
 		_units[each.id].resume_orders(each)
+
+
+## The ground is as it was wanted.
+func _finish_earthwork(building: Building) -> void:
+	remove(building.entity_id)
+	_game.earthworks.shape(building)
 
 
 ## From here on it is part of the ground.
@@ -259,17 +298,34 @@ func _drop_walkway(building: Building) -> void:
 			unit.health.take_damage(unit.health.maximum * FALL_DAMAGE, 0)
 
 
-func _update_joints(building: Building) -> void:
+func update_joints(building: Building) -> void:
 	var around := building.cells.grow(1)
 	var told: Dictionary[int, bool] = {building.entity_id: true}
 	for cell in _cells_in(around):
 		var id := _game.placement.building_id_in(cell)
 		if id and not told.has(id):
 			told[id] = true
-			if _buildings.has(id) and _buildings[id].data.is_rampart():
+			if _buildings.has(id) and (_buildings[id].data.is_wall or _buildings[id].data.row_models):
 				_buildings[id].update_joints()
+				if _buildings[id].may_join(): # What is on it may be part of a row, all of which looks different now.
+					for other in _along(_buildings[id]):
+						if not told.has(other.entity_id):
+							told[other.entity_id] = true
+							other.update_joints()
 	if _buildings.has(building.entity_id):
 		building.update_joints()
+
+
+## The sections near this one that could be in a row with it.
+func _along(wall: Building) -> Array[Building]:
+	var found: Array[Building] = []
+	for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		for i in range(1, Building.WIDEST * 2 + 1):
+			var other := get_building(_game.placement.building_id_in(wall.cells.position + way * wall.cells.size * i))
+			if other == null or not other.may_join():
+				break
+			found.append(other)
+	return found
 
 
 static func _cells_in(area: Rect2i) -> Array[Vector2i]:

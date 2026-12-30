@@ -38,8 +38,8 @@ const SKILL_TEXTS: PackedStringArray = [
 const PER_LEVEL := 2
 
 ## From the first level to the second, and how much more each further one takes.
-const FIRST_LEVEL := 100.0
-const HARDER := 60.0
+const FIRST_LEVEL := 250.0
+const HARDER := 150.0
 ## What is worth something besides fighting.
 const TALKED := 8.0
 const KEEP_TAKEN := 150.0

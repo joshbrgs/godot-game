@@ -151,7 +151,13 @@ func find_path(from: Vector3, to: Vector3, player_id := NOBODY) -> PackedVector3
 		var path := _path_along_trunk(from, to, _get_trunk(from, to, layers), layers)
 		if path:
 			return path
-	return _search(from, to, layers)
+	var found := _search(from, to, layers)
+	# It may lead nowhere if the target is out of reach. Then at least go that way.
+	var share := 0.8
+	while share > 0.1 and _flat_distance(from, to) > 4.0 and (found.is_empty() or _flat_distance(found[-1], from) < 1.0):
+		found = _search(from, closest_point(from.lerp(to, share)), layers)
+		share -= 0.2
+	return found
 
 
 ## What to multiply a unit's speed by there.

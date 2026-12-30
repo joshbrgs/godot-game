@@ -9,9 +9,9 @@ const GUARDED := 0.45
 ## The same for going backwards, or else one could always just back away from a fight.
 const BACKWARDS := 0.65
 ## How many soldiers' worth of harm a full blow of the captain does, and the least and most that the swing makes of it.
-const WORTH := 3
+const WORTH := 2
 const WEAKEST := 0.5
-const STRONGEST := 1.5
+const STRONGEST := 1.4
 ## Shots led by hand fly faster than those that find their target by themselves.
 const SHOT_SPEED := 1.6
 ## Share of the harm from the front that raising a weapon averts, and what a shield adds.
@@ -106,8 +106,15 @@ func enter(_context: Variant) -> void:
 	crew_id = 0
 	unit.mover.stop()
 	unit.mover.steered = true
-	unit.squad.form(Ability.Formation.TRAIL)
+	_line_up()
 	unit.refresh_stats.call_deferred() # It is led only after this.
+
+
+## Beside their captain in the open, and behind where there is little room.
+func _line_up() -> void:
+	var wanted := Ability.Formation.TRAIL if unit.game.terrain.is_indoors(unit.global_position.x) else Ability.Formation.BESIDE
+	if unit.squad.formation() != wanted:
+		unit.squad.form(wanted)
 
 
 func exit() -> void:
@@ -247,6 +254,8 @@ func physics_update(delta: float) -> void:
 	_rest = maxf(_rest - delta, 0.0)
 	if not unit.sneaking and _rest <= 0.0 and unit.squad.alive > 1:
 		_let_others_strike()
+	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0:
+		_line_up()
 	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0 and unit.arrows < _mind().quiver(unit.owner_id) and _near_a_store():
 		unit.arrows += 1
 

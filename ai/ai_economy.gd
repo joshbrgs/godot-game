@@ -24,6 +24,8 @@ const HIRED_SHARE := 0.25
 const WORTH_REPAIRING := 0.75
 ## No more mines while there is this much.
 const PLENTY_OF_ORE := 600.0
+## Share of the workers who chop wood, if there is enough to eat.
+const CHOPPERS := 0.4
 
 
 class Option:
@@ -161,7 +163,7 @@ func _add_units(options: Array[Option]) -> void:
 			var workers := economy.worker_count(_ai.player_id)
 			if workers < economy.worker_limit(_ai.player_id) and building.producer.queue().is_empty() and room >= worker.population:
 				# One worker comes before anything, then a first market (0.9), then the rest.
-				var score := 0.95 if workers == 0 else 0.85 if workers < 5 else 0.62
+				var score := 0.95 if workers == 0 else 0.85 if workers < 5 + 2 * _open_places() else 0.62
 				options.append(Option.new(score, worker.cost, _train.bind(building, worker)))
 		elif building.data.is_shore:
 			var boat := _ai.navy.wanted(building)
@@ -175,7 +177,7 @@ func _add_units(options: Array[Option]) -> void:
 					score = 1.0
 				elif AiPlayer.strength(_ai.units()) < maxf(_ai.intel.strength(), _wanted_strength()):
 					score = 0.7
-				if building.data.id not in [&"barracks", &"shrine"] and _share(unit) > HIRED_SHARE:
+				if building.data.id not in [&"barracks", &"archery_range", &"shrine"] and _share(unit) > HIRED_SHARE:
 					score -= 0.25
 				options.append(Option.new(score, unit.cost, _train.bind(building, unit)))
 
@@ -202,7 +204,9 @@ func _add_upgrades(options: Array[Option]) -> void:
 		match building.data.id:
 			&"keep": score = 0.6 if second else 0.52
 			&"barracks": score = 0.66 if second else 0.56
-			&"market": score = 0.57
+			&"market": score = 0.54
+			&"archery_range": score = 0.55 if second else 0.5
+			&"smithy": score = 0.52 if second else 0.47
 			&"shrine": score = 0.45
 			&"mine": score = 0.55
 			&"mill": score = 0.53
@@ -236,7 +240,7 @@ func _research_score(technology: Technology) -> float:
 	if technology.effects.any(func(e: TechEffect) -> bool: return e.stat == TechEffect.Stat.INCOME):
 		score = 0.61
 	elif technology.shared:
-		score = {&"keep": 0.64, &"barracks": 0.58, &"shrine": 0.5}.get(technology.building, 0.42)
+		score = {&"keep": 0.64, &"barracks": 0.58, &"smithy": 0.58, &"archery_range": 0.56, &"shrine": 0.5}.get(technology.building, 0.42)
 	if technology.trains:
 		# Spears are urgent once somebody comes on horseback.
 		score = 0.7 if _ai.intel.remembered_units().any(func(u: AiIntel.UnitSighting) -> bool: return u.data.armor == AttackData.Armor.CAVALRY) else 0.6
@@ -321,17 +325,19 @@ func _add_buildings(options: Array[Option]) -> void:
 	if markets < 1 + towns:
 		_add_building(options, [0.9, 0.75, 0.6][mini(markets, 2)], &"market", _place_in_town)
 	var mines := _count(&"mine")
-	if mines < 1 + towns and account.ore < PLENTY_OF_ORE:
+	if mines < 1 + towns and not _ai.game.economy.short_of_hands(_ai.player_id, Vector3.ZERO, INF, Account.Kind.ORE) and account.ore < PLENTY_OF_ORE:
 		_add_building(options, [0.82, 0.68, 0.56][mini(mines, 2)], &"mine", _place_mine)
 	# Food for those who live here, and some left over for training.
 	var spare := account.food_income - account.food_upkeep
 	var mills := _count(&"mill")
-	if mills == 0 or spare < 1.5 or (account.food < 150.0 and spare < 4.0):
+	if _ai.game.economy.short_of_hands(_ai.player_id, Vector3.ZERO, INF, Account.Kind.FOOD):
+		pass # Those that stand need hands, not neighbours.
+	elif mills == 0 or spare < 1.5 or (account.food < 150.0 and spare < 4.0):
 		_add_building(options, 0.84 if mills == 0 or spare < 0.0 else 0.69, &"mill", _place_in_town)
 		if mills > 0:
 			_add_building(options, 0.66, &"lodge", _place_near_trees)
 	var people := _ai.game.settlements.villagers(_ai.player_id)
-	if spare > 0.4 and people >= 5 + 20 * _count(&"tavern"):
+	if spare > 0.4 and people >= 4 + 12 * _count(&"tavern"):
 		_add_building(options, 0.72, &"tavern", _place_in_town)
 	var harbour := _ai.navy.need_for_boathouse()
 	if harbour > 0.0 and markets >= 1 and barracks >= 1:
@@ -340,6 +346,10 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.8, &"barracks", _place_in_base)
 	elif barracks < 2 + keeps and account.gold_income >= 6.0 * barracks:
 		_add_building(options, 0.5, &"barracks", _place_in_base)
+	if barracks >= 1 and _count(&"archery_range") < 1:
+		_add_building(options, 0.77, &"archery_range", _place_in_base)
+	if barracks >= 1 and markets >= 1 and _count(&"tavern") + markets >= 2 and _count(&"smithy") < 1:
+		_add_building(options, 0.58, &"smithy", _place_in_base)
 	if _count(&"stable") < 1 and barracks >= 1 and markets >= 2:
 		_add_building(options, 0.57, &"stable", _place_in_base)
 	var trees: Variant = _nearest_trees()
@@ -576,79 +586,56 @@ func _has_builder(site: Building) -> bool:
 
 ## Puts idle workers to work, and moves one at a time to whatever is needed more.
 func _assign_gatherers() -> void:
-	var places := _workplaces()
-	if places.is_empty():
-		return
-	var at_work: Dictionary[Account.Kind, Array] = {}
-	for kind in places:
-		at_work[kind] = []
+	var trees: Variant = _nearest_trees()
 	var idle: Array[Unit] = []
-	var total := 0
+	var at_work: Dictionary[Account.Kind, Array] = {Account.Kind.WOOD: [], Account.Kind.ORE: [], Account.Kind.FOOD: []}
 	for worker in _workers():
 		if worker.is_idle():
 			idle.append(worker)
-			total += 1
 		elif worker.order.state == &"Gather":
-			total += 1
-			if at_work.has(worker.order.kind):
-				at_work[worker.order.kind].append(worker)
-	var needs := _needs(places.keys())
-	# How many more each could use than it has.
-	var missing := func(kind: Account.Kind) -> float: return total * needs[kind] - at_work[kind].size()
-	for worker in idle:
-		var kind := _most(places.keys(), missing)
-		_gather(worker, kind, places[kind])
-		at_work[kind].append(worker)
+			at_work[worker.order.kind].append(worker)
+	var total := idle.size() + at_work[Account.Kind.WOOD].size() + at_work[Account.Kind.ORE].size() + at_work[Account.Kind.FOOD].size()
+	var choppers: int = ceili(total * CHOPPERS) if trees != null else 0
+	var chopping := at_work[Account.Kind.WOOD].size()
+	var job := _open_job(chopping < choppers)
 	if idle:
-		return
-	var short := _most(places.keys(), missing)
-	var full := _most(places.keys(), func(kind: Account.Kind) -> float: return -missing.call(kind))
-	if missing.call(short) >= 1.0 and missing.call(full) <= -1.0 and at_work[full]:
-		_gather(at_work[full][0], short, places[short])
+		var worker := idle[0]
+		if job:
+			_gather(worker, job.data.income_kind, job.global_position)
+		elif trees != null:
+			_gather(worker, Account.Kind.WOOD, trees)
+	elif job and (chopping > choppers or (chopping > 1 and job.data.income_kind == Account.Kind.FOOD and _is_hungry())):
+		_gather(at_work[Account.Kind.WOOD][0], job.data.income_kind, job.global_position)
+	elif trees != null and chopping < choppers - 1 and at_work[Account.Kind.ORE] and _ai.account().ore > PLENTY_OF_ORE / 2.0:
+		_gather(at_work[Account.Kind.ORE][0], Account.Kind.WOOD, trees)
 
 
-## Where to gather what, as far as there is anything.
-func _workplaces() -> Dictionary[Account.Kind, Vector3]:
-	var places: Dictionary[Account.Kind, Vector3] = {}
-	var trees: Variant = _nearest_trees()
-	if trees != null:
-		places[Account.Kind.WOOD] = trees
-	for building in _ai.buildings():
-		var kind := building.data.income_kind
-		if (_ai.game.economy.is_workplace(building, kind, _ai.player_id) and _walk_from(building.global_position) < LONG_WALK * 2.0
-				and not _placer.is_dangerous(building.global_position)
-				and (not places.has(kind) or _walk_from(building.global_position) < _walk_from(places[kind]))):
-			places[kind] = building.global_position
-	return places
+## The mine or mill that needs somebody most, or null. While trees need hands more, only if there is nothing to eat.
+func _open_job(trees_first: bool) -> Building:
+	var food := _short_place(Account.Kind.FOOD)
+	if food and _is_hungry():
+		return food
+	if trees_first:
+		return null
+	var ore := _short_place(Account.Kind.ORE) if _ai.account().ore < PLENTY_OF_ORE else null
+	return ore if ore else food
 
 
-## Which share of the gatherers should be at each. Whatever is piling up needs fewer hands.
-func _needs(kinds: Array) -> Dictionary[Account.Kind, float]:
+func _is_hungry() -> bool:
 	var account := _ai.account()
-	var needs: Dictionary[Account.Kind, float] = {}
-	var sum := 0.0
-	for kind: Account.Kind in kinds:
-		var need: float = {Account.Kind.WOOD: 1.0, Account.Kind.ORE: 0.35, Account.Kind.FOOD: 0.35}[kind]
-		need /= 1.0 + account.stock(kind) / 200.0
-		if _saving_for and account.stock(kind) < _saving_for.amount(kind):
-			need *= 2.5
-		needs[kind] = need
-		sum += need
-	for kind in needs:
-		needs[kind] /= sum
-		if kind != Account.Kind.WOOD and Account.Kind.WOOD in kinds:
-			needs[kind] = minf(needs[kind], 0.35)
-	if needs.has(Account.Kind.WOOD):
-		needs[Account.Kind.WOOD] = 1.0 - needs.get(Account.Kind.ORE, 0.0) - needs.get(Account.Kind.FOOD, 0.0)
-	return needs
+	return account.food_income - account.food_upkeep < 1.5 and account.food < 400.0
 
 
-static func _most(kinds: Array, value: Callable) -> Account.Kind:
-	var best: Account.Kind = kinds[0]
-	for kind: Account.Kind in kinds:
-		if value.call(kind) > value.call(best):
-			best = kind
-	return best
+func _short_place(kind: Account.Kind) -> Building:
+	var home: Array[Building] = _ai.game.placement.keeps_of(_ai.player_id)
+	var place := _ai.game.economy.short_of_hands(_ai.player_id, home[0].global_position if home else Vector3.ZERO, INF, kind)
+	return place if place and not _placer.is_dangerous(place.global_position) else null
+
+
+## Mines and mills that nobody works at yet.
+func _open_places() -> int:
+	return _ai.buildings().filter(func(b: Building) -> bool:
+		return b.data.takes_helpers and b.is_complete() and _ai.game.economy.crew_of(b) < GatherSpot.MAX_HELPERS).size()
 
 
 func _gather(worker: Unit, kind: Account.Kind, near: Vector3) -> void:

@@ -11,6 +11,8 @@ const REST_RADIUS := 16.0
 const REST_DELAY := 8.0
 ## Share of full health regained per second of rest.
 const REST_RATE := 0.015
+## The same for a captain's own wounds, anywhere.
+const BREATHER := 0.006
 ## Share of a shield that is mended per second.
 const MENDING := 0.025
 
@@ -32,6 +34,8 @@ func _physics_process(delta: float) -> void:
 				patient.health.heal(unit.data.heal_power * unit.squad.alive / unit.squad.size * seconds)
 		if (unit.shield_wear > 0.0 or unit.own_shield_wear > 0.0) and _is_resting(unit):
 			unit.mend_shields(MENDING * seconds)
+		if unit.vigour < 1.0 and unit.can_heal() and _game.time_played - unit.last_hurt >= REST_DELAY:
+			unit.vigour = minf(unit.vigour + (REST_RATE * 2.0 if _is_resting(unit) else BREATHER) * seconds, 1.0)
 		if _is_hurt(unit) and _is_resting(unit):
 			if not _game.outlaw.is_outlaw(unit) or _game.outlaw.eat(REST_RATE * seconds):
 				unit.health.heal(unit.health.maximum * REST_RATE * seconds)

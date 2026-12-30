@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_post_1.res" id="r1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_post_2.res" id="r2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_post_3.res" id="r3"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/archer_post.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/archer_post.res" id="model"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
@@ -14,7 +17,7 @@ wood = 60
 script = ExtResource("1")
 id = &"archer_post"
 display_name = "Archer Post"
-description = "A roof for archers and casters on this section: they reach 2 m further and take 70% less damage from missiles"
+description = "A roof for archers and casters on this section: they reach 2 m further and take 70% less damage from missiles. Up to three side by side become one gallery, which does more"
 building = &"rampart"
 tier = 1
 shared = false
@@ -25,3 +28,5 @@ cost = SubResource("cost")
 time = 8.0
 model = ExtResource("model")
 icon = ExtResource("icon")
+row_name = "Archer Gallery"
+row_models = Array[Mesh]([ExtResource("r1"), ExtResource("r2"), ExtResource("r3")])

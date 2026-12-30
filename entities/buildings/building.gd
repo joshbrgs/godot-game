@@ -26,6 +26,8 @@ var entity_id: int
 var owner_id: int
 ## Occupied cells of the build grid.
 var cells: Rect2i
+## Quarter turns from how its model was made.
+var turns := 0
 ## Footprint on the world XZ plane.
 var footprint: Rect2
 
@@ -64,12 +66,23 @@ enum Gate { GUARDED, OPEN, BARRED }
 const GATE_NAMES: PackedStringArray = ["opens only for your own", "stands open to everybody", "is barred, even to your own"]
 ## Its owner's units this close make a guarded gate open, and seconds that takes.
 const GATE_REACH := 4.5
-const GATE_TIME := 0.7
+const GATE_TIME := 0.9
+## How far the leaves swing, in degrees, and how much of the way through the towers on both sides take.
+const GATE_SWING := 96.0
+const GATE_POSTS := 0.55
+## Most sections that count as one.
+const WIDEST := 3
 var gate := Gate.GUARDED
+## For an earthwork: how high the ground will be.
+var earth_to := 0.0
 ## How far the doors are up, from 0 to 1. Only for looks.
 var _raised := 0.0
 var _is_wanted_open := false
-var _doors: MeshInstance3D
+## Both leaves of the gate. In a wide one, only its first section has them.
+var _leaves: Array[MeshInstance3D] = []
+## Sections with the same on them along the wall count as one: how many that are, and which of them this is.
+var row_length := 1
+var _row_index := 0
 
 var _economy: EconomySystem
 var _navigation: NavigationSystem
@@ -95,17 +108,18 @@ var _faction: Faction
 
 ## Call after adding to the tree.
 func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int, p_cells: Rect2i,
-		reverse := false) -> void:
+		p_turns := 0) -> void:
 	data = p_data
 	entity_id = p_entity_id
 	owner_id = p_owner_id
 	cells = p_cells
+	turns = p_turns
 	footprint = game.placement.cells_to_world(cells)
 	var center := footprint.get_center()
 	global_position = Vector3(center.x, Terrain.DECK_LEVEL if data.is_bridge else game.terrain.height_range(footprint).y, center.y)
 
 	if data.is_stairs:
-		facing = game.placement.stairs_facing(cells, owner_id, reverse)
+		facing = game.placement.stairs_facing(cells, owner_id, turns >= 2)
 	_placement = game.placement
 	_terrain = game.terrain
 	_combat = game.combat
@@ -114,16 +128,12 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	# Sections of wall join up.
 	var margin := 0.0 if data.is_line() or data.is_stairs else MARGIN
 	var size := Vector3(footprint.size.x - margin * 2, data.height, footprint.size.y - margin * 2)
-	if cells.size != data.size:
-		_body.rotation.y = PI / 2.0
-	if data.is_shore:
-		_body.rotation.y = shore_turn(game.placement.way_to_water(cells))
 	_body.material_override = game.get_player_material(owner_id)
 	# Hides the gap to the ground on uneven terrain.
 	var base := BoxMesh.new()
 	base.size = Vector3(footprint.size.x, FOUNDATION_DEPTH, footprint.size.y)
 	_foundation.mesh = base
-	_foundation.visible = not (data.is_road or data.is_bridge or data.is_stairs or data.is_for_soldiers() or data.is_cemetery)
+	_foundation.visible = not (data.is_road or data.is_earthwork or data.is_bridge or data.is_stairs or data.is_for_soldiers() or data.is_cemetery)
 	_fitting.material_override = _body.material_override
 	_foundation.position.y = 0.1 - FOUNDATION_DEPTH / 2
 	var box := BoxShape3D.new()
@@ -192,6 +202,19 @@ func is_manned() -> bool:
 		return unit.owner_id == owner_id and not unit.data.is_machine() and _combat.is_on_wall(unit.global_position))
 
 
+func _turn_of_body() -> float:
+	if data.is_shore:
+		return shore_turn(_placement.way_to_water(cells))
+	return PI / 2.0 * turns
+
+
+## Only for those that take up as much room either way.
+func turn_to(value: int) -> void:
+	turns = value % 4
+	_body.rotation.y = _turn_of_body()
+	_entities.update_joints(self) if data.row_models else _update_body()
+
+
 ## Call when the owner's research or this building's tier changes.
 func refresh_stats() -> void:
 	var tier_bonus := 1.0
@@ -217,8 +240,10 @@ func refresh_stats() -> void:
 func title() -> String:
 	var reached := upgrader.reached()
 	var name_now := reached[-1].display_name if reached else data.display_name
+	if row_length > 1 and data.row_names:
+		name_now = data.row_names[row_length - 2]
 	var fitting := upgrader.fitting()
-	return "%s, %s" % [name_now, fitting.display_name] if fitting else name_now
+	return "%s, %s" % [name_now, fitting.row_name if row_length > 1 else fitting.display_name] if fitting else name_now
 
 
 ## Units that can be trained at the current tier.
@@ -254,7 +279,7 @@ func villagers() -> int:
 func room() -> int:
 	if data.villagers == 0 or not is_complete():
 		return 0
-	var total := data.villagers
+	var total := data.villagers + (row_length - 1 if data.row_models else 0)
 	for tier in upgrader.reached():
 		total += tier.housing
 	return ceili(total * health.fraction())
@@ -317,11 +342,17 @@ func has_begun() -> bool:
 	return _shown > 0.1
 
 
+func _parts() -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = [_body, _fitting]
+	parts.append_array(_leaves)
+	return parts
+
+
 ## What it looks like right now, on its own.
 func likeness() -> Node3D:
 	var whole := Node3D.new()
-	for part: MeshInstance3D in [_body, _fitting, _doors]:
-		if part and part.visible and part.mesh:
+	for part: MeshInstance3D in _parts():
+		if part.visible and part.mesh:
 			var copy := MeshInstance3D.new()
 			copy.mesh = part.mesh
 			copy.material_override = part.material_override
@@ -412,8 +443,8 @@ func set_in_view(in_view: bool) -> void:
 ## A copy of how it looks now, without any behaviour.
 func create_ghost() -> Node3D:
 	var ghost := Node3D.new()
-	for part: MeshInstance3D in [_body, _foundation, _fitting, _doors]:
-		if part == null or not part.visible:
+	for part: MeshInstance3D in [_foundation] + _parts():
+		if not part.visible:
 			continue
 		var copy := MeshInstance3D.new()
 		copy.mesh = part.mesh
@@ -429,7 +460,7 @@ func save_state() -> Dictionary:
 		type = data.id,
 		owner = owner_id,
 		cell = cells.position,
-		turns = 0 if cells.size == data.rotated_size(0) else 1,
+		turns = turns,
 		work = _work,
 		residents = residents,
 		breached = breached,
@@ -438,6 +469,7 @@ func save_state() -> Dictionary:
 		richness = richness,
 		facing = facing,
 		gate = gate,
+		earth_to = earth_to,
 		garrison = garrison.save_state(),
 		health = health.current,
 		cooldown = attacker.cooldown_left,
@@ -453,6 +485,7 @@ func load_state(state: Dictionary) -> void:
 	garrison.load_state(state.garrison)
 	facing = state.facing
 	gate = state.get("gate", Gate.GUARDED)
+	earth_to = state.get("earth_to", 0.0)
 	if state.work > 0.0:
 		add_work(state.work)
 	founders = state.get("founders", 0)
@@ -461,6 +494,8 @@ func load_state(state: Dictionary) -> void:
 		set_physics_process(true)
 	upgrader.load_state(state.upgrader, _research)
 	refresh_stats()
+	if data.is_wall or data.row_models:
+		_entities.update_joints(self)
 	producer.refresh()
 	producer.load_state(state.producer)
 	health.restore(state.health)
@@ -509,13 +544,106 @@ func _on_upgraded(project: Resource) -> void:
 	if technology and technology.shared:
 		_research.complete(owner_id, technology)
 	refresh_stats()
+	if (technology and technology.is_fitting) or data.row_models:
+		_entities.update_joints(self)
 	_economy.refresh_income()
 	EventBus.notice.emit(owner_id, "%s finished" % project.display_name)
 
 
-## Call when a rampart or stairs next to this one appear or go.
+## Call when a wall or stairs next to this one appear, go, or have something else on them.
 func update_joints() -> void:
+	_find_row()
 	_update_body()
+
+
+## The ground below was moved.
+func settle() -> void:
+	if not data.is_bridge:
+		global_position.y = _terrain.height_range(footprint).y
+		reset_physics_interpolation()
+		_update_body()
+
+
+## Which way the wall goes on: along x or z.
+func wall_axis() -> Vector2i:
+	var joined := _joints()
+	var across := (joined & 1) + (joined >> 1 & 1)
+	var down := (joined >> 2 & 1) + (joined >> 3 & 1)
+	if across != down:
+		return Vector2i.RIGHT if across > down else Vector2i.DOWN
+	return Vector2i.RIGHT if joined & 3 or not joined else Vector2i.DOWN
+
+
+## Which way the row goes that it may be in.
+func row_axis() -> Vector2i:
+	if data.is_wall:
+		return wall_axis()
+	var across := _count(Vector2i.RIGHT, _looks_alike)
+	var down := _count(Vector2i.DOWN, _looks_alike)
+	if across == down:
+		return Vector2i.RIGHT if turns % 2 == 0 else Vector2i.DOWN
+	return Vector2i.RIGHT if across > down else Vector2i.DOWN
+
+
+## Whether there is anything about it that could go on in the next one.
+func may_join() -> bool:
+	if not is_complete():
+		return false
+	var fitting := upgrader.fitting() if data.is_wall else null
+	return not data.row_models.is_empty() or (fitting != null and not fitting.row_name.is_empty())
+
+
+## Finds out which of its neighbours are the same. Beyond [constant WIDEST], another row begins.
+func _find_row() -> void:
+	row_length = 1
+	_row_index = 0
+	if not may_join():
+		return
+	var axis := row_axis()
+	var joins := func(sections: Vector2i) -> bool: return _looks_alike(sections) and _beside(sections).row_axis() == axis
+	var before := _count_towards(-axis, joins)
+	_row_index = before % WIDEST
+	row_length = mini(_row_index + 1 + _count_towards(axis, joins), WIDEST)
+
+
+func _count(axis: Vector2i, joins: Callable) -> int:
+	return _count_towards(axis, joins) + _count_towards(-axis, joins)
+
+
+func _count_towards(way: Vector2i, joins: Callable) -> int:
+	var count := 0
+	while count < WIDEST * 4 and joins.call(way * (count + 1)):
+		count += 1
+	return count
+
+
+## The building so many sections away, if it lines up with this one.
+func _beside(sections: Vector2i) -> Building:
+	var at := cells.position + sections * cells.size
+	var other := _entities.get_building(_placement.building_id_in(at))
+	return other if other and other.cells == Rect2i(at, cells.size) else null
+
+
+func _looks_alike(sections: Vector2i) -> bool:
+	var other := _beside(sections)
+	return (other != null and other.data == data and other.owner_id == owner_id and other.may_join()
+			and (other.upgrader.fitting() == upgrader.fitting() if data.is_wall else other.upgrader.tier == upgrader.tier))
+
+
+## All sections that belong to the same gate or gallery, this one among them.
+func row() -> Array[Building]:
+	var found: Array[Building] = []
+	for i in row_length:
+		var id := _placement.building_id_in(cells.position + row_axis() * cells.size * (i - _row_index))
+		var other := _entities.get_building(id)
+		if other:
+			found.append(other)
+	return found
+
+
+## Bit by bit: whether the row goes on towards -x and +x, once it is turned the way the wall goes.
+func _goes_on() -> int:
+	return int(_row_index > 0) | int(_row_index < row_length - 1) << 1
 
 
 ## Lets one walk over it: the height of its top at the corners of each of its cells.
@@ -576,9 +704,11 @@ func _joints() -> int:
 	var sides: Array[Vector2i] = [Vector2i(cells.size.x, 0), Vector2i(-1, 0), Vector2i(0, cells.size.y), Vector2i(0, -1)]
 	for i in 4:
 		var along := Vector2i.DOWN if i < 2 else Vector2i.RIGHT
-		for step in 2:
+		for step in mini(2, cells.size.x):
 			var other := _entities.get_building(_placement.building_id_in(cells.position + sides[i] + along * step))
-			if other and other.data.walkway > 0.0 and (not other.data.is_stairs or _is_top_of(other, cells.position + sides[i] + along * step)):
+			if other and not data.is_rampart() and other.data.is_wall:
+				joined |= 1 << i
+			elif other and other.data.walkway > 0.0 and (not other.data.is_stairs or _is_top_of(other, cells.position + sides[i] + along * step)):
 				joined |= 1 << i
 	return joined
 
@@ -622,28 +752,42 @@ func _update_gate() -> void:
 
 ## Only runs for gates, and only moves the doors.
 func _process(delta: float) -> void:
-	if not _in_view or _doors == null:
+	if not _in_view or _leaves.is_empty() or not _leaves[0].visible:
 		return
 	if (Engine.get_process_frames() + entity_id) % 8 == 0:
-		_is_wanted_open = gate == Gate.OPEN or (gate == Gate.GUARDED and _combat.units_near(global_position, GATE_REACH).any(
-				func(unit: Unit) -> bool: return (unit.owner_id == owner_id and distance_to(unit.global_position) < GATE_REACH
-						and not _combat.is_on_wall(unit.global_position))))
+		_is_wanted_open = row().any(func(b: Building) -> bool: return b.gate == Gate.OPEN or (b.gate == Gate.GUARDED and b._is_somebody_coming()))
+	var before := _raised
 	_raised = move_toward(_raised, float(_is_wanted_open), delta / GATE_TIME)
-	_hang_doors()
+	if _raised != before:
+		_hang_doors()
 
 
-## They are drawn up into the arch.
+func _is_somebody_coming() -> bool:
+	return _combat.units_near(global_position, GATE_REACH).any(func(unit: Unit) -> bool:
+		return unit.owner_id == owner_id and distance_to(unit.global_position) < GATE_REACH and not _combat.is_on_wall(unit.global_position))
+
+
+## Each leaf turns around its hinge at one end of the row, inwards. Those of a rampart are at its outer face.
 func _hang_doors() -> void:
-	var up := lerpf(1.0, 0.1, smoothstep(0.0, 1.0, _raised))
-	var top := _doors.mesh.get_aabb().end.y
-	_doors.basis = _gate_turn() * Basis.from_scale(Vector3(1, up, 1))
-	_doors.position = Vector3.UP * (_body.position.y + top * (1.0 - up))
+	var wide := footprint.size.x
+	var share := smoothstep(0.0, 1.0, _raised)
+	var turn := _wall_turn()
+	var inwards := 1.0
+	if data.is_rampart():
+		inwards = -1.0 if _outwards().dot(turn.z) > 0.0 else 1.0
+	var span := (row_length * wide - GATE_POSTS * 2.0) / 2.0
+	for i in 2:
+		var hinge := Vector3(-wide / 2.0 + GATE_POSTS if i == 0 else (row_length - 0.5) * wide - GATE_POSTS, 0, -wide * 0.53 * inwards if data.is_rampart() else 0.0)
+		var swing := deg_to_rad(GATE_SWING) * share * (-inwards if i == 0 else inwards)
+		_leaves[i].basis = turn * Basis(Vector3.UP, swing + PI * i) * Basis.from_scale(Vector3(span, 1, 1))
+		_leaves[i].position = turn * hinge
+		var at := global_position + _leaves[i].position
+		_leaves[i].position.y = _terrain.ground_height_at(at.x, at.z) - global_position.y
 
 
-## Gates in ramparts lead along z, unless the wall goes on that way.
-func _gate_turn() -> Basis:
-	var joined := _joints() if data.is_rampart() else 0
-	return Basis(Vector3.UP, PI / 2.0) if joined & 12 and not joined & 3 else Basis.IDENTITY
+## Turns what is made for a wall along x, so that its left end stays where the row begins.
+func _wall_turn() -> Basis:
+	return Basis.IDENTITY if row_axis() == Vector2i.RIGHT else Basis(Vector3.UP, -PI / 2.0)
 
 
 ## Which way is away from what the wall protects.
@@ -671,44 +815,58 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	_shown_tier = tier
 	_shown_fitting = fitting
 	var technology := _research.get_technology(fitting) if fitting else null
-	_body.mesh = data.model(tier, technology != null and technology.is_gate and not data.is_rampart())
+	var is_gateway := technology != null and technology.is_gate and amount >= 1.0
+	_body.mesh = data.model(tier)
+	var turn := Basis.IDENTITY
+	if is_gateway:
+		var tiers := data.gate_models.size() / 4
+		_body.mesh = data.gate_models[(clampi(tier, 1, tiers) - 1) * 4 + _goes_on()]
+		turn = _wall_turn()
+	elif data.joined_models:
+		_body.mesh = data.joined_models[_joints()]
+	elif data.row_models and row_length > 1 and amount >= 1.0:
+		_body.mesh = data.row_models[(mini(tier, data.row_models.size() / 3) - 1) * 3 + _goes_on() - 1]
 	if _faction:
 		_body.mesh = _faction.model(_body.mesh)
 	if data.walkway > 0.0:
-		if data.joined_models:
-			_body.mesh = data.joined_models[_joints()]
-			if technology and technology.is_gate and amount >= 1.0:
-				_body.mesh = data.gate_models[int(_gate_turn() != Basis.IDENTITY)]
 		var slanted := _slant()
-		_body.basis = Basis(slanted.x, slanted.y * amount, slanted.z)
+		_body.basis = Basis(slanted.x, slanted.y * amount, slanted.z) * turn
+	elif data.is_wall:
+		_body.basis = turn * Basis.from_scale(Vector3(1, amount, 1))
+	elif data.row_models and row_length > 1 and amount >= 1.0:
+		_body.basis = _wall_turn()
 	else:
-		_body.scale.y = amount
+		_body.basis = Basis(Vector3.UP, _turn_of_body()) * Basis.from_scale(Vector3(1, amount, 1))
 	var top := _body.mesh.get_aabb().end.y * amount
 	_fitting.visible = technology != null and technology.model != null
+	if _fitting.visible:
+		_fitting.mesh = technology.row_models[_goes_on() - 1] if row_length > 1 and technology.row_models else technology.model
 	if data.is_rampart():
 		top = _body.position.y + data.walkway * amount
-		_fitting.basis = _slant() * (_gate_turn() if technology and technology.is_gate else Basis.IDENTITY)
+		_fitting.basis = _slant() * (_wall_turn() if technology and technology.row_models else Basis.IDENTITY)
 		if technology and technology.faces_out:
 			var out := _outwards()
 			_fitting.basis = _slant() * Basis(Vector3.UP, atan2(-out.x, -out.z))
 			attacker.muzzle_ahead = out * data.size.x
 	if _fitting.visible:
-		_fitting.mesh = technology.model
 		_fitting.position.y = top
-		top += technology.model.get_aabb().end.y
+		top += _fitting.mesh.get_aabb().end.y
 	if data.is_rampart():
 		top = maxf(top, _body.mesh.get_aabb().end.y * amount)
 	_health_bar.position.y = top + 0.6
-	var has_doors := technology != null and technology.is_gate and amount >= 1.0
-	if has_doors and _doors == null:
-		_doors = MeshInstance3D.new()
-		_doors.material_override = _body.material_override
-		add_child(_doors)
-	if _doors:
-		_doors.visible = has_doors
+	var has_doors := is_gateway and _row_index == 0
+	if has_doors and _leaves.is_empty():
+		for i in 2:
+			var leaf := MeshInstance3D.new()
+			leaf.material_override = _body.material_override
+			add_child(leaf)
+			_leaves.append(leaf)
+	for leaf in _leaves:
+		leaf.visible = has_doors
 		if has_doors:
-			_doors.mesh = technology.doors if data.is_rampart() else data.door_models[mini(tier, data.door_models.size()) - 1]
-			_hang_doors()
+			leaf.mesh = technology.doors if data.is_rampart() else data.door_models[mini(tier, data.door_models.size()) - 1]
+	if has_doors:
+		_hang_doors()
 	fire.refresh()
 
 

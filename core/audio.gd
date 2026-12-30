@@ -13,6 +13,9 @@ const SILENCE := -60.0
 ## Distance at which sounds in the world are as loud as they were made, and at which they are gone.
 const NEAR := 13.0
 const FAR := 95.0
+## What is heard with every click and order. Only for those who want it, and then not loud.
+const CHATTER: Array[StringName] = [&"select", &"order"]
+const HUSHED := 8.0
 
 ## How often each sound was asked for.
 var asked: Dictionary[StringName, int] = {}
@@ -64,6 +67,10 @@ func _ready() -> void:
 func play(sound: StringName, volume_db := 0.0) -> void:
 	if not _may_start(sound):
 		return
+	if sound in CHATTER:
+		if Settings.chatter == 0:
+			return
+		volume_db -= HUSHED
 	var voice := _flat_voices[_next_flat]
 	_next_flat = (_next_flat + 1) % FLAT_VOICES
 	voice.stream = _streams[sound]

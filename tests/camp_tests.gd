@@ -66,7 +66,13 @@ func test_order_on_a_camp_goes_and_takes_it() -> void:
 	var taken := func() -> bool: return game.entities.all_buildings()[0].owner_id == 0
 	await _until(taken, 60.0)
 	_check(taken.call(), "guards beaten and mine taken")
-	_check(is_equal_approx(game.economy.account(0).ore_income, 1.2), "it pays (%s)" % game.economy.account(0).ore_income)
+	_check(game.economy.account(0).ore_income == 0.0, "but it takes workers")
+	mine = game.entities.all_buildings()[0] # It is another one now.
+	for i in 3:
+		game.entities.spawn_unit(game.worker, 0, mine.approach_point(Vector3(i * 10 - 10, 0, 40), 1.5))
+	game.commands.submit(GatherCommand.new(0, _ids(&"worker"), Account.Kind.ORE, mine.global_position))
+	await _until(func() -> bool: return game.economy.hands_at(game.entities.all_buildings()[0].entity_id) >= 3.0, 20.0)
+	_check(game.economy.account(0).ore_income > 2.0, "it pays (%s)" % game.economy.account(0).ore_income)
 
 
 func test_loser_remembers_what_was_taken() -> void:

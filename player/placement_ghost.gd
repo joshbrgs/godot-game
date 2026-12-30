@@ -9,6 +9,8 @@ const BAD := Color(0.95, 0.25, 0.2, 0.55)
 
 var data: BuildingData
 var turns := 0
+## Id of the building that is being moved, or 0.
+var moves := 0
 var cells: Rect2i
 var result := PlacementSystem.Result.OK
 ## The sections of a wall being drawn. For other buildings, empty.
@@ -26,13 +28,18 @@ var _border_of := PackedVector3Array()
 @onready var _yield: Label3D = $Yield
 
 
-func start(p_data: BuildingData) -> void:
+## With [param moved], that building is what is going to stand there.
+func start(p_data: BuildingData, moved: Building = null) -> void:
 	data = p_data
+	moves = moved.entity_id if moved else 0
+	if moved:
+		turns = moved.turns
 	show()
 
 
 func stop() -> void:
 	data = null
+	moves = 0
 	line = []
 	_line_from = null
 	hide()
@@ -62,6 +69,12 @@ func good_sections(game: Match, player_id: int) -> int:
 
 
 func update(game: Match, point: Vector3, player_id: int) -> void:
+	game.placement.ignoring = moves
+	_update(game, point, player_id)
+	game.placement.ignoring = 0
+
+
+func _update(game: Match, point: Vector3, player_id: int) -> void:
 	cells = game.placement.cells_at(data, point, turns)
 	result = game.placement.check(data, cells.position, turns, player_id)
 	if data.is_stairs and result == PlacementSystem.Result.NO_RAMPART:
@@ -84,7 +97,7 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 
 	_box.mesh = data.model(1)
 	_box.basis = Basis.IDENTITY
-	_box.rotation.y = 0.0 if turns % 2 == 0 else PI / 2.0
+	_box.rotation.y = 0.0 if data.is_line() or data.is_stairs else PI / 2.0 * turns
 	if data.is_shore:
 		_box.rotation.y = Building.shore_turn(game.placement.way_to_water(cells))
 	var facing := game.placement.stairs_facing(cells, player_id, turns >= 2) if data.is_stairs else Vector2i.ZERO
@@ -98,6 +111,8 @@ func update(game: Match, point: Vector3, player_id: int) -> void:
 		_update_tiles(game, area, player_id)
 	_update_border(game, player_id)
 	_update_yield(game, area, player_id)
+	if data.is_earthwork:
+		_show_height(game)
 
 
 ## What it would earn here, right where the player is looking.
@@ -111,6 +126,16 @@ func _update_yield(game: Match, area: Rect2, player_id: int) -> void:
 	elif _yield.visible:
 		_yield.text = "+%.1f %s" % [game.economy.income_at(data, area, player_id), Account.NAMES[data.income_kind]]
 		_yield.modulate = Account.COLORS[data.income_kind].lightened(0.35)
+
+
+## How high the ground is going to be.
+func _show_height(game: Match) -> void:
+	var from := line[0] if line else cells.position
+	var lift := Earthworks.LIFTS[turns]
+	var change := game.earthworks.height_from(from, lift) - game.terrain.height_at(global_position.x, global_position.z)
+	_yield.visible = true
+	_yield.text = "%s\nhere: %+.1f m" % ["Level with where you begin" if lift == 0.0 else "%+.1f m from where you begin" % lift, change]
+	_yield.modulate = Color("ffe2a0")
 
 
 ## Marks the edge of the land that the player's keeps cover.

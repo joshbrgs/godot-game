@@ -358,7 +358,7 @@ func _secede(keep: Building, seat: int) -> void:
 	var others := _game.placement.keeps_of(before).filter(func(b: Building) -> bool: return b != keep)
 	var land: Array[Building] = []
 	for building in _game.entities.all_buildings():
-		if building.owner_id != before or building == keep or building.data.is_road or building.data.is_bridge:
+		if building.owner_id != before or building == keep or building.data.is_road or building.data.is_earthwork or building.data.is_bridge:
 			continue
 		var gap := keep.distance_to(building.global_position)
 		if gap <= keep.build_radius() and not others.any(func(b: Building) -> bool: return b.distance_to(building.global_position) < gap):

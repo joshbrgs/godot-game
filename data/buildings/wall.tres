@@ -1,5 +1,14 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_1_1.res" id="g11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_1_2.res" id="g12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_1_3.res" id="g13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_2_1.res" id="g21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_2_2.res" id="g22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_2_3.res" id="g23"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_3_1.res" id="g31"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_3_2.res" id="g32"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gate_3_3.res" id="g33"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/doors/gate_1.res" id="d1"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/doors/gate_2.res" id="d2"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/doors/gate_3.res" id="d3"]
@@ -63,12 +72,12 @@ height = 2.6
 max_health = 220.0
 build_time = 2.0
 vision = 6.0
-max_unevenness = 2.5
+max_unevenness = 5.0
 stands_alone = true
 is_wall = true
 garrison = 1
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
 models = Array[Mesh]([ExtResource("wall_0"), ExtResource("wall_1"), ExtResource("wall_2")])
-gate_models = Array[Mesh]([ExtResource("gate_0"), ExtResource("gate_1"), ExtResource("gate_2")])
+gate_models = Array[Mesh]([ExtResource("gate_0"), ExtResource("g11"), ExtResource("g12"), ExtResource("g13"), ExtResource("gate_1"), ExtResource("g21"), ExtResource("g22"), ExtResource("g23"), ExtResource("gate_2"), ExtResource("g31"), ExtResource("g32"), ExtResource("g33")])
 door_models = Array[Mesh]([ExtResource("d1"), ExtResource("d2"), ExtResource("d3")])

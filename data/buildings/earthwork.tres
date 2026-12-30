@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/earthwork_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/earthwork_1.res" id="road_0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 4
+wood = 2
+
+[resource]
+script = ExtResource("1")
+id = &"earthwork"
+display_name = "Move Earth"
+description = "Workers level the ground to where you begin to drag. Turn it to heap it up or dig it away instead. For walls on a hill, or a hill for your walls."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 0.3
+max_health = 60.0
+build_time = 5.0
+vision = 3.0
+max_unevenness = 20.0
+stands_alone = true
+is_earthwork = true
+cost = SubResource("cost")
+models = Array[Mesh]([ExtResource("road_0")])

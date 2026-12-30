@@ -14,6 +14,8 @@ const GROWL_CHANCE := 0.05
 ## This many units in the middle of a fight make a battle, and the music stays for so many seconds.
 const BATTLE := 4
 const BATTLE_LASTS := 14.0
+## Otherwise a piece plays for so many seconds when the match starts, and as night falls or day breaks. Then it is quiet.
+const TUNE_LASTS := 75.0
 
 const WORK_SOUNDS: Dictionary[Account.Kind, StringName] = {Account.Kind.WOOD: &"chop", Account.Kind.ORE: &"pick"}
 
@@ -23,6 +25,8 @@ var _rig: CameraRig
 var _started := false
 var _over := false
 var _battle_until := -INF
+var _tune := &""
+var _tune_until := -INF
 
 
 func setup(game: Match, rig: CameraRig) -> void:
@@ -79,7 +83,7 @@ func _on_landed(attack: AttackData, _target: Health, at: Vector3) -> void:
 
 func _on_unit_added(unit: Unit) -> void:
 	if unit.owner_id == Match.LOCAL_PLAYER:
-		_play(&"order", unit.global_position)
+		_play(&"place", unit.global_position, -14.0)
 
 
 func _on_building_added(building: Building) -> void:
@@ -132,7 +136,11 @@ func _listen() -> void:
 func music() -> StringName:
 	if _game.time_played < _battle_until:
 		return &"battle"
-	return &"night" if _game.day_night.darkness() > 0.5 else &"day"
+	var tune := &"night" if _game.day_night.darkness() > 0.5 else &"day"
+	if tune != _tune:
+		_tune = tune
+		_tune_until = _game.time_played + TUNE_LASTS
+	return tune if Settings.constant_music > 0 or _game.time_played < _tune_until else &""
 
 
 func _update_surroundings() -> void:

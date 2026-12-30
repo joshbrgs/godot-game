@@ -49,9 +49,17 @@ var _roads := PackedFloat32Array()
 ## What mountains have on top of that in first person. Empty without any.
 var _rises := PackedFloat32Array()
 var _highest := 0.0
+## Heights that people have changed, by index.
+var _reshaped: Dictionary[int, float] = {}
+## How high it was there before.
+var _natural: Dictionary[int, float] = {}
+## Drawn blocks, and those that don't look like the ground any more.
+var _drawn: Array[MeshInstance3D] = []
+var _stale: Dictionary[int, bool] = {}
 var _woods := PackedFloat32Array()
 var _dirt_texture: ImageTexture
 var _land: ImageTexture
+var _land_image: Image
 var _has_water := false
 ## Cells where one walks on top of something: a bridge or a rampart. How high its corners are, in the
 ## order of [method corners_of].
@@ -62,10 +70,11 @@ var _paved_texture: ImageTexture
 
 
 ## Without a plan, makes the small valley that sandboxes and tests use.
-func setup(plan: MapPlan = null) -> void:
+## [param reshaped] is what [method save_state] returned.
+func setup(plan: MapPlan = null, reshaped: Dictionary = {}) -> void:
 	if plan:
 		size = plan.size
-		_heights = plan.heights
+		_heights = plan.heights.duplicate()
 		_roads = plan.roads
 		_woods = plan.woods
 		if plan.mountains:
@@ -73,6 +82,10 @@ func setup(plan: MapPlan = null) -> void:
 	_quads = size / SPACING
 	if plan == null:
 		_generate_valley()
+	for at: int in reshaped:
+		_natural[at] = _heights[at]
+		_heights[at] = reshaped[at]
+		_reshaped[at] = reshaped[at]
 	_highest = Array(_heights).max()
 	material.shader = preload("res://shaders/terrain.gdshader")
 	_prepare_ground()
@@ -342,7 +355,8 @@ func describe_to(plants: ShaderMaterial) -> void:
 		for i in _heights.size():
 			land[i * 2] = _heights[i]
 			land[i * 2 + 1] = _rises[i] if _rises else 0.0
-		_land = ImageTexture.create_from_image(Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RGF, land.to_byte_array()))
+		_land_image = Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RGF, land.to_byte_array())
+		_land = ImageTexture.create_from_image(_land_image)
 	plants.set_shader_parameter(&"land", _land)
 	for picture: Array in [[&"wooded", material.get_shader_parameter(&"wooded")], [&"dirt", _dirt_texture], [&"paved", _paved_texture]]:
 		if picture[1]:
@@ -362,14 +376,72 @@ func _add_blocks() -> void:
 			func(i: int) -> void: arrays[i] = _build_block(Vector2i(i % across, i / across)), arrays.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for block in arrays:
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, block)
-		mesh.surface_set_material(0, material)
 		var visual := MeshInstance3D.new()
-		visual.mesh = mesh
-		if _rises:
-			visual.custom_aabb = mesh.get_aabb().expand(mesh.get_aabb().position + Vector3.UP * (_highest / MapPlan.REAL_SHARE + 5.0))
+		_dress(visual, block)
 		add_child(visual)
+		_drawn.append(visual)
+
+
+func _dress(visual: MeshInstance3D, block: Array) -> void:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, block)
+	mesh.surface_set_material(0, material)
+	visual.mesh = mesh
+	if _rises:
+		visual.custom_aabb = mesh.get_aabb().expand(mesh.get_aabb().position + Vector3.UP * (_highest / MapPlan.REAL_SHARE + 5.0))
+
+
+## Height of the ground at a corner of the grid.
+func corner_height(corner: Vector2i) -> float:
+	return _heights[_index_of(corner)]
+
+
+func has_corner(corner: Vector2i) -> bool:
+	var at := corner + Vector2i.ONE * (_quads / 2)
+	return at.x > 0 and at.y > 0 and at.x < _quads and at.y < _quads
+
+
+func _index_of(corner: Vector2i) -> int:
+	return (corner.y + _quads / 2) * (_quads + 1) + corner.x + _quads / 2
+
+
+## Moves the ground at corners of the grid. See [Earthworks], which knows what else that changes.
+func reshape(heights: Dictionary[Vector2i, float]) -> void:
+	var across := ceili(float(_quads) / BLOCK)
+	for corner in heights:
+		var index := _index_of(corner)
+		if not _natural.has(index):
+			_natural[index] = _heights[index]
+		_heights[index] = heights[corner]
+		_reshaped[index] = heights[corner]
+		_highest = maxf(_highest, heights[corner])
+		var at := corner + Vector2i.ONE * (_quads / 2)
+		if _land:
+			_land_image.set_pixel(at.x, at.y, Color(heights[corner], _rises[index] if _rises else 0.0, 0.0))
+		# Its slope also shows at the corners next to it.
+		for x in [at.x - 2, at.x + 1]:
+			for z in [at.y - 2, at.y + 1]:
+				_stale[clampi(z / BLOCK, 0, across - 1) * across + clampi(x / BLOCK, 0, across - 1)] = true
+	_redraw.call_deferred()
+
+
+func _redraw() -> void:
+	var across := ceili(float(_quads) / BLOCK)
+	for i in _stale:
+		_dress(_drawn[i], _build_block(Vector2i(i % across, i / across)))
+	if _stale and _land:
+		_land.update(_land_image)
+	_stale.clear()
+
+
+## For a moment, the ground is as it was before anybody moved it: what grew there when the match began depends on that.
+func pretend_untouched(value: bool) -> void:
+	for index in _natural:
+		_heights[index] = _natural[index] if value else _reshaped[index]
+
+
+func save_state() -> Dictionary:
+	return _reshaped.duplicate()
 
 
 func _build_block(block: Vector2i) -> Array:

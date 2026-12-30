@@ -201,11 +201,20 @@ func _own_near(player_id: int, at: Vector3, reach: float) -> Array[Fallen]:
 	return lying.filter(func(f: Fallen) -> bool: return f.owner_id == player_id and _gap(f.position, at) <= reach)
 
 
+## In front of a squad that lives on.
+func captain_fell(unit: Unit) -> void:
+	_lay_to_rest(unit)
+
+
 func _on_lost(unit: Unit) -> void:
 	if unit.owner_id == _game.neutral or unit.data.attack == null or unit.data.is_machine() or unit.data.is_boat or unit.data.lifetime > 0.0:
 		return
 	if not unit.data.is_lord and unit.led() == null and unit.squad.rank < WORTHY:
 		return
+	_lay_to_rest(unit)
+
+
+func _lay_to_rest(unit: Unit) -> void:
 	unit.squad.introduce(_game.faction_of(unit.owner_id))
 	var state := {name = unit.squad.names[0], rank = unit.squad.rank, type = unit.data.id, owner = unit.owner_id, position = Vector3.ZERO, since = 0.0}
 	if unit.data.is_lord:

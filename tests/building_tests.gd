@@ -70,7 +70,7 @@ func test_builder_constructs_and_paths_reroute() -> void:
 	await _until(building.is_complete, 30.0)
 	_check(building.is_complete(), "building completes")
 	await _ticks(2)
-	_check(_all_idle(worker), "builder idles afterwards")
+	_check(game.entities.get_unit(worker[0]).is_idle() or game.entities.get_unit(worker[0]).order.state == &"Gather", "the builder finds something else to do")
 	game.commands.submit(DemolishCommand.new(0, building.entity_id))
 	await _ticks(2)
 	await _navmesh_settled()

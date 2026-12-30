@@ -12,6 +12,8 @@ const MAX_LINE := 40
 const CELL := float(Terrain.SPACING)
 
 var _game: Match
+## Id of a building that is about to move, and so is not in the way. Set it only while asking.
+var ignoring := 0
 var _occupied: Dictionary[Vector2i, int] = {}
 
 
@@ -70,7 +72,7 @@ static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 ## The cells of anything that is drawn in lines, or the first cell of each section where those are bigger.
 ## Bridges are straight and two cells wide.
 static func sections(data: BuildingData, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	if data.is_rampart():
+	if data.is_rampart() or data.is_earthwork:
 		var blocks := line(Vector2i.ZERO, Vector2i((Vector2(to - from) / Vector2(data.size)).round()))
 		for i in blocks.size():
 			blocks[i] = from + blocks[i] * data.size
@@ -108,7 +110,7 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 		return Result.NEAR_KEEP
 	if data.is_camp and not _game.rest.is_evening() and not _game.outlaw.is_active_for(player_id):
 		return Result.DAYLIGHT
-	if data.is_effigy and _game.burials.enemy_near(_middle(cells), player_id, BurialSystem.NEXT_TO_IT) == null:
+	if data.is_effigy and _game.burials.enemy_near(middle_of(cells), player_id, BurialSystem.NEXT_TO_IT) == null:
 		return Result.NOBODY_FELL
 	if data.is_road and _game.roads.road_in(cell) == RoadSystem.Kind.PAVED:
 		return Result.ROAD
@@ -118,6 +120,8 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 		if unit.owner_id != player_id and _game.fog.can_see(player_id, unit.global_position) and area.has_point(Vector2(unit.global_position.x, unit.global_position.z)):
 			return Result.ENEMY_UNITS
 	var heights := _game.terrain.height_range(area)
+	if data.is_earthwork:
+		return Result.OK
 	if not data.is_bridge and heights.y - heights.x > data.max_unevenness:
 		return Result.TOO_STEEP
 	if data.is_shore and way_to_water(cells) == Vector2i.ZERO:
@@ -129,7 +133,7 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	return Result.OK
 
 
-func _middle(cells: Rect2i) -> Vector3:
+func middle_of(cells: Rect2i) -> Vector3:
 	var middle := cells_to_world(cells).get_center()
 	return Vector3(middle.x, 0, middle.y)
 
@@ -253,7 +257,7 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 	var center := area.get_center()
 	if not _game.fog.is_explored(player_id, Vector3(center.x, 0, center.y)):
 		return Result.UNEXPLORED
-	if _occupied.has(cell):
+	if _occupied.has(cell) and _occupied[cell] != ignoring:
 		return Result.OCCUPIED
 	if _game.digs.covers(area) or _game.delves.covers(area):
 		return Result.OCCUPIED

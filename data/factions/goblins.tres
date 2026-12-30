@@ -1,5 +1,17 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_1.res" id="hs11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/goblins_house_1_1.res" id="hf11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_2.res" id="hs12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/goblins_house_1_2.res" id="hf12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_3.res" id="hs13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/goblins_house_1_3.res" id="hf13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_1.res" id="hs21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/goblins_house_2_1.res" id="hf21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_2.res" id="hs22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/goblins_house_2_2.res" id="hf22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_3.res" id="hs23"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/goblins_house_2_3.res" id="hf23"]
 [ext_resource type="Resource" path="res://data/units/runt.tres" id="e0"]
 [ext_resource type="Resource" path="res://data/units/wolf_rider.tres" id="e1"]
 [ext_resource type="Resource" path="res://data/units/sapper.tres" id="e2"]
@@ -31,13 +43,13 @@
 script = ExtResource("e25")
 stat = 9
 amount = 0.2
-applies_to = Array[StringName]([&"barracks", &"stable"])
+applies_to = Array[StringName]([&"barracks", &"archery_range", &"stable"])
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("e25")
 stat = 2
 amount = -0.12
-applies_to = Array[StringName]([&"keep", &"barracks", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
+applies_to = Array[StringName]([&"keep", &"barracks", &"archery_range", &"smithy", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
 
 [resource]
 script = ExtResource("e26")
@@ -46,7 +58,7 @@ display_name = "The Goblins"
 description = "Small, many, and never where one looks. Runts replace Swordsmen, Wolf Riders replace Riders, Sappers replace Siege Rams. Barracks and stables train 20% faster, but buildings have 12% less health."
 units = Dictionary[StringName, ExtResource("e3")]({&"soldier": ExtResource("e0"), &"rider": ExtResource("e1"), &"ram": ExtResource("e2")})
 effects = Array[ExtResource("e25")]([SubResource("s1"), SubResource("s2")])
-models = Dictionary[Mesh, Mesh]({ExtResource("e4"): ExtResource("e5"), ExtResource("e8"): ExtResource("e9"), ExtResource("e12"): ExtResource("e13"), ExtResource("e16"): ExtResource("e17"), ExtResource("e20"): ExtResource("e21")})
+models = Dictionary[Mesh, Mesh]({ExtResource("e4"): ExtResource("e5"), ExtResource("e8"): ExtResource("e9"), ExtResource("e12"): ExtResource("e13"), ExtResource("e16"): ExtResource("e17"), ExtResource("e20"): ExtResource("e21"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("e6"): ExtResource("e7"), ExtResource("e10"): ExtResource("e11"), ExtResource("e14"): ExtResource("e15"), ExtResource("e18"): ExtResource("e19"), ExtResource("e22"): ExtResource("e23")})
 wood = Color(0.92, 0.84, 0.66, 1)
 stone = Color(0.84, 0.86, 0.74, 1)

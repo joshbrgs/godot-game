@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_gate_1.res" id="r1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_gate_2.res" id="r2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/rampart_gate_3.res" id="r3"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/doors/rampart_gate.res" id="d"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/rampart_gate.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/rampart_gate.res" id="model"]
@@ -15,7 +18,7 @@ wood = 50
 script = ExtResource("1")
 id = &"rampart_gate"
 display_name = "Gate"
-description = "Lets your own units through below the walkway"
+description = "Lets your own units through below the walkway. Up to three side by side become one great gate"
 building = &"rampart"
 tier = 1
 shared = false
@@ -26,3 +29,5 @@ time = 8.0
 model = ExtResource("model")
 icon = ExtResource("icon")
 doors = ExtResource("d")
+row_name = "Great Gate"
+row_models = Array[Mesh]([ExtResource("r1"), ExtResource("r2"), ExtResource("r3")])

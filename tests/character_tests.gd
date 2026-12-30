@@ -80,7 +80,7 @@ func test_stats_and_skills_do_something() -> void:
 
 
 func test_characters_are_saved() -> void:
-	game.characters.earn(0, 170.0)
+	game.characters.earn(0, CharacterSystem.FIRST_LEVEL + 70.0)
 	game.characters.raise(0, CharacterSystem.Stat.VIGOUR)
 	game.characters.learn(0, CharacterSystem.Skill.STEADY_DRAW)
 	var again := CharacterSystem.new()

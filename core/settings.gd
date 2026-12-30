@@ -21,8 +21,13 @@ var scenery := 1
 var woods := 2
 var textures := 1
 var volume := 4
-var music := 3
+var music := 2
 var effects_volume := 4
+## Whether music goes on all the time, rather than now and then, and whether every order makes a sound.
+var constant_music := 0
+var chatter := 0
+## Whether dragging with the left button moves the map. If not, it draws a box, as it does with Shift.
+var drag_map := 1
 var camera_speed := 1
 var edge_scroll := 1
 ## Whether the view jolts in a fight, and the gamepad rumbles.
@@ -89,4 +94,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll", "shake", "play_log", "lessons", "longest_alone"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "play_log", "lessons", "longest_alone"]

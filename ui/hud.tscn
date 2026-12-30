@@ -97,7 +97,7 @@ theme_type_variation = &"Strip"
 [node name="Row" type="HBoxContainer" parent="Top"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 5
 
 [node name="GoldIcon" type="TextureRect" parent="Top/Row"]
 custom_minimum_size = Vector2(26, 26)
@@ -264,9 +264,10 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"Tile"
 theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(40, 30)
+custom_minimum_size = Vector2(46, 30)
 tooltip_text = "You in person: level, stats and skills (L)"
-icon_alignment = 1
+icon_alignment = 0
+text = "L"
 icon = ExtResource("captain")
 expand_icon = true
 
@@ -277,9 +278,10 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"Tile"
 theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(40, 30)
+custom_minimum_size = Vector2(46, 30)
 tooltip_text = "Who carries what, the armoury and wagons (I)"
-icon_alignment = 1
+icon_alignment = 0
+text = "I"
 icon = ExtResource("army")
 expand_icon = true
 
@@ -290,9 +292,10 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"Tile"
 theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(40, 30)
+custom_minimum_size = Vector2(46, 30)
 tooltip_text = "Your lords, feasts and truces (K)"
-icon_alignment = 1
+icon_alignment = 0
+text = "K"
 icon = ExtResource("court")
 expand_icon = true
 
@@ -303,9 +306,10 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"Tile"
 theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(40, 30)
+custom_minimum_size = Vector2(46, 30)
 tooltip_text = "Upgrade trees (T)"
-icon_alignment = 1
+icon_alignment = 0
+text = "T"
 icon = ExtResource("upgrades")
 expand_icon = true
 
@@ -316,9 +320,10 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"Tile"
 theme_override_font_sizes/font_size = 16
-custom_minimum_size = Vector2(40, 30)
+custom_minimum_size = Vector2(58, 30)
 tooltip_text = "Save, settings and controls (Esc)"
-icon_alignment = 1
+icon_alignment = 0
+text = "Esc"
 icon = ExtResource("menu")
 expand_icon = true
 

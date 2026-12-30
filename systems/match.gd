@@ -47,6 +47,7 @@ var _player_materials: Array[ShaderMaterial] = []
 var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 
 @onready var terrain: Terrain = $Terrain
+var earthworks: Earthworks
 @onready var scenery: Scenery = $Scenery
 @onready var navigation: NavigationSystem = $NavigationSystem
 @onready var roads: RoadSystem = $RoadSystem
@@ -112,7 +113,8 @@ func _ready() -> void:
 		_cargo_materials[kind].albedo_color = Account.COLORS[kind]
 	day_night.setup(self, $Sun, $WorldEnvironment)
 	Settings.follow($Sun, $WorldEnvironment)
-	terrain.setup(plan)
+	terrain.setup(plan, MatchSave.pending.get("terrain", {}))
+	earthworks = Earthworks.new(self)
 	scenery.setup(terrain)
 	navigation.setup(terrain, roads)
 	roads.setup(self)
@@ -264,6 +266,7 @@ func save_state() -> Dictionary:
 		own_squad = ($PlayerController as PlayerController).captain.own_id,
 		economy = economy.save_state(),
 		forest = forest.save_state(),
+		terrain = terrain.save_state(),
 		roads = roads.save_state(),
 		traps = traps.save_state(),
 		night_raids = night_raids.save_state(),

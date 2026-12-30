@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archery_range_3.png" id="icon_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archery_range_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archery_range_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archery_range_1.res" id="barracks_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archery_range_2.res" id="barracks_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archery_range_3.res" id="barracks_2"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
+[ext_resource type="Resource" path="res://data/units/archer.tres" id="31"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 80
+wood = 130
+
+[sub_resource type="Resource" id="tier_cost_2"]
+script = ExtResource("20")
+gold = 160
+wood = 0
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_2")
+display_name = "Bowyers' Yard"
+icon = ExtResource("icon_2")
+time = 20.0
+health_bonus = 0.25
+
+[sub_resource type="Resource" id="tier_cost_3"]
+script = ExtResource("20")
+gold = 300
+wood = 0
+
+[sub_resource type="Resource" id="tier_3"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_3")
+display_name = "Marksmen's Hall"
+icon = ExtResource("icon_3")
+time = 30.0
+base_tier = 2
+health_bonus = 0.25
+
+[resource]
+script = ExtResource("1")
+id = &"archery_range"
+display_name = "Archery Range"
+description = "Trains archers, and teaches them to shoot further and harder."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(3, 2)
+height = 4.0
+max_health = 700.0
+build_time = 10.0
+max_unevenness = 1.0
+garrison = 2
+cost = SubResource("cost")
+trains = Array[ExtResource("30")]([ExtResource("31")])
+upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
+models = Array[Mesh]([ExtResource("barracks_0"), ExtResource("barracks_1"), ExtResource("barracks_2")])

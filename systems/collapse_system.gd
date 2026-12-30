@@ -122,7 +122,7 @@ func push_on_engine(engine: Unit) -> Vector3:
 ## Whether there is anything to come down.
 func breaks(building: Building) -> bool:
 	var data := building.data
-	return not (data.is_road or data.is_bridge or data.capturable) and building.has_begun()
+	return not (data.is_road or data.is_earthwork or data.is_bridge or data.capturable) and building.has_begun()
 
 
 func _physics_process(delta: float) -> void:

@@ -22,14 +22,14 @@ applies_to = Array[StringName]([&"ironguard"])
 script = ExtResource("2")
 stat = 9
 amount = -0.1
-applies_to = Array[StringName]([&"barracks"])
+applies_to = Array[StringName]([&"barracks", &"archery_range"])
 
 [resource]
 script = ExtResource("1")
 id = &"empire"
 is_human = true
 display_name = "The Empire"
-description = "Heavy infantry and a full treasury. Legionaries replace Ironguards, Battlemages replace Stormcallers. Markets earn 15% more and heavy infantry has 10% more health, but the barracks trains 10% slower."
+description = "Heavy infantry and a full treasury. Legionaries replace Ironguards, Battlemages replace Stormcallers. Markets earn 15% more and heavy infantry has 10% more health, but barracks and archery ranges train 10% slower."
 units = Dictionary[StringName, ExtResource("3")]({&"ironguard": ExtResource("u0"), &"stormcaller": ExtResource("u1")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
 wood = Color(1, 1, 1, 1)
