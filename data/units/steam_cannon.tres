@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
-[ext_resource type="Texture2D" path="res://art/icons/units/steam_cannon.png" id="e0"]
+[ext_resource type="Texture2D" path="res://art/icons/units/steam_gun.png" id="e0"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
-[ext_resource type="ArrayMesh" path="res://art/models/units/steam_cannon.res" id="e2"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/steam_gun.res" id="e2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
-[ext_resource type="Texture2D" path="res://art/icons/units/siege_tower.png" id="icon"]
-[ext_resource type="ArrayMesh" path="res://art/models/units/siege_tower.res" id="model"]
+[ext_resource type="Texture2D" path="res://art/icons/units/belfry.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/belfry.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]

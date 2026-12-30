@@ -17,7 +17,7 @@ const HEAL := preload("res://art/icons/symbols/heal.svg")
 const SPOILS := preload("res://art/icons/symbols/spoils.svg")
 const CREST := preload("res://art/icons/symbols/captain.svg")
 const FALLEN := preload("res://art/icons/symbols/fallen.svg")
-const CARAVAN := preload("res://art/icons/units/caravan.png")
+const CARAVAN := preload("res://art/icons/units/ox_wagon.png")
 
 var _chosen_id := 0
 var _tiles: Dictionary[int, PictureTile] = {}
