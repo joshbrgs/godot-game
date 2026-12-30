@@ -72,6 +72,15 @@ const FOLK_PARTS: Dictionary[StringName, Array] = {&"goblin": [&"ears"], &"elf":
 	&"troll": [&"tusks", &"troll_brow", &"troll_lumps"], &"vampire": [&"fangs", &"ears", &"cape", &"collar", &"amulet"],
 	&"werewolf": [&"wolf_head", &"mane", &"tail", &"claws"], &"undead": [&"sunken", &"rags"],
 	&"wight": [&"rags"]}
+## Builds of face, sculpted in Blender (art/blender/faces.py), by folk, each with how likely it is; the old face comes
+## with age. Folks without are those with heads of their own (trolls, werewolves) and the hollow dead.
+const FACES: Dictionary[StringName, Dictionary] = {
+	&"human": {&"plain": 4, &"sharp": 2, &"broad": 2}, &"elf": {&"sharp": 4, &"plain": 2},
+	&"dwarf": {&"broad": 5, &"plain": 1}, &"orc": {&"broad": 6, &"sharp": 1}, &"goblin": {&"sharp": 5, &"plain": 1},
+	&"vampire": {&"sharp": 5, &"plain": 1}, &"wight": {&"sharp": 1},
+}
+## From this age on (see [method roll]), most have the old face.
+const OLD := 0.95
 ## What else people carry about them, by role, each with how likely it is.
 const GEAR: Dictionary[Role, Dictionary] = {Role.VILLAGER: {&"pouch": 0.55, &"knife": 0.3, &"satchel": 0.25},
 	Role.SOLDIER: {&"pouch": 0.4, &"knife": 0.35}, Role.LORD: {&"cape": 0.75, &"amulet": 0.5, &"pouch": 0.3}}
@@ -131,6 +140,8 @@ var grime := 0.0
 ## A hat, hood or cap of art/models/people, in [member headwear_color]; "" for none.
 var headwear := &""
 var headwear_color := Color.WHITE
+## Which build of face from Blender (visage_, eyes_ and brows_ parts), or none for the old one.
+var face := &""
 
 
 ## The look of the one at [param index] of the unit [param id], of that kind.
@@ -190,6 +201,8 @@ static func roll(data: UnitData, id: int, index: int) -> Features:
 		# A shroud over the head.
 		look.headwear = &"hood"
 		look.headwear_color = look.skin.darkened(0.3)
+	if FACES.has(folk) and not data.rig_spirit:
+		look.face = &"old" if age > OLD and rng.randf() < 0.7 else _weighted(rng, FACES[folk])
 	if look.furred:
 		# Their skin is their coat, and so is what shows of their arms; only rags of trousers.
 		look.forearms = look.skin
