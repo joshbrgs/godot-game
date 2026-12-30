@@ -620,10 +620,17 @@ func _physics_process(delta: float) -> void:
 	_projectiles = flying
 
 
+## Spells in the air, which [SpellEffects] draws rather than this. Only to look at.
+func spells_in_flight() -> Array[Projectile]:
+	return _projectiles.filter(func(projectile: Projectile) -> bool: return projectile.attack.kind == AttackData.Kind.MAGIC)
+
+
 func _process(_delta: float) -> void:
 	var ahead := Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
 	var count := 0
 	for projectile in _projectiles:
+		if projectile.attack.kind == AttackData.Kind.MAGIC:
+			continue
 		var at := projectile.position_at(projectile.time + ahead)
 		if not _game.fog.can_see(Match.LOCAL_PLAYER, at):
 			continue

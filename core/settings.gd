@@ -15,6 +15,18 @@ const SMOOTHING: PackedStringArray = ["Off", "2x", "4x", "Temporal"]
 ## By [member effects]: how big the map of the sun's shadows is, in texels.
 const SHADOW_SIZES: PackedInt32Array = [2048, 4096, 4096, 8192]
 
+## How much light the picture takes in, under AgX, which keeps the middle tones far darker than Filmic did. In person,
+## a little more, as eyes open in the shade of streets and rooms.
+const EXPOSURE := 1.9
+const EXPOSURE_IN_PERSON := 2.0
+## What models and the ground are painted with: as drawn from above, and four times finer for up close, where one
+## is near enough to see it. See tools/build_textures.gd.
+const SURFACES := ["res://art/textures/surfaces.png", "res://art/textures/surfaces_hd.png"]
+const GROUND := ["res://art/textures/ground.png", "res://art/textures/ground_hd.png"]
+
+## When the pictures change between the two, for what holds its own: the ground and the vista.
+signal detail_changed
+
 ## Indices into the choices that the settings page offers.
 var fullscreen := 0
 var vsync := 1
@@ -53,8 +65,12 @@ var lessons := 1
 var longest_alone := 0
 
 
+var _close := false
+var _shown_sharp: Variant = null
+var _loaded: Dictionary[String, TextureLayered] = {}
+
 func _ready() -> void:
-	RenderingServer.global_shader_parameter_set(&"surfaces", load("res://art/textures/surfaces.png"))
+	_apply_textures()
 	# In a browser, the mouse is often at the edge only because it is outside of the page.
 	edge_scroll = 0 if OS.has_feature("web") else 1
 	woods = 1 if OS.has_feature("web") else 2
@@ -98,16 +114,26 @@ func follow(sun: DirectionalLight3D, surroundings: WorldEnvironment) -> void:
 ## Turns on what [member effects] asks for in [param surroundings]. In person, one is close enough to things for
 ## light that bounces, reflections and light falling through the mist to be worth what they cost.
 func dress(surroundings: Environment, in_person: bool) -> void:
+	# AgX: bright sun and fire roll off to white the way film does instead of clipping, and colours stay true in the
+	# shade, which the old Filmic curve muddied. Costs nothing, so at every level.
+	surroundings.tonemap_mode = Environment.TONE_MAPPER_AGX
+	surroundings.tonemap_exposure = EXPOSURE_IN_PERSON if in_person else EXPOSURE
+	surroundings.tonemap_agx_white = 10.0
+	surroundings.tonemap_agx_contrast = 1.5
+	# AgX leans grey; this gives back the colour of thatch and painted shutters.
+	surroundings.adjustment_enabled = true
+	surroundings.adjustment_saturation = 1.3
 	surroundings.glow_enabled = effects > 0
 	surroundings.glow_intensity = 0.35 if effects < 2 else 0.45
 	surroundings.glow_bloom = 0.04
 	# Where things meet, and in the corners of rooms.
 	surroundings.ssao_enabled = effects >= 1
-	surroundings.ssao_radius = 1.1 if in_person else 3.5
-	surroundings.ssao_intensity = 1.8 if in_person else 2.4
-	surroundings.ssao_power = 1.4
-	surroundings.ssao_detail = 0.6
-	surroundings.ssao_light_affect = 0.15
+	surroundings.ssao_radius = 1.2 if in_person else 3.5
+	surroundings.ssao_intensity = 2.2 if in_person else 3.0
+	surroundings.ssao_power = 1.5
+	surroundings.ssao_detail = 0.8
+	# Some of it in sunlight too, so that buildings sit on the ground and eaves shade the walls under them.
+	surroundings.ssao_light_affect = 0.35
 	surroundings.ssil_enabled = in_person and effects >= 2
 	surroundings.ssil_radius = 4.0
 	surroundings.ssil_intensity = 0.8
@@ -144,12 +170,45 @@ func _apply_to_window() -> void:
 	window.use_debanding = effects >= 1
 	window.mesh_lod_threshold = 2.0 if effects == 0 else 1.0
 	_apply_quality()
+	_apply_textures()
 	if DisplayServer.get_name() == "headless":
 		return
 	var wanted := Window.MODE_FULLSCREEN if fullscreen > 0 else Window.MODE_WINDOWED
 	if (window.mode == Window.MODE_FULLSCREEN) != (fullscreen > 0):
 		window.mode = wanted
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync > 0 else DisplayServer.VSYNC_DISABLED)
+
+
+## Up close, as one is in person, the finer pictures, unless effects are Low; from above, the plain ones, so that
+## looking over a whole town costs no more than it did. They are loaded the first time they are wanted.
+func show_close(close: bool) -> void:
+	if close != _close:
+		_close = close
+		_apply_textures()
+
+
+func ground_texture() -> TextureLayered:
+	return _texture(GROUND)
+
+
+func _apply_textures() -> void:
+	var sharp := _sharp()
+	if sharp == _shown_sharp:
+		return
+	_shown_sharp = sharp
+	RenderingServer.global_shader_parameter_set(&"surfaces", _texture(SURFACES))
+	detail_changed.emit()
+
+
+func _sharp() -> bool:
+	return _close and effects >= 1 and textures > 0 and ResourceLoader.exists(SURFACES[1]) and ResourceLoader.exists(GROUND[1])
+
+
+func _texture(paths: Array) -> TextureLayered:
+	var path: String = paths[int(_sharp())]
+	if not _loaded.has(path):
+		_loaded[path] = load(path)
+	return _loaded[path]
 
 
 ## How finely shadows, shade and mist are worked out.

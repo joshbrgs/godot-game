@@ -25,6 +25,7 @@ sound = &"spell"
 cooldown = 32.0
 duration = 0.0
 color = Color(1.000, 0.604, 0.290, 1)
+look = 1
 strike = SubResource("s1")
 shots = 1
 reach = 14.0

@@ -43,6 +43,8 @@ enum Formation { RING, LINE, WEDGE, TRAIL, BESIDE }
 @export var reach := 0.0
 @export var radius := 0.0
 @export var color := Color("ffd97a")
+## How it looks as it flies and lands. See [SpellEffects].
+@export_enum("Glow", "Fire", "Lightning", "Frost") var look := 0
 ## What hits enemies there: all at once within [member radius], or in shots that fly there and spread over it.
 ## Shots only hurt with their own [member AttackData.splash], for half the damage.
 @export var strike: AttackData

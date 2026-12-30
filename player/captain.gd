@@ -464,8 +464,9 @@ func take_over(next: Unit) -> void:
 	camera.environment = _surroundings
 	RenderingServer.global_shader_parameter_set(&"fog_floor", DIMMEST)
 	RenderingServer.global_shader_parameter_set(&"tall", 1.0)
-	# Sharper shadows close by, where one now looks from.
+	# Sharper shadows close by, where one now looks from, and finer pictures on everything.
 	_game.day_night.set_shadow_splits(true)
+	Settings.show_close(true)
 	if _vista == null:
 		_vista = Vista.new()
 		_vista.setup(_game.terrain)
@@ -1369,6 +1370,7 @@ func _leave_body() -> void:
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
 	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
 	_game.day_night.set_shadow_splits(false)
+	Settings.show_close(false)
 	if _vista:
 		_vista.hide()
 	if _undergrowth:
