@@ -821,7 +821,7 @@ blow), and `rig_build` and `rig_head`: orcs are tall and broad, dwarves short an
 
 Everyone with bones also has a face of their own, rolled once from their unit and their place in it
 (components/features.gd), so they look the same every time they are drawn and when they fall: skin, shirt, sleeves or
-bare forearms, trousers and boots (shaders/person.gdshader colours the body by the bone each point moves with), hair,
+bare forearms, trousers and boots (shaders/person.gdshader colours the body by the bone each point moves with; the mannequin is smoothed and its joints take the colour of what they join, so it reads as one body, with a sash at the waist in the team colour), hair,
 beard, scars, now and then an eyepatch, and a circlet for lords. Villagers are seldom scarred and wear homespun,
 soldiers have seen a fight or two, lords most of them, and are greyer, in good cloth. `rig_folk` gives each folk its
 own skins, hair and beards (green orcs with tusks, goblins with pointed ears, dwarves always bearded, fair elves), and
