@@ -94,5 +94,21 @@ great door, and a tall tower behind it under a spire in the owner's colours; it 
 it grows. `export_all(<project>/art/models/buildings)` writes `<building>_<tier>.glb` for all of them; bake each
 into the `.res` beside it.
 
+The other peoples' **Houses** and **Keeps** come from `art/blender/peoples.py`: the Vikingr's halls of dark staves with
+bowed walls under a roof of turf like an upturned boat, its keel rising to carved beasts at the ends; the Elves' hollow
+elder trees with galleries round them; the Dwarves' wheel-shaped doors in fronts of cut stone at the foot of a crag; the
+Orcs' log huts under domes of hides held down with bones; and the Goblins' clay mounds. Each house has two tiers, alone
+and in rows like the plain House, and each keep three. `export_all(<project>/art/models/buildings/peoples)` writes
+`<people>_house_<tier>_<goes_on>.glb` and `<people>_keep_<tier>.glb`; `baked_path()` in that file says which `.res` each
+is baked into (`<people>_house_<tier>.res` alone, `joined/<people>_house_<tier>_<goes_on>.res` in a row), where the
+factions look for them.
+
+The pieces delves are put together from come from `art/blender/dungeons.py`: floors with their ceilings, walls, posts,
+pillars and doors of the lost mine (rock held up by timber, rails, a vein of ore) and the temple (flagstones, dressed
+blocks, a statue in a niche, iron doors), and the chests, braziers, spiders' eggs and webs that every kind shares
+(`DelveRoom._model()` takes `<kind>_<piece>` before `delve_<piece>`, so the temple has its own bronze fire bowls).
+`export_all(<project>/art/models/interiors/dungeon)` writes `<piece>.glb`; bake each into
+`art/models/interiors/<piece>.res`.
+
 Rigged people (the roadmap's first graphics step) won't fit this: they need a second way to draw units, with `Skeleton3D`
 and `AnimationPlayer`.
