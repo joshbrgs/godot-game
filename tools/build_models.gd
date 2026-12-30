@@ -35,6 +35,7 @@ const HEALING := Color("8fe08a")
 const EMBER := Color("ffb347")
 const ORC := Color("6f8a4e")
 const ELDER_BARK := Color("83705a")
+const CRAG := Color("625c56")
 const CLAY := Color("8c6040")
 const GOBLIN := Color("93a84a")
 const DEMON := Color("8a3a3e")
@@ -43,7 +44,7 @@ const BEARD := Color("b0632f")
 const SURFACES: Dictionary[Color, Kit.Surface] = {
 	WOOD: Kit.Surface.WOOD, DARK_WOOD: Kit.Surface.WOOD, LIGHT_WOOD: Kit.Surface.WOOD,
 	STONE: Kit.Surface.STONE, DARK_STONE: Kit.Surface.STONE, PALE_STONE: Kit.Surface.STONE,
-	MOSSY_STONE: Kit.Surface.STONE, EARTH: Kit.Surface.PLAIN,
+	MOSSY_STONE: Kit.Surface.STONE, EARTH: Kit.Surface.PLAIN, CRAG: Kit.Surface.PLAIN,
 	THATCH: Kit.Surface.THATCH, SLATE: Kit.Surface.SHINGLES, WHITE: Kit.Surface.PLASTER,
 }
 
@@ -101,7 +102,7 @@ func _initialize() -> void:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
 			"daisies", "poppies", "bluebells", "wheat", "fish", "tome",
-			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "spoils", "trap", "tripwire", "spiked_log", "gravestone", "mine_door", "temple_door"]:
+			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "spoils", "trap", "buried_keg", "powder_charge", "tripwire", "spiked_log", "gravestone", "mine_door", "temple_door"]:
 		_save("nature/%s" % id, call("_" + (id if id != "temple_door" else "temple_gate")))
 	for id: String in ["great_hall", "feast", "inn"]:
 		_save("interiors/%s" % id, call("_room_" + id))
@@ -2082,34 +2083,49 @@ func _elves_keep(tier: int) -> Kit:
 	return kit
 
 
-## A block of stone with a gate that would do for a mountain, and chimneys that never rest.
+## A mountain with a gate in it. It gets higher with each tier, and more of its halls show.
 func _dwarves_keep(tier: int) -> Kit:
 	var kit := Kit.new()
-	var stone := DARK_STONE.lightened(0.12) if tier < 3 else STONE
-	kit.box(Vector3(7.6, 0.6, 7.6), Vector3.ZERO, DARK_STONE)
-	var height := 2.2 + 0.4 * tier
-	kit.box(Vector3(7.0, height, 6.6), Vector3.ZERO, stone)
-	kit.box(Vector3(7.3, 0.35, 6.9), Vector3.UP * height, stone.lightened(0.12))
-	kit.box(Vector3(7.12, 0.22, 6.72), Vector3.UP * (height - 0.5), Kit.team(0.95))
-	var second := height + 1.5 + 0.35 * tier
-	kit.box(Vector3(5.0, second, 4.6), Vector3(0, 0, -0.4), stone)
-	kit.box(Vector3(5.3, 0.3, 4.9), Vector3(0, second, -0.4), GOLD if tier == 3 else stone.lightened(0.12))
-	kit.box(Vector3(3.0, second + 1.3, 2.8), Vector3(0, 0, -0.6), stone)
-	kit.cylinder(1.0, 2.3, 1.1, Vector3(0, second + 1.3, -0.6), SLATE, Vector3(0, 45, 0), 4)
-	# The gate, between two pillars that hold a lintel.
-	kit.box(Vector3(3.6, height + 0.8, 0.9), Vector3(0, 0, 3.2), stone.lightened(0.05))
-	_door(kit, Vector3(0, 0.3, 3.62), 1.7, 2.1)
+	var stone := STONE.lightened(0.04 * tier)
+	var peak := 6.2 + 1.5 * tier
+	kit.cylinder(3.85, 4.0, 0.4, Vector3.ZERO, DARK_STONE, Vector3(0, 10, 0), 11)
+	_crag(kit, Vector3(0.1, 0.1, -0.55), 3.15, peak, 3, true)
+	_crag(kit, Vector3(-2.05, 0.1, -0.7), 1.8, peak * 0.66, 1, tier > 1)
+	_crag(kit, Vector3(2.1, 0.1, -1.2), 1.8, peak * 0.78, 4, true)
+	_crag(kit, Vector3(2.65, 0.1, 1.2), 1.2, peak * 0.36, 7)
+	_crag(kit, Vector3(-2.65, 0.1, 1.3), 1.2, peak * 0.3, 8)
+	# The gate, taller than any dwarf needs.
+	var gate := 2.8 + 0.15 * tier
+	kit.box(Vector3(3.9, gate, 2.2), Vector3(0, 0, 1.7), stone)
+	kit.box(Vector3(4.25, 0.35, 2.5), Vector3(0, gate, 1.7), stone.lightened(0.14))
+	kit.box(Vector3(4.0, 0.22, 2.3), Vector3(0, gate - 0.4, 1.7), Kit.team(0.95))
+	_door(kit, Vector3(0, 0.3, 2.84), 1.6, 2.0)
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.5, 2.7, 0.5), Vector3(1.35 * side, 0, 3.6), PALE_STONE)
-		kit.box(Vector3(0.12, 0.6, 0.1), Vector3(1.35 * side, 1.4, 3.86), EMBER)
-		kit.box(Vector3(0.8, 1.6, 0.08), Vector3(2.6 * side, 0.7, 3.34), Kit.team(1.15))
-		_banner(kit, Vector3(3.2 * side - 0.3, height, 2.8), 2.0, 0.8)
-	kit.box(Vector3(3.4, 0.45, 0.6), Vector3(0, 2.7, 3.6), GOLD if tier > 1 else PALE_STONE)
+		# Guardians out of stone, who lean on their hammers.
+		var at := Vector3(1.65 * side, 0, 3.3)
+		kit.box(Vector3(0.95, 0.4, 0.9), at, DARK_STONE)
+		kit.cylinder(0.34, 0.44, 1.05, at + Vector3.UP * 0.4, PALE_STONE, Vector3.ZERO, 7)
+		kit.box(Vector3(0.86, 0.3, 0.46), at + Vector3.UP * 1.3, PALE_STONE)
+		kit.ball(0.24, at + Vector3.UP * 1.55, PALE_STONE, 1.1)
+		kit.cone(0.22, 0.5, at + Vector3(0, 1.75, 0.2), PALE_STONE.lightened(0.08), Vector3(180, 0, 0), 5)
+		kit.cylinder(0.12, 0.27, 0.22, at + Vector3.UP * 1.95, GOLD if tier > 1 else IRON, Vector3.ZERO, 7)
+		kit.box(Vector3(0.08, 1.0, 0.08), at + Vector3(0, 0.4, 0.42), DARK_IRON)
+		kit.box(Vector3(0.44, 0.24, 0.24), at + Vector3(0, 0.4, 0.42), IRON)
+		_banner(kit, Vector3(3.0 * side - 0.3, 0, 2.6), 3.2, 0.9)
+		kit.box(Vector3(0.18, 0.5, 0.1), Vector3(1.05 * side, 1.5, 2.82), EMBER)
+	kit.box(Vector3(2.5, 0.4, 0.5), Vector3(0, 2.4, 2.75), GOLD if tier > 1 else PALE_STONE)
+	# Halls look out of the mountain, one row above the other.
+	for row in tier:
+		var up := gate + 0.55 + 1.3 * row
+		var out := 1.9 - 0.5 * row
+		var wide := 2.7 - 0.6 * row
+		kit.box(Vector3(wide, 1.0, 1.7), Vector3(0, up, out - 1.0), stone)
+		kit.box(Vector3(wide + 0.25, 0.18, 1.9), Vector3(0, up + 1.0, out - 1.0), GOLD if tier == 3 and row == 2 else stone.lightened(0.14))
+		for i in 3 - row % 2:
+			var x := (i - (2 - row % 2) / 2.0) * wide / 3.2
+			kit.box(Vector3(0.34, 0.6, 0.1), Vector3(x, up + 0.2, out - 0.17), EMBER)
 	for i in tier + 1:
-		var at := Vector3(-2.9 + 5.8 * (i % 2), 0, -2.6 + 2.6 * (i / 2))
-		kit.cylinder(0.42, 0.55, second + 1.2, at, DARK_STONE, Vector3.ZERO, 8)
-		kit.cylinder(0.5, 0.5, 0.25, at + Vector3.UP * (second + 1.2), IRON, Vector3.ZERO, 8)
-		kit.cylinder(0.32, 0.32, 0.08, at + Vector3.UP * (second + 1.42), EMBER, Vector3.ZERO, 8)
+		_chimney(kit, Vector3([-1.75, 1.75, -3.2, 3.3][i], 0, [0.4, 0.4, -2.2, -2.6][i]), peak * [0.62, 0.55, 0.5, 0.45][i], 0.36)
 	return kit
 
 
@@ -2338,7 +2354,7 @@ func _window(kit: Kit, at: Vector3, turn := 0.0) -> void:
 const ROWS: Dictionary[String, Array] = {
 	"vikingr_": [Color("5b4433"), WOOD, THATCH, 1.9, 0.6],
 	"elves_": [],
-	"dwarves_": [STONE, PALE_STONE, SLATE, 0.8, 0.8],
+	"dwarves_": [],
 	"orcs_": [],
 	"goblins_": [],
 }
@@ -2349,6 +2365,7 @@ const ROWS: Dictionary[String, Array] = {
 func _row_house(people: String, tier: int, goes_on: int) -> Kit:
 	match people:
 		"goblins_": return _row_mounds(tier, goes_on)
+		"dwarves_": return _row_rocks(tier, goes_on)
 		"orcs_": return _row_huts(tier, goes_on)
 		"elves_": return _row_trees(tier, goes_on)
 	var kit := Kit.new()
@@ -2469,22 +2486,74 @@ func _row_trees(tier: int, goes_on: int) -> Kit:
 	return kit
 
 
-## Half under the ground, with a round door.
+## A rock with a round door in it. The chimney gives away that somebody is at home.
 func _dwarves_house(tier: int) -> Kit:
 	var kit := Kit.new()
-	var size := Vector3(2.6 + 0.3 * tier, 1.0 + 0.35 * tier, 2.3)
-	kit.box(size, Vector3.ZERO, STONE)
-	kit.box(Vector3(size.x + 0.3, 0.25, size.z + 0.3), Vector3.UP * size.y, PALE_STONE)
-	kit.box(Vector3(size.x - 0.5, 0.5, size.z - 0.5), Vector3.UP * (size.y + 0.25), SLATE)
-	kit.box(Vector3(size.x + 0.06, 0.12, size.z + 0.06), Vector3.UP * (size.y - 0.25), Kit.team(1.0))
-	kit.cylinder(0.46, 0.46, 0.14, Vector3(-0.4, 0.5, size.z / 2.0 - 0.02), DARK_WOOD, Vector3(90, 0, 0), 10)
-	kit.cylinder(0.36, 0.36, 0.2, Vector3(-0.4, 0.5, size.z / 2.0 - 0.02), HOLLOW, Vector3(90, 0, 0), 10)
-	_window(kit, Vector3(0.7, 0.55, size.z / 2.0))
-	_window(kit, Vector3(size.x / 2.0, 0.55, 0.0), 90.0)
-	kit.cylinder(0.26, 0.34, size.y + 1.3, Vector3(size.x * 0.32, 0, -0.65), DARK_STONE, Vector3.ZERO, 7)
-	kit.cylinder(0.2, 0.2, 0.06, Vector3(size.x * 0.32, size.y + 1.28, -0.65), EMBER, Vector3.ZERO, 7)
+	_crag(kit, Vector3(-0.1, 0, -0.35), 1.45, 1.7 + 0.8 * (tier - 1), 2)
+	_crag(kit, Vector3(0.95, 0, -0.55), 0.8, 1.2 + 0.5 * (tier - 1), 5)
+	_burrow_front(kit, Vector3(-0.1, 0, 0.95), tier)
+	_chimney(kit, Vector3(0.75, 0, -0.5), 2.3 + 0.9 * (tier - 1), 0.24)
 	if tier == 2:
-		kit.box(Vector3(0.9, 0.7, 0.6), Vector3(-0.8, 0, 0.9 + 0.1), WOOD)
+		kit.box(Vector3(0.8, 0.6, 0.6), Vector3(1.15, 0, 0.95), WOOD)
+		kit.ball(0.2, Vector3(1.0, 0.55, 0.95), ORE, 0.8)
+		kit.ball(0.2, Vector3(1.32, 0.55, 0.9), GOLD, 0.8)
+	return kit
+
+
+## Rock in steps, each turned against the one below. [param luck] makes each one different.
+func _crag(kit: Kit, at: Vector3, wide: float, high: float, luck: int, snow := false) -> void:
+	var rock := CRAG.lightened(0.025 * (luck % 3))
+	var steps := 4
+	var below := wide
+	for i in steps:
+		var next: float = wide * [0.84, 0.6, 0.32, 0.03][i]
+		var turned := mini(i, 2) # The peak goes on where the rock below it ends.
+		var aside := Vector3(sin(luck * 2.1 + turned * 1.7), 0, cos(luck * 1.3 + turned * 2.3)) * wide * 0.07 * turned
+		var color := rock.lightened(0.03 * ((i + luck) % 3)) if not snow or i < 3 else SNOW
+		kit.cylinder(next, below, high * [0.26, 0.26, 0.26, 0.22][i] + 0.04, at + aside + Vector3.UP * high * [0.0, 0.26, 0.52, 0.78][i], color, Vector3(0, luck * 37 + turned * 29, 0), 7)
+		below = next * 0.98
+	for i in 5:
+		var angle := TAU * i / 5.0 + luck
+		kit.box(Vector3(0.34, 0.3, 0.3) * wide * 0.7, at + Vector3(sin(angle), 0, cos(angle)) * wide * 0.92, rock.darkened(0.1 * (i % 2)), Vector3(8 * (i % 3), luck * 20 + i * 47, 10))
+
+
+## Cut stone in front of the rock, with a door like a wheel.
+func _burrow_front(kit: Kit, at: Vector3, tier: int) -> void:
+	kit.box(Vector3(1.75, 1.45, 0.5), at, STONE)
+	kit.box(Vector3(1.95, 0.2, 0.62), at + Vector3.UP * 1.45, PALE_STONE)
+	kit.box(Vector3(1.8, 0.1, 0.54), at + Vector3.UP * 1.3, Kit.team(1.0))
+	kit.cylinder(0.56, 0.56, 0.1, at + Vector3(-0.2, 0.65, 0.22), PALE_STONE, Vector3(90, 0, 0), 12)
+	kit.cylinder(0.46, 0.46, 0.12, at + Vector3(-0.2, 0.65, 0.24), DARK_WOOD, Vector3(90, 0, 0), 12)
+	kit.box(Vector3(0.9, 0.06, 0.04), at + Vector3(-0.2, 0.62, 0.36), DARK_IRON)
+	kit.ball(0.05, at + Vector3(0.08, 0.6, 0.38), GOLD, 1.0)
+	_window(kit, at + Vector3(0.6, 0.55, 0.25))
+	if tier == 2:
+		kit.box(Vector3(1.4, 0.95, 0.4), at + Vector3(0, 1.62, -0.2), STONE)
+		kit.box(Vector3(1.55, 0.16, 0.5), at + Vector3(0, 2.55, -0.2), PALE_STONE)
+		for x: float in [-0.35, 0.35]:
+			_window(kit, at + Vector3(x, 1.9, 0.0))
+
+
+func _chimney(kit: Kit, at: Vector3, high: float, wide: float) -> void:
+	kit.cylinder(wide * 0.8, wide, high, at, DARK_STONE.darkened(0.15), Vector3.ZERO, 7)
+	kit.cylinder(wide * 0.98, wide * 0.98, 0.14, at + Vector3.UP * high, IRON, Vector3.ZERO, 7)
+	kit.cylinder(wide * 0.6, wide * 0.6, 0.05, at + Vector3.UP * (high + 0.13), EMBER, Vector3.ZERO, 7)
+
+
+## A ridge with several doors.
+func _row_rocks(tier: int, goes_on: int) -> Kit:
+	var kit := Kit.new()
+	var left := -2.0 if goes_on & 1 else -1.5
+	var right := 2.0 if goes_on & 2 else 1.5
+	var high := 1.45 if tier == 1 else 2.35
+	kit.box(Vector3(right - left, 0.2, 2.8), Vector3((left + right) / 2.0, 0, 0), DARK_STONE)
+	kit.within(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(left, 0.1, -0.35)))
+	kit.cylinder(high if tier == 1 else 1.45, high if tier == 1 else 1.45, right - left, Vector3(0.0 if tier == 1 else -0.7, 0, 0), CRAG, Vector3(0, 22.5, 0), 8)
+	kit.within(Transform3D.IDENTITY)
+	_crag(kit, Vector3(-0.7, 0.05, -0.45), 1.15, high + 0.75, goes_on + 1)
+	_crag(kit, Vector3(0.85, 0.05, -0.5), 1.0, high + 0.35, goes_on + 4)
+	_burrow_front(kit, Vector3(-0.35, 0.05, 0.98), tier)
+	_chimney(kit, Vector3(0.95, 0, -0.45), high + 1.0, 0.24)
 	return kit
 
 
@@ -2913,6 +2982,38 @@ func _fallen() -> Kit:
 	kit.box(Vector3(0.06, 0.24, 0.06), Vector3(-0.075, 1.1, -1.15), LEATHER, Vector3(0, 0, 4))
 	kit.cylinder(0.36, 0.36, 0.06, Vector3(0.66, 0.04, 0.05), Kit.team(1.1), Vector3(8, 0, 6), 10)
 	return kit.cylinder(0.1, 0.1, 0.1, Vector3(0.66, 0.05, 0.05), STEEL, Vector3(8, 0, 6), 6)
+
+
+func _keg(kit: Kit, at: Vector3, size: float) -> void:
+	for part: Array in [[0.0, 0.8, 1.0], [0.5, 1.0, 0.8]]:
+		kit.cylinder(0.3 * size * part[2], 0.3 * size * part[1], 0.5 * size, at + Vector3.UP * part[0] * size, WOOD, Vector3.ZERO, 9)
+	for up: float in [0.12, 0.46, 0.8]:
+		var wide := 0.3 * size * (1.02 if up == 0.46 else 0.93)
+		kit.cylinder(wide, wide, 0.06 * size, at + Vector3.UP * up * size, DARK_IRON, Vector3.ZERO, 9)
+	kit.cylinder(0.05 * size, 0.05 * size, 0.04, at + Vector3.UP * size, HOLLOW, Vector3.ZERO, 6)
+
+
+## Only the lid shows, under some earth.
+func _buried_keg() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.62, 0.7, 0.05, Vector3.ZERO, Color("4a3b2b"), Vector3(0, 11, 0), 9)
+	kit.cylinder(0.32, 0.32, 0.1, Vector3.ZERO, WOOD, Vector3.ZERO, 10)
+	kit.cylinder(0.34, 0.34, 0.05, Vector3.UP * 0.03, DARK_IRON, Vector3.ZERO, 10)
+	kit.box(Vector3(0.16, 0.06, 0.1), Vector3(0, 0.1, 0), IRON)
+	kit.rod(Vector3(0.06, 0.14, 0), Vector3(0.6, 0.03, 0.2), 0.015, CLOTH, 4)
+	for i in 6:
+		kit.box(Vector3(0.24, 0.1, 0.18), Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 6.0) * 0.58, Color("5a4a36").lightened(0.06 * (i % 3)), Vector3(0, -i * 60.0, 0))
+	return kit.box(Vector3(0.05, 0.02, 0.26), Vector3(0.62, 0.06, 0.24), Kit.team(1.0))
+
+
+func _powder_charge() -> Kit:
+	var kit := Kit.new()
+	_keg(kit, Vector3(-0.3, 0, 0), 0.8)
+	_keg(kit, Vector3(0.32, 0, 0.08), 0.8)
+	_keg(kit, Vector3(0, 0.8, 0.02), 0.72)
+	kit.rod(Vector3(0, 1.52, 0.02), Vector3(0.16, 1.72, 0.1), 0.022, CLOTH, 4)
+	kit.ball(0.07, Vector3(0.16, 1.68, 0.1), EMBER, 1.0)
+	return kit.box(Vector3(0.42, 0.16, 0.44), Vector3(0, 1.05, 0.02), Kit.team(1.0))
 
 
 ## Stakes in a pit, half hidden under twigs, with a rag that tells its owner whose it is.

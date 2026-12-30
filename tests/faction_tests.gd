@@ -105,9 +105,9 @@ func test_upgrades_of_the_newer_factions() -> void:
 	_check(_barracks().train_speed() > 1.15, "Goblins are quick to join")
 	await _with(&"dwarves")
 	var cannon := _unit(&"steam_cannon", 0, Vector3.ZERO)
-	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.12), "Dwarves know their engines")
+	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.2), "Dwarves know their engines")
 	game.research.complete(0, game.research.get_technology(&"black_powder"))
-	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.32) and cannon.attacker.reach > cannon.data.attack.reach, "and powder helps")
+	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.4) and cannon.attacker.reach > cannon.data.attack.reach, "and powder helps")
 
 
 func test_trolls_and_sappers_bring_down_buildings() -> void:

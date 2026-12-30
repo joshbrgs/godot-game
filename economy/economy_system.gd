@@ -210,7 +210,10 @@ func _earn(building: Building, amount: float) -> void:
 	amount *= building.income_multiplier()
 	match building.data.income_kind:
 		Account.Kind.GOLD: owner.gold_income += amount
-		Account.Kind.ORE: owner.ore_income += amount
+		Account.Kind.ORE:
+			owner.ore_income += amount
+			var faction := _game.faction_of(building.owner_id)
+			owner.gold_income += amount * faction.veins if faction else 0.0
 		Account.Kind.FOOD: owner.food_income += amount
 
 

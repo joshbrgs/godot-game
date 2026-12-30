@@ -59,6 +59,7 @@ var climbs := ClimbSystem.new()
 var appetite := AppetiteSystem.new()
 var blight := Blight.new()
 var groves := ElderGroves.new()
+var powder := PowderSystem.new()
 var renown := RenownSystem.new()
 var tradesfolk := Tradesfolk.new()
 @onready var entities: Entities = $Entities
@@ -161,13 +162,14 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["RenownSystem", renown]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["PowderSystem", powder], ["RenownSystem", renown]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
 	appetite.setup(self)
 	blight.setup(self)
 	groves.setup(self)
+	powder.setup(self)
 	renown.setup(self)
 	tradesfolk.name = "Tradesfolk"
 	add_child(tradesfolk)
@@ -301,6 +303,7 @@ func save_state() -> Dictionary:
 		traps = traps.save_state(),
 		blight = blight.save_state(),
 		groves = groves.save_state(),
+		powder = powder.save_state(),
 		renown = renown.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
@@ -344,6 +347,7 @@ func _load_pending() -> bool:
 	traps.load_state(state.get("traps", []))
 	blight.load_state(state.get("blight", []))
 	groves.load_state(state.get("groves", {}))
+	powder.load_state(state.get("powder", []))
 	renown.load_state(state.get("renown", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)

@@ -13,6 +13,11 @@ const COST := 15.0
 const COST_OF_WOODCRAFT := 8.0
 const MOST_OF_WOODCRAFT := 20
 const WORSE := 1.5
+## What powder costs instead ([member Faction.has_powder]): wood, and ore for a keg to be buried and for a charge.
+const KEG_WOOD := 10.0
+const KEG_ORE := 20.0
+const CHARGE_ORE := 40.0
+const KEG := preload("res://art/models/nature/buried_keg.res")
 ## What whoever takes one apart gets back.
 const SCRAP := 8.0
 const MOST := 12
@@ -52,6 +57,8 @@ class Trap:
 	## Who has found it.
 	var known: Dictionary[int, bool] = {}
 	var model: Node3D
+	## Explodes; see [PowderSystem].
+	var is_keg := false
 	## Null for a pit.
 	var log: Node3D
 
@@ -72,19 +79,35 @@ func count(player_id: int) -> int:
 
 
 ## The middle of the closest stretch of road, or gap between trees in the woods, with room for one. Null if there is none.
-func spot_near(point: Vector3, reach := REACH) -> Variant:
+func spot_near(point: Vector3, reach := REACH, for_keg := false) -> Variant:
 	if _game.terrain.is_indoors(point.x):
 		return null
 	if _game.time_played >= _spots_until:
 		_spots_until = _game.time_played + REMEMBERED
 		_spots.clear()
-	var key := [point.snappedf(0.5), reach]
+	var key := [point.snappedf(0.5), reach, for_keg]
+	if for_keg and not _spots.has(key):
+		_spots[key] = _spot_for_keg(point, reach)
 	if not _spots.has(key):
 		var road: Variant = _spot_on_road(point, reach)
 		var path: Variant = _spot_in_woods(point, reach)
 		_spots[key] = path if road == null or (path != null and _flat(path - point) < _flat(road - point)) else road
 	var spot: Variant = _spots[key]
 	return spot if spot != null and not _is_taken(spot) else null
+
+
+## Where that squad would lay one: at an enemy's walls or right where it stands if it has powder.
+func spot_for(unit: Unit, point: Vector3, reach := REACH) -> Variant:
+	var at: Variant = _game.powder.spot_for(unit.owner_id, point, reach)
+	return at if at != null else spot_near(point, reach, _game.powder.knows(unit.owner_id))
+
+
+func _spot_for_keg(point: Vector3, reach: float) -> Variant:
+	var road: Variant = _spot_on_road(point, reach)
+	if road != null:
+		return road
+	var at := Vector3(point.x, _game.terrain.height_at(point.x, point.z), point.z)
+	return at if at.y > Terrain.WATER_LEVEL and _game.placement.building_id_at(at) == 0 and _flat(_game.navigation.closest_point(at) - at) < 0.5 else null
 
 
 static func _flat(offset: Vector3) -> float:
@@ -165,7 +188,13 @@ func _knows_woods(player_id: int) -> bool:
 
 
 func cost(player_id: int) -> float:
+	if _game.powder.knows(player_id):
+		return KEG_WOOD
 	return COST_OF_WOODCRAFT if _knows_woods(player_id) else COST
+
+
+func cost_in_ore(player_id: int, is_charge := false) -> float:
+	return (CHARGE_ORE if is_charge else KEG_ORE) if _game.powder.knows(player_id) else 0.0
 
 
 func most(player_id: int) -> int:
@@ -173,21 +202,28 @@ func most(player_id: int) -> int:
 
 
 ## Why that player can't lay another one, or empty.
-func trouble(player_id: int) -> String:
-	if count(player_id) >= most(player_id):
+func trouble(player_id: int, is_charge := false) -> String:
+	if not is_charge and count(player_id) >= most(player_id):
 		return "You can't keep track of more than %d traps" % most(player_id)
 	if _game.economy.account(player_id).wood < cost(player_id):
 		return "A trap takes %d wood" % roundi(cost(player_id))
+	if _game.economy.account(player_id).ore < cost_in_ore(player_id, is_charge):
+		return "%s takes %d ore" % ["A charge" if is_charge else "A keg", roundi(cost_in_ore(player_id, is_charge))]
 	return ""
 
 
 ## Only [LayState] and [LayTrapCommand] call this. Returns whether it is there now.
-func lay(player_id: int, at: Vector3) -> bool:
-	var reason := trouble(player_id)
+func lay(player_id: int, at: Vector3, unit_id := 0) -> bool:
+	var is_charge := _game.powder.is_at_target(player_id, at)
+	var reason := trouble(player_id, is_charge)
 	if reason:
 		EventBus.notice.emit(player_id, reason)
 		return false
 	_game.economy.account(player_id).wood -= cost(player_id)
+	_game.economy.account(player_id).ore -= cost_in_ore(player_id, is_charge)
+	if is_charge:
+		_game.powder.light(at, player_id, unit_id)
+		return true
 	_add(at, player_id)
 	return true
 
@@ -197,7 +233,10 @@ func _add(at: Vector3, player_id: int, known: Dictionary[int, bool] = {}) -> voi
 	trap.at = at
 	trap.owner_id = player_id
 	trap.known = known
-	if _game.roads.road_in(Vector2i((Vector2(at.x, at.z) / RoadSystem.CELL).floor())) == RoadSystem.Kind.NONE and _game.forest.count_near(Vector2(at.x, at.z), WOODS_RADIUS) > 0:
+	trap.is_keg = _game.powder.knows(player_id)
+	if trap.is_keg:
+		trap.model = _part(KEG, player_id)
+	elif _game.roads.road_in(Vector2i((Vector2(at.x, at.z) / RoadSystem.CELL).floor())) == RoadSystem.Kind.NONE and _game.forest.count_near(Vector2(at.x, at.z), WOODS_RADIUS) > 0:
 		_hang(trap)
 	else:
 		trap.model = _part(MODEL, player_id)
@@ -268,6 +307,11 @@ func _physics_process(_delta: float) -> void:
 
 
 func _spring(trap: Trap, unit: Unit) -> void:
+	if trap.is_keg:
+		_game.powder.explode(trap.at, trap.owner_id)
+		EventBus.notice.emit(trap.owner_id, "Somebody walked into your trap")
+		sprung.emit(trap.at, unit)
+		return
 	var before := unit.health.current
 	var most := unit.health.maximum
 	var worse := WORSE if _knows_woods(trap.owner_id) else 1.0

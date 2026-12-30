@@ -19,7 +19,7 @@ func physics_update(delta: float) -> void:
 		unit.mover.stop()
 		_left -= delta
 		if _left <= 0.0:
-			unit.game.traps.lay(unit.owner_id, _at)
+			unit.game.traps.lay(unit.owner_id, _at, unit.entity_id)
 			unit.finish_order()
 	elif not unit.mover.is_moving():
 		unit.finish_order()

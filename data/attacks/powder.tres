@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://components/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+damage = 450.0
+kind = 3
+siege = true
+multipliers = Dictionary[int, float]({0: 0.15, 1: 0.2, 2: 0.15, 4: 0.3})
+hit_sound = &"crash"

@@ -164,6 +164,18 @@ def crash():
     return mix(1.4, *out)
 
 
+def blast():
+    """Black powder: a crack, a boom that shakes the ground, and what comes down afterwards."""
+    crack = band(noise(2.2), 400, 7000) * decay(2.2, 0.035)
+    boom = tone(glide(120, 28, 2.2, 0.12), 2.2) * decay(2.2, 0.4) * 1.5 + band(noise(2.2), 30, 500) * decay(2.2, 0.35) * 1.6
+    return mix(2.4, (0, crack), (0, boom), *[(some(0.35, 1.8), some(0.05, 0.25) * stone()) for _ in range(14)])
+
+
+def fuse():
+    seconds = 6.0
+    return band(noise(seconds), 3000, 9500) * swell(seconds, 0.05, 0.3) * wander(seconds, 25)
+
+
 def stone():
     return band(noise(0.15), some(500, 1100), some(1800, 3500)) * decay(0.15, some(0.008, 0.02))
 
@@ -650,7 +662,7 @@ def fire():
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
-    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
+    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), blast: (2, 0.95), fuse: (1, 0.4), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
     pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),

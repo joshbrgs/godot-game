@@ -209,7 +209,7 @@ func _add_upgrades(options: Array[Option]) -> void:
 			&"archery_range": score = 0.55 if second else 0.5
 			&"smithy": score = (0.52 if second else 0.47) + (0.1 if _are_smiths() else 0.0)
 			&"shrine": score = 0.45
-			&"mine": score = 0.55
+			&"mine": score = 0.62 if _has_powder() else 0.55
 			&"mill": score = 0.53
 			&"tavern": score = 0.56
 			&"boathouse": score = 0.5
@@ -234,6 +234,10 @@ func _add_research(options: Array[Option]) -> void:
 				continue
 			offered[technology] = true # In one place at a time.
 			options.append(Option.new(_research_score(technology), technology.cost, _research.bind(building, technology)))
+
+
+func _has_powder() -> bool:
+	return _ai.game.powder.knows(_ai.player_id)
 
 
 func _are_smiths() -> bool:
@@ -367,7 +371,7 @@ func _add_buildings(options: Array[Option]) -> void:
 	# Engines to break walls with, once a Stronghold allows them.
 	var works := _ai.game.get_building_data(&"siege_works")
 	if works and _count(&"siege_works") < 1 and barracks >= 1 and markets >= 2 and economy.base_tier(_ai.player_id) >= works.base_tier:
-		_add_building(options, 0.56, &"siege_works", _place_in_base)
+		_add_building(options, 0.68 if _has_powder() else 0.56, &"siege_works", _place_in_base)
 	var trees: Variant = _nearest_trees()
 	if trees != null and _walk_from(trees) > LONG_WALK:
 		_add_building(options, 0.86, &"lumber_yard", _place_near_trees)

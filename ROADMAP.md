@@ -21,7 +21,7 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 1. **What the play logs show**: the first half hour above all, then pace and prices.
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Each people its own way to play**: the Dwarves next, then the Vikingr and the Empire; see [below](#the-peoples).
+3. **Each people its own way to play**: the Vikingr next, then the Empire; see [below](#the-peoples).
 4. **Moats**: see below.
 
 ## Towns and earth, what is left
@@ -44,14 +44,9 @@ The others walk, look around, fight and talk on their own; see the [README](READ
 ## The peoples
 
 Each should play, look and be fought differently. The [Goblins](README.md#goblins), the [Orcs](README.md#orcs) and
-the [Elves](README.md#elves) do. What the others
+the [Elves](README.md#elves) do, and so do the [Dwarves](README.md#dwarves). What the others
 are to become:
 
-- **Dwarves: stone and powder.**
-  - Fantastic miners, with mighty walls and siege engines.
-  - They dabble in explosives: charges under walls, kegs, mines in the ground.
-  - Later, **keeps inside mountains**: like a great mine, with halls and workshops in the rock, and a courtyard large enough to gather and
-    hold an army in. This needs building sites on mountains, and rooms that armies can fight in, not just a captain.
 - **Vikingr: the sea and the axe.**
   - Great on the water, and they carry home extra loot from battles and raids.
   - Powerful with axes.
@@ -59,6 +54,12 @@ are to become:
 - **The Empire: gold and knights.** The way it is headed already.
   - Gold comes in more readily than for anybody else.
   - Armies built around knights and heavy cavalry.
+
+For the Dwarves, still missing:
+
+- **Keeps inside mountains**: like a great mine, with halls and workshops in the rock, and a courtyard large enough to gather and hold an army in. This needs
+  building sites on mountains, and rooms that armies can fight in, not just a captain. So far their keeps only look like mountains.
+- Tunnels under walls, and engines or stores of powder that blow up when they are hit.
 
 For the Orcs and the Elves, still missing:
 

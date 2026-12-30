@@ -288,7 +288,7 @@ Choose yours under New match; opponents get different ones as long as there are 
 | The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks and archery ranges train 10% slower | Arcane Wards: Battlemages learn the Ward |
 | The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Longship for Ferry | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +12% damage and +8% reach, 15% less from magic; see below | Buildings -15% health, Swordsmen and Ironguards -8% | Silverwood Bows: Glade Wardens reach further and hit harder |
-| The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
+| The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +35% health, siege engines +20% health and damage, ore 30% faster, mines +25%; see below | Army 8% slower, wood 15% slower, Riders -12% health | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | 12% less from blades and arrows, whoever fights up close +8% damage, the best smiths; see below | 10% more from magic, markets -15%, armies train 10% slower | Blood Oath: Ravagers learn the Blood Oath |
 | The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks, archery ranges and stables train 35% faster, and most of it is cheap; see below | Buildings -12% health, homes -45% | Bigger Kegs: Sappers hit harder and run faster |
 
@@ -296,6 +296,18 @@ A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.F
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
 standard unit it counts as, so upgrades and abilities for that one work for it too. Use
 `Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
+
+### Dwarves
+
+- **Gold in the rock** (`veins`). Their mines bring in gold with the ore: 35% as much.
+- **Powder charges** (`has_powder`, `PowderSystem`). Any squad next to an enemy building can set one with J (LT + LB), the button, or in person by looking
+  down at the foot of the wall: 10 wood and 40 ore. The fuse burns for 6 seconds, and then the charge does 450 damage to the building and hurts every enemy
+  within 4 m. A ram needs about 16 seconds for that. Enemies who reach the charge put it out, unless one of the Dwarves' squads stands guard over it. Camps in the wild
+  are left alone.
+- **Buried kegs** instead of pits and lines: on a road, or in any open ground, for 10 wood and 20 ore. Whoever steps on one blows up, and whoever stands next to
+  him. They are found and taken apart like any [trap](#traps). Powder never hurts its own side.
+- **Homes and keeps out of rock.** A home is a boulder with a round door, and a keep a mountain with a gate, which gets higher with each tier.
+- To put a ladder rather than a charge against a wall, use its button.
 
 ### Orcs
 
@@ -974,6 +986,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] Dwarves who find gold in the rock, blow up walls and bury kegs of powder, with keeps like mountains
 - [x] Orcs with thick skin, great smiths and huts; Elves whose keeps are Elder Trees in woods that close in, who heal alone and are masters of traps
 - [x] Goblins that eat meat, never sleep, climb walls and kill the land around them; names for cruelty and mercy
 - [x] An opening on the road in first person, and lessons for the basics

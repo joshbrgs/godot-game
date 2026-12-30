@@ -370,7 +370,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"sneak") or (held and event.is_action_pressed(&"cancel")):
 		sneak()
 	elif event.is_action_pressed(&"raise_ladder") or (held and event.is_action_pressed(&"select_army")):
-		if ladder_wall():
+		if ladder_wall() and not can_blast():
 			raise_ladder()
 		else:
 			lay_trap()
@@ -779,7 +779,14 @@ func raise_ladder() -> void:
 func can_lay_trap() -> bool:
 	return Array(selection.unit_ids()).any(func(id: int) -> bool:
 		var unit := game.entities.get_unit(id)
-		return TrapSystem.may_lay(unit) and game.traps.spot_near(unit.global_position) != null)
+		return TrapSystem.may_lay(unit) and game.traps.spot_for(unit, unit.global_position) != null)
+
+
+## Whether that would be a powder charge against a building.
+func can_blast() -> bool:
+	return Array(selection.unit_ids()).any(func(id: int) -> bool:
+		var unit := game.entities.get_unit(id)
+		return TrapSystem.may_lay(unit) and game.powder.spot_for(unit.owner_id, unit.global_position) != null)
 
 
 func lay_trap() -> void:

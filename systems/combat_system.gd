@@ -518,6 +518,21 @@ func _splash(projectile: Projectile) -> void:
 			hit(projectile.attack, projectile.attacker_id, target, projectile.multiplier * 0.5)
 
 
+## Everything there that is hostile to that player, the less the further away.
+func explode(attack: AttackData, at: Vector3, radius: float, owner_id: int, attacker_id := 0) -> void:
+	_game.forest.blast(at, radius)
+	blasted.emit(at, radius)
+	var targets: Array[Health] = []
+	for unit in units_near(at, radius):
+		targets.append(unit.health)
+	for building in _buildings_near(at, radius):
+		targets.append(building.health)
+	for target in targets:
+		var away := target.distance_to(at)
+		if are_enemies(target.owner_id, owner_id) and away <= radius and not target.is_dead():
+			hit(attack, attacker_id, target, 1.0 if target.entity is Building else lerpf(1.0, 0.5, away / radius))
+
+
 func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % GRID_INTERVAL == 0:
 		_grid.rebuild(_game.entities.awake_units())

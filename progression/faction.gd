@@ -38,6 +38,10 @@ extends Resource
 @export var woodcraft := false
 ## The woods close in around their keeps; see [ElderGroves].
 @export var grows_woods := false
+## Sets powder charges at buildings, and buries kegs instead of digging pits; see [PowderSystem].
+@export var has_powder := false
+## How much gold comes out of their mines with the ore, as a share of it; see [EconomySystem].
+@export var veins := 0.0
 ## What they call a keep, if anything else.
 @export var keep_name := ""
 ## Ids of buildings that they have no use for.

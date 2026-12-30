@@ -52,6 +52,10 @@ const TRAP_EVERY := 50.0
 const TRAP_WOOD := 220.0
 ## Until then, wood is better spent on homes and soldiers.
 const TRAPS_AFTER := 480.0
+## How often to set a powder charge, from how close, and how much ore to keep.
+const BLAST_EVERY := 7.0
+const BLAST_FROM := 9.0
+const BLAST_RESERVE := 40.0
 
 var under_attack := false
 
@@ -61,6 +65,7 @@ var _target_id := 0
 ## When to give up on taking a camp; 0 when not out to do so.
 var _raid_until := 0.0
 var _waves := 0
+var _next_blast := 0.0
 ## Who stands guard on which section of rampart.
 var _guards: Dictionary[int, int] = {}
 ## Where the force is looking for something to attack.
@@ -104,7 +109,7 @@ func think() -> void:
 	if _ai.home() == null:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
-		return u.data.attack != null and not _ai.is_patient(u) and not (u.order and u.order.state in [&"Garrison", &"Lay"]))
+		return u.data.attack != null and not _ai.is_patient(u) and not (u.order and (u.order.state == &"Garrison" or (u.order.state == &"Lay" and not _force.has(u.entity_id)))))
 	_ai.scout.think(soldiers)
 	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0 or (u.data.scales_walls and not u.data.is_ladder())))
 	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
@@ -277,14 +282,15 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 ## On the roads and forest paths that lead home, while nobody is there.
 func _lay_traps(reserve: Array[Unit]) -> void:
 	var faction := _ai.game.faction_of(_ai.player_id)
-	var crafty := faction != null and faction.woodcraft
-	if _ai.time < maxf(_next_trap, TRAPS_AFTER / 2.0 if crafty else TRAPS_AFTER) or not _is_at_war() or _ai.account().wood < TRAP_WOOD or _ai.game.traps.count(_ai.player_id) >= (TRAPS * 2 if crafty else TRAPS):
+	var crafty := faction != null and (faction.woodcraft or faction.has_powder)
+	if _ai.time < maxf(_next_trap, TRAPS_AFTER / 2.0 if crafty else TRAPS_AFTER) or not _is_at_war() or _ai.account().wood < (TRAP_WOOD / 3.0 if crafty else TRAP_WOOD) \
+			or _ai.account().ore < _ai.game.traps.cost_in_ore(_ai.player_id) * 5.0 or _ai.game.traps.count(_ai.player_id) >= (TRAPS * 2 if crafty else TRAPS):
 		return
 	_next_trap = _ai.time + (TRAP_EVERY / 2.0 if crafty else TRAP_EVERY)
 	var able := reserve.filter(func(u: Unit) -> bool: return TrapSystem.may_lay(u))
 	var way := Vector3.BACK.rotated(Vector3.UP, hash([_ai.player_id, int(_ai.time)]) % 628 / 100.0)
 	var near := _ai.home().global_position + way * TRAPS_FROM_HOME
-	if able.is_empty() or _ai.game.traps.spot_near(near) == null or not _ai.game.water.is_same_land(near, _ai.home().global_position):
+	if able.is_empty() or _ai.game.traps.spot_near(near, TrapSystem.REACH, _ai.game.powder.knows(_ai.player_id)) == null or not _ai.game.water.is_same_land(near, _ai.home().global_position):
 		return
 	able.sort_custom(func(a: Unit, b: Unit) -> bool: return AiPlayer.flat_distance(a.global_position, near) < AiPlayer.flat_distance(b.global_position, near))
 	_ai.submit(LayTrapCommand.new(_ai.player_id, PackedInt32Array([able[0].entity_id]), near))
@@ -381,6 +387,7 @@ func _advance(force: Array[Unit]) -> void:
 		_send(force, _rally_point(), false)
 		return
 
+	_blast(force)
 	if theirs <= 0.0 and _rest(force, center):
 		return
 	if _tome != Vector3.INF:
@@ -633,10 +640,25 @@ func _rally_point() -> Vector3:
 
 
 ## Orders units that aren't already on their way to, or at, [param point].
+## One squad at a time sets powder at whatever they have reached, if its people know how.
+func _blast(force: Array[Unit]) -> void:
+	var game := _ai.game
+	if _ai.time < _next_blast or not game.powder.knows(_ai.player_id) or _ai.account().ore < TrapSystem.CHARGE_ORE + BLAST_RESERVE:
+		return
+	for unit in force:
+		if not TrapSystem.may_lay(unit) or (unit.order and unit.order.state == &"Lay"):
+			continue
+		var at: Variant = game.powder.spot_for(_ai.player_id, unit.global_position, BLAST_FROM)
+		if at != null:
+			_next_blast = _ai.time + BLAST_EVERY
+			_ai.submit(LayTrapCommand.new(_ai.player_id, PackedInt32Array([unit.entity_id]), unit.global_position))
+			return
+
+
 func _send(units: Array[Unit], point: Vector3, aggressive := true) -> void:
 	var ids := PackedInt32Array()
 	for unit in units:
-		if unit.order and unit.order.state in [&"Dock", &"Raise"]:
+		if unit.order and unit.order.state in [&"Dock", &"Raise", &"Lay"]:
 			continue # Has something better to do.
 		var changed: bool = not _sent.has(unit.entity_id) or AiPlayer.flat_distance(_sent[unit.entity_id], point) > 6.0
 		var strayed := unit.is_idle() and AiPlayer.flat_distance(unit.global_position, point) > 12.0

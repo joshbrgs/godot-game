@@ -41,34 +41,60 @@
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("e24")
 stat = 2
-amount = 0.2
+amount = 0.35
 applies_to = Array[StringName]([&"wall", &"rampart", &"watchtower"])
 
 [sub_resource type="Resource" id="s2"]
 script = ExtResource("e24")
 stat = 0
-amount = 0.12
+amount = 0.2
 applies_to = Array[StringName]([&"catapult", &"ram", &"siege_tower", &"trebuchet"])
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("e24")
 stat = 5
-amount = 0.15
+amount = 0.3
 applies_to = Array[StringName]([&"worker"])
 
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("e24")
 stat = 3
-amount = -0.06
+amount = -0.08
 applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("e24")
+stat = 8
+amount = 0.25
+applies_to = Array[StringName]([&"mine"])
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("e24")
+stat = 2
+amount = 0.2
+applies_to = Array[StringName]([&"catapult", &"ram", &"siege_tower", &"trebuchet", &"mantlet"])
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("e24")
+stat = 4
+amount = -0.15
+applies_to = Array[StringName]([&"worker"])
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("e24")
+stat = 2
+amount = -0.12
+applies_to = Array[StringName]([&"rider"])
 
 [resource]
 script = ExtResource("e25")
 id = &"dwarves"
+has_powder = true
+veins = 0.35
 display_name = "The Dwarves"
-description = "Builders and engineers from under the mountains. Hammerguards replace Ironguards, Steam Cannons replace Catapults. Walls have 20% more health, siege engines do 12% more damage and miners dig 15% faster, but the army is 6% slower."
+description = "Builders and engineers from under the mountains. Hammerguards replace Ironguards, Steam Cannons replace Catapults. Nobody mines like they do: miners dig 30% faster, mines bring in 25% more, and gold with the ore. Walls have 35% more health, and siege engines 20% more health and damage. Any squad can blast its way through a wall with powder, or bury a keg of it. But the army is 8% slower, wood comes in 15% slower, and Riders have 12% less health."
 units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"catapult": ExtResource("e1")})
-effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6"), SubResource("s7"), SubResource("s8")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("e5"): ExtResource("e6"), ExtResource("e9"): ExtResource("e10"), ExtResource("e13"): ExtResource("e14"), ExtResource("e17"): ExtResource("e18"), ExtResource("e21"): ExtResource("e22")})
 wood = Color(0.86, 0.8, 0.76, 1)

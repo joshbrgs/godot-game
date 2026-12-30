@@ -198,6 +198,15 @@ func setup(game: Match, controller: PlayerController) -> void:
 	EventBus.match_ended.connect(func(_winner: int) -> void: let_go())
 
 
+## What laying a trap comes to here.
+func _trap_text(body: Unit) -> String:
+	if not _game.powder.knows(body.owner_id):
+		return "lay a trap (%d wood)" % roundi(_game.traps.cost(body.owner_id))
+	var is_charge: bool = _game.powder.spot_for(body.owner_id, _place, LayTrapCommand.REACH) != null
+	return "%s (%d wood, %d ore)" % ["set a powder charge" if is_charge else "bury a powder keg", roundi(_game.traps.cost(body.owner_id)),
+			roundi(_game.traps.cost_in_ore(body.owner_id, is_charge))]
+
+
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
 	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
@@ -466,8 +475,8 @@ func at_hand() -> Array:
 	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
 	if heap and _game.spoils.has_use(own_unit, heap) and not own_unit.data.is_caravan:
 		return ["search %s" % heap.describe(), searching.emit]
-	if pitch < OutlawSystem.DOWNWARDS and TrapSystem.may_lay(own_unit) and _game.traps.spot_near(_place, LayTrapCommand.REACH) != null:
-		return ["lay a trap (%d wood)" % roundi(TrapSystem.COST), func() -> void:
+	if pitch < OutlawSystem.DOWNWARDS and TrapSystem.may_lay(own_unit) and _game.traps.spot_for(own_unit, _place, LayTrapCommand.REACH) != null:
+		return [_trap_text(own_unit), func() -> void:
 			_game.commands.submit(LayTrapCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id])))]
 	var spot := _game.outlaw.at_hand(own_unit, pitch)
 	if spot:

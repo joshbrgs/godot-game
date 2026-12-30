@@ -9,6 +9,9 @@ const STANCES: Array[Array] = [
 	[preload("res://art/icons/symbols/defensive.svg"), "Defensive: fight nearby, then come back"],
 	[preload("res://art/icons/symbols/hold.svg"), "Hold: never leave the spot"],
 ]
+## For peoples with gunpowder.
+const POWDER_CHARGE := "Set a powder charge at the enemy building here (%d wood, %d ore). It goes off after 6 seconds, unless they put it out (J)"
+const POWDER_KEG := "Bury a powder keg on the road or right here (%d wood, %d ore). It blows up under whoever steps on it (J)"
 const TILE := 58.0
 const QUEUE_TILE := 38.0
 
@@ -161,6 +164,9 @@ func _process(_delta: float) -> void:
 		_ride.tooltip_text = _horse_text(horsemen)
 	_ladder.visible = not placing and controller.ladder_wall() != null
 	_trap.visible = not placing and controller.can_lay_trap()
+	if _trap.visible and game.powder.knows(Match.LOCAL_PLAYER):
+		_trap.tooltip_text = (POWDER_CHARGE % [TrapSystem.KEG_WOOD, TrapSystem.CHARGE_ORE] if controller.can_blast()
+				else POWDER_KEG % [TrapSystem.KEG_WOOD, TrapSystem.KEG_ORE])
 	_lead.visible = Array(controller.selection.unit_ids()).any(func(id: int) -> bool:
 		return game.entities.get_unit(id).data.can_be_led())
 	_show_abilities()
