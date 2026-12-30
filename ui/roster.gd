@@ -18,7 +18,7 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 
 func _process(_delta: float) -> void:
 	var unit := controller.captain.unit() if game else null
-	visible = unit != null and controller.captain.guide == null
+	visible = unit != null and controller.captain.guide == null and not unit.data.is_boat
 	if not visible:
 		return
 	unit.squad.introduce(game.faction_of(unit.owner_id))

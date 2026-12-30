@@ -56,6 +56,11 @@ const LOB := 0.42
 ## What flies slower than this is lobbed, and gets less of a push from [constant SHOT_SPEED].
 const LOBBED := 20.0
 const LOB_SPEED := 1.2
+## A boat at the helm turns so many radians per second at most, takes this many seconds to get under way, and goes
+## astern at this share of its speed.
+const HELM_TURN := 0.6
+const HEADWAY := 2.5
+const ASTERN := 0.35
 ## A crew that takes aim itself shoots a little faster.
 const SERVED := 0.8
 ## A crew further away than this has left.
@@ -106,7 +111,7 @@ func enter(_context: Variant) -> void:
 	unit.mover.stop()
 	unit.mover.steered = true
 	_line_up()
-	if not unit.data.is_crewed and unit.squad.size > 1:
+	if not unit.data.is_crewed and not unit.data.is_boat and unit.squad.size > 1:
 		_company = Companions.new(unit)
 		unit.squad.part_ways(_company)
 	unit.refresh_stats.call_deferred() # It is led only after this.
@@ -163,7 +168,7 @@ func is_guarding() -> bool:
 
 
 func swap() -> void:
-	if unit.data.is_crewed or post():
+	if unit.data.is_crewed or unit.data.is_boat or post():
 		return
 	if unit.is_changed():
 		unit.use_ability(Curse.CHANGE)
@@ -196,7 +201,7 @@ func post() -> Building:
 
 ## Whether that is done with a machine rather than by hand.
 func is_serving() -> bool:
-	return unit.data.is_crewed or post() != null
+	return unit.data.is_crewed or unit.data.is_boat or post() != null
 
 
 ## Which way the horse or the engine faces.
@@ -213,7 +218,7 @@ func gallop() -> float:
 func muzzle() -> Vector3:
 	if post():
 		return post().global_position + Vector3.UP * (post().attacker.muzzle_height + 0.3) + post().attacker.muzzle_ahead
-	if unit.data.is_crewed:
+	if unit.data.is_crewed or unit.data.is_boat:
 		return unit.global_position + Vector3.UP * 1.7
 	return unit.global_position + Vector3.UP * unit.eye_height()
 
@@ -240,6 +245,9 @@ func physics_update(delta: float) -> void:
 	_down = maxf(_down - delta, 0.0)
 	if unit.data.is_crewed:
 		_push(delta)
+		return
+	if unit.data.is_boat:
+		_sail(delta)
 		return
 	if post_id:
 		if not _may_stay():
@@ -360,6 +368,17 @@ func _push(delta: float) -> void:
 	unit.rotation.y = _heading
 	var ahead := -unit.global_basis.z
 	unit.mover.steering = ahead * ahead.dot(_direction)
+
+
+## A boat goes where its bow points. Left and right turn it, the more the faster it goes, and forward and back pull
+## on the oars; it carries way for a while. Its crew is aboard, see [HelmCommand].
+func _sail(delta: float) -> void:
+	var wish := _direction.rotated(Vector3.UP, -_yaw) # x to the right, z backwards, as one looks.
+	var pull := clampf(-wish.z * (1.0 if _runs else WALK), -ASTERN, 1.0)
+	_gallop = move_toward(_gallop, pull, delta / HEADWAY * (1.0 if absf(pull) > absf(_gallop) else 0.6))
+	_heading = wrapf(_heading - wish.x * HELM_TURN * lerpf(0.4, 1.0, absf(_gallop)) * signf(_gallop + 0.01) * delta, -PI, PI)
+	unit.rotation.y = _heading
+	unit.mover.steering = -unit.global_basis.z * _gallop
 
 
 ## Horses don't go sideways, and need a run-up.

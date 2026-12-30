@@ -238,7 +238,8 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	if water:
 		_body.global_position = water.clamp_to_water(wanted)
 		_off_navmesh = false
-		_turn_towards(safe_velocity, delta)
+		if not steered: # Its captain turns it, and it may go astern.
+			_turn_towards(safe_velocity, delta)
 		return
 	var on_mesh := navigation.clamp_to_navmesh(wanted, player_id)
 	on_mesh.y = from.y

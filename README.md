@@ -157,6 +157,11 @@ build or manage anything from there.
   down, which can be twice as far as the engine shoots by itself. It works the same with a **watchtower** and with **what stands on a wall**, once
   you are up there: ballistas, catapults, cauldrons. They stop shooting by themselves while you aim them. If the engine
   breaks, you go on with your squad.
+- **Boats** (E on the shore next to one of yours): take the helm, and your squad goes aboard as its crew. Forward and back pull
+  on the oars and run goes faster; left and right put the rudder over, the more the faster it goes, and it carries way for a while.
+  You stand aft on deck and rise and roll with the swell. A War Galley's ballista shoots where you aim it. E again near a shore
+  brings everybody ashore; going back above the map leaves the squad aboard. If the boat sinks, they go down with it.
+  `HelmCommand` and `LedState` do it.
 - **Call out** to the squads around you to follow, hold or charge.
 - When your squad falls, you choose which soldier to be next, or go back above the map.
 
