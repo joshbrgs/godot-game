@@ -107,7 +107,11 @@ func test_wood_and_fire() -> void:
 	controller.captain.yaw = 0.0
 	await _ticks(3)
 	_check(controller.captain.is_chopping(), "a tree is at hand (%s)" % [controller.captain.at_hand()])
-	for i in 9:
+	controller.captain._be_an_outlaw(OutlawSystem.CHOP)
+	_check(controller.captain.tool() == HandTools.AXE, "with an axe, not a sword")
+	await _ticks(30)
+	_check(not controller.captain._shield.visible, "and no shield")
+	for i in 8:
 		await _act(OutlawSystem.CHOP)
 		await _act(OutlawSystem.CHOP)
 		await _ticks(24)

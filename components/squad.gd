@@ -69,6 +69,8 @@ var _headless := false
 var _horses: MultiMeshInstance3D
 ## Armour and shields, by slot, drawn over the bodies.
 var _gear: Dictionary[GearData.Slot, MultiMeshInstance3D] = {}
+## A tool in everyone's hands, see [HandTools], or null.
+var _tool: MultiMeshInstance3D
 var _riding := Unit.Horses.NONE
 ## How many have a mount, the first ones, or all but the very first.
 var _mounts := 0
@@ -80,6 +82,8 @@ var _marks: MultiMeshInstance3D
 ## How much larger than usual they are in another shape.
 var _growth := 1.0
 var _is_beast := false
+## While somebody plays their captain, everyone else goes their own way. Null otherwise.
+var _company: Companions
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -106,15 +110,111 @@ func formation() -> Ability.Formation:
 
 func form(formation: Ability.Formation) -> void:
 	_formation = formation
-	if _forming:
-		_forming.kill()
+	if _company:
+		return
 	var from: Array[Vector3] = []
 	for i in size:
 		from.append(multimesh.get_instance_transform(i).origin)
+	_gather(from)
+
+
+## Everyone walks from there to their place.
+func _gather(from: Array[Vector3]) -> void:
+	if _forming:
+		_forming.kill()
 	_forming = create_tween()
 	_forming.tween_method(func(t: float) -> void:
 		for i in size:
-			_put(i, from[i].lerp(_spot(i, formation) + lift(i), t)), 0.0, 1.0, FORMING)
+			_put(i, from[i].lerp(_spot(i, _formation) + lift(i), t)), 0.0, 1.0, FORMING)
+
+
+## From now on everyone goes their own way, or with null, back into formation. See [Companions].
+func part_ways(company: Companions) -> void:
+	var from: Array[Vector3] = []
+	if company == null and _company:
+		for i in size:
+			from.append(to_local_of_unit(stands_at(i)) + lift(i))
+	_company = company
+	if company:
+		if _forming:
+			_forming.kill()
+		for layer in _layers():
+			_count_apart(layer)
+	top_level = company != null
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF if company else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	transform = Transform3D.IDENTITY
+	reset_physics_interpolation()
+	if company:
+		_draw_company()
+	elif from:
+		for i in size:
+			for layer in _layers():
+				layer.multimesh.set_instance_custom_data(i, Color(0, 0, 0, 0))
+			_put(i, from[i])
+		_gather(from)
+
+
+func company() -> Companions:
+	return _company
+
+
+func to_local_of_unit(point: Vector3) -> Vector3:
+	return (get_parent() as Node3D).global_transform.affine_inverse() * point
+
+
+## Where that one is in the world.
+func stands_at(index: int) -> Vector3:
+	var unit := get_parent() as Node3D
+	if _company == null:
+		return unit.global_transform * place_of(index)
+	var one := _company.mate(index)
+	return one.at if one else unit.global_position
+
+
+## Which way that one looks.
+func facing(index: int) -> Basis:
+	var one := _company.mate(index) if _company else null
+	return Basis(Vector3.UP, one.turn) if one else (get_parent() as Node3D).global_basis
+
+
+## Room to say what each of them does, for shaders/model.gdshader.
+func _count_apart(layer: MultiMeshInstance3D) -> void:
+	if layer.multimesh.use_custom_data:
+		return
+	layer.multimesh.instance_count = 0
+	layer.multimesh.use_custom_data = true
+	# Without colours of their own, everyone with such data turns black in the Compatibility renderer.
+	layer.multimesh.use_colors = true
+	layer.multimesh.instance_count = size
+	layer.multimesh.visible_instance_count = alive
+	for i in size:
+		layer.multimesh.set_instance_color(i, Color.WHITE)
+		layer.multimesh.set_instance_custom_data(i, Color(0, 0, 0, 0))
+
+
+func _process(_delta: float) -> void:
+	if _company:
+		_draw_company()
+
+
+func _draw_company() -> void:
+	var unit := get_parent() as Node3D
+	var share := Engine.get_physics_interpolation_fraction()
+	var own := unit.get_global_transform_interpolated()
+	_set_place(0, own.origin + lift(0), own.basis.get_euler().y)
+	for i in range(1, size):
+		var one := _company.mate(i)
+		if one == null:
+			_set_place(i, own.origin, 0.0)
+			continue
+		_set_place(i, one.was.lerp(one.at, share) + lift(i), lerp_angle(one.was_turned, one.turn, share))
+		var blow := 0.0
+		if one.blow >= 0.0:
+			# Up slowly, down fast.
+			blow = smoothstep(0.0, Companions.WIND_UP * 0.75, one.blow) * (1.0 - 1.4 * smoothstep(Companions.WIND_UP * 0.75, Companions.WIND_UP * 1.15, one.blow))
+			blow *= 1.0 - smoothstep(Companions.BLOW * 0.75, Companions.BLOW, one.blow)
+		for layer in _layers():
+			layer.multimesh.set_instance_custom_data(i, Color(clampf(one.pace * 1.3, 0.0, 1.0), 0.0, blow, 1.0))
 
 
 ## Everyone gets horses, gets on them, or leads them by the reins.
@@ -191,6 +291,22 @@ func show_curse(marks: Mesh, pallor: float) -> void:
 			layer.set_instance_shader_parameter(&"cursed", pallor)
 
 
+## Everyone takes that into their hand, or nothing for null.
+func hold(tool: Mesh) -> void:
+	if (_tool.multimesh.mesh if _tool else null) == tool:
+		return
+	if tool == null:
+		_tool.queue_free()
+		_tool = null
+		return
+	if _tool:
+		_tool.multimesh.mesh = tool
+		return
+	_tool = _add_layer(tool)
+	_tool.set_instance_shader_parameter(&"fighting", float(_fighting))
+	_line_up()
+
+
 ## Another body for everybody, so much larger, without anything they wear. Null for their own.
 func take_shape(body: Mesh, growth := 1.0) -> void:
 	_is_beast = body != null
@@ -224,6 +340,8 @@ func _add_layer(mesh: Mesh) -> MultiMeshInstance3D:
 	layer.multimesh.instance_count = size
 	layer.material_override = material_override
 	add_child(layer)
+	if _company:
+		_count_apart(layer)
 	layer.multimesh.visible_instance_count = alive
 	layer.set_instance_shader_parameter(&"walking", float(_walking))
 	layer.set_instance_shader_parameter(&"hidden", float(_hidden))
@@ -236,6 +354,8 @@ func _layers() -> Array[MultiMeshInstance3D]:
 	all.append_array(_gear.values())
 	if _marks:
 		all.append(_marks)
+	if _tool:
+		all.append(_tool)
 	if _horses:
 		all.append(_horses)
 	if _unhorsed:
@@ -255,21 +375,29 @@ func lift(index: int) -> Vector3:
 
 ## Moves one of them there, with his horse.
 func _put(index: int, at: Vector3) -> void:
+	if _company == null: # They are where they are.
+		_set_place(index, at, 0.0)
+
+
+func _set_place(index: int, at: Vector3, turn: float) -> void:
+	var way := Basis(Vector3.UP, turn)
 	var unhorsed := _is_unhorsed(index)
-	multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * (0.001 if unhorsed else _size_of(index))), at))
+	multimesh.set_instance_transform(index, Transform3D(way.scaled(Vector3.ONE * (0.001 if unhorsed else _size_of(index))), at))
 	if _unhorsed:
-		_unhorsed.multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * (_size_of(index) if unhorsed else 0.001)), at))
+		_unhorsed.multimesh.set_instance_transform(index, Transform3D(way.scaled(Vector3.ONE * (_size_of(index) if unhorsed else 0.001)), at))
 	var bulk := 1.0 if unhorsed else _data.gear_bulk
 	var worn: Array = _gear.values()
 	if _marks:
 		worn.append(_marks)
+	if _tool:
+		worn.append(_tool)
 	for layer: MultiMeshInstance3D in worn:
 		layer.multimesh.set_instance_transform(index, Transform3D(
-				Basis.from_scale(Vector3(bulk, 1.0, bulk) * _size_of(index)), at + Vector3.UP * (0.0 if unhorsed else _data.gear_lift) * _size_of(index)))
+				way * Basis.from_scale(Vector3(bulk, 1.0, bulk) * _size_of(index)), at + Vector3.UP * (0.0 if unhorsed else _data.gear_lift) * _size_of(index)))
 	if _horses:
 		var seen := 0.001 if not _has_mount(index) else _size_of(index) if _riding == Unit.Horses.RIDDEN else _data.soldier_scale
-		var ground := at * Vector3(1, 0, 1) + (Vector3.BACK * REINS * _data.soldier_scale if _riding == Unit.Horses.LED else Vector3.ZERO)
-		_horses.multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * seen * HORSE_SIZE), ground))
+		var ground := at - lift(index) + way * (Vector3.BACK * REINS * _data.soldier_scale if _riding == Unit.Horses.LED else Vector3.ZERO)
+		_horses.multimesh.set_instance_transform(index, Transform3D(way.scaled(Vector3.ONE * seen * HORSE_SIZE), ground))
 
 
 ## Where one of them stands, seen from the middle of the unit.
@@ -305,8 +433,9 @@ func animate(walking: bool, fighting: bool) -> void:
 	if fighting != _fighting:
 		_fighting = fighting
 		set_instance_shader_parameter(&"fighting", float(fighting))
-		if _unhorsed:
-			_unhorsed.set_instance_shader_parameter(&"fighting", float(fighting))
+		for arm: MultiMeshInstance3D in [_unhorsed, _tool]:
+			if arm:
+				arm.set_instance_shader_parameter(&"fighting", float(fighting))
 
 
 ## One of them steps out and lifts his weapon for a blow that is about to come, from 0 to 1. Below zero it follows through.
@@ -328,7 +457,7 @@ func show_flinch(index: int, strength: float, way: Vector3) -> void:
 func closest_to(point: Vector3) -> int:
 	var best := 0
 	for i in alive:
-		if (global_transform * place_of(i)).distance_squared_to(point) < (global_transform * place_of(best)).distance_squared_to(point):
+		if stands_at(i).distance_squared_to(point) < stands_at(best).distance_squared_to(point):
 			best = i
 	return best
 
@@ -354,6 +483,9 @@ func figure() -> Node3D:
 
 ## One of them walks over from the place of another.
 func step_into(index: int, from: int, seconds: float) -> void:
+	if _company:
+		_company.replace(index, from)
+		return
 	if _forming and _forming.is_running():
 		return
 	var start := place_of(from) + lift(index)

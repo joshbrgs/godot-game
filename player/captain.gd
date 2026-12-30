@@ -38,6 +38,11 @@ const EARLY := 0.3
 ## The weapon stops for so many seconds in whatever it hits, at this point of the swing.
 const CAUGHT := 0.07
 const CONTACT := 0.35
+## A stroke with the axe or the pick takes longer, and it stays in hand for so many seconds after the last one.
+const GRIP: Mesh = preload("res://art/models/hands/grip.res")
+const STROKE_TIME := 0.5
+const TOOL_KEPT := 1.1
+const TOOL_CAUGHT := 0.09
 ## How far the view jolts, in radians: when hitting, for each tenth of all health that is lost, and at most. It settles again.
 const JOLT_HITTING := 0.014
 const JOLT_HURT := 0.03
@@ -84,6 +89,11 @@ const POSES: Dictionary[StringName, Array] = {
 		[Vector3(-0.1, -0.11, -0.64), Vector3(-6, -4, -16)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
 	&"claws": [[Vector3(0.34, -0.34, -0.5), Vector3(24, 14, 10)], [Vector3(0.42, -0.08, -0.34), Vector3(62, 6, -20)],
 		[Vector3(-0.12, -0.34, -0.66), Vector3(-14, 34, 40)], [Vector3(0.16, -0.24, -0.44), Vector3(48, 40, 30)]],
+	# These two rest where a blow begins, since one goes on for a while.
+	&"woodaxe": [[Vector3(0.3, -0.24, -0.6), Vector3(12, -20, -14)], [Vector3(0.3, -0.24, -0.6), Vector3(12, -20, -14)],
+		[Vector3(-0.02, -0.32, -0.7), Vector3(-62, 40, 58)], [Vector3(0.3, -0.24, -0.6), Vector3(12, -20, -14)]],
+	&"pick": [[Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)], [Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)],
+		[Vector3(0.12, -0.34, -0.74), Vector3(-66, 6, 10)], [Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)]],
 	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
 		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
 }
@@ -141,6 +151,14 @@ var _undergrowth: Undergrowth
 ## Where the woods were last drawn for.
 var _woods_at := Vector3.INF
 
+## The axe or the pick while one works with it, or empty, and how much longer it stays in hand.
+var _tool := &""
+var _tool_left := 0.0
+var _tools: Dictionary[StringName, Node3D] = {}
+## What the stroke that is under way will hit, and where. See [signal OutlawSystem.worked].
+var _stroke := &""
+var _stroke_at := Vector3.ZERO
+
 @onready var camera: Camera3D = $Camera3D
 @onready var _sky: MeshInstance3D = $Sky
 @onready var _ears: AudioListener3D = $Camera3D/Ears
@@ -193,6 +211,12 @@ func _listen() -> void:
 		if captain == unit():
 			_fall())
 	_game.mounts.thrown.connect(_on_thrown)
+	_game.outlaw.worked.connect(func(who: Unit, what: StringName, at: Vector3) -> void:
+		if who == unit():
+			_stroke = what
+			_stroke_at = at
+		else:
+			_show_stroke(what, at))
 	_game.debris.crashed.connect(func(at: Vector3, weight: float) -> void:
 		var near := 1.0 - at.distance_to(_place) / TREMOR
 		if unit() and near > 0.0:
@@ -347,7 +371,8 @@ func call_out(what: CallCommand.Call) -> void:
 	Audio.play(&"horn" if what == CallCommand.Call.CHARGE else &"order")
 	var count := CallCommand.hearers(_game, unit()).size() if unit() else 0
 	var words: String = ["follow you", "hold their ground", "charge"][what]
-	EventBus.notice.emit(Match.LOCAL_PLAYER, "Nobody is close enough to hear you" if count == 0
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "Nobody is close enough to hear you" if count == 0 and (unit() == null or unit().squad.alive < 2)
+			else "Your squad: %s" % ["with you", "waiting here", "charge!"][what] if count == 0
 			else "%d %s" % [count, words if count != 1 else words.replace("their", "its").replace("follow", "follows").replace("hold", "holds").replace("charge", "charges")])
 
 
@@ -476,6 +501,7 @@ func _be_an_outlaw(what: StringName) -> void:
 	if what in [OutlawSystem.CHOP, OutlawSystem.DIG]:
 		if not _game.outlaw.can_swing():
 			return
+		_take_tool(HandTools.AXE if what == OutlawSystem.CHOP else HandTools.PICK)
 		_swing = 0.0
 	_game.commands.submit(OutlawCommand.new(Match.LOCAL_PLAYER, unit_id, what))
 
@@ -771,15 +797,23 @@ func _show_mark() -> void:
 
 
 func _pose(body: Unit, delta: float) -> void:
+	_tool_left -= delta
+	if _tool and (_tool_left <= 0.0 or drawn > 0.0 or _is_pressed(&"captain_strike") or _is_pressed(&"captain_guard") or weapon() == &""):
+		_put_tool_away()
 	if _caught > 0.0 and _swing >= CONTACT:
 		_caught -= delta
 	else:
-		_swing = minf(_swing + delta / SWING_TIME, 1.0)
+		_swing = minf(_swing + delta / (STROKE_TIME if _tool else SWING_TIME), 1.0)
 		if _swing >= 1.0:
 			_caught = 0.0
+	if _stroke and (_swing >= CONTACT or _tool == &""):
+		_show_stroke(_stroke, _stroke_at)
+		_shake(Vector3(-JOLT_HITTING, 0, JOLT_HITTING * 0.3), 0.3, 0.08)
+		_caught = TOOL_CAUGHT if _tool else 0.0
+		_stroke = &""
 	_hand.visible = weapon() != &"" and guide == null
-	_shield.visible = _hand.visible and body.has_shield() and not _is_bow()
-	var poses: Array = POSES[_weapon]
+	_shield.visible = _hand.visible and body.has_shield() and not _is_bow() and _tool == &""
+	var poses: Array = POSES[(&"woodaxe" if _tool == HandTools.AXE else _tool) if _tool else _weapon]
 	var guarding := body.led() != null and body.led().is_guarding()
 	var from: Array = poses[3] if guarding else poses[0]
 	var place: Vector3 = (from[0] as Vector3).lerp(poses[1][0], smoothstep(0.0, 1.0, drawn))
@@ -794,14 +828,60 @@ func _pose(body: Unit, delta: float) -> void:
 	_hand.position = _hand.position.lerp(place + sway, ease)
 	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
 	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway, ease)
-	_arrow.visible = _is_bow() and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
+	_arrow.visible = _is_bow() and _tool == &"" and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
 	_arrow.position = Vector3(0, 0.02, lerpf(0.145, 0.36, drawn))
+
+
+## Sounds and splinters, where an axe or a pick comes down.
+func _show_stroke(what: StringName, at: Vector3) -> void:
+	var wood := what == OutlawSystem.CHOP
+	Audio.play_at(&"chop" if wood else &"pick", at)
+	var back := (camera.global_position - at).normalized() if mode == Mode.LEADING else Vector3.UP
+	_game.debris.burst(at, 5, Debris.WOOD if wood else Debris.STONE, Vector3.ONE * 0.08, back * 1.5, 0.05)
+
+
+## The axe or the pick, instead of the weapon and the shield.
+func _take_tool(tool: StringName) -> void:
+	_tool_left = TOOL_KEPT
+	if _tool == tool:
+		return
+	_put_tool_away()
+	_tool = tool
+	if not _tools.has(tool):
+		_tools[tool] = HandTools.FILES[tool].instantiate()
+		for part: GeometryInstance3D in _tools[tool].find_children("*", "GeometryInstance3D", true, false):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_hand.add_child(_tools[tool])
+	_tools[tool].show()
+	_hand.mesh = GRIP
+	_hand.position = POSES[&"pick"][0][0]
+	_hand.quaternion = Quaternion.from_euler(POSES[&"pick"][0][1] * PI / 180.0)
+
+
+func _put_tool_away() -> void:
+	if _tool == &"":
+		return
+	_tools[_tool].hide()
+	_tool = &""
+	_hand.mesh = _mesh_of(_weapon)
+	_hand.position = POSES[_weapon][0][0] + Vector3.DOWN * 0.3 # Comes back up from the belt.
+
+
+## What is in hand while one works: the axe, the pick, or empty.
+func tool() -> StringName:
+	return _tool
+
+
+static func _mesh_of(kind: StringName) -> Mesh:
+	return load("res://art/models/hands/%s.res" % kind)
 
 
 ## Puts the right things into one's hands.
 func _arm(body: Unit, kind: StringName) -> void:
+	_put_tool_away()
+	_stroke = &""
 	_weapon = kind
-	_hand.mesh = load("res://art/models/hands/%s.res" % _weapon)
+	_hand.mesh = _mesh_of(_weapon)
 	var worn := body.worn(GearData.Slot.SHIELD)
 	_worn_shield = worn.id if worn else &""
 	_shield.mesh = worn.held_mesh if worn else SHIELD

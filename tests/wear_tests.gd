@@ -116,6 +116,29 @@ func test_traps_wait_for_enemies() -> void:
 	_check(absf(wagon.health.fraction() - 1.0 + TrapSystem.BREAKS) < 0.05, "it breaks wheels (%.2f)" % wagon.health.fraction())
 
 
+func test_logs_hang_over_paths_in_the_woods() -> void:
+	var at: Variant = null
+	for cell: Vector2i in game.forest._wood:
+		at = game.traps._spot_in_woods(game.forest.position_of(cell), 6.0)
+		if at != null:
+			break
+	_check(at != null, "there is a gap between trees")
+	if at == null:
+		return
+	var digger := _unit(&"soldier", 0, at)
+	game.economy.account(0).wood = 20.0
+	game.commands.submit(LayTrapCommand.new(0, PackedInt32Array([digger.entity_id]), at))
+	await _until(func() -> bool: return not game.traps.traps.is_empty(), 12.0)
+	_check(game.traps.count(0) == 1 and game.traps.traps[0].log != null, "a log, not a pit")
+	if game.traps.traps.is_empty():
+		return
+	var trap := game.traps.traps[0]
+	game.entities.remove(digger.entity_id)
+	var foe := _unit(&"soldier", 1, trap.at)
+	await _ticks(8)
+	_check(game.traps.count(0) == 0 and foe.squad.alive == foe.squad.size - TrapSystem.SWEPT, "it sweeps them away (%d left)" % foe.squad.alive)
+
+
 func test_whoever_sneaks_finds_traps() -> void:
 	_pave()
 	game.traps._add(Vector3(1, 0, 1), 1)

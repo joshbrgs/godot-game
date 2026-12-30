@@ -51,7 +51,7 @@ func _on_landed(_attack: AttackData, target: Health, _at: Vector3) -> void:
 	flinch.squad = squad
 	flinch.held = CAUGHT if squad.struck >= 0 else 0.0
 	flinch.index = squad.struck if squad.struck >= 0 else randi_range(0, squad.alive - 1)
-	flinch.way = _away(unit) * unit.global_basis # Seen from the unit.
+	flinch.way = _away(unit) * squad.facing(flinch.index) # Seen from where they stand.
 	# Nobody flinches twice at once.
 	for other in _flinches.duplicate():
 		if other.squad == squad:
@@ -98,7 +98,7 @@ func _on_mount_killed(unit: Unit, index: int) -> void:
 	part.scale = Vector3.ONE * unit.data.soldier_scale
 	body.add_child(part)
 	var side := unit.global_basis.x.normalized() * (1.0 if randf() < 0.5 else -1.0)
-	var at := unit.global_transform * unit.squad.place_of(index)
+	var at := unit.squad.stands_at(index)
 	if index == 0 and unit.led():
 		at += side * CLEAR # Out of the captain's eyes.
 	_topple(body, unit, at, 0.0, side)
@@ -106,7 +106,7 @@ func _on_mount_killed(unit: Unit, index: int) -> void:
 
 
 func _lay_down(unit: Unit, index: int) -> void:
-	_topple(unit.squad.figure(), unit, unit.global_transform * unit.squad.place_of(index), unit.squad.seat_of(index), _away(unit))
+	_topple(unit.squad.figure(), unit, unit.squad.stands_at(index), unit.squad.seat_of(index), _away(unit))
 
 
 ## Tips over that way, from so high up.

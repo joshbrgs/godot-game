@@ -76,8 +76,8 @@ var _yaw := 0.0
 var _runs := false
 var _guards := false
 var _guarding := 0.0
-## Until the others strike again.
-var _rest := 0.0
+## The rest of the squad, each on their own; null for engines and those who are alone.
+var _company: Companions
 ## Where a horse or an engine is headed, and how fast the horse is, as a share of its full speed.
 var _heading := 0.0
 var _gallop := 0.0
@@ -96,7 +96,6 @@ func enter(_context: Variant) -> void:
 	_heading = _yaw
 	_gallop = 0.0
 	_down = 0.0
-	_rest = 0.0
 	warded = false
 	_was_at = unit.global_position
 	_trampled.clear()
@@ -107,6 +106,9 @@ func enter(_context: Variant) -> void:
 	unit.mover.stop()
 	unit.mover.steered = true
 	_line_up()
+	if not unit.data.is_crewed and unit.squad.size > 1:
+		_company = Companions.new(unit)
+		unit.squad.part_ways(_company)
 	unit.refresh_stats.call_deferred() # It is led only after this.
 
 
@@ -118,6 +120,8 @@ func _line_up() -> void:
 
 
 func exit() -> void:
+	unit.squad.part_ways(null)
+	_company = null
 	unit.leader_afoot = false
 	unit.squad.set_mounts(unit.mounts, false)
 	unit.mover.steered = false
@@ -227,7 +231,7 @@ func velocity_of(yaw: float, pitch: float, power: float) -> Vector3:
 
 ## Whether the others are at it.
 func is_fighting() -> bool:
-	return _rest > 0.0
+	return _company != null and _company.is_fighting()
 
 
 func physics_update(delta: float) -> void:
@@ -251,9 +255,8 @@ func physics_update(delta: float) -> void:
 		if _direction.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < -0.5 * _direction.length():
 			pace *= BACKWARDS
 		unit.mover.steering = _around_obstacles(_direction) * pace
-	_rest = maxf(_rest - delta, 0.0)
-	if not unit.sneaking and _rest <= 0.0 and unit.squad.alive > 1:
-		_let_others_strike()
+	if _company:
+		_company.update(delta)
 	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0:
 		_line_up()
 	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0 and unit.arrows < _mind().quiver(unit.owner_id) and _near_a_store():
@@ -433,22 +436,6 @@ func let_through(kind: AttackData.Kind, from: Unit) -> float:
 	if shield and unit.worn(GearData.Slot.SHIELD):
 		shield += unit.worn(GearData.Slot.SHIELD).guard
 	return maxf(1.0 - GUARD[kind] - shield, 0.0) * frailty
-
-
-func _let_others_strike() -> void:
-	var attacker := unit.attacker
-	if not attacker.may_search():
-		return
-	var target := attacker.find_target(attacker.full_reach() + unit.data.radius + 0.5)
-	if target == null or not attacker.can_touch(target) or not unit.game.fog.is_known(unit.owner_id, target):
-		return
-	_rest = attacker.attack.cooldown / attacker.rate / (CharacterSystem.BEARER if _mind().has(unit.owner_id, CharacterSystem.Skill.STANDARD_BEARER) else 1.0)
-	var harm := attacker.damage_multiplier * _mind().harm_by_others(unit) * (unit.squad.alive - 1) / unit.squad.alive
-	if attacker.attack.projectile_speed > 0.0:
-		unit.game.combat.launch(attacker.attack, unit.entity_id, unit.owner_id,
-				unit.global_position + Vector3.UP * attacker.muzzle_height, target, harm, attacker.splash)
-	else:
-		unit.game.combat.hit(attacker.attack, unit.entity_id, target, harm)
 
 
 func _near_a_store() -> bool:

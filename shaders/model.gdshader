@@ -49,9 +49,13 @@ vec3 swing(vec3 point, vec2 pivot, float angle) {
 }
 
 void vertex() {
+	// Those who go their own way say for themselves what they do. See Squad.part_ways.
+	bool alone = INSTANCE_CUSTOM.w > 0.5;
+	float walks = alone ? INSTANCE_CUSTOM.x : walking;
+	float fights = alone ? 0.0 : fighting;
 	// Everyone in a squad keeps a slightly different time.
 	float beat = TIME * 9.0 + float(INSTANCE_ID) * 1.9 + NODE_POSITION_WORLD.x;
-	float stride = sin(beat) * walking;
+	float stride = sin(beat) * walks;
 	int code = int(UV.x + 0.5);
 	int part = code & 3;
 	int surface = (code >> 2) & 7;
@@ -67,7 +71,7 @@ void vertex() {
 		}
 		spot = vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL))) / TILE[surface - 1];
 	}
-	float blow = abs(float(INSTANCE_ID) - raised.y) < 0.5 ? raised.x : 0.0;
+	float blow = alone ? INSTANCE_CUSTOM.z : abs(float(INSTANCE_ID) - raised.y) < 0.5 ? raised.x : 0.0;
 	vec2 pivot = vec2(UV.y, UV2.x);
 	if (part == 1) {
 		VERTEX = swing(VERTEX, pivot, stride * UV2.y);
@@ -76,13 +80,13 @@ void vertex() {
 	} else if (part == 3) {
 		// Raise slowly, strike fast.
 		float stroke = fract(beat / 9.0);
-		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fighting * UV2.y + blow * 1.3 * UV2.y);
+		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fights * UV2.y + blow * 1.3 * UV2.y);
 	}
 	// A step ahead, leaning back, and then into it.
 	VERTEX.z += blow * VERTEX.y * 0.14 - abs(blow) * 0.4;
 	flash = abs(float(INSTANCE_ID) - struck.x) < 0.5 ? struck.y : 0.0;
 	VERTEX.xz += struck.zw * flash * VERTEX.y * 0.32;
-	VERTEX.y += abs(cos(beat)) * 0.06 * walking;
+	VERTEX.y += abs(cos(beat)) * 0.06 * walks;
 	VERTEX = mix(VERTEX, vec3(VERTEX.x, VERTEX.y * 0.68, VERTEX.z - VERTEX.y * 0.16), crouching);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;

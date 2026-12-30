@@ -201,8 +201,15 @@ func _physics_process(delta: float) -> void:
 		if ability_left <= 0.0:
 			_end_ability()
 	if visible:
+		if data.can_gather():
+			squad.hold(HandTools.in_hand(_tool_at_hand()))
 		squad.animate(mover.is_moving(), is_working() or (attacker.is_striking() and not attacker.warns) or (led() != null and led().is_fighting()))
 		squad.raise_weapons(attacker.raised(), attacker.striker)
+
+
+## The axe for wood, and on the way there and back. The pick for everything else.
+func _tool_at_hand() -> StringName:
+	return HandTools.for_work(order.kind if order and order.state == &"Gather" else Account.Kind.ORE)
 
 
 ## Building or gathering, rather than on the way there.

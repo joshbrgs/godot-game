@@ -22,6 +22,8 @@ func execute(game: Match) -> void:
 	var captain := game.entities.get_unit(unit_id)
 	if captain == null or captain.owner_id != player_id or captain.led() == null:
 		return
+	if captain.squad.company():
+		captain.squad.company().call_out(what)
 	var ids := PackedInt32Array()
 	for unit in hearers(game, captain):
 		match what:

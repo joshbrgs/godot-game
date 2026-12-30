@@ -11,6 +11,8 @@ func test_workers_chop_and_deliver() -> void:
 	_gather(Account.Kind.WOOD, GROVE)
 	await _until(func() -> bool: return account.wood >= wood + 60.0, 60.0)
 	_check(account.wood >= wood + 60.0, "wood arrives (%d)" % (account.wood - wood))
+	var hewers := game.entities.units_of(0).filter(func(u: Unit) -> bool: return u.order != null and u.order.state == &"Gather" and u.visible)
+	_check(hewers and hewers.all(func(u: Unit) -> bool: return u.squad._tool.multimesh.mesh == HandTools.in_hand(HandTools.AXE)), "with axes in their hands")
 	await _until(func() -> bool: return game.forest.count() < trees, 180.0)
 	_check(game.forest.count() < trees, "trees run out")
 	await _ticks(60)

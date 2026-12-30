@@ -10,6 +10,8 @@ signal began
 ## Back in a keep of their own.
 signal returned(keep: Building)
 signal died
+## Somebody swung an axe or a pick, see [constant CHOP] and [constant DIG], at something there.
+signal worked(who: Unit, what: StringName, at: Vector3)
 
 ## How much the others know: they see one, they know about where, or they have no idea.
 enum Alert { LOST, SEARCHING, HUNTED }
@@ -344,7 +346,7 @@ func _dig(who: Unit) -> void:
 	_next_swing = _game.time_played + SWING
 	who.set_sneaking(false)
 	_game.economy.account(who.owner_id).add(Account.Kind.ORE, LUMPS * lerpf(0.4, 1.0, mine.richness))
-	Audio.play_at(&"chop", who.global_position - who.global_basis.z)
+	worked.emit(who, DIG, who.global_position - who.global_basis.z * minf(mine.distance_to(who.global_position) + 0.2, AXE_REACH) + Vector3.UP * who.eye_height() * 0.8)
 
 
 ## Only [OutlawCommand] calls this.
@@ -387,6 +389,12 @@ func _tree_at(who: Unit) -> Vector2i:
 	return best
 
 
+## The side of a trunk that is towards somebody, where they hit it.
+static func _face_of(trunk: Vector3, who: Unit) -> Vector3:
+	var way := (who.global_position - trunk) * Vector3(1, 0, 1)
+	return trunk + way.limit_length(0.35) + Vector3.UP * who.eye_height() * 0.7
+
+
 func can_swing() -> bool:
 	return _game.time_played >= _next_swing
 
@@ -401,13 +409,13 @@ func _chop(who: Unit) -> void:
 	var cut := _game.forest.chop(cell, STROKE, who.global_position)
 	if not is_outlaw(who): # It goes to the stores.
 		_game.economy.account(who.owner_id).add(Account.Kind.WOOD, LOGS * cut / STROKE)
-		Audio.play_at(&"chop", at)
+		worked.emit(who, CHOP, _face_of(at, who))
 		return
 	var account := _account()
 	if account.wood >= PACK_WOOD:
 		_tell("You can't carry any more wood")
 	account.wood = minf(account.wood + LOGS * cut / STROKE, PACK_WOOD)
-	Audio.play_at(&"chop", at)
+	worked.emit(who, CHOP, _face_of(at, who))
 	_make_noise(at, HEARD if _game.forest.has_tree(cell) else CRASH)
 
 

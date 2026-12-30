@@ -1,5 +1,5 @@
 extends UnitState
-## Go to a stretch of road and dig a trap into it; see [TrapSystem].
+## Go to a stretch of road, or a path in the woods, and lay a trap there; see [TrapSystem].
 
 const SECONDS := 4.0
 const REACH := 1.6

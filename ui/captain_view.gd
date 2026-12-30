@@ -23,6 +23,9 @@ const WARNING := Color("ffb347")
 const BEARING := 84.0
 const BEARING_WIDTH := 0.32
 const HURT_TIME := 0.9
+## How long one can read what somebody said, and how much longer for each letter.
+const SPEECH_TIME := 2.2
+const SPEECH_LETTER := 0.045
 
 var game: Match
 var captain: Captain
@@ -39,6 +42,9 @@ var _last_health := 0.0
 var _gain := 0.0
 var _gain_left := 0.0
 var _last_earned := 0.0
+## What one of the squad just said.
+var _speech := ""
+var _speech_left := 0.0
 
 @onready var _status: Label = $Status
 @onready var _keys: Label = $Keys
@@ -58,6 +64,10 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	game.characters.rose.connect(func(player_id: int) -> void:
 		if player_id == Match.LOCAL_PLAYER:
 			Audio.play(&"finished"))
+	EventBus.spoke.connect(func(unit: Unit, who: int, words: String) -> void:
+		if unit == captain.unit():
+			_speech = "%s:  %s" % [unit.squad.names[who].get_slice(" ", 0), words]
+			_speech_left = SPEECH_TIME + SPEECH_LETTER * words.length())
 	game.combat.captain_hit.connect(func(unit: Unit, _target: Health, to_the_head: bool) -> void:
 		if unit == captain.unit() or unit == captain.engine():
 			_mark_left = MARK_TIME
@@ -100,6 +110,7 @@ func _process(delta: float) -> void:
 	_mark_left -= delta
 	_flash_left -= delta
 	_gain_left -= delta
+	_speech_left -= delta
 	for bearing in _bearings.duplicate():
 		bearing[1] -= delta
 		if bearing[1] <= 0.0:
@@ -230,6 +241,10 @@ func _draw() -> void:
 		draw_rect(others.grow(1.5), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(others.position, Vector2(others.size.x * unit.health.fraction(), others.size.y)), Color(TINT, 0.8))
 	_draw_ways_out()
+	if _speech_left > 0.0:
+		var font := get_theme_font(&"font", &"Label")
+		var wide := font.get_string_size(_speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		_write(font, Vector2(center.x - wide / 2.0, size.y - 134.0), _speech, 19, Color(TINT, minf(_speech_left * 2.0, 1.0)))
 	if unit.is_riding():
 		var ridden := Rect2(bar.position - Vector2(0, 11), Vector2(bar.size.x, 5))
 		draw_rect(ridden.grow(1.5), Color(0, 0, 0, 0.6))

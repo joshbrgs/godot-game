@@ -50,6 +50,8 @@ const TRAPS := 5
 const TRAPS_FROM_HOME := 34.0
 const TRAP_EVERY := 50.0
 const TRAP_WOOD := 220.0
+## Until then, wood is better spent on homes and soldiers.
+const TRAPS_AFTER := 480.0
 
 var under_attack := false
 
@@ -272,9 +274,9 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 			return
 
 
-## On the roads that lead home, while nobody is there.
+## On the roads and forest paths that lead home, while nobody is there.
 func _lay_traps(reserve: Array[Unit]) -> void:
-	if _ai.time < _next_trap or not _is_at_war() or _ai.account().wood < TRAP_WOOD or _ai.game.traps.count(_ai.player_id) >= TRAPS:
+	if _ai.time < maxf(_next_trap, TRAPS_AFTER) or not _is_at_war() or _ai.account().wood < TRAP_WOOD or _ai.game.traps.count(_ai.player_id) >= TRAPS:
 		return
 	_next_trap = _ai.time + TRAP_EVERY
 	var able := reserve.filter(func(u: Unit) -> bool: return TrapSystem.may_lay(u))

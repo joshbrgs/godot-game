@@ -35,6 +35,10 @@ func _initialize() -> void:
 	material.set_shader_parameter(&"team_color", BLUE)
 	model.material_override = material
 	stage.add_child(model)
+	var tool := MeshInstance3D.new()
+	tool.material_override = material
+	tool.mesh = HandTools.in_hand(HandTools.PICK)
+	model.add_child(tool)
 
 	await process_frame
 	# Names after "--" on the command line bake just those.
@@ -44,12 +48,15 @@ func _initialize() -> void:
 			if file.ends_with("/") or (only and file.get_basename() not in only):
 				continue
 			model.mesh = load("res://art/models/%s/%s" % [folder, file])
+			tool.visible = file.get_basename() == "worker"
 			model.rotation_degrees.y = 215.0 if folder == "units" else -28.0
 			camera.basis = Basis(Vector3.RIGHT, -0.42)
 			# Fill the picture, going by how the model looks from there.
 			var seen := AABB(camera.basis.inverse() * model.basis * model.mesh.get_faces()[0], Vector3.ZERO)
 			for point in model.mesh.get_faces():
 				seen = seen.expand(camera.basis.inverse() * model.basis * point)
+			if tool.visible:
+				seen = seen.merge(Transform3D(camera.basis.inverse() * model.basis) * tool.mesh.get_aabb())
 			camera.size = maxf(seen.size.x, seen.size.y) * 1.06
 			camera.position = camera.basis * (seen.get_center() + Vector3.BACK * 30.0)
 			for i in 4:

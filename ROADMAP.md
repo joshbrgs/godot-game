@@ -21,16 +21,35 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 1. **What the play logs show**: the first half hour above all, then pace and prices.
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Moats**: see below.
+3. **Goblins and cruelty**: see [below](#goblins-orcs-and-cruelty).
+4. **Moats**: see below.
 
 ## Towns and earth, what is left
 
 Workers, longhouses, wide gates and moving earth are in; see the [README](README.md#economy). Still missing:
 
-- A pick and an axe in hand while a captain digs and chops, in place of the sword.
 - Computer opponents who move earth, and who put homes in rows on purpose.
 - Numbers that somebody has played with: how fast ranks, levels and upgrades come, and how much taverns earn.
 - Rows of other buildings: a market street, or a wall of towers.
+
+## Your squad in person, what is left
+
+The others walk, look around, fight and talk on their own; see the [README](README.md#your-squad).
+
+- Walking up to one of them to talk, trade gear, or send them somewhere: wait here, take that, stay with the wagons.
+- Characters: a brave one, a careful one, one who never stops talking, and friends who grieve for each other.
+- Lending a hand: chopping and digging along with you, carrying spoils, helping up somebody who is down.
+- Voices, and lines that suit each faction.
+
+## Goblins, Orcs and cruelty
+
+- **Goblins eat only meat.** No wheat and no mills: they live on hunting, and on the dead. After a battle they eat the fallen of other
+  factions, which fills their stores and leaves nobody to bury.
+- **Goblins never sleep.** Nights in the open cost them nothing, and they need no camps. So the night is when they come.
+- **The land dies around their keeps.** The grass browns and dries up, further out as the keep grows, and comes back slowly once they are gone.
+- **Orcs, Goblins and vampires respect cruelty.** Effigies don't shake them. Their own lords think more of a ruler who raises them, plunders
+  and spares nobody, and less of one who buries enemies and begs for truces. Everybody else sees it the other way round.
+- For this each ruler needs a name for cruelty or for mercy, which the court, truces and defecting lords go by.
 
 ## Loot, what is left
 
@@ -113,7 +132,8 @@ See the [README](README.md#dig-sites) for how they work now.
 
 - **Gates** that can be rammed open on their own, and a computer that opens and bars them on purpose.
 - **Ladders and debris, what is left**: rubble that has to be climbed over or cleared, soldiers who run from what falls, catching fire together, and siege towers pushed in person.
-- **Moats**, which first need ground that can be dug.
+- **Moats**, now that ground can be dug.
+- More traps for the woods: snares, pits under leaves, and a way for the computer to lead enemies into them.
 - **Arrow stores**, where players in first person refill. A soldier next to a catapult platform is its crew already,
   so taking over from him comes easily then.
 

@@ -136,7 +136,7 @@ more player without a keep (`Match.neutral`).
 Select a squad of soldiers and press Enter to go on in first person as its captain. The match runs on at the same speed; you just can't
 build or manage anything from there.
 
-- **Your squad** falls in behind you and fights whoever comes within reach.
+- **Your squad** comes along and fights, each of them [on their own](#your-squad).
 - **Blades** hit whoever is in front of you, nearly three times as hard when drawn all the way back. **Arrows and spells** fly where you
   aim them, arrows drop on the way. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
   once, however weak the shot. Part of every blow on your squad is meant for you: the bar with your name shows how you are. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
@@ -170,6 +170,26 @@ and browsers, and Simple, which keeps the trees as they are from above. `Forest`
 along with the player, and `terrain.gdshader` puts needles under the trees. The pictures come from `tools/build_foliage.gd` and the models from
 `tools/build_woods.gd`.
 
+### Your squad
+
+The others of your squad have minds of their own while you lead them in person:
+
+- They walk with you, ahead, beside and behind, but not in step, and they don't turn when you do. Whoever falls far behind catches up.
+- When you stand still for a while they look around, stroll, talk to each other, or gather at a fire.
+- Each picks an enemy within about 11 m, goes there and fights. They come back when you walk off.
+- **1** has them follow, **2** has them wait where they are, and **3** sends them at enemies up to 24 m away for a while. The squads
+  within earshot do the same.
+- They speak up when they see somebody coming, when somebody falls, when you are badly hurt, and when they are bored.
+
+In mines, halls and on walls they walk in your footsteps, one behind the other. `Companions` has all of it, `LedState` keeps it going, and
+`Squad` draws them.
+
+### Axe and pick
+
+Hold E (X on a gamepad) at a tree or in front of your own mine. You put the weapon and the shield away and take the axe or the pick, until
+you strike, guard or stop working. Workers carry an axe when they are after wood, and a pick otherwise. Both tools are
+[made in Blender](#models-from-blender).
+
 ### How a fight feels
 
 - **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.45 seconds first, and an arc around the aim
@@ -185,11 +205,13 @@ does the rest.
 
 ## Traps
 
-Any squad can dig a trap into a road for 15 wood: select it near a road and press J (LT + LB on a gamepad), or the button. In person, look
-down at the road and use it. You can have twelve.
+Any squad can lay a trap for 15 wood: select it near a road or in the woods and press J (LT + LB on a gamepad), or the button. In person,
+look down and use it. You can have twelve. On a road it is a **pit with stakes**. In the woods it is a **line from one tree to another**, with
+a log full of spikes hanging above.
 
 - Your enemies don't see it. Two soldiers of the first squad fall in, riders lose a horse, a wagon or siege engine loses almost half of its
   health, and all of them are stuck for a few seconds. Then the trap is gone.
+- The log hits three soldiers instead of two, but holds the others up only for a moment.
 - Whoever **sneaks** sees traps nearby, and takes them apart by sneaking up to them.
 - Other rulers put them on the roads around their keeps. Monsters fall for them, too.
 
@@ -751,6 +773,21 @@ run it, and import again:
 
     godot --headless --path . -s res://tools/build_textures.gd
 
+### Models from Blender
+
+The axe and the pick are real Blender files, and more can follow. To change one:
+
+1. Open `art/blender/axe.blend` or `pick.blend` in Blender 5 or newer, and change it. The grip has to stay at the origin, with the haft going up (Z)
+   and the edge pointing forward (Y).
+2. Export it: `blender -b -P tools/blender/export.py`. Without Blender on the command line, use File > Export > glTF 2.0 in Blender,
+   with "+Y Up" on, over the file in `art/models/tools/`.
+3. Open Godot, which imports it by itself.
+
+In first person you see it with its materials and textures as they are in Blender. Workers get the same model in the plain colours of its materials,
+so that it can swing with the arm; `HandTools` does that. `tools/blender/make_tools.py` made the first version of both, and running it
+again **replaces** them. `art/blender` has a `.gdignore`, so nobody needs Blender to open the project. For another tool, save it there, export it
+and add it to `HandTools.FILES`.
+
 ## Sound
 
 All sounds and music are calculated by `tools/build_sounds.py` (needs Python with numpy, and ffmpeg), so there are no
@@ -835,6 +872,7 @@ Add `-- test_name` to run just some of them.
 - [x] Fights in person that you can read and feel, and a play log
 - [x] Workers assigned to mines and mills, a smithy, an archery range, longhouses, wide gates
 - [x] Moving earth, and moving buildings
+- [x] An axe and a pick from Blender, a squad with minds of its own, and traps in the woods
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

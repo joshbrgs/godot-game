@@ -97,6 +97,9 @@ var _grid := SpatialGrid.new()
 ## Buildings that can be attacked, by every square they touch.
 var _building_grid: Dictionary[Vector2i, Array] = {}
 var _building_grid_version := -1
+## Set during a blow by one of those who follow a captain, so that nobody takes it for the captain's own.
+var by_companion := false
+
 var _projectiles: Array[Projectile] = []
 
 
@@ -212,6 +215,9 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		var striker := _game.entities.get_unit(attacker_id)
 		squad.struck_from = striker.global_position if striker else Vector3.INF
 		led = struck.led()
+		if led and squad.struck < 0 and striker and attack.projectile_speed <= 0.0 and struck.riders() == 0:
+			var closest := squad.closest_to(striker.global_position)
+			squad.struck = closest if closest > 0 else -1 # Whoever stands in their way falls first.
 		if striker:
 			multiplier *= DigSystem.bane(striker, struck, attack.kind)
 		var wear := attack.damage_against(target.armor) * multiplier * (CRUSHES_SHIELDS if attack.kind == AttackData.Kind.CRUSHING else 1.0)
@@ -240,7 +246,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		(target.entity as Unit).lose_captain()
 		captain_fell.emit(target.entity as Unit)
 	if squad:
-		if attacker and squad.struck >= 0 and squad.alive < before:
+		if attacker and not by_companion and squad.struck >= 0 and squad.alive < before:
 			captain_felled.emit(attacker, target.entity as Unit)
 		squad.struck = -1
 		squad.struck_mount = false
@@ -368,7 +374,7 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float, 
 		if not are_enemies(unit.owner_id, captain.owner_id) or unit.data.is_boat or unit.health == passed:
 			continue
 		for i in unit.squad.alive:
-			var offset := unit.global_transform * unit.squad.place_of(i) - eyes
+			var offset := unit.squad.stands_at(i) - eyes
 			var level := (offset * Vector3(1, 0, 1)).length() - (unit.data.radius if unit.squad.size == 1 else 0.0)
 			if absf(offset.y) > Attacker.ARMS_LENGTH + 0.6 or level >= best_distance:
 				continue
@@ -405,7 +411,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 			continue
 		var girth := maxf(GIRTH, unit.data.radius if unit.squad.size == 1 else 0.0)
 		for i in unit.squad.alive:
-			var feet := unit.global_transform * unit.squad.place_of(i)
+			var feet := unit.squad.stands_at(i)
 			var level := path * Vector3(1, 0, 1)
 			var along := clampf((feet - before).dot(level) / maxf(level.length_squared(), 0.0001), 0.0, 1.0)
 			var at := before + path * along

@@ -102,7 +102,7 @@ func _blow(captain: Unit) -> Array[float]:
 		foes.append(foe)
 	await _ticks(2)
 	captain.attacker.cooldown_left = 0.0
-	captain.led()._rest = 99.0 # The others watch.
+	captain.squad.company().mates.clear() # Nobody helps.
 	var before := foes.map(func(f: Unit) -> float: return f.health.current)
 	game.commands.submit(BlowCommand.new(0, captain.entity_id, captain.rotation.y, 0.0, 1.0))
 	await _ticks(2)

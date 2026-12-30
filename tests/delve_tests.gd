@@ -140,13 +140,14 @@ func test_eggs_and_webs() -> void:
 	var delve := _dig(Delve.Kind.MINE, 1, secret)
 	var captain := await _go_in(delve)
 	var room := game.interiors.room_at(captain.global_position) as DelveRoom
+	captain.squad.restore(1, 0.0) # The others would look for a fight.
 	_strengthen(captain)
 	var pace := captain.mover.speed
 	captain.global_position = room.to_global(delve.layout().webs[0] * Vector3(1, 0, 1))
 	await _ticks(17)
 	_check(captain.mover.speed < pace * 0.6 and delve.torn == [0], "caught in a web")
 	await _ticks(int(DelveSystem.CAUGHT * 30) + 5)
-	_check(is_equal_approx(captain.mover.speed, pace), "and free again")
+	_check(is_equal_approx(captain.mover.speed, pace), "and free again, %.2f of %.2f, snared %.1f" % [captain.mover.speed, pace, captain._snared])
 	var before := game.entities.units_of(game.neutral).size()
 	captain.global_position = room.to_global(delve.layout().eggs[0] * Vector3(1, 0, 1))
 	await _ticks(17)

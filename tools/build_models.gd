@@ -103,7 +103,7 @@ func _initialize() -> void:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",
 			"daisies", "poppies", "bluebells", "wheat", "fish", "tome",
-			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "spoils", "trap", "gravestone", "mine_door", "temple_door"]:
+			"barrow", "ruins", "standing_stones", "dig_pit", "fallen", "spoils", "trap", "tripwire", "spiked_log", "gravestone", "mine_door", "temple_door"]:
 		_save("nature/%s" % id, call("_" + (id if id != "temple_door" else "temple_gate")))
 	for id: String in ["great_hall", "feast", "inn"]:
 		_save("interiors/%s" % id, call("_room_" + id))
@@ -120,7 +120,7 @@ func _initialize() -> void:
 		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws"]:
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip"]:
 		_save("hands/%s" % id, call("_held_" + id))
 	quit()
 
@@ -672,6 +672,11 @@ func _hand(kit: Kit, right := true) -> Kit:
 	return kit.box(Vector3(0.1, 0.09, 0.1), Vector3(0.015 * side, -0.16, 0.055), LEATHER, Vector3(-38, 0, 6.0 * side))
 
 
+## Empty, for tools that come from Blender.
+func _held_grip() -> Kit:
+	return _hand(Kit.new())
+
+
 func _held_sword() -> Kit:
 	var kit := _hand(Kit.new())
 	kit.cylinder(0.018, 0.018, 0.16, Vector3(0, -0.08, 0), LEATHER, Vector3.ZERO, 6)
@@ -891,9 +896,7 @@ func _worker() -> Kit:
 	var kit := _person(Kit.team(0.85), LEATHER, CLOTH)
 	kit.cylinder(0.12, 0.3, 0.12, Vector3(0, 1.47, 0), THATCH)
 	kit.box(Vector3(0.5, 0.12, 0.5), Vector3(0, 0.78, 0), LEATHER)
-	_arm(kit, CLOTH, 1.0, 1.8)
-	kit.cylinder(0.035, 0.035, 1.0, Vector3(0.33, 0.7, -0.45), WOOD, Vector3.ZERO, 4)
-	return kit.box(Vector3(0.09, 0.1, 0.62), Vector3(0.33, 1.6, -0.45), IRON)
+	return _arm(kit, CLOTH, 1.0, HandTools.REACH) # What they hold comes from there too.
 
 
 func _militia() -> Kit:
@@ -2772,6 +2775,28 @@ func _trap() -> Kit:
 	for i in 5:
 		kit.box(Vector3(1.7, 0.03, 0.05), Vector3(0, 0.2, -0.6 + i * 0.3), WOOD, Vector3(0, 14 * (i % 3 - 1), 0))
 	return kit.box(Vector3(0.05, 0.02, 0.3), Vector3(0.95, 0.15, 0.2), Kit.team(1.0))
+
+
+## From -1 to 1, to be stretched between two trees.
+func _tripwire() -> Kit:
+	var kit := Kit.new()
+	kit.rod(Vector3(-1, 0.3, 0), Vector3(0, 0.24, 0), 0.014, Color("b59a6a"), 4)
+	kit.rod(Vector3(0, 0.24, 0), Vector3(1, 0.3, 0), 0.014, Color("b59a6a"), 4)
+	return kit.box(Vector3(0.05, 0.16, 0.01), Vector3(0.45, 0.13, 0), Kit.team(1.0))
+
+
+## Lies across, with the rope it hangs from going up from its middle.
+func _spiked_log() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.17, 0.19, 1.7, Vector3(-0.85, 0, 0), DARK_WOOD, Vector3(0, 0, -90), 8)
+	for i in 12:
+		var way := Vector3(0, 0, 1).rotated(Vector3.RIGHT, i * 2.1)
+		var at := Vector3(-0.72 + i * 0.13, 0, 0) + way * 0.15
+		kit.rod(at, at + way * 0.2, 0.022, LIGHT_WOOD, 4)
+	for side: float in [-0.55, 0.55]:
+		kit.cylinder(0.2, 0.2, 0.08, Vector3(side - 0.04, 0, 0), Color("b59a6a"), Vector3(0, 0, -90), 8)
+		kit.rod(Vector3(side, 0.15, 0), Vector3(side * 0.3, 3.4, 0), 0.016, Color("b59a6a"), 4)
+	return kit
 
 
 ## A sack of coins, a shield and a sword that nobody needs any more.

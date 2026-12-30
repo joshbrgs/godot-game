@@ -1,6 +1,7 @@
 class_name TrapSystem
 extends Node3D
-## Pits with stakes that soldiers dig into roads. Whoever laid one sees it. Others only find it when they sneak close by, and
+## Pits with stakes that soldiers dig into roads, and lines across the paths in the woods: whoever trips over one is hit by
+## a log full of spikes that hangs in the trees. Whoever laid one sees it. Others only find it when they sneak close by, and
 ## take it apart when they sneak up to it. Any enemy who walks in is hurt and held up; wagons and horses are hit hardest.
 
 signal sprung(at: Vector3, victim: Unit)
@@ -22,6 +23,22 @@ const CAPTAINS_LUCK := 0.7
 const BREAKS := 0.45
 const HOLDS := 4.0
 const MODEL := preload("res://art/models/nature/trap.res")
+## A log sweeps away more of them than a pit, but holds nobody for long.
+const SWEPT := 3
+const STAGGERS := 1.5
+const LINE := preload("res://art/models/nature/tripwire.res")
+const LOG := preload("res://art/models/nature/spiked_log.res")
+## The line goes from one tree to another that is so far away, and there have to be so many around.
+const GAP := Vector2(1.9, 4.6)
+const WOODS := 4
+const WOODS_RADIUS := 6.0
+## How the log hangs: how high up, on how long a rope, drawn back so far, and how long it swings.
+const HOOK := 4.4
+const ROPE := 3.4
+const DRAWN := 1.35
+const SWINGS := 2.6
+## Where there is room is looked up again after so many seconds.
+const REMEMBERED := 0.5
 
 
 class Trap:
@@ -29,12 +46,16 @@ class Trap:
 	var owner_id: int
 	## Who has found it.
 	var known: Dictionary[int, bool] = {}
-	var model: MeshInstance3D
+	var model: Node3D
+	## Null for a pit.
+	var log: Node3D
 
 
 var traps: Array[Trap] = []
 
 var _game: Match
+var _spots: Dictionary[Array, Variant] = {}
+var _spots_until := 0.0
 
 
 func setup(game: Match) -> void:
@@ -45,10 +66,72 @@ func count(player_id: int) -> int:
 	return traps.filter(func(t: Trap) -> bool: return t.owner_id == player_id).size()
 
 
-## The middle of the closest stretch of road with room for one, or null.
+## The middle of the closest stretch of road, or gap between trees in the woods, with room for one. Null if there is none.
 func spot_near(point: Vector3, reach := REACH) -> Variant:
 	if _game.terrain.is_indoors(point.x):
 		return null
+	if _game.time_played >= _spots_until:
+		_spots_until = _game.time_played + REMEMBERED
+		_spots.clear()
+	var key := [point.snappedf(0.5), reach]
+	if not _spots.has(key):
+		var road: Variant = _spot_on_road(point, reach)
+		var path: Variant = _spot_in_woods(point, reach)
+		_spots[key] = path if road == null or (path != null and _flat(path - point) < _flat(road - point)) else road
+	var spot: Variant = _spots[key]
+	return spot if spot != null and not _is_taken(spot) else null
+
+
+static func _flat(offset: Vector3) -> float:
+	return Vector2(offset.x, offset.z).length()
+
+
+func _is_taken(at: Vector3) -> bool:
+	return traps.any(func(t: Trap) -> bool: return _flat(t.at - at) < SPACING)
+
+
+## Halfway between two trees.
+func _spot_in_woods(point: Vector3, reach: float) -> Variant:
+	var best: Variant = null
+	var closest := reach
+	var middle := Vector2i((Vector2(point.x, point.z) / PlacementSystem.CELL).floor())
+	var steps := ceili(reach / PlacementSystem.CELL) + 1
+	for y in range(-steps, steps + 1):
+		for x in range(-steps, steps + 1):
+			var cell := middle + Vector2i(x, y)
+			if not _game.forest.has_tree(cell):
+				continue
+			for other in _across_from(cell):
+				var at := (_game.forest.position_of(cell) + _game.forest.position_of(other)) / 2.0
+				var gap := _flat(at - point)
+				if gap >= closest or _is_taken(at) or _game.placement.building_id_at(at) != 0 \
+						or _game.forest.count_near(Vector2(at.x, at.z), WOODS_RADIUS) < WOODS or _flat(_game.navigation.closest_point(at) - at) > 0.4:
+					continue
+				closest = gap
+				best = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
+	return best
+
+
+## Trees that a line could go to from that one, each pair only once, with nothing in between.
+func _across_from(cell: Vector2i) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for y in range(0, 3):
+		for x in range(-2, 3):
+			var other := cell + Vector2i(x, y)
+			if (y == 0 and x <= 0) or not _game.forest.has_tree(other):
+				continue
+			var from := _game.forest.position_of(cell)
+			var to := _game.forest.position_of(other)
+			var length := _flat(to - from)
+			if length < GAP.x or length > GAP.y:
+				continue
+			var between := Vector2i((Vector2(from.x + to.x, from.z + to.z) / 2.0 / PlacementSystem.CELL).floor())
+			if not _game.forest.has_tree(between) or between in [cell, other]:
+				found.append(other)
+	return found
+
+
+func _spot_on_road(point: Vector3, reach: float) -> Variant:
 	var best: Variant = null
 	var closest := reach
 	var middle := Vector2i((Vector2(point.x, point.z) / RoadSystem.CELL).floor())
@@ -60,7 +143,7 @@ func spot_near(point: Vector3, reach := REACH) -> Variant:
 				continue
 			var at := Vector3((cell.x + 0.5) * RoadSystem.CELL, 0, (cell.y + 0.5) * RoadSystem.CELL)
 			var gap := Vector2(at.x - point.x, at.z - point.z).length()
-			if gap >= closest or _game.placement.building_id_at(at) != 0 or traps.any(func(t: Trap) -> bool: return Vector2(t.at.x - at.x, t.at.z - at.z).length() < SPACING):
+			if gap >= closest or _game.placement.building_id_at(at) != 0 or _is_taken(at):
 				continue
 			closest = gap
 			best = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
@@ -96,14 +179,45 @@ func _add(at: Vector3, player_id: int, known: Dictionary[int, bool] = {}) -> voi
 	trap.at = at
 	trap.owner_id = player_id
 	trap.known = known
-	trap.model = MeshInstance3D.new()
-	trap.model.mesh = MODEL
-	trap.model.material_override = _game.get_player_material(player_id)
-	trap.model.rotation.y = hash(at) % 628 / 100.0
+	if _game.roads.road_in(Vector2i((Vector2(at.x, at.z) / RoadSystem.CELL).floor())) == RoadSystem.Kind.NONE and _game.forest.count_near(Vector2(at.x, at.z), WOODS_RADIUS) > 0:
+		_hang(trap)
+	else:
+		trap.model = _part(MODEL, player_id)
+		trap.model.rotation.y = hash(at) % 628 / 100.0
 	add_child(trap.model)
 	trap.model.global_position = at
 	traps.append(trap)
 	_show(trap)
+
+
+func _part(mesh: Mesh, player_id: int) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = _game.get_player_material(player_id)
+	return part
+
+
+## A line from tree to tree, and the log above it.
+func _hang(trap: Trap) -> void:
+	trap.model = Node3D.new()
+	var line := _part(LINE, trap.owner_id)
+	trap.model.add_child(line)
+	var middle := Vector2i((Vector2(trap.at.x, trap.at.z) / PlacementSystem.CELL).floor())
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var cell := middle + Vector2i(x, y)
+			for other in _across_from(cell) if _game.forest.has_tree(cell) else ([] as Array[Vector2i]):
+				var way := _game.forest.position_of(other) - _game.forest.position_of(cell)
+				if _flat((_game.forest.position_of(other) + _game.forest.position_of(cell)) / 2.0 - trap.at) < 0.2:
+					trap.model.rotation.y = atan2(-way.z, way.x)
+					line.scale.x = _flat(way) / 2.0
+	trap.log = Node3D.new()
+	trap.log.position.y = HOOK
+	trap.log.rotation.x = DRAWN
+	var beam := _part(LOG, trap.owner_id)
+	beam.position.y = -ROPE
+	trap.log.add_child(beam)
+	trap.model.add_child(trap.log)
 
 
 func _show(trap: Trap) -> void:
@@ -121,10 +235,10 @@ func _physics_process(_delta: float) -> void:
 			if unit.sneaking and not trap.known.has(unit.owner_id):
 				trap.known[unit.owner_id] = true
 				_show(trap)
-				EventBus.notice.emit(unit.owner_id, "There is a trap on the road. Sneak up to it to take it apart")
+				EventBus.notice.emit(unit.owner_id, "There is a trap here. Sneak up to it to take it apart")
 			if gap > TRIGGER + unit.data.radius:
 				continue
-			_remove(trap)
+			_remove(trap, not unit.sneaking)
 			if unit.sneaking:
 				_game.economy.account(unit.owner_id).wood += SCRAP if unit.owner_id != _game.neutral else 0.0
 				EventBus.notice.emit(unit.owner_id, "The trap is harmless now")
@@ -139,7 +253,7 @@ func _spring(trap: Trap, unit: Unit) -> void:
 	var harm := most * BREAKS
 	if unit.data.soldiers > 1 or unit.led():
 		var each := most / unit.squad.alive
-		harm = minf(HARM, each * CAPTAINS_LUCK) if unit.led() else minf(HARM, each) * mini(VICTIMS, unit.squad.alive)
+		harm = minf(HARM, each * CAPTAINS_LUCK) if unit.led() else minf(HARM, each) * mini(SWEPT if trap.log else VICTIMS, unit.squad.alive)
 	elif not unit.data.is_machine():
 		harm = HARM * VICTIMS # Trolls are only annoyed.
 	if unit.riders() > 0:
@@ -150,7 +264,7 @@ func _spring(trap: Trap, unit: Unit) -> void:
 	if unit.led():
 		_game.combat.captain_struck.emit(unit, null, (before - unit.health.current) / most, false)
 	if not unit.health.is_dead():
-		unit.ensnare(HOLDS, "Caught in a trap!")
+		unit.ensnare(STAGGERS if trap.log else HOLDS, "Hit by a trap!" if trap.log else "Caught in a trap!")
 	if _game.fog.can_see(Match.LOCAL_PLAYER, trap.at):
 		_game.debris.burst(trap.at, 9, Debris.WOOD, Vector3(0.8, 0.1, 0.8), Vector3.UP * 0.8, 0.2)
 		_game.debris.dust(trap.at, 1.0)
@@ -159,9 +273,17 @@ func _spring(trap: Trap, unit: Unit) -> void:
 	sprung.emit(trap.at, unit)
 
 
-func _remove(trap: Trap) -> void:
+func _remove(trap: Trap, goes_off := false) -> void:
 	traps.erase(trap)
-	trap.model.queue_free()
+	if not goes_off or trap.log == null:
+		trap.model.queue_free()
+		return
+	trap.model.show()
+	trap.model.get_child(0).hide()
+	var swing := trap.model.create_tween()
+	swing.tween_method(func(t: float) -> void:
+		trap.log.rotation.x = DRAWN * cos(t * 4.2) * exp(-t * 0.9), 0.0, SWINGS, SWINGS)
+	swing.tween_callback(trap.model.queue_free)
 
 
 func save_state() -> Array:

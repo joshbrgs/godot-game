@@ -150,7 +150,7 @@ func _reached(fall: Fall) -> Array[Unit]:
 func _count_below(fall: Fall, unit: Unit) -> int:
 	var count := 0
 	for i in unit.squad.alive:
-		var beside := unit.squad.global_transform * unit.squad.place_of(i) - fall.at
+		var beside := unit.squad.stands_at(i) - fall.at
 		var along := beside.dot(fall.way)
 		var across := absf(beside.dot(fall.way.cross(Vector3.UP)))
 		if along >= fall.from - ELBOWS and along <= fall.length + ELBOWS and across <= fall.width + ELBOWS:

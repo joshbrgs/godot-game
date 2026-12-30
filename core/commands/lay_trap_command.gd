@@ -1,6 +1,6 @@
 class_name LayTrapCommand
 extends Command
-## The closest of these squads digs a trap into the road near it. A captain does so at once.
+## The closest of these squads lays a trap on the road or in the woods near it. A captain does so at once.
 
 ## How close a captain must be, and how long he has his hands full.
 const REACH := 3.0
