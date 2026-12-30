@@ -153,6 +153,11 @@ func hold(tool: StringName) -> void:
 		_equip(body)
 
 
+## Whose cut of each outfit they wear: their own, or their folk's.
+func _style() -> StringName:
+	return _data.rig_style if _data.rig_style else _data.rig_folk
+
+
 ## The shield of their kind, or "" for none.
 func _own_shield() -> String:
 	if _data.rig_shield:
@@ -289,7 +294,7 @@ func _make_body(index: int) -> Node3D:
 ## was there.
 func _equip(body: Node3D) -> void:
 	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	Outfits.dress(skeleton, _outfit, _data.rig_style, _gear_material, _data.rig_cloth)
+	Outfits.dress(skeleton, _outfit, _style(), _gear_material, _data.rig_cloth)
 	for old in skeleton.get_children():
 		if old is BoneAttachment3D:
 			skeleton.remove_child(old)
@@ -319,7 +324,7 @@ func _wears_helmet() -> bool:
 
 ## Whether something covers the hair: a helmet, or a hood or helm of their outfit.
 func _head_covered() -> bool:
-	return _wears_helmet() or Outfits.covers_head(_outfit, _data.rig_style)
+	return _wears_helmet() or Outfits.covers_head(_outfit, _style())
 
 
 func _look_of(index: int) -> Features:

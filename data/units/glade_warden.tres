@@ -42,7 +42,6 @@ body_mesh = ExtResource("model")
 rig = ExtResource("rig")
 rig_cloth = Color(0.373, 0.490, 0.290, 1)
 rig_outfit = &"padded"
-rig_style = &"elf"
 rig_folk = &"elf"
 rig_build = Vector3(0.88, 1.06, 0.88)
 weapon = &"bow"

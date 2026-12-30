@@ -7,14 +7,14 @@ global uniform float night;
 // Made by tools/build_textures.gd, and set by Settings. Grey in the middle, to multiply with the colours.
 global uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform bool surfaces_shown;
-// For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope, cloth and mail, as in ModelKit.Surface: the metres
+// For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope, cloth, mail and fur, as in ModelKit.Surface: the metres
 // that each picture covers, how deep its relief is in metres, how rough it is in the hollows and on top, and how much
 // of a metal it is. Its height is in the alpha of the picture.
-const float TILE[11] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2, 0.36};
-const float RELIEF[11] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005, 0.006};
-const float ROUGH_LOW[11] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96, 0.9};
-const float ROUGH_HIGH[11] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9, 0.5};
-const float METAL[11] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.0, 0.0, 0.7};
+const float TILE[12] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2, 0.36, 0.4};
+const float RELIEF[12] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005, 0.006, 0.006};
+const float ROUGH_LOW[12] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96, 0.9, 0.98};
+const float ROUGH_HIGH[12] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9, 0.5, 0.82};
+const float METAL[12] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.0, 0.0, 0.7, 0.0};
 // Surfaces past this one all have this number, and which one they are is where wood keeps its grain. See ModelKit.MORE.
 const int MORE = 7;
 // Texels over which the slope of the relief is measured.

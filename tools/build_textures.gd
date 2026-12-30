@@ -10,7 +10,7 @@ extends SceneTree
 const SIDE := 256
 const SHEETS: Dictionary[String, Array] = {
 	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving", "litter"],
-	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas", "iron", "leather", "rope", "cloth", "mail"],
+	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas", "iron", "leather", "rope", "cloth", "mail", "fur"],
 }
 
 var _random := RandomNumberGenerator.new()
@@ -423,6 +423,24 @@ func _mail() -> void:
 					var lit := 0.75 + 0.35 * (-y / float(RING))
 					_heights[i] = 0.4 + 0.55 * round
 					_colors[i] = Vector3.ONE * shade * lit * (0.75 + 0.3 * round) * (0.92 + 0.16 * broad[i] + 0.1 * (fine[i] - 0.5))
+
+
+## Pelt: locks of hair hanging down, each darker at its root and lighter at its tip, over a dark undercoat.
+func _fur() -> void:
+	var broad := _cloud(4, 3)
+	for i in _colors.size():
+		_heights[i] = 0.15
+		_colors[i] = Vector3.ONE * (0.5 + 0.2 * broad[i])
+	for n in 2600:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var length := _random.randf_range(10.0, 26.0)
+		var lean := _random.randf_range(-0.35, 0.35)
+		var shade := _random.randf_range(0.8, 1.35) * (0.85 + 0.3 * broad[posmod(int(at.y), SIDE) * SIDE + posmod(int(at.x), SIDE)])
+		for step in int(length):
+			var t := step / length
+			# Down the picture is down what wears it: locks hang from their roots.
+			var point := at + Vector2(lean * step + sin(t * 3.0) * 0.8, step)
+			_dab(point, Vector3.ONE * shade * (0.7 + 0.5 * t), 0.4 + 0.6 * (1.0 - t), 0.6)
 
 
 ## Paints a soft dot, a little over one pixel wide. Goes round the edges, so that the picture repeats.

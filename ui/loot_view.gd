@@ -112,9 +112,12 @@ func close() -> void:
 	controller.menu_open = false
 
 
-## The captain who searches, or null.
+## The captain who searches, or null: also while at a ship's helm, where who they lead is the boat.
 func unit() -> Unit:
-	return controller.captain.unit() if controller.captain.led() else null
+	if not controller.captain.led():
+		return null
+	var led := controller.captain.unit()
+	return null if led == null or led.data.is_boat else led
 
 
 func _unhandled_input(event: InputEvent) -> void:

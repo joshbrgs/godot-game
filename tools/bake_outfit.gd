@@ -4,9 +4,9 @@ extends SceneTree
 ##   godot --headless --path . -s res://tools/bake_outfit.gd [-- names...]
 ##
 ## As tools/bake_blender_model.gd, each material's colour becomes the vertex colour (a shade of the owner's with
-## skarnhold_team), and skarnhold_surface its texture. Where on that texture each point is gets worked out here, with
-## the body at rest, and goes along with the point (ModelKit.PINNED): worked out as it moves, the cloth would slide
-## through its own weave. The bones and weights stay, and the skin that binds them to the mannequin's bones is kept
+## skarnhold_team), and skarnhold_surface its texture. Where on that texture each point is comes along with the point
+## (ModelKit.PINNED): worked out as it moves, the cloth would slide through its own weave. It is the outfit's UV in
+## metres, unrolled round each piece in Blender, or else worked out here flat on each face as for still models. The bones and weights stay, and the skin that binds them to the mannequin's bones is kept
 ## with the mesh, as its "skin" metadata. See [Outfits].
 
 const Kit := preload("res://tools/model_kit.gd")
@@ -76,17 +76,22 @@ static func _add(to: Dictionary, arrays: Array, material: Material) -> void:
 	var code := float(Kit.code(surface, Kit.PINNED)) if surface else 0.0
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var turned: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	# Unrolled in Blender, in metres: round the piece, and up it (downwards here, as down the picture).
+	var unrolled: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 	var start: int = to[Mesh.ARRAY_VERTEX].size()
 	for i in points.size():
 		var point := points[i]
 		var normal := turned[i].normalized()
-		# As the shader faces its pictures, see there.
-		var along := Vector3.RIGHT if absf(normal.y) > 0.95 else Vector3.UP.cross(normal).normalized()
+		var spot := unrolled[i] if i < unrolled.size() else Vector2.ZERO
+		if spot == Vector2.ZERO:
+			# Flat on the face, as the shader does for still models, for what was not unrolled.
+			var along := Vector3.RIGHT if absf(normal.y) > 0.95 else Vector3.UP.cross(normal).normalized()
+			spot = Vector2(point.dot(along), point.dot(along.cross(normal)))
 		to[Mesh.ARRAY_VERTEX].append(point)
 		to[Mesh.ARRAY_NORMAL].append(normal)
 		to[Mesh.ARRAY_COLOR].append(color)
-		to[Mesh.ARRAY_TEX_UV].append(Vector2(code, point.dot(along)))
-		to[Mesh.ARRAY_TEX_UV2].append(Vector2(point.dot(along.cross(normal)), 0.0))
+		to[Mesh.ARRAY_TEX_UV].append(Vector2(code, spot.x))
+		to[Mesh.ARRAY_TEX_UV2].append(Vector2(spot.y, 0.0))
 	to[Mesh.ARRAY_BONES].append_array(arrays[Mesh.ARRAY_BONES])
 	to[Mesh.ARRAY_WEIGHTS].append_array(arrays[Mesh.ARRAY_WEIGHTS])
 	var own: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))

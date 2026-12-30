@@ -31,7 +31,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var rig_build := Vector3.ONE
 @export var rig_head := 1.0
 ## The armour of [Outfits] they wear when they were given none (dyed in [member rig_cloth] where it is), or "" for
-## none; and whose cut of each outfit they wear when there is one: "mail_dwarf" rather than "mail" for "dwarf".
+## none; and whose cut of each outfit they wear when there is one, if not their folk's ([member rig_folk]):
+## "mail_dwarf" rather than "mail" for "dwarf".
 @export var rig_outfit := &""
 @export var rig_style := &""
 ## Who they are, for their skin, hair and beards: human, elf, dwarf, orc or goblin; see [Features]. A hair style that
