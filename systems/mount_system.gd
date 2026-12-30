@@ -63,6 +63,7 @@ func add(kind: StringName, owner_id: int, at: Vector3, goal: Vector3) -> void:
 	mount.model.mesh = mesh_of(kind)
 	mount.model.material_override = _game.get_player_material(owner_id)
 	mount.model.scale = Vector3.ONE * SCALE
+	mount.model.visible = _game.fog.can_see(Match.LOCAL_PLAYER, mount.position)
 	add_child(mount.model)
 	loose.append(mount)
 	_place(mount)
@@ -88,9 +89,10 @@ func catchable(unit: Unit, reach: float) -> Loose:
 	return best
 
 
-func catch_one(unit: Unit, mount: Loose) -> void:
+## Those who lead their horses go on doing that, unless [param rides] is set.
+func catch_one(unit: Unit, mount: Loose, rides := true) -> void:
 	_forget(mount)
-	unit.gain_mounts(1)
+	unit.gain_mounts(1, rides)
 
 
 func _physics_process(delta: float) -> void:
@@ -116,7 +118,7 @@ func _physics_process(delta: float) -> void:
 			# A captain does it by hand, and those who never rode don't begin on their own.
 			if (unit.led() == null and (unit.data.is_cavalry() or unit.horses != Unit.Horses.NONE) and not unit.health.is_dead()
 					and _game.time_played - unit.last_hurt > PEACE and catchable(unit, CATCH) == mount):
-				catch_one(unit, mount)
+				catch_one(unit, mount, unit.horses != Unit.Horses.LED)
 				break
 
 

@@ -95,6 +95,9 @@ func enter(_context: Variant) -> void:
 	_yaw = unit.rotation.y
 	_heading = _yaw
 	_gallop = 0.0
+	_down = 0.0
+	_rest = 0.0
+	warded = false
 	_was_at = unit.global_position
 	_trampled.clear()
 	_guards = false

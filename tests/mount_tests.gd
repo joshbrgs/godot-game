@@ -147,3 +147,25 @@ func _lead(unit: Unit) -> void:
 	await _ticks(5)
 	game.commands.submit(LeadCommand.new(0, unit.entity_id, true))
 	await _ticks(2)
+
+
+func test_led_horses_stay_led() -> void:
+	var unit := _unit(&"soldier", 0, Vector3(0, 0, 6))
+	unit.set_horses(Unit.Horses.LED)
+	unit.mounts -= 1
+	unit.set_sneaking(true)
+	game.mounts.add(&"horse", 1, Vector3(3, 0, 6), Vector3(3, 0, 6))
+	await _ticks(30)
+	_check(unit.mounts == unit.squad.alive and unit.horses == Unit.Horses.LED and unit.sneaking, "they take it along, and stay on foot")
+
+
+func test_beasts_dont_buy_horses() -> void:
+	game._place_finished(&"stable", 0, Vector3(-9, 0, 4))
+	var unit := _unit(&"soldier", 0, Vector3(0, 0, 6))
+	unit.set_curse(Curse.of(Curse.Kind.LYCANTHROPY))
+	unit.curse.fever = 1.0
+	unit.set_changed(true)
+	var gold := game.economy.account(0).gold
+	game.commands.submit(RideCommand.new(0, unit.entity_id, true))
+	await _ticks(2)
+	_check(unit.mounts == 0 and unit.horses == Unit.Horses.NONE and game.economy.account(0).gold >= gold, "no horse would have them")

@@ -183,7 +183,8 @@ func show_curse(marks: Mesh, pallor: float) -> void:
 		_marks.visible = not _is_beast
 		_line_up()
 	for layer in _layers():
-		layer.set_instance_shader_parameter(&"cursed", pallor)
+		if layer != _horses:
+			layer.set_instance_shader_parameter(&"cursed", pallor)
 
 
 ## Another body for everybody, so much larger, without anything they wear. Null for their own.

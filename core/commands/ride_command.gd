@@ -24,7 +24,7 @@ static func is_at_stable(game: Match, unit: Unit) -> bool:
 
 ## What they would do next about their horses, right here.
 static func way_for(game: Match, unit: Unit) -> Way:
-	if not unit.data.can_have_horses() and not unit.data.is_cavalry():
+	if not (unit.data.can_have_horses() or unit.data.is_cavalry()) or unit.is_changed() or game.terrain.is_indoors(unit.global_position.x):
 		return Way.NOTHING
 	if unit.leader_afoot and unit.mounts > 0:
 		return Way.TAKE

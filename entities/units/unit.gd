@@ -295,14 +295,15 @@ func mount_kind() -> StringName:
 	return StringName(data.steed.resource_path.get_file().get_basename()) if data.steed else &"horse"
 
 
-## So many more of them ride from now on.
-func gain_mounts(count: int) -> void:
+## So many more of them have one from now on, and get on it, or lead it if [param rides] isn't set.
+func gain_mounts(count: int, rides := true) -> void:
 	mounts = mini(mounts + count, squad.alive)
 	leader_afoot = false
 	_mount_left = MOUNT_HEALTH
 	_own_mount_left = MOUNT_HEALTH
-	set_sneaking(false)
-	if not data.is_cavalry() and horses != Horses.RIDDEN:
+	if rides:
+		set_sneaking(false)
+	if rides and not data.is_cavalry() and horses != Horses.RIDDEN:
 		horses = Horses.RIDDEN
 		squad.set_horses(horses)
 	_show_mounts()
@@ -322,7 +323,7 @@ func mount_fraction() -> float:
 
 ## Which part of that harm their mounts take in place of the riders. Aimed blows hit one or the other. May kill one.
 func take_on_mount(harm: float) -> float:
-	if riders() == 0 or harm <= 0.0:
+	if riders() == 0 or harm <= 0.0 or health.sealed or health.is_dead():
 		return 0.0
 	var share := MOUNT_SHARE * riders() / squad.alive
 	if squad.struck >= 0:
@@ -364,7 +365,7 @@ func _lose_mount(is_captains: bool) -> void:
 		if not is_captains:
 			EventBus.notice.emit(owner_id, "%s: all on foot now" % data.display_name)
 	_show_mounts()
-	if is_captains or mover.is_moving():
+	if (is_captains or mover.is_moving()) and health.current > 1.0:
 		# A bad fall, but nobody dies of it.
 		health.take_damage(minf(health.maximum / squad.alive * THROWN, health.current - 1.0) / maxf(1.0 - health.protection, 0.01), last_attacker)
 
