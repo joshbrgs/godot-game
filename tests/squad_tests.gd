@@ -116,12 +116,29 @@ func test_archers_and_spearmen_fight_with_their_own_weapons() -> void:
 	_check(spear.transform.is_equal_approx(RiggedSquad.RIGHT_GRIP), "and carry it again afterwards")
 
 
+
+func test_workers_with_bones_chop_with_an_axe() -> void:
+	await _clear()
+	var grove := Vector3(6, 0, 41)
+	var worker := game.entities.spawn_unit(game.get_unit_data(&"worker"), 0, grove + Vector3(0, 0, -6))
+	worker.squad.rig().forced = true
+	game.commands.submit(GatherCommand.new(0, [worker.entity_id], Account.Kind.WOOD, grove))
+	await _until(func() -> bool: return worker.is_working(), 30.0)
+	await _frames(3)
+	var body := _first_body(worker)
+	var axe := body.find_children("*", "BoneAttachment3D", true, false).filter(func(held: BoneAttachment3D) -> bool:
+			return held.bone_name == RiggedSquad.RIGHT_HAND and not held.is_queued_for_deletion())
+	_check(worker.squad.is_rigged() and axe.size() == 1 and (axe[0] as Node).find_child("Axe", true, false) != null, "an axe in the hand")
+	_check(_player(body).current_animation == RiggedSquad.CHOP, "swung at the tree (%s)" % _player(body).current_animation)
+	_check(_player(body).get_animation(RiggedSquad.STRIKE).loop_mode == Animation.LOOP_NONE, "while a blow is still a single one")
+
+
 func _first_body(unit: Unit) -> Node3D:
 	return unit.squad.rig().get_children().filter(func(child: Node) -> bool: return child is Node3D)[0]
 
 
 func _held(body: Node3D) -> Node3D:
-	return body.get_meta(&"held", null) as Node3D
+	return (body.get_meta(&"held") if body.has_meta(&"held") else null) as Node3D
 
 
 func _player(body: Node3D) -> AnimationPlayer:
