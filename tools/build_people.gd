@@ -158,13 +158,14 @@ func _egg(kit: Kit, middle: Vector3, size: Vector3, color: Color) -> Kit:
 
 
 ## Over the top and the back of the head, leaving the face.
+## Only a stand-in: art/blender/hair.py fits the cap to the head, and puts it under the long hair, the tail and the plait.
 func _hair_short() -> Kit:
 	return _egg(Kit.new(), Vector3(0, 0.142, 0.021), Vector3(0.094, 0.15, 0.125), HAIR)
 
 
 ## Down to the shoulders behind, and over the ears.
 func _hair_long() -> Kit:
-	var kit := _hair_short()
+	var kit := Kit.new()  # Over the cap of art/blender/hair.py.
 	_egg(kit, Vector3(0, 0.03, 0.07), Vector3(0.085, 0.13, 0.07), HAIR)
 	for side: float in [-1.0, 1.0]:
 		_egg(kit, Vector3(0.07 * side, 0.06, 0.02), Vector3(0.03, 0.1, 0.07), HAIR)
@@ -172,14 +173,14 @@ func _hair_long() -> Kit:
 
 
 func _hair_tail() -> Kit:
-	var kit := _hair_short()
+	var kit := Kit.new()  # Over the cap of art/blender/hair.py.
 	kit.ball(0.03, Vector3(0, 0.11, 0.13), HAIR)
 	return kit.rod(Vector3(0, 0.14, 0.14), Vector3(0, -0.08, 0.17), 0.022, HAIR, 5)
 
 
 ## A plait down the back, in knots.
 func _hair_braid() -> Kit:
-	var kit := _hair_short()
+	var kit := Kit.new()  # Over the cap of art/blender/hair.py.
 	for i in 6:
 		kit.ball(0.03 - i * 0.002, Vector3(0, 0.08 - i * 0.055, 0.135 + i * 0.006), HAIR, 1.3)
 	return kit
@@ -235,10 +236,10 @@ func _scar() -> Kit:
 ## A lord's: a band of gold round the brow, with a stone in front.
 func _circlet() -> Kit:
 	var kit := Kit.new()
-	kit.within(Transform3D(Basis.from_scale(Vector3(HEAD.x * 1.08, 1.0, HEAD.z * 1.06)), Vector3(0, 0.16, MIDDLE.z)))
+	kit.within(Transform3D(Basis.from_scale(Vector3(HEAD.x * 1.19, 1.0, HEAD.z * 1.15)), Vector3(0, 0.16, MIDDLE.z)))
 	kit.cylinder(1.0, 1.0, 0.026, Vector3.ZERO, GOLD, Vector3.ZERO, 12)
 	kit.within(Transform3D.IDENTITY)
-	return kit.box(Vector3(0.026, 0.03, 0.012), Vector3(0, 0.158, -0.118), RUBY, Vector3(0, 0, 45))
+	return kit.box(Vector3(0.026, 0.03, 0.012), Vector3(0, 0.158, -0.13), RUBY, Vector3(0, 0, 45))
 
 
 ## Over the right eye, on a strap round the head.

@@ -1025,7 +1025,12 @@ Werewolves also have a mane, a tail and claws on every finger, trolls a heavy br
 their shoulders, vampires a tall collar and a pendant, and the dead hollow eyes, bared teeth and rags at the waist.
 Villagers carry pouches, knives and satchels, soldiers now and then a pouch or a knife, and most lords wear a cloak in
 good cloth. The wolf's head and the troll's face are shaped in Blender (art/blender/people_parts.py, baked by
-tools/bake_people_parts.gd); the rest by tools/build_people.gd, some of them hung from bones other than the head.
+tools/bake_people_parts.gd); the rest are put together by tools/build_people.gd, some of them hung from bones other than
+the head, and then rounded off in Blender: art/blender/smooth_parts.py welds each piece, bevels its edges and subdivides
+it, so noses, brows, hats, beards and pouches have soft edges rather than blocky ones. Hair sits on a cap fitted to the
+mannequin's head (art/blender/hair.py), combed into faint ridges and cut along a smooth hairline. After changing a part:
+build_people.gd, then tools/export_people_parts.gd -- <folder>, then
+`blender -b -P art/blender/smooth_parts.py -- <folder> <glb folder>`, then bake_people_parts.gd -- <glb folder>.
 In first person one's hands are fists with fingers, knuckles and nails round the grip, an open hand for spells, a
 leather bracer with straps and a buckle, and a sleeve in one's colour, all in the skin of the one led (Captain.own_skin);
 beasts have shaggy paws with hooked claws.
