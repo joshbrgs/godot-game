@@ -782,7 +782,8 @@ navmesh allows; ladders reach the walls, and a siege tower stands a little above
 
 Some models are made in Blender instead, at full size: the Siege Ram and Catapult; the caravan, siege ladder, siege tower,
 steam cannon, cauldron of boiling oil and ballista tower, from `art/blender/siege.py`; the plain House and its rows, from
-`art/blender/house.py`; and the boats (fishing skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
+`art/blender/house.py`; the Tavern, Market and Smithy, from `art/blender/town_buildings.py`; and the boats (fishing
+skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
 whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.
 
 Buildings have pictures of planks, stone, thatch, shingles and plaster over their colours. Which one goes by the colour:

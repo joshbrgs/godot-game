@@ -83,5 +83,11 @@ each into the `.res` beside it, and `bake_icons.gd -- house_1 house_2`. Material
 (`WOOD`, `STONE`, `THATCH`, `SHINGLES`, `PLASTER`), which the bake turns into the same textures as `ModelKit.cover()`.
 They are made at full size: a building from Blender doesn't go through `build_models.gd`, which stretches the others.
 
+The **Tavern**, **Market** and **Smithy** are made the same way, by `art/blender/town_buildings.py`, which builds on
+`house.py` and puts props from `props.py` in them. The tavern is a stone taproom under a jettied storey, with a porch and
+a sign; the market is stalls under a canopy, then a hall with an arcade and a bell turret; the smithy has an open front
+with the forge at the back under its chimney, and gets stone walls as it grows. `export_all(<project>/art/models/buildings)`
+writes `tavern_<tier>.glb`, `market_<tier>.glb` and `smithy_<tier>.glb`; bake each into the `.res` beside it.
+
 Rigged people (the roadmap's first graphics step) won't fit this: they need a second way to draw units, with `Skeleton3D`
 and `AnimationPlayer`.
