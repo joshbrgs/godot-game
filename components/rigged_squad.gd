@@ -63,6 +63,13 @@ const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1,
 ## Helmets face -z, and heads +z.
 const CAP := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 const PERSON := preload("res://shaders/person.gdshader")
+const SPIRIT := preload("res://shaders/spirit.gdshader")
+## How high spirits float, in metres of their own size, and the colour of the mist off them.
+const HOVER := 0.22
+const WISP := Color(0.75, 0.9, 1.0)
+## The bone a cape hangs from, and its colour.
+const CHEST := &"spine_03"
+const CAPE := Color("24161d")
 const TORCHLIGHT := Color(1.0, 0.72, 0.42)
 ## Seconds between looks at what the captain holds.
 const CAPTAIN_CHECK := 0.25
@@ -87,6 +94,8 @@ static var _regioned: Dictionary[Mesh, Mesh] = {}
 ## For hair, beards and scars, by colour, and for parts in their own colours (white).
 static var _tints: Dictionary[Color, StandardMaterial3D] = {}
 static var _parts: Dictionary[StringName, Mesh] = {}
+static var _spirits: Dictionary[int, ShaderMaterial] = {}
+static var _puff: GradientTexture2D
 static var _prepared: Dictionary[PackedScene, bool] = {}
 ## Only for looks, so that the bodies don't draw from the global numbers the match itself uses.
 static var _looks := RandomNumberGenerator.new()
@@ -312,6 +321,13 @@ func _make_body(index: int) -> Node3D:
 		mesh.set_instance_shader_parameter(&"trousers", look.trousers)
 		mesh.set_instance_shader_parameter(&"boots", look.boots)
 		mesh.set_instance_shader_parameter(&"team", _team)
+		mesh.set_instance_shader_parameter(&"furred", 1.0 if look.furred else 0.0)
+		mesh.set_instance_shader_parameter(&"grime", look.grime)
+		if _data.rig_spirit:
+			mesh.material_override = _spirit_material(true)
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _data.rig_spirit:
+		_add_wisps(body)
 	if not is_equal_approx(_data.rig_head, 1.0):
 		var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 		var head := skeleton.find_bone(HEAD)
@@ -334,7 +350,7 @@ func _equip(body: Node3D) -> void:
 	var arms: Array[StringName] = []
 	if body.get_meta(&"index", -1) == 0:
 		arms = _captains_arms()
-	var weapon: StringName = arms[0] if arms else _data.weapon
+	var weapon: StringName = arms[0] if arms else _data.rig_weapon if _data.rig_weapon else _data.weapon
 	body.set_meta(&"weapon", weapon)
 	if _tool:
 		_attach_node(skeleton, RIGHT_HAND, HandTools.FILES[_tool].instantiate(), RIGHT_GRIP)
@@ -361,6 +377,83 @@ func _equip(body: Node3D) -> void:
 		_attach(skeleton, HEAD, _helmet_model(), CAP)
 	if body.has_meta(&"look"):
 		_dress_head(skeleton, body.get_meta(&"look") as Features)
+	if _data.rig_spirit:
+		for holder in skeleton.get_children():
+			if holder is BoneAttachment3D:
+				for part: GeometryInstance3D in holder.find_children("*", "GeometryInstance3D", true, false):
+					var own := part.material_override as BaseMaterial3D
+					if own and own.emission_enabled:
+						continue # Eyes shine as they are.
+					part.material_override = _spirit_material(false)
+					part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## See shaders/spirit.gdshader: for the body itself, or what it carries and wears.
+static func _spirit_material(whole_body: bool) -> ShaderMaterial:
+	var key := 1 if whole_body else 0
+	if not _spirits.has(key):
+		var spirit := ShaderMaterial.new()
+		spirit.shader = SPIRIT
+		spirit.set_shader_parameter(&"body", whole_body)
+		_spirits[key] = spirit
+	return _spirits[key]
+
+
+## Mist that trails from a spirit's middle and drifts away above.
+static func _add_wisps(body: Node3D) -> void:
+	var wisps := GPUParticles3D.new()
+	wisps.name = "Wisps"
+	wisps.amount = 14
+	wisps.lifetime = 1.8
+	wisps.local_coords = false
+	wisps.position = Vector3(0, 0.55, 0)
+	var motion := ParticleProcessMaterial.new()
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	motion.emission_sphere_radius = 0.28
+	motion.direction = Vector3.UP
+	motion.spread = 25.0
+	motion.initial_velocity_min = 0.15
+	motion.initial_velocity_max = 0.4
+	motion.gravity = Vector3(0, 0.25, 0)
+	motion.scale_min = 0.6
+	motion.scale_max = 1.3
+	var fade := Gradient.new()
+	fade.set_color(0, Color(WISP, 0.0))
+	fade.add_point(0.25, Color(WISP, 0.35))
+	fade.set_color(fade.get_point_count() - 1, Color(WISP, 0.0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	motion.color_ramp = ramp
+	wisps.process_material = motion
+	var puff := QuadMesh.new()
+	puff.size = Vector2(0.35, 0.5)
+	var look := StandardMaterial3D.new()
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	look.vertex_color_use_as_albedo = true
+	look.albedo_texture = _soft_puff()
+	look.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	puff.material = look
+	wisps.draw_pass_1 = puff
+	wisps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(wisps)
+
+
+## A round, soft-edged blot, made once.
+static func _soft_puff() -> Texture2D:
+	if _puff == null:
+		var fade := Gradient.new()
+		fade.set_color(0, Color.WHITE)
+		fade.set_color(1, Color(1, 1, 1, 0))
+		_puff = GradientTexture2D.new()
+		_puff.gradient = fade
+		_puff.fill = GradientTexture2D.FILL_RADIAL
+		_puff.fill_from = Vector2(0.5, 0.5)
+		_puff.fill_to = Vector2(0.5, 0.0)
+		_puff.width = 64
+		_puff.height = 64
+	return _puff
 
 
 ## What the captain has in the right hand (or both) and in the left while somebody plays them, as [LedState] says;
@@ -383,7 +476,7 @@ func _helmet_model() -> String:
 
 ## Lords go bareheaded, in their circlet.
 func _wears_helmet() -> bool:
-	return _helmet and not _data.is_lord
+	return _helmet and not _data.is_lord and _data.rig_helmet != &"none"
 
 
 ## Whether something covers the hair: a helmet, or a hood or helm of their outfit.
@@ -400,31 +493,66 @@ func _look_of(index: int) -> Features:
 
 ## Hair, beard, scars and the rest of their face; see [Features]. Hair that hangs down behind shows below a helmet.
 func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
-	if _helmet_model() != "helmet_great" or not _wears_helmet():
+	var muzzled := &"wolf_head" in look.folk_parts
+	var visor := _helmet_model() == "helmet_great" and _wears_helmet()
+	if not muzzled and not visor:
 		_attach_part(skeleton, &"face", _tint(Color.WHITE), CAP)
 		_attach_part(skeleton, &"brows", _tint(look.hair_color), CAP)
 		_attach_part(skeleton, &"nose", _tint(look.skin.darkened(0.06)), CAP)
-	if look.hair and (not _head_covered() or look.hair == &"hair_braid"):
+	if look.eyes_glow.a > 0.0:
+		_attach_part(skeleton, &"glow_eyes", _glow(look.eyes_glow), CAP)
+	var hatted := look.headwear != &"" and not _head_covered()
+	if hatted:
+		_attach_part(skeleton, look.headwear, _tint(look.headwear_color), CAP)
+	if look.hair and (not _head_covered() and not hatted or look.hair == &"hair_braid"):
 		_attach_part(skeleton, look.hair, _tint(look.hair_color), CAP)
 	if look.beard:
 		_attach_part(skeleton, look.beard, _tint(look.hair_color), CAP)
 	for part in look.folk_parts:
-		_attach_part(skeleton, part, _tint(look.skin if part == &"ears" else Color.WHITE), CAP)
+		if part == &"cape":
+			_attach_cape(skeleton, _tint(CAPE))
+		else:
+			_attach_part(skeleton, part, _tint(look.skin if part in [&"ears", &"wolf_head"] else Color.WHITE), CAP)
 	for scar in look.scars:
 		_attach_part(skeleton, &"scar", _tint(look.scar_color), scar)
 	if look.eyepatch:
 		_attach_part(skeleton, &"eyepatch", _tint(Color.WHITE), CAP)
-	if look.circlet and not _head_covered():
-		_attach_part(skeleton, &"circlet", _tint(Color.WHITE), CAP)
+	if look.circlet and not _wears_helmet():
+		# Over a hood or a coif, a little wider.
+		var over := Transform3D(Basis.from_scale(Vector3.ONE * (1.14 if _head_covered() else 1.0)), Vector3.ZERO)
+		_attach_part(skeleton, &"circlet", _tint(Color.WHITE), CAP * over)
 
 
-func _attach_part(skeleton: Skeleton3D, part: StringName, material: Material, where: Transform3D) -> void:
+## Hung from the chest; the cape is made in the skeleton's own space, so it is put where that bone is not.
+func _attach_cape(skeleton: Skeleton3D, material: Material) -> void:
+	var chest := skeleton.find_bone(CHEST)
+	if chest < 0:
+		return
+	_attach_part(skeleton, &"cape", material, skeleton.get_bone_global_rest(chest).affine_inverse(), CHEST)
+
+
+## Unlit, in a light of its own: shining eyes.
+static func _glow(color: Color) -> StandardMaterial3D:
+	var key := Color(color, -1.0)
+	if not _tints.has(key):
+		var shine := StandardMaterial3D.new()
+		shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		shine.albedo_color = color
+		shine.vertex_color_use_as_albedo = true
+		shine.emission_enabled = true
+		shine.emission = color
+		shine.emission_energy_multiplier = 2.5
+		_tints[key] = shine
+	return _tints[key]
+
+
+func _attach_part(skeleton: Skeleton3D, part: StringName, material: Material, where: Transform3D, bone := HEAD) -> void:
 	if not _parts.has(part):
 		_parts[part] = load(Features.PARTS % part) as Mesh
 	var shown := MeshInstance3D.new()
 	shown.mesh = _parts[part]
 	shown.material_override = material
-	_attach_node(skeleton, HEAD, shown, where)
+	_attach_node(skeleton, bone, shown, where)
 
 
 ## Vertex colours times [param color]: white parts take it, coloured ones keep their own under white.
@@ -462,13 +590,44 @@ static func _regioned_of(mesh: Mesh, skin: Skin) -> Mesh:
 				var bone := skin.get_bind_name(bones[i * per + most])
 				var part := SASH if surface > 0 and bone in WAIST else _region_of(bone)
 				colors[i] = Color(part / float(SASH), 0, 0)
+			_mark_hems(colors, arrays[Mesh.ARRAY_INDEX], surface > 0)
 			arrays[Mesh.ARRAY_COLOR] = colors
 			_smooth(arrays)
-		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-				mesh.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			# Where each point is when standing still, for pictures that stay put on the body while it moves.
+			var rest := PackedFloat32Array()
+			var facing := PackedFloat32Array()
+			for i in points.size():
+				var at: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+				var normal: Vector3 = arrays[Mesh.ARRAY_NORMAL][i]
+				rest.append_array([at.x, at.y, at.z])
+				facing.append_array([normal.x, normal.y, normal.z])
+			arrays[Mesh.ARRAY_CUSTOM0] = rest
+			arrays[Mesh.ARRAY_CUSTOM1] = facing
+		var flags: int = mesh.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		if skin:
+			flags |= (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
+					| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		made.surface_set_name(surface, mesh.surface_get_name(surface))
 	_regioned[mesh] = made
 	return made
+
+
+## Hems, in the green of [param colors]: where one thing they wear meets another, or the skin, and all round the
+## joints (the [param joints]) where they are clothed.
+static func _mark_hems(colors: PackedColorArray, indices: PackedInt32Array, joints: bool) -> void:
+	for t in range(0, indices.size(), 3):
+		var a := indices[t]
+		var b := indices[t + 1]
+		var c := indices[t + 2]
+		if not (is_equal_approx(colors[a].r, colors[b].r) and is_equal_approx(colors[a].r, colors[c].r)):
+			for i in [a, b, c]:
+				if colors[i].r > 1.5 / SASH:
+					colors[i].g = 1.0
+	if joints:
+		for i in colors.size():
+			if colors[i].r > 1.5 / SASH:
+				colors[i].g = maxf(colors[i].g, 0.6)
 
 
 ## Rounds off the mannequin's bumps and creases without shrinking it (Taubin's way: in a little, then out a little),
@@ -589,7 +748,10 @@ func _follow(delta: float) -> void:
 		if not body.visible:
 			continue
 		# The rig looks towards +z, and squads towards -z.
-		body.transform = Transform3D(placed.basis.orthonormalized() * Basis.from_scale(_data.rig_build * size * _fit) * Basis(Vector3.UP, PI), placed.origin)
+		var hover := Vector3.ZERO
+		if _data.rig_spirit:
+			hover.y = (HOVER + sin(Time.get_ticks_msec() * 0.0015 + i * 1.7) * HOVER * 0.3) * size
+		body.transform = Transform3D(placed.basis.orthonormalized() * Basis.from_scale(_data.rig_build * size * _fit) * Basis(Vector3.UP, PI), placed.origin + hover)
 		if i == _leans and _leaning != 0.0:
 			body.transform.basis = Basis(placed.basis.orthonormalized().z, -_leaning * LEAN) * body.transform.basis
 		var looping := together

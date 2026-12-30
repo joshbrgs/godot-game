@@ -21,6 +21,11 @@ const SKINS: Dictionary[StringName, Array] = {
 	&"dwarf": [Color("e8c0a0"), Color("dcac8a"), Color("cf9878"), Color("bf866a"), Color("a87156")],
 	&"orc": [Color("6f8a4e"), Color("5e7a40"), Color("7d9658"), Color("677d47"), Color("58703f"), Color("7a8a52")],
 	&"goblin": [Color("93a84a"), Color("a3b452"), Color("849a42"), Color("9aa060"), Color("7f9440")],
+	&"undead": [Color("8a9399"), Color("7d8a86"), Color("9aa3a0"), Color("6f7c7a"), Color("848c80")],
+	&"wight": [Color("b8c6d0"), Color("a9bcc8"), Color("c4d0d8")],
+	&"troll": [Color("6f7f6a"), Color("7d8456"), Color("5f6e5c"), Color("807a62"), Color("6a7466")],
+	&"vampire": [Color("e8e4e0"), Color("dcd6d2"), Color("d0ccd0"), Color("e2dad8")],
+	&"werewolf": [Color("4a4038"), Color("5a4c3e"), Color("3c3530"), Color("6a5a48"), Color("7a7068")],
 }
 ## Hair colours by folk; grey and white are added with age.
 const HAIR_COLORS: Dictionary[StringName, Array] = {
@@ -30,6 +35,11 @@ const HAIR_COLORS: Dictionary[StringName, Array] = {
 	&"dwarf": [Color("b0632f"), Color("8a4a24"), Color("5a3e28"), Color("2e2219"), Color("c49a5a")],
 	&"orc": [Color("1e1a17"), Color("2e2219"), Color("3a3330")],
 	&"goblin": [Color("1e1a17"), Color("3a3330"), Color("5a5550")],
+	&"undead": [Color("cfccc6"), Color("a8a5a0"), Color("8a8682"), Color("5a5550")],
+	&"wight": [Color("e4ecf0"), Color("cdd8de")],
+	&"troll": [Color("2e2a24"), Color("4a4236")],
+	&"vampire": [Color("14100e"), Color("1e1a17"), Color("e8e6e2"), Color("3b2a1e")],
+	&"werewolf": [Color("1e1a17"), Color("2e2219"), Color("3b2a1e"), Color("5a3e28")],
 }
 const GREYS: Array[Color] = [Color("8a8682"), Color("a8a5a0"), Color("cfccc6")]
 ## Hair styles by folk, each with how likely it is. "" is bald, or shaved.
@@ -39,6 +49,11 @@ const HAIR: Dictionary[StringName, Dictionary] = {
 	&"dwarf": {&"": 30, &"hair_short": 35, &"hair_long": 20, &"hair_braid": 15},
 	&"orc": {&"": 35, &"hair_topknot": 30, &"hair_mohawk": 25, &"hair_long": 10},
 	&"goblin": {&"": 60, &"hair_topknot": 20, &"hair_mohawk": 20},
+	&"undead": {&"hair_long": 55, &"": 25, &"hair_braid": 20},
+	&"wight": {&"hair_long": 70, &"": 30},
+	&"troll": {&"": 70, &"hair_mohawk": 15, &"hair_topknot": 15},
+	&"vampire": {&"hair_short": 35, &"hair_tail": 35, &"hair_long": 30},
+	&"werewolf": {&"": 1},
 }
 const BEARDS: Dictionary[StringName, Dictionary] = {
 	&"human": {&"": 42, &"beard_short": 26, &"beard_full": 20, &"moustache": 12},
@@ -46,9 +61,25 @@ const BEARDS: Dictionary[StringName, Dictionary] = {
 	&"dwarf": {&"beard_long": 60, &"beard_full": 40},
 	&"orc": {&"": 85, &"beard_short": 15},
 	&"goblin": {&"": 1},
+	&"undead": {&"beard_long": 45, &"beard_full": 20, &"": 35},
+	&"wight": {&"beard_long": 40, &"": 60},
+	&"troll": {&"": 1},
+	&"vampire": {&"": 85, &"moustache": 15},
+	&"werewolf": {&"": 1},
 }
 ## Always there, in the colour of the skin or their own.
-const FOLK_PARTS: Dictionary[StringName, Array] = {&"goblin": [&"ears"], &"elf": [&"ears"], &"orc": [&"tusks"]}
+const FOLK_PARTS: Dictionary[StringName, Array] = {&"goblin": [&"ears"], &"elf": [&"ears"], &"orc": [&"tusks"],
+	&"troll": [&"tusks"], &"vampire": [&"fangs", &"cape"], &"werewolf": [&"wolf_head"]}
+## Eyes that shine in the dark, by folk.
+const EYES_GLOW: Dictionary[StringName, Color] = {&"undead": Color("9fe8ff"), &"wight": Color("bff4ff"),
+	&"vampire": Color("ff2a2a"), &"werewolf": Color("ffb030"), &"troll": Color("ff9a3a")}
+## Whose skin is a coat of fur, and how dirty and mouldering they are.
+const FURRED: Array[StringName] = [&"werewolf"]
+const GRIMY: Dictionary[StringName, float] = {&"undead": 0.7, &"wight": 0.3, &"troll": 0.45, &"orc": 0.15,
+	&"goblin": 0.25}
+## What villagers wear on their heads now and then, by how likely, and in what.
+const HEADWEAR: Dictionary[StringName, float] = {&"": 50, &"hat_straw": 18, &"hood": 18, &"cap": 14}
+const HOODS: Array[Color] = [Color("5d4a36"), Color("6b5a44"), Color("4e5a3e"), Color("7a2f3a"), Color("3e4a5a")]
 ## Homespun, for villagers' clothes, and good cloth for lords'.
 const HOMESPUN: Array[Color] = [Color("b9ad92"), Color("8a7a58"), Color("6b5a44"), Color("5d6066"), Color("7a5735"),
 	Color("8c6e4e")]
@@ -81,6 +112,13 @@ var scars: Array[Transform3D] = []
 var scar_color := Color("8a4a44")
 var eyepatch := false
 var circlet := false
+## The colour their eyes shine in, or clear for eyes that don't.
+var eyes_glow := Color.TRANSPARENT
+var furred := false
+var grime := 0.0
+## A hat, hood or cap of art/models/people, in [member headwear_color]; "" for none.
+var headwear := &""
+var headwear_color := Color.WHITE
 
 
 ## The look of the one at [param index] of the unit [param id], of that kind.
@@ -116,7 +154,23 @@ static func roll(data: UnitData, id: int, index: int) -> Features:
 			look.scars.append(_scar_at(rng))
 	look.scar_color = look.skin.lerp(Color("7a3a36") if folk not in [&"orc", &"goblin"] else Color("c8d0a8"), 0.45)
 	look.eyepatch = rng.randf() < {Role.VILLAGER: 0.0, Role.SOLDIER: 0.02, Role.LORD: 0.12}[role]
-	look.circlet = role == Role.LORD
+	look.circlet = role == Role.LORD or data.rig_crowned
+	look.eyes_glow = EYES_GLOW.get(folk, Color.TRANSPARENT)
+	look.furred = folk in FURRED
+	look.grime = GRIMY.get(folk, 0.0) * rng.randf_range(0.6, 1.2)
+	if role == Role.VILLAGER and folk in [&"human", &"dwarf", &"elf"]:
+		look.headwear = _weighted(rng, HEADWEAR)
+		look.headwear_color = Color("cfb06a") if look.headwear == &"hat_straw" else Color("e6dcc4") \
+				if look.headwear == &"cap" else _pick(rng, HOODS)
+	if data.rig_headwear:
+		look.headwear = data.rig_headwear
+		look.headwear_color = data.rig_cloth.darkened(0.25) if data.rig_headwear == &"hood" else Color("e6dcc4")
+	if look.furred:
+		# Their skin is their coat, and so is what shows of their arms; only rags of trousers.
+		look.forearms = look.skin
+		look.shirt = look.skin
+		look.trousers = look.skin.darkened(0.12)
+		look.boots = look.skin.darkened(0.2)
 	return look
 
 

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/battlemage.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/battlemage.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -41,6 +42,9 @@ soldier_scale = 0.72
 train_time = 14.0
 population = 2
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.36, 0.14, 0.16, 1)
+rig_weapon = &"staff"
 attack = SubResource("attack")
 cost = SubResource("cost")
 stands_for = &"stormcaller"

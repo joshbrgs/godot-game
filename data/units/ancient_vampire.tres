@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/ancient_vampire.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/ancient_vampire.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -38,5 +39,9 @@ radius = 0.6
 soldiers = 1
 soldier_scale = 1.35
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.173, 0.071, 0.094, 1)
+rig_folk = &"vampire"
+rig_build = Vector3(1.05, 1.05, 1.05)
 attack = SubResource("attack")
 cost = SubResource("cost")

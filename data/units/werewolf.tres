@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/werewolf.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/werewolf.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -35,5 +36,11 @@ radius = 0.8
 soldiers = 1
 soldier_scale = 1.15
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.36, 0.3, 0.24, 1)
+rig_folk = &"werewolf"
+rig_build = Vector3(1.25, 1.1, 1.2)
+rig_head = 1.1
+rig_weapon = &"none"
 attack = SubResource("attack")
 cost = SubResource("cost")

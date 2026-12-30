@@ -953,6 +953,14 @@ hat for spearmen); they are wide enough to go over a mail coif. A helmet hides t
 While somebody plays a captain, their body holds what is in their hands (see [Arms]): a greatsword, great axe or maul
 in both, or a second weapon, a torch that lights the way, or the shield in the left. The parts are made by tools/build_people.gd, into
 art/models/people.
+Cloth, leather and fur are laid on bodies from the shared texture array, fixed to where each point stands at rest so
+it does not swim as they move, with darker hems where one piece of clothing meets another; the undead, trolls and
+goblins are grimy. Villagers sometimes wear a straw hat, a hood or a cap (`rig_headwear` gives one to a whole kind:
+witches and stormcallers hooded, menders and sappers in caps). Monsters have their own folks: wights are pale light
+that floats, fading below the knees and trailing mist (`rig_spirit`, shaders/spirit.gdshader); draugr and the barrow
+king (crowned, `rig_crowned`) are grey-blue undead in barrow mail; trolls are huge and bare with tusks and a club
+(`rig_weapon`, which changes what the body holds and nothing else); vampires are pallid, fanged and caped; werewolves
+are furred all over with a wolf's head and fight with their hands. All of them have eyes that shine.
 Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
 archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from

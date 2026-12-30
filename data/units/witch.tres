@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/witch.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/witch.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -29,6 +30,12 @@ radius = 0.7
 soldiers = 2
 soldier_scale = 0.72
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.2, 0.22, 0.2, 1)
+rig_headwear = &"hood"
+rig_weapon = &"staff"
+rig_beardless = true
+rig_hair = &"hair_long"
 cost = SubResource("cost")
 train_time = 10.0
 heal_power = 8.0

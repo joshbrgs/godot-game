@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e0"]
 [ext_resource type="Texture2D" path="res://art/icons/units/wight.png" id="e1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e2"]
@@ -28,6 +29,10 @@ description = "Ancestors who still owe someone a favour."
 icon = ExtResource("e1")
 scene = ExtResource("e2")
 body_mesh = ExtResource("e3")
+rig = ExtResource("rig")
+rig_cloth = Color(0.23, 0.25, 0.23, 1)
+rig_outfit = &"barrow_mail"
+rig_folk = &"undead"
 attack = SubResource("s1")
 cost = SubResource("s2")
 speed = 4.6

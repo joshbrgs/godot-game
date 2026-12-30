@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/wight.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/wight.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -35,6 +36,10 @@ radius = 0.85
 soldiers = 5
 soldier_scale = 0.68
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.42, 0.46, 0.5, 1)
+rig_folk = &"wight"
+rig_spirit = true
 attack = SubResource("attack")
 cost = SubResource("cost")
 has_helmet = true

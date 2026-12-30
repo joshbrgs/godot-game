@@ -44,6 +44,14 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var rig_bare := false
 ## A helmet of art/models/weapons by name instead of the one of their folk, for kinds with one of their own.
 @export var rig_helmet := &""
+## Whether they are a spirit (wights): pale light that floats and fades below the knees; see shaders/spirit.gdshader.
+@export var rig_spirit := false
+## What their body holds instead of [member weapon], for the look only: a troll's club, or "none" for bare hands.
+## "none" for [member rig_helmet] leaves the head bare whatever they wear, and crowned ones wear a circlet.
+@export var rig_weapon := &""
+@export var rig_crowned := false
+## What all of them wear on their heads, from art/models/people: "hood", "cap" or "hat_straw".
+@export var rig_headwear := &""
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0

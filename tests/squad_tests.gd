@@ -352,6 +352,80 @@ func test_each_folk_has_a_helmet_of_its_own() -> void:
 			and helmets[&"shieldmaiden"] == "helmet_spectacle.res", "helmets by kind and folk: %s" % helmets)
 
 
+func test_wights_with_bones_are_pale_light_that_floats() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(load("res://data/units/wight.tres") as UnitData, 0, Vector3.ZERO)
+	unit.squad.rig().forced = true
+	await _frames(3)
+	var body := _first_body(unit)
+	var meshes := body.find_children("*", "GeometryInstance3D", true, false)
+	var ghostly := meshes.all(func(mesh: GeometryInstance3D) -> bool:
+		var shader := mesh.material_override as ShaderMaterial
+		var shining := mesh.material_override is BaseMaterial3D and (mesh.material_override as BaseMaterial3D).emission_enabled
+		return mesh is GPUParticles3D or shining or (shader != null and shader.shader.resource_path.ends_with("spirit.gdshader")))
+	_check(ghostly, "everything on a wight is a spirit, or eyes that shine")
+	_check(body.find_child("Wisps", true, false) != null, "mist comes off a wight")
+	_check(body.position.y > unit.global_position.y + 0.1, "a wight floats: %.2f over %.2f" % [body.position.y, unit.global_position.y])
+
+
+func test_monsters_look_like_what_they_are() -> void:
+	await _clear()
+	var at := 0.0
+	var parts := {}
+	var held := {}
+	for id: StringName in [&"vampire", &"werewolf", &"troll", &"barrow_king", &"witch"]:
+		var unit := game.entities.spawn_unit(load("res://data/units/%s.tres" % id) as UnitData, 0, Vector3(at, 0, 0))
+		unit.squad.rig().forced = true
+		at += 6.0
+		await _frames(2)
+		var names: Array[String] = []
+		for attached: BoneAttachment3D in _first_body(unit).find_children("*", "BoneAttachment3D", true, false):
+			var shown := attached.get_child(0) as MeshInstance3D
+			if shown and shown.mesh:
+				names.append(shown.mesh.resource_path.get_file().get_basename())
+		parts[id] = names
+		held[id] = _carried(unit, RiggedSquad.RIGHT_HAND).get_file()
+	_check(&"fangs" in parts[&"vampire"] and &"cape" in parts[&"vampire"] and &"glow_eyes" in parts[&"vampire"], "a vampire: %s" % [parts[&"vampire"]])
+	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == "", "a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])
+	_check(&"tusks" in parts[&"troll"] and held[&"troll"] == "club.res", "a troll: %s, %s" % [parts[&"troll"], held[&"troll"]])
+	_check(&"circlet" in parts[&"barrow_king"], "a barrow king is crowned: %s" % [parts[&"barrow_king"]])
+	_check(&"hood" in parts[&"witch"], "a witch is hooded: %s" % [parts[&"witch"]])
+
+
+func test_bodies_remember_where_they_stood_and_where_their_hems_are() -> void:
+	var rig := (load("res://art/people/animations/ual/UAL1_Standard.glb") as PackedScene).instantiate()
+	var mesh := rig.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var copy := RiggedSquad._regioned_of(mesh.mesh, mesh.skin)
+	var arrays := copy.surface_get_arrays(0)
+	var format: int = copy.surface_get_format(0)
+	var hems := (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	var hemmed := 0
+	for color in hems:
+		if color.g > 0.5:
+			hemmed += 1
+	_check(format & Mesh.ARRAY_FORMAT_CUSTOM0 and format & Mesh.ARRAY_FORMAT_CUSTOM1, "rest position and facing ride with the body")
+	_check(hemmed > 50 and hemmed < hems.size() / 2, "some of the body is hem: %d of %d" % [hemmed, hems.size()])
+	rig.free()
+
+
+func test_new_folks_have_looks_of_their_own() -> void:
+	var data := load("res://data/units/militia.tres") as UnitData
+	var furred := 0
+	var glowing := 0
+	var hatted := 0
+	for folk: StringName in [&"werewolf", &"vampire", &"wight", &"undead", &"troll"]:
+		var monster := data.duplicate() as UnitData
+		monster.rig_folk = folk
+		var look := Features.roll(monster, 7, 1)
+		furred += int(look.furred)
+		glowing += int(look.eyes_glow.a > 0.0)
+	var worker := load("res://data/units/worker.tres") as UnitData
+	for i in 40:
+		hatted += int(Features.roll(worker, i, i % 7).headwear != &"")
+	_check(furred == 1 and glowing == 5, "only werewolves are furred, %d; all of them shine, %d" % [furred, glowing])
+	_check(hatted > 5 and hatted < 35, "some villagers wear something on their heads: %d of 40" % hatted)
+
+
 func _first_body(unit: Unit) -> Node3D:
 	return unit.squad.rig().get_children().filter(func(child: Node) -> bool: return child is Node3D)[0]
 

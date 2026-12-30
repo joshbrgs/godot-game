@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/barrow_king.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/barrow_king.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -35,6 +36,12 @@ radius = 0.8
 soldiers = 1
 soldier_scale = 1.45
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.216, 0.259, 0.298, 1)
+rig_outfit = &"barrow_mail"
+rig_folk = &"undead"
+rig_helmet = &"none"
+rig_crowned = true
 attack = SubResource("attack")
 cost = SubResource("cost")
 has_helmet = true
