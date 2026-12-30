@@ -37,6 +37,13 @@ const SACKED := 12.0
 const KINDS: PackedStringArray = ["gold", "wood", "ore", "food"]
 ## See [VisitCommand].
 const CHEST := &"chest"
+## A wagon of one's own this close to a captain can be loaded by hand; see [method shift].
+const WAGON_REACH := 9.0
+## What [method shift] means by "arrows".
+const ARROWS := "arrows"
+
+## Where a captain can put things that they go through by hand: on the ground, in the squad's pack, on them, or in a wagon.
+enum Place { GROUND, PACK, WORN, WAGON }
 
 @export var model: Mesh
 
@@ -150,6 +157,182 @@ func take(unit: Unit, heap: Spoils) -> void:
 			EventBus.notice.emit(unit.owner_id, "%s took %s" % [unit.data.display_name, text])
 	if weight(heap.haul) < 1.0 and (heap.arrows == 0 or not unit.led()):
 		_remove(heap)
+
+
+## The heap at the feet of that captain, or null.
+func ground_of(unit: Unit) -> Spoils:
+	return heap_near(unit.global_position, LootCommand.REACH)
+
+
+## A wagon of their own that stands close enough to load by hand, or null.
+func wagon_of(unit: Unit) -> Unit:
+	var best: Unit = null
+	for other in _game.entities.units_of(unit.owner_id):
+		if other.data.is_caravan and not other.health.is_dead() and _gap(other.global_position, unit.global_position) <= WAGON_REACH \
+				and (best == null or _gap(other.global_position, unit.global_position) < _gap(best.global_position, unit.global_position)):
+			best = other
+	return best
+
+
+## How much more the squad can carry in its pack, not counting weapons and gear.
+func room_in_pack(unit: Unit) -> float:
+	return maxf(BURDEN * unit.squad.alive - weight(unit.haul), 0.0)
+
+
+## Whether they would shoot those.
+func uses_arrows(unit: Unit) -> bool:
+	return unit.data.attack != null and unit.data.attack.kind == AttackData.Kind.ARROW
+
+
+## What they have on them that they could take off: weapons with a name and pieces of gear, as items like in a haul.
+func worn_by(unit: Unit) -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	if unit.relic:
+		items.append(unit.relic)
+	for slot in unit.gear:
+		items.append(unit.worn(slot).item())
+	return items
+
+
+## A captain moves something by hand: [param what] is a kind of goods, [constant ARROWS], or the name of a weapon or a piece
+## of gear. As much as there is room for; what they wore before goes where the new thing came from. False if nothing moved.
+func shift(unit: Unit, what: String, from: Place, to: Place) -> bool:
+	if from == to or not can_carry(unit) or unit.data.is_caravan:
+		return false
+	var wagon := wagon_of(unit)
+	if (from == Place.WAGON or to == Place.WAGON) and wagon == null:
+		return false
+	if from == Place.GROUND and ground_of(unit) == null:
+		return false
+	var moved := false
+	if what in KINDS:
+		moved = _shift_goods(unit, wagon, what, from, to)
+	elif what == ARROWS:
+		moved = _shift_arrows(unit, from, to)
+	else:
+		moved = _shift_item(unit, wagon, what, from, to)
+	if moved and unit.owner_id == Match.LOCAL_PLAYER:
+		Audio.play_at(&"coins", unit.global_position)
+	return moved
+
+
+func _shift_goods(unit: Unit, wagon: Unit, kind: String, from: Place, to: Place) -> bool:
+	if from == Place.WORN or to == Place.WORN:
+		return false
+	var there: float = _haul_at(unit, wagon, from).get(kind, 0.0)
+	var amount := floorf(minf(there, room_in_pack(unit) if to == Place.PACK else INF))
+	if amount < 1.0:
+		return false
+	_change(unit, wagon, from, func(haul: Dictionary) -> void:
+		haul[kind] = there - amount
+		if haul[kind] < 1.0:
+			haul.erase(kind))
+	_put(unit, wagon, to, {kind: amount})
+	return true
+
+
+func _shift_arrows(unit: Unit, from: Place, to: Place) -> bool:
+	if not uses_arrows(unit) or not (from in [Place.GROUND, Place.PACK] and to in [Place.GROUND, Place.PACK]):
+		return false
+	var count := ground_of(unit).arrows if from == Place.GROUND else unit.arrows
+	if to == Place.PACK:
+		count = mini(count, _game.characters.quiver(unit.owner_id) - unit.arrows)
+	if count <= 0:
+		return false
+	if from == Place.GROUND:
+		var heap := ground_of(unit)
+		heap.arrows -= count
+		unit.arrows += count
+		if heap.is_empty():
+			_remove(heap)
+	else:
+		unit.arrows -= count
+		_put(unit, null, Place.GROUND, {}, count)
+	return true
+
+
+func _shift_item(unit: Unit, wagon: Unit, called: String, from: Place, to: Place) -> bool:
+	var item := _item_at(unit, wagon, from, called)
+	if item.is_empty():
+		return false
+	var slot := CargoSystem.slot_of(item)
+	var old := {}
+	if to == Place.WORN:
+		if not _game.digs.suits(unit, item):
+			return false
+		var on_them := unit.relic if slot == GearData.Slot.WEAPON else (unit.worn(slot).item() if unit.worn(slot) else {})
+		old = on_them.duplicate()
+	if from == Place.WORN:
+		_take_off(unit, slot)
+	else:
+		_change(unit, wagon, from, func(haul: Dictionary) -> void:
+			var weapons: Array = haul.get("weapons", []).duplicate()
+			weapons.erase(item)
+			if weapons:
+				haul.weapons = weapons
+			else:
+				haul.erase("weapons"))
+	if to == Place.WORN:
+		if old:
+			_take_off(unit, slot)
+			_put(unit, wagon, from, {weapons = [old]})
+		_game.digs.arm(unit, item)
+	else:
+		_put(unit, wagon, to, {weapons = [item]})
+	return true
+
+
+func _take_off(unit: Unit, slot: GearData.Slot) -> void:
+	if slot == GearData.Slot.WEAPON:
+		unit.relic = {}
+		unit.refresh_stats()
+	else:
+		unit.wear(slot, null)
+
+
+func _item_at(unit: Unit, wagon: Unit, place: Place, called: String) -> Dictionary:
+	var items: Array = worn_by(unit) if place == Place.WORN else _haul_at(unit, wagon, place).get("weapons", [])
+	for item: Dictionary in items:
+		if item.name == called:
+			return item
+	return {}
+
+
+func _haul_at(unit: Unit, wagon: Unit, place: Place) -> Dictionary:
+	match place:
+		Place.GROUND:
+			var heap := ground_of(unit)
+			return heap.haul if heap else {}
+		Place.PACK: return unit.haul
+		Place.WAGON: return wagon.haul
+	return {}
+
+
+## Changes the haul in that place, on a copy for those who carry it so that they notice.
+func _change(unit: Unit, wagon: Unit, place: Place, how: Callable) -> void:
+	if place == Place.GROUND:
+		var heap := ground_of(unit)
+		how.call(heap.haul)
+		if heap.is_empty():
+			_remove(heap)
+		return
+	var bearer := unit if place == Place.PACK else wagon
+	var haul := bearer.haul.duplicate(true)
+	how.call(haul)
+	bearer.set_haul(haul)
+
+
+func _put(unit: Unit, wagon: Unit, place: Place, haul: Dictionary, arrows := 0) -> void:
+	if place == Place.GROUND:
+		var heap := ground_of(unit)
+		if heap == null:
+			drop(unit.global_position, haul, arrows)
+			return
+		merge(heap.haul, haul)
+		heap.arrows += arrows
+		heap.since = _game.time_played
+		return
+	_change(unit, wagon, place, func(into: Dictionary) -> void: merge(into, haul))
 
 
 ## Call as a keep changes hands, before it does. Returns what somebody finds in the chest; see [method put_chest].

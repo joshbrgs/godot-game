@@ -47,6 +47,7 @@ func _ready() -> void:
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
 	add_child(OutlawView.new(game, controller))
+	add_child(LootView.new(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
 	var loading := LoadingScreen.new()
 	add_child(loading)
