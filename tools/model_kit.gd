@@ -8,7 +8,11 @@ extends RefCounted
 
 enum Part { STILL, LEG_A, LEG_B, ARM }
 ## What something is made of, for its texture. Has to match shaders/model.gdshader.
-enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER, CANVAS }
+enum Surface { PLAIN, WOOD, STONE, THATCH, SHINGLES, PLASTER, CANVAS, IRON, LEATHER, ROPE, CLOTH }
+## Surfaces from here on don't fit in the three bits there are for them: they all have this number, and which one they
+## are goes in the two bits where wood keeps the way its grain runs, with the way theirs runs above that. Older models
+## don't have to be made again.
+const MORE := 7
 
 const SEGMENTS := 6
 
@@ -198,8 +202,16 @@ func cover(surfaces: Dictionary[Color, Surface]) -> ModelKit:
 					if off < closest:
 						closest = off
 						surface = surfaces[color]
-		_uvs[i].x += 4 * (surface + 8 * _grain[i])
+		_uvs[i].x += code(surface, _grain[i])
 	return self
+
+
+## What goes into UV.x for a surface, and which way the piece runs (0 to 2, along x, y or z), for wood's grain and rope's
+## strands.
+static func code(surface: Surface, grain: int) -> int:
+	if surface >= MORE:
+		return 4 * (MORE + 8 * (surface - MORE + 4 * grain))
+	return 4 * (surface + 8 * grain)
 
 
 static func _hue(color: Color) -> Vector3:

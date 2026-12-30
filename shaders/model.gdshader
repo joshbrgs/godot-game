@@ -7,18 +7,22 @@ global uniform float night;
 // Made by tools/build_textures.gd, and set by Settings. Grey in the middle, to multiply with the colours.
 global uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform bool surfaces_shown;
-// Metres that each picture covers.
-const float TILE[6] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8};
-// For wood, stone, thatch, shingles, plaster and canvas: how deep the relief in each picture is, in metres, and how rough
-// it is in the hollows and on top. Its height is in the alpha of the picture.
-const float RELIEF[6] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012};
-const float ROUGH_LOW[6] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95};
-const float ROUGH_HIGH[6] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88};
+// For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope and cloth, as in ModelKit.Surface: the metres
+// that each picture covers, how deep its relief is in metres, how rough it is in the hollows and on top, and how much
+// of a metal it is. Its height is in the alpha of the picture.
+const float TILE[10] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2};
+const float RELIEF[10] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005};
+const float ROUGH_LOW[10] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96};
+const float ROUGH_HIGH[10] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9};
+const float METAL[10] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.0, 0.0};
+// Surfaces past this one all have this number, and which one they are is where wood keeps its grain. See ModelKit.MORE.
+const int MORE = 7;
 // Texels over which the slope of the relief is measured.
 const float RELIEF_STEP = 2.5;
 // The steepest the relief may tilt the light, so that it never looks like a crease from afar.
 const float STEEPEST = 2.5;
 const int WOOD = 1;
+const int ROPE = 9;
 
 uniform vec3 team_color : source_color = vec3(0.6);
 // What a faction builds with, by what it is made of.
@@ -68,17 +72,21 @@ void vertex() {
 	int code = int(UV.x + 0.5);
 	int part = code & 3;
 	int surface = (code >> 2) & 7;
-	layer = float(surface) - 1.0;
+	// Only wood and the surfaces past MORE say anything with what is above; elsewhere it is whatever the grain was.
+	// For those past MORE, the lowest two bits say which one, and the rest which way it runs.
+	int above = code >> 5;
+	int kind = surface == MORE ? MORE + (above & 3) : surface;
+	int axis = surface == MORE ? above >> 2 : above;
+	layer = float(kind) - 1.0;
 	if (surface > 0) {
 		// Flat on each face, with up the slope being up, and the grain of wood along the piece.
 		vec3 along = abs(NORMAL.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), NORMAL));
-		if (surface == WOOD) {
-			int axis = code >> 5;
+		if (surface == WOOD || kind == ROPE) {
 			vec3 grain = vec3(float(axis == 0), float(axis == 1), float(axis == 2));
 			grain -= NORMAL * dot(grain, NORMAL);
 			along = length(grain) > 0.3 ? normalize(grain) : along;
 		}
-		spot = vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL))) / TILE[surface - 1];
+		spot = vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL))) / TILE[kind - 1];
 		// So that the relief knows which way is which on the picture.
 		TANGENT = along;
 		BINORMAL = cross(along, NORMAL);
@@ -126,6 +134,7 @@ void fragment() {
 	vec2 down = dFdy(spot);
 	float rough = 0.9;
 	float shine = 0.3;
+	float metal = layer > -0.5 ? METAL[int(layer + 0.5)] : 0.0;
 	if (surfaces_shown && layer > -0.5) {
 		vec4 found = textureGrad(surfaces, vec3(spot, layer), across, down);
 		color *= pow(mix(vec3(1.0), found.rgb * 2.0, 0.85), vec3(linear));
@@ -146,5 +155,6 @@ void fragment() {
 	ALBEDO = color * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
 	EMISSION = (COLOR.rgb * glow * 1.6 + vec3(0.55, 0.42, 0.34) * flash) * light;
 	ROUGHNESS = rough;
+	METALLIC = metal;
 	SPECULAR = shine * light;
 }

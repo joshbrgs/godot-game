@@ -10,7 +10,7 @@ extends SceneTree
 const SIDE := 256
 const SHEETS: Dictionary[String, Array] = {
 	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving", "litter"],
-	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas"],
+	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas", "iron", "leather", "rope", "cloth"],
 }
 
 var _random := RandomNumberGenerator.new()
@@ -306,6 +306,97 @@ func _canvas() -> void:
 		if off < 6:
 			height += 0.25 if off > 1 else -0.2
 		_heights[i] = height
+
+
+## Wrought iron, hammered into shape: shallow dents, scratches across it, and rust where it was left out in the rain.
+func _iron() -> void:
+	var broad := _cloud(3, 3)
+	var fine := _cloud(48, 2)
+	for i in _colors.size():
+		_heights[i] = 0.8
+		_colors[i] = Vector3.ONE * (0.9 + 0.14 * broad[i] + 0.08 * (fine[i] - 0.5))
+	# Hammer blows, one over the other.
+	for n in 220:
+		var middle := Vector2(_random.randf(), _random.randf()) * SIDE
+		var radius := _random.randf_range(5.0, 15.0)
+		var depth := _random.randf_range(0.08, 0.2)
+		for y in range(-int(radius), int(radius) + 1):
+			for x in range(-int(radius), int(radius) + 1):
+				var out := Vector2(x, y).length() / radius
+				if out < 1.0:
+					var i := posmod(int(middle.y) + y, SIDE) * SIDE + posmod(int(middle.x) + x, SIDE)
+					var dent := depth * (1.0 - out * out)
+					_heights[i] = minf(_heights[i], 0.8 - dent)
+					_colors[i] *= 1.0 - dent * 0.35
+	for n in 25:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var angle := _random.randf() * TAU
+		for step in _random.randi_range(5, 14):
+			at += Vector2.from_angle(angle)
+			_dab(at, _colors[posmod(int(at.y), SIDE) * SIDE + posmod(int(at.x), SIDE)] * 1.1, 0.8, 0.3)
+	var rust := _cloud(8, 3)
+	for i in _colors.size():
+		var rusty := smoothstep(0.68, 0.84, rust[i] * 0.7 + fine[i] * 0.3)
+		_colors[i] = _colors[i].lerp(Vector3(1.22, 0.96, 0.8) * (0.75 + 0.4 * fine[i]), rusty * 0.7)
+		_heights[i] = lerpf(_heights[i], 0.55 + 0.4 * fine[i], rusty * 0.6)
+
+
+## Tanned hide: a fine pebbly grain, creases where it bends, and wear that makes it lighter and smoother.
+func _leather() -> void:
+	var broad := _cloud(4, 3)
+	var grain := _cloud(40, 2)
+	var fine := _cloud(80, 2)
+	for i in _colors.size():
+		var worn := smoothstep(0.55, 0.8, broad[i])
+		var bumps := lerpf(grain[i] * 0.6 + fine[i] * 0.4, 0.5, worn * 0.5)
+		_heights[i] = 0.4 + 0.5 * bumps
+		_colors[i] = Vector3(1.0, 0.97, 0.94) * (0.84 + 0.24 * bumps + 0.08 * worn) * (0.94 + 0.12 * broad[i])
+	# Creases: soft and wide, a little darker and lower.
+	for n in 9:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var angle := _random.randf() * TAU
+		for step in _random.randi_range(30, 80):
+			angle += _random.randf_range(-0.12, 0.12)
+			at += Vector2.from_angle(angle)
+			for side in [-1.5, 0.0, 1.5]:
+				var shift: Vector2 = Vector2.from_angle(angle + PI / 2.0) * side
+				var i := posmod(int(at.y + shift.y), SIDE) * SIDE + posmod(int(at.x + shift.x), SIDE)
+				_dab(at + shift, _colors[i] * (0.88 if side == 0.0 else 0.95), _heights[i] - (0.12 if side == 0.0 else 0.05), 0.5)
+
+
+## Rope laid from strands that twist around each other, each of fibres along it. It runs from left to right.
+func _rope() -> void:
+	const STRANDS := 6
+	var fine := _cloud(64, 2)
+	var broad := _cloud(4, 2)
+	for i in _colors.size():
+		var x := i % SIDE
+		var y := i / SIDE
+		# Across the strands, from 0 to 1 over each.
+		var across := fposmod(float(x + y) * STRANDS / SIDE, 1.0)
+		var round_off := pow(sin(across * PI), 0.6)
+		var fibre := 0.5 + 0.5 * sin(float(x - y) * 0.9 + fine[i] * 9.0)
+		_heights[i] = round_off * (0.8 + 0.2 * fibre)
+		_colors[i] = Vector3(1.0, 0.98, 0.93) * lerpf(0.62, 1.0, round_off) * (0.88 + 0.14 * fibre + 0.2 * (broad[i] - 0.5))
+
+
+## Woven wool or linen, finer than canvas: threads over and under each other, soft folds, and a little dirt.
+func _cloth() -> void:
+	const THREAD := 4
+	var broad := _cloud(3, 3)
+	var fine := _cloud(64, 2)
+	var folds := _cloud(4, 2)
+	for i in _colors.size():
+		var x := i % SIDE
+		var y := i / SIDE
+		var warp := sin(x * TAU / THREAD)
+		var weft := sin(y * TAU / THREAD)
+		# Which thread is on top changes from one crossing to the next.
+		var weave := absf(warp) if (x / THREAD + y / THREAD) % 2 == 0 else absf(weft)
+		var fold := folds[i]
+		_heights[i] = 0.45 + 0.25 * weave + 0.3 * (fold - 0.5) + 0.06 * (fine[i] - 0.5)
+		var dirt := smoothstep(0.6, 0.8, broad[i])
+		_colors[i] = Vector3.ONE.lerp(Vector3(0.9, 0.86, 0.8), dirt) * (0.86 + 0.14 * weave + 0.12 * (fine[i] - 0.5)) * (0.82 + 0.36 * fold)
 
 
 ## Paints a soft dot, a little over one pixel wide. Goes round the edges, so that the picture repeats.
