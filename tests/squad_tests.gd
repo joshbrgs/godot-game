@@ -133,6 +133,33 @@ func test_workers_with_bones_chop_with_an_axe() -> void:
 	_check(_player(body).get_animation(RiggedSquad.STRIKE).loop_mode == Animation.LOOP_NONE, "while a blow is still a single one")
 
 
+
+func test_every_kind_looks_like_itself_with_bones() -> void:
+	await _clear()
+	var legion := game.entities.spawn_unit(load("res://data/units/legionary.tres") as UnitData, 0, Vector3.ZERO)
+	var berserkers := game.entities.spawn_unit(load("res://data/units/berserker.tres") as UnitData, 0, Vector3(6, 0, 0))
+	var runts := game.entities.spawn_unit(load("res://data/units/runt.tres") as UnitData, 0, Vector3(-6, 0, 0))
+	for unit: Unit in [legion, berserkers, runts]:
+		unit.squad.rig().forced = true
+	await _frames(2)
+	_check(_carried(legion, RiggedSquad.LEFT_FOREARM).ends_with("oathwall.res"), "legionaries behind their tall shields")
+	_check(_carried(berserkers, RiggedSquad.LEFT_HAND).ends_with("axe.res") and _carried(berserkers, RiggedSquad.RIGHT_HAND).ends_with("axe.res"),
+			"an axe in each hand of a berserker")
+	_check(_carried(runts, RiggedSquad.LEFT_FOREARM).ends_with("shield.res"), "runts with the shield of their blocks")
+	var cloth := func(unit: Unit) -> Color:
+		var mesh := _first_body(unit).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		return (mesh.get_surface_override_material(0) as StandardMaterial3D).albedo_color
+	_check(cloth.call(legion) != cloth.call(berserkers), "and each in their own clothes")
+
+
+## The model one of them carries on that bone, or "".
+func _carried(unit: Unit, bone: StringName) -> String:
+	for held: BoneAttachment3D in _first_body(unit).find_children("*", "BoneAttachment3D", true, false):
+		if held.bone_name == bone and not held.is_queued_for_deletion():
+			return ((held.get_child(0) as MeshInstance3D).mesh as Mesh).resource_path
+	return ""
+
+
 func _first_body(unit: Unit) -> Node3D:
 	return unit.squad.rig().get_children().filter(func(child: Node) -> bool: return child is Node3D)[0]
 

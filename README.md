@@ -767,13 +767,16 @@ alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
 
 Up close, soldiers are people with bones instead: `components/rigged_squad.gd` draws them within about 32 m of the camera,
 and the blocks come back further out, on horseback and in another shape. A unit gets them from the `rig` in its data, a
-glTF scene with a skeleton and animations. For now the Swordsman, the Spearman, the Archer and the Worker have one: the mannequin of
-Quaternius's Universal Animation Library (CC0, in `art/people/animations/ual`). It carries the weapons of
+glTF scene with a skeleton and animations. The units of the line on foot (swords, axes, hammers, spears and bows) have
+one, and so does the Worker: the mannequin of Quaternius's Universal Animation Library (CC0, in
+`art/people/animations/ual`). Mages, menders, sappers and the undead are still blocks. It carries the weapons of
 `art/models/weapons`, made by `build_models.gd`: the weapon of its kind in the right hand (a bow in the left), a shield
-on the left forearm and a helmet. Each weapon is fought with its own animations (`STANCES` in `rigged_squad.gd`):
-spearmen thrust with a punch, holding the spear along the arm while they do, and archers draw as if holding a pistol in
-both hands, as the library has no bow. Workers hold their axe or pick from `art/models/tools` and swing it at trees
-and rock, and kneel to build and to work the fields. Armour that is found doesn't show on it yet. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
+on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite or the oathwall
+instead of the round shield) and `rig_off_hand` (a second weapon). Each weapon is fought with its own animations
+(`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
+archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from
+`art/models/tools` and swing it at trees and rock, and kneel to build and to work the fields. Armour that is found
+doesn't show on it yet. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
 
 People are smaller than real ones, so buildings are made to their size and then stretched upwards, and out to their
 footprint, so that they tower over one in first person: see `TALLER` in `build_models.gd`, which the heights in
