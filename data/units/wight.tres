@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Resource" path="res://data/loot/grave_goods.tres" id="loot"]
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -37,3 +38,4 @@ body_mesh = ExtResource("model")
 attack = SubResource("attack")
 cost = SubResource("cost")
 has_helmet = true
+loot = ExtResource("loot")

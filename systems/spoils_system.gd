@@ -30,9 +30,8 @@ const PEACE := 5.0
 const BURDEN := 20.0
 ## Share of the stores of whoever loses their only keep. With more keeps, each has its part.
 const TREASURY := 0.6
-## Gold in the chest for each tier of the keep, and how likely there is something rare in it.
-const CHEST_GOLD := 150.0
-const CHEST_RELIC := 0.4
+## What is in the chest of a keep, more for each tier of it; see [method seize].
+const KEEP_CHEST: LootTable = preload("res://data/loot/keep_chest.tres")
 const SACKED := 12.0
 const KINDS: PackedStringArray = ["gold", "wood", "ore", "food"]
 ## See [VisitCommand].
@@ -365,10 +364,9 @@ func seize(keep: Building, victor: int) -> Dictionary:
 		EventBus.notice.emit(loser, "They have your stores there: %s" % text)
 	var random := RandomNumberGenerator.new()
 	random.randomize()
-	var chest := {gold = roundf(_looting(victor) * CHEST_GOLD * keep.upgrader.tier * random.randf_range(0.8, 1.2)), weapons = []}
-	var relic := _game.digs.find_relic(random) if random.randf() < CHEST_RELIC else {}
-	if relic:
-		chest.weapons.append(relic)
+	var chest := KEEP_CHEST.roll(random, _looting(victor) * keep.upgrader.tier, _game.digs.taken())
+	chest.gold = chest.get("gold", 0.0)
+	chest.weapons = chest.get("weapons", [])
 	return chest
 
 
@@ -476,6 +474,13 @@ func _offer(heap: Spoils) -> void:
 
 
 func _on_unit_lost(unit: Unit) -> void:
+	if unit.data.loot and unit.owner_id == _game.neutral and unit.data.lifetime <= 0.0 and not (_game.interiors.room_at(unit.global_position) is DelveRoom):
+		var random := RandomNumberGenerator.new()
+		random.seed = hash([unit.entity_id, unit.data.id])
+		var found := unit.data.loot.roll(random, _looting_of(unit.last_attacker), _game.digs.taken())
+		var arrows: int = found.get("arrows", 0)
+		found.erase("arrows")
+		drop(unit.global_position, found, arrows)
 	if unit.data.meat > 0:
 		drop(unit.global_position, {food = float(unit.data.meat)})
 		return

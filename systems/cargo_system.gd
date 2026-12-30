@@ -47,6 +47,15 @@ static func get_gear(id: StringName) -> GearData:
 	return null
 
 
+## For the screen: what it is and what it does.
+static func describe_item(item: Dictionary) -> String:
+	if item.has("gear"):
+		var gear := get_gear(item.gear)
+		return "%s\n%s" % [gear.description, gear.describe()] if gear else ""
+	var made := Relics.of(item)
+	return "%s\n%s" % [made.description, made.describe()] if made.description else made.describe()
+
+
 static func slot_of(item: Dictionary) -> GearData.Slot:
 	return get_gear(item.gear).slot if item.has("gear") else GearData.Slot.WEAPON
 

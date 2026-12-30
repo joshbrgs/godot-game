@@ -813,7 +813,7 @@ func refresh_stats() -> void:
 	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0) * game.outlaw.toughness_of(self) * hold())
 	if data.attack:
 		attacker.reach = attacker.attack.reach * _multiplier(TechEffect.Stat.REACH)
-		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0) * (1.0 + _landfall())
+		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + Relics.of(relic).damage() if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0) * (1.0 + _landfall())
 	var taught := game.lords.ability_of(self) if data.is_lord else game.research.ability_of(owner_id, data)
 	health.armor = AttackData.Armor.CAVALRY if fights_mounted() else AttackData.Armor.INFANTRY if data.is_cavalry() else data.armor
 	abilities.clear()
@@ -824,7 +824,7 @@ func refresh_stats() -> void:
 		abilities.append_array(game.tomes.spells_of(owner_id, data))
 	if curse:
 		abilities.append_array(curse.abilities())
-	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0) * (BATTERED_PACE if is_battered() else 1.0) * (hex.rate if hex else 1.0)
+	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0) * (BATTERED_PACE if is_battered() else 1.0) * (hex.rate if hex else 1.0) * (Relics.of(relic).rate() if relic and not is_changed() else 1.0)
 	attacker.splash = active.splash if active else 0.0
 	for kind in ARMOR_STATS:
 		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind]) + _gear_averts(kind) - (WITHOUT_SHIELDS.get(kind, 0.0) if shields_broken else 0.0)
@@ -849,6 +849,10 @@ func _gear_averts(kind: AttackData.Kind) -> float:
 		return 0.0
 	for slot in gear:
 		total += worn(slot).averts.get(kind, 0.0)
+		for part in worn(slot).parts:
+			total += part.averts(kind)
+	if relic:
+		total += Relics.of(relic).averts(kind)
 	return total
 
 

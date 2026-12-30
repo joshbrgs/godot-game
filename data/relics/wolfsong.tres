@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://economy/items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://economy/items/item_part.gd" id="part"]
+[ext_resource type="Script" path="res://economy/items/keen_part.gd" id="keen"]
+[ext_resource type="Script" path="res://economy/items/swift_part.gd" id="swift"]
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("keen")
+bonus = 0.2
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("swift")
+faster = 1.2
+
+[resource]
+script = ExtResource("item")
+id = &"wolfsong"
+display_name = "Wolfsong"
+description = "It hums when it is swung."
+kind = 0
+parts = Array[ExtResource("part")]([SubResource("part0"), SubResource("part1")])

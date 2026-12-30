@@ -31,6 +31,8 @@ enum Slot { WEAPON, ARMOR, SHIELD }
 @export var mesh: Mesh
 ## For shields, what a captain sees of it.
 @export var held_mesh: Mesh
+## What else it does, for rare pieces; see [ItemPart].
+@export var parts: Array[ItemPart] = []
 
 
 func is_rare() -> bool:
@@ -43,16 +45,19 @@ func item() -> Dictionary:
 
 ## E.g. "Averts 22% of blades, 18% of arrows. Helmets. 4% slower".
 func describe() -> String:
-	var parts := PackedStringArray()
+	var shares := PackedStringArray()
 	var names: Dictionary[AttackData.Kind, String] = {AttackData.Kind.BLADE: "blades", AttackData.Kind.ARROW: "arrows",
 			AttackData.Kind.MAGIC: "magic", AttackData.Kind.CRUSHING: "crushing blows"}
 	for kind in averts:
-		parts.append("%d%% of %s" % [roundi(averts[kind] * 100), names[kind]])
-	var text := "Averts " + ", ".join(parts)
+		shares.append("%d%% of %s" % [roundi(averts[kind] * 100), names[kind]])
+	var text := "Averts " + ", ".join(shares)
 	if has_helmet:
 		text += ". Helmets"
 	if pace < 1.0:
 		text += ". %d%% slower" % roundi((1.0 - pace) * 100)
 	if only_melee:
 		text += ". Not for archers and casters"
+	var more := ItemData.describe_parts(parts)
+	if more:
+		text += ". " + more
 	return text

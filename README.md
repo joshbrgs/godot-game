@@ -451,8 +451,10 @@ ground, where there is less to find; never on land that a keep covers. The map s
 - An **ancient vampire** that is losing at night turns into mist. It then sleeps in a lair and hunts in villages at night. Every night leaves tracks: the
   red circle on the map gets smaller until you find the lair. There, or in daylight, it can't slip away.
 - Now and then somebody down there wants to talk. Listen closely to how the diggers describe them.
-- A named weapon goes to the most seasoned guard who can use it, or else onto the wagons: +30% damage, and half as much again against whatever the sun burns. It goes with a unit that
-  becomes a lord, and to whoever strikes its bearer down.
+- A named weapon goes to the most seasoned guard who can use it, or else onto the wagons. Each is its own: Grave Oath and Dusk Caller are
+  twice as hard on whatever the sun burns, Kingsbane on lords and captains, Sorrowfell on trolls, Hartstring on riders; the Widow's Tooth
+  simply hits hardest, Wolfsong and Ravensight strike more often, and Old Mercy turns blades aside. The tooltip says what each does. It
+  goes with a unit that becomes a lord, and to whoever strikes its bearer down.
 
 What a place hides is decided when the map is made. `DigSite` holds the state and the odds, `DigSystem` digs, `Fiend` is the vampire at large, and
 `DigChoice` lists the decisions, which show up as tiles like units and upgrades and go through `DigCommand`. The AI digs as well (`AiDigger`): it posts guards,
@@ -504,9 +506,21 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
   comes in person: gold, and sometimes something rare. You can lose all this in the same way.
 - Then **rule or raze**: a keep with a new lord keeps what is there. Razed before that, all that it was worth lies in a heap in front of
   the ruins, with the chest, and has to be brought to another keep. Honourable lords don't like that.
+- **Wild things** keep a hoard: trolls sit on gold and ore and now and then something with a name, bandits carry a purse or a few
+  arrows, wights some grave goods, and a barrow king old armour.
 - The computer's squads take what they find as well, and its wagons fetch what is worth the trip.
 
 `SpoilsSystem` decides what there is and who takes it, `Spoils` is one heap, and `LootCommand` picks it up in person.
+
+What turns up where is in **loot tables** in `data/loot`, made in the inspector rather than in code: a `LootTable` has what is always
+there, and rolls among weighted `LootEntry` lines (goods, arrows, a weapon with a name, a piece of gear, nothing, or another table). What
+may only be found once makes way for the others when it has been. `relics.tres` is shared by digs, delves and the chests of keeps;
+`UnitData.loot` gives a kind of unit its own.
+
+**Weapons with a name** are made of parts (`ItemData` in `data/relics`, listed in `Relics`): `KeenPart` hits harder, `BanePart` is worse
+for one kind of foe, `SwiftPart` strikes more often, `WardPart` turns some attacks aside. Rare armour and shields can carry parts as well
+(`GearData.parts`). A new weapon is a new resource with a few parts, and a new kind of part is a small script that answers what it is
+about.
 
 ## You, the captain
 
@@ -1051,6 +1065,7 @@ Add `-- test_name` to run just some of them.
 - [x] Mines and temples in the mountains
 - [x] Vampirism and lycanthropy
 - [x] Loot from battles, buildings and keeps
+- [x] Loot tables, and weapons with a name made of parts
 - [x] Fights in person that you can read and feel, and a play log
 - [x] Workers assigned to mines and mills, a smithy, an archery range, longhouses, wide gates
 - [x] Moving earth, and moving buildings

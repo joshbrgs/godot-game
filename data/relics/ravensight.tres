@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://economy/items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://economy/items/item_part.gd" id="part"]
+[ext_resource type="Script" path="res://economy/items/keen_part.gd" id="keen"]
+[ext_resource type="Script" path="res://economy/items/swift_part.gd" id="swift"]
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("keen")
+bonus = 0.2
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("swift")
+faster = 1.15
+
+[resource]
+script = ExtResource("item")
+id = &"ravensight"
+display_name = "Ravensight"
+description = "Whoever holds it never seems to need to aim."
+kind = 1
+parts = Array[ExtResource("part")]([SubResource("part0"), SubResource("part1")])

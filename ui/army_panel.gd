@@ -271,8 +271,7 @@ func _list_armoury(store: Array) -> void:
 				"%d × %s" % [counts[item.name], item.name] if counts[item.name] > 1 else item.name)
 		counts.erase(item.name)
 		row.set_meta(&"item", item)
-		row.tooltip_text = ("%s\n%s" % [gear.description, gear.describe()] if gear
-				else "+%d%% damage, and half as much again against whatever the sun burns" % roundi(DigSystem.WEAPON_BONUS * 100))
+		row.tooltip_text = CargoSystem.describe_item(item)
 		row.pressed.connect(func() -> void:
 			game.commands.submit(EquipCommand.new(Match.LOCAL_PLAYER, _chosen_id, item.name)))
 	if store.is_empty():

@@ -26,8 +26,6 @@ const ORE := 40.0
 const TOME_CHANCE := 0.4
 const WEAPON_CHANCE := 0.25
 const RESTLESS := 0.35
-## How often it is armour or shields rather than a weapon.
-const GEAR_SHARE := 0.35
 ## For the last tome, if one knows all of them.
 const PAPER_GOLD := 400.0
 const GHOST_GOLD := 600.0
@@ -38,11 +36,12 @@ const FIGHT_RADIUS := 20.0
 const PREPARED := 0.45
 ## What the sun takes from the dead each second, as a share of their health.
 const SUNBURN := 0.015
-## Weapons with a name: how much harder they hit, and how much on top of that against what comes out at night.
+## What a weapon with a name did before they were made of parts: how much harder it hit, and how much on top of that
+## against what comes out at night. For those from old saves that aren't known any more; see [Relics].
 const WEAPON_BONUS := 0.3
 const BANE := 1.5
-const BLADES: PackedStringArray = ["Frostbrand", "Grave Oath", "The Widow's Tooth", "Sorrowfell", "Kingsbane", "Old Mercy", "Emberwake", "Wolfsong"]
-const BOWS: PackedStringArray = ["Longwinter", "The Quiet Word", "Ravensight", "Hartstring", "Dusk Caller"]
+## Which weapon with a name, or which old armour, turns up; see [method find_relic].
+const RELICS: LootTable = preload("res://data/loot/relics.tres")
 
 @export var wight: UnitData
 @export var king: UnitData
@@ -221,7 +220,7 @@ func get_unit_data(id: StringName) -> UnitData:
 
 ## What someone with such a weapon does to [param target], on top of the usual.
 static func bane(attacker: Unit, target: Unit, kind: AttackData.Kind) -> float:
-	return BANE if attacker.relic and attacker.relic.kind == kind and (target.data.burns_in_daylight or (target.curse and target.curse.is_vampire())) else 1.0
+	return Relics.of(attacker.relic).against(attacker, target) if attacker.relic and attacker.relic.kind == kind and not attacker.is_changed() else 1.0
 
 
 func save_state() -> Dictionary:
@@ -440,6 +439,12 @@ func _spread_word(site: DigSite, camp: Building) -> void:
 
 ## A weapon with a name, or armour that nobody makes any more. Never the same twice; empty once all of them are found.
 func find_relic(random: RandomNumberGenerator) -> Dictionary:
+	var found: Array = RELICS.roll(random, 1.0, taken()).get("weapons", [])
+	return found[0] if found else {}
+
+
+## Names of the weapons with a name and the old armour that somebody has already found, wherever they are now.
+func taken() -> Dictionary:
 	var taken := {}
 	for unit in _game.entities.all_units():
 		taken[unit.relic.get("name", "")] = true
@@ -455,15 +460,7 @@ func find_relic(random: RandomNumberGenerator) -> Dictionary:
 			taken[weapon.name] = true
 	for called in _game.spoils.names():
 		taken[called] = true
-	var old := CargoSystem.GEAR.filter(func(g: GearData) -> bool: return g.is_rare() and not taken.has(g.display_name))
-	if old and random.randf() < GEAR_SHARE:
-		var gear: GearData = old[random.randi() % old.size()]
-		return gear.item()
-	var is_bow := random.randf() < 0.35
-	var free := Array(BOWS if is_bow else BLADES).filter(func(each: String) -> bool: return not taken.has(each))
-	if free.is_empty():
-		return {}
-	return {name = free[random.randi() % free.size()], kind = AttackData.Kind.ARROW if is_bow else AttackData.Kind.BLADE}
+	return taken
 
 
 func _find_weapon(site: DigSite, camp: Building, random: RandomNumberGenerator) -> void:

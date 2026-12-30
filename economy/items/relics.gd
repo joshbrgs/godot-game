@@ -1,0 +1,62 @@
+class_name Relics
+extends RefCounted
+## Every weapon with a name there is; see [ItemData]. New ones go in data/relics and in this list.
+
+const ALL: Array[ItemData] = [
+	preload("res://data/relics/frostbrand.tres"),
+	preload("res://data/relics/grave_oath.tres"),
+	preload("res://data/relics/widows_tooth.tres"),
+	preload("res://data/relics/sorrowfell.tres"),
+	preload("res://data/relics/kingsbane.tres"),
+	preload("res://data/relics/old_mercy.tres"),
+	preload("res://data/relics/emberwake.tres"),
+	preload("res://data/relics/wolfsong.tres"),
+	preload("res://data/relics/longwinter.tres"),
+	preload("res://data/relics/the_quiet_word.tres"),
+	preload("res://data/relics/ravensight.tres"),
+	preload("res://data/relics/hartstring.tres"),
+	preload("res://data/relics/dusk_caller.tres"),
+]
+
+## What every weapon with a name did before they were made of parts, for one that isn't in the list: how much harder it
+## hit, and how much on top of that against what comes out at night.
+const PLAIN_BONUS := 0.3
+const PLAIN_BANE := 1.5
+
+static var _plain: ItemData
+
+
+static func get_item(id: StringName) -> ItemData:
+	for each in ALL:
+		if each.id == id:
+			return each
+	return null
+
+
+## What that weapon is made of. Found by its name if it comes from a match saved before there were parts.
+static func of(weapon: Dictionary) -> ItemData:
+	var found := get_item(weapon.get("item", &""))
+	if found:
+		return found
+	for each in ALL:
+		if each.display_name == weapon.get("name", ""):
+			return each
+	return plain(weapon.get("kind", AttackData.Kind.BLADE))
+
+
+static func plain(kind: AttackData.Kind) -> ItemData:
+	if _plain == null:
+		_plain = ItemData.new()
+		var keen := KeenPart.new()
+		keen.bonus = PLAIN_BONUS
+		var bane := BanePart.new()
+		bane.factor = PLAIN_BANE
+		_plain.parts.assign([keen, bane])
+	var copy := _plain.duplicate() as ItemData
+	copy.kind = kind
+	return copy
+
+
+## Weapons with a name that nobody has found yet, of that kind.
+static func unfound(kind: AttackData.Kind, taken: Dictionary) -> Array[ItemData]:
+	return ALL.filter(func(each: ItemData) -> bool: return each.kind == kind and not taken.has(each.display_name))
