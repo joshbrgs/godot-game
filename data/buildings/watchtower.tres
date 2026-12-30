@@ -21,8 +21,8 @@ hit_sound = &"arrow_hit"
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
-gold = 50
-wood = 60
+gold = 60
+wood = 80
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
