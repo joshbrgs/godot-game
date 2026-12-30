@@ -205,6 +205,11 @@ under [Your squad](#your-squad). `PartySystem` takes squads apart and puts them 
   on the wrong one hardly anything. A shield covers every side. "Blocks without a shield: Every side a little" in the settings does without all this.
 - **They do the same.** Between two blows, whoever faces you holds a weapon up on one side, shown as a pale blue bar. Blows from there lose two thirds
   of their force, unless they come from a maul or great axe drawn all the way. They tend to guard where you struck last, so change sides. While they raise a weapon they are open.
+- **They see blows coming.** As you swing, a third of them read the side in time and hold their weapon up there, more than half
+  behind a shield. A third step back from a strong blow instead.
+- **Footwork.** Against a captain alone, after each blow they step back, bide their time for a moment or two and circle you at the edge of their reach,
+  turning now and then, and step in again when they are ready. Badly hurt, they keep further off and wait twice as long.
+  Those told to hold their ground stand still.
 
 `Swing.Side` is always as the captain sees it. `Attacker` chooses for soldiers, and `BlowCommand` and `SteerCommand` carry the captain's.
 

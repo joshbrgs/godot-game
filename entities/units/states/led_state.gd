@@ -69,6 +69,8 @@ const SHIELD_EASE := 0.7
 ## When there is none left for it, the guard breaks: half of what it would have averted gets through, and one
 ## staggers for so many seconds.
 const GUARD_BROKEN := 0.7
+## How far beyond the reach of a blow those stand who may see it coming.
+const SEEN_FROM := 1.5
 ## Seconds that changing weapons takes.
 const SWAP_TIME := 0.45
 ## Share of the pause between two blows of a squad that a captain needs, and how soon the other hand may follow.
@@ -457,6 +459,9 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 	if swing.side == Swing.Side.THRUST and swing.arm.way != ArmData.Way.THRUST:
 		swing.reach += Swing.LUNGE
 	_swings.append(swing)
+	for other in unit.game.combat.units_near(unit.global_position, swing.reach + SEEN_FROM):
+		if unit.game.diplomacy.are_enemies(unit.owner_id, other.owner_id):
+			other.attacker.see_coming(swing.side, powered)
 
 
 ## Whether both hands hold the same spell, one that has more force that way: it hurts or heals.
