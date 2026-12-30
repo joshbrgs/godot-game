@@ -1,0 +1,36 @@
+[project]
+name = "skarnhold-blender-mcp"
+version = "0.1.0"
+description = "MCP server: make Skarnhold models in Blender (live or headless) and check them in Godot"
+readme = "README.md"
+authors = [
+    { name = "Josh Burgess", email = "burgessj247@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "mcp[cli]>=2.4.1",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+blender-mcp = "skarnhold_blender_mcp.server:main"
+blender-mcp-install = "skarnhold_blender_mcp.install:main"
+
+[build-system]
+requires = ["uv_build>=0.9.9,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["blender_side"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["blender: needs Blender (and Godot) installed; slow"]

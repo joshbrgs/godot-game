@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "skarnhold-blender": {
+      "command": "uv",
+      "args": ["run", "--directory", "tools/blender_mcp", "blender-mcp"]
+    }
+  }
+}
