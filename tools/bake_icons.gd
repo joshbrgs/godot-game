@@ -39,10 +39,14 @@ func _initialize() -> void:
 	await process_frame
 	# Names after "--" on the command line bake just those.
 	var only := OS.get_cmdline_user_args()
-	for folder: String in ["units", "buildings"]:
+	# Buildings made in Blender have a folder of their own, with a mesh for each tier standing alone (house_1_0) and
+	# others for rows; their icons are named for the tier (house_1).
+	for folder: String in ["units", "buildings", "buildings/house"]:
+		var is_set := folder.count("/") > 0
 		for file in ResourceLoader.list_directory("res://art/models/%s" % folder):
+			var icon := file.get_basename().trim_suffix("_0") if is_set else file.get_basename()
 			# Only meshes: a .glb from Blender beside them is a scene, and is baked into a .res of its own.
-			if not file.ends_with(".res") or (only and file.get_basename() not in only):
+			if not file.ends_with(".res") or (is_set and not file.get_basename().ends_with("_0")) or (only and icon not in only):
 				continue
 			model.mesh = load("res://art/models/%s/%s" % [folder, file])
 			model.rotation_degrees.y = 215.0 if folder == "units" else -28.0
@@ -58,5 +62,5 @@ func _initialize() -> void:
 			await RenderingServer.frame_post_draw
 			var image := stage.get_texture().get_image()
 			image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
-			image.save_png("res://art/icons/%s/%s.png" % [folder, file.get_basename()])
+			image.save_png("res://art/icons/%s/%s.png" % [folder.get_slice("/", 0), icon])
 	quit()

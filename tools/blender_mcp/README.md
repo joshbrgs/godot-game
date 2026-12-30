@@ -75,5 +75,13 @@ Made this way so far, each as `art/blender/<name>.blend` → `art/models/units/<
 
 `build_models.gd` still makes the old `ram.res` and `catapult.res`, which nothing uses now.
 
+The plain **House** is made by a script, `art/blender/house.py`: a timber-framed cottage under thatch (tier 1) and a
+longhouse with a stone ground floor and a jettied timber storey (tier 2), each alone and as part of a row (see
+`row_models` in `BuildingData`). In Blender, `export_all(<project>/art/models/buildings/house)` from that file (run it
+with `run_python`) builds the eight of them, writes `house_<tier>_<goes_on>.glb`, and lays them out for `house.blend`. Then bake
+each into the `.res` beside it, and `bake_icons.gd -- house_1 house_2`. Materials there carry `skarnhold_surface`
+(`WOOD`, `STONE`, `THATCH`, `SHINGLES`, `PLASTER`), which the bake turns into the same textures as `ModelKit.cover()`.
+They are made at full size: a building from Blender doesn't go through `build_models.gd`, which stretches the others.
+
 Rigged people (the roadmap's first graphics step) won't fit this: they need a second way to draw units, with `Skeleton3D`
 and `AnimationPlayer`.

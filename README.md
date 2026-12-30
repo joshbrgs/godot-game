@@ -740,6 +740,9 @@ footprint, so that they tower over one in first person: see `TALLER` in `build_m
 instead: a rampart's walkway is 3.6 m up (`RAMPART_TOP`), as high as its stairs can climb within the slope that the
 navmesh allows; ladders reach the walls, and a siege tower stands a little above them.
 
+Some models are made in Blender instead, at full size: the Siege Ram, and the plain House and its rows, from
+`art/blender/house.py`. See `tools/blender_mcp/README.md`.
+
 Buildings have pictures of planks, stone, thatch, shingles and plaster over their colours. Which one goes by the colour:
 see `SURFACES` in `build_models.gd`. Wood has its grain along the piece, and roofs in the team's colour get shingles.
 

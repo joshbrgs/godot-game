@@ -70,7 +70,7 @@ func _initialize() -> void:
 			_save("buildings/joined/gate_%d_%d" % [tier, goes_on], _gate(tier, goes_on))
 		_save("buildings/doors/gate_%d" % tier, _gate_leaf([2.9, 3.3, 3.8][tier - 1], tier > 1))
 	for tier in [1, 2]:
-		_save("buildings/house_%d" % tier, _house(tier))
+		# The plain house and its rows are made in Blender: art/blender/house.py, baked into art/models/buildings/house/.
 		_save("buildings/vikingr_house_%d" % tier, _vikingr_house(tier))
 		_save("buildings/elves_house_%d" % tier, _elves_house(tier))
 		_save("buildings/dwarves_house_%d" % tier, _dwarves_house(tier))
@@ -2284,30 +2284,9 @@ func _window(kit: Kit, at: Vector3, turn := 0.0) -> void:
 	kit.box(Vector3(0.3, 0.34, 0.12), at, EMBER, Vector3(0, turn, 0))
 
 
-func _house(tier: int) -> Kit:
-	var kit := Kit.new()
-	var size := Vector3(2.5, 1.35, 2.2) if tier == 1 else Vector3(3.2, 1.8, 2.5)
-	kit.box(Vector3(size.x + 0.2, 0.25, size.z + 0.2), Vector3.ZERO, STONE)
-	kit.box(size, Vector3(0, 0.1, 0), WHITE.darkened(0.12) if tier == 1 else LIGHT_WOOD)
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.18, size.y + 0.1, 0.18), Vector3(x * size.x / 2.0, 0.1, z * size.z / 2.0), DARK_WOOD)
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO))
-	kit.roof(Vector3(size.z + 0.7, 1.35, size.x + 0.6), Vector3.UP * (size.y + 0.1), THATCH if tier == 1 else SLATE)
-	kit.within(Transform3D.IDENTITY)
-	kit.box(Vector3(0.45, 1.5 + size.y, 0.45), Vector3(size.x * 0.3, 0.1, -size.z * 0.28), DARK_STONE)
-	_door(kit, Vector3(-size.x * 0.2, 0.1, size.z / 2.0 + 0.02), 0.55, 1.0)
-	_window(kit, Vector3(size.x * 0.24, 0.65, size.z / 2.0))
-	_window(kit, Vector3(size.x / 2.0, 0.65, 0.2), 90.0)
-	_window(kit, Vector3(-size.x / 2.0, 0.65, 0.0), 90.0)
-	kit.box(Vector3(0.75, 0.1, 0.5), Vector3(-size.x * 0.2, 1.22, size.z / 2.0 + 0.2), Kit.team(1.0), Vector3(18, 0, 0))
-	return kit
-
-
 ## How the homes of each people look when several stand in a row: walls, their frame, the roof, how high it is, and
 ## how wide the doors are.
 const ROWS: Dictionary[String, Array] = {
-	"": [Color("b9b2a0"), DARK_WOOD, THATCH, 1.5, 0.6],
 	"vikingr_": [Color("5b4433"), WOOD, THATCH, 1.9, 0.6],
 	"elves_": [Color("d8dad2"), PALE_STONE, Color("5b7f73"), 2.0, 0.55],
 	"dwarves_": [STONE, PALE_STONE, SLATE, 0.8, 0.8],

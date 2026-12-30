@@ -5,6 +5,8 @@ extends SceneTree
 ## What it reads from the glTF, which tools/blender_mcp writes (custom properties in Blender are "extras" there):
 ## - Each material's colour becomes the vertex colour. A material with skarnhold_team = true becomes a shade of the
 ##   owner's colour instead (alpha 0), as bright as its grey.
+## - A material with skarnhold_surface = "WOOD", "STONE", "THATCH", "SHINGLES", "PLASTER" or "CANVAS" gets that texture, as
+##   ModelKit.cover() gives buildings. Wood grain runs along the longest side of each object, so keep beams apart.
 ## - An object with skarnhold_part = "LEG_A", "LEG_B" or "ARM" moves like ModelKit.moving(): about the point
 ##   skarnhold_pivot_y up and skarnhold_pivot_z along (Godot axes), by skarnhold_swing.
 ## Everything else stands still. The .blend stays the source; run this again after each export.
@@ -39,8 +41,12 @@ static func bake(root: Node) -> ArrayMesh:
 		var part: int = Kit.Part.get(str(extras.get("skarnhold_part", "STILL")), Kit.Part.STILL)
 		var uv := Vector2(part, float(extras.get("skarnhold_pivot_y", 0.0)))
 		var uv2 := Vector2(float(extras.get("skarnhold_pivot_z", 0.0)), float(extras.get("skarnhold_swing", 0.0)))
+		var grain := _grain(instance.mesh, frame)
 		for s in instance.mesh.get_surface_count():
-			var color := _color(instance.get_active_material(s))
+			var material := instance.get_active_material(s)
+			var color := _color(material)
+			var surface := _surface(material)
+			var coded := uv + Vector2(4 * (surface + 8 * grain), 0) if surface else uv
 			var arrays := instance.mesh.surface_get_arrays(s)
 			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var turned: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -49,7 +55,7 @@ static func bake(root: Node) -> ArrayMesh:
 				vertices.append(frame * points[i])
 				normals.append((frame.basis * turned[i]).normalized())
 				colors.append(color)
-				uvs.append(uv)
+				uvs.append(coded)
 				uv2s.append(uv2)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -61,6 +67,21 @@ static func bake(root: Node) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Which [enum ModelKit.Surface] the material asks for; PLAIN when it doesn't.
+static func _surface(material: Material) -> int:
+	if material == null:
+		return Kit.Surface.PLAIN
+	var name := str((material.get_meta("extras", {}) as Dictionary).get("skarnhold_surface", "PLAIN"))
+	return Kit.Surface.get(name, Kit.Surface.PLAIN)
+
+
+## Which way the object is longest, in the model's axes: 0 to 2, as ModelKit gives each shape.
+static func _grain(mesh: Mesh, frame: Transform3D) -> int:
+	var box := frame * mesh.get_aabb()
+	var size := box.size
+	return 0 if size.x >= size.y and size.x >= size.z else (1 if size.y >= size.z else 2)
 
 
 static func _color(material: Material) -> Color:
