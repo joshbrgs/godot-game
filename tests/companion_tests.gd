@@ -123,7 +123,9 @@ func test_people_with_bones_go_their_own_way_too() -> void:
 		await _ticks(1)
 	await get_tree().process_frame
 	var one := _company(unit).mate(1)
-	_check(rig._bodies[1].global_position.distance_to(unit.squad.stands_at(1)) < 0.3, "drawn where they are")
+	# Drawn between the last tick and this one, so up to a tick behind where they stand at a run.
+	var drawn_along := Geometry3D.get_closest_point_to_segment(rig._bodies[1].global_position, one.was, one.at)
+	_check(rig._bodies[1].global_position.distance_to(drawn_along) < 0.3, "drawn where they are")
 	_check(absf(angle_difference(rig._bodies[1].rotation.y, one.turn + PI)) < 0.3, "looking where they look")
 	_check(rig._players[1].current_animation in [&"Walk", &"Jog_Fwd"], "on their feet, %s" % rig._players[1].current_animation)
 	_steer(unit, Vector3.ZERO)
