@@ -341,8 +341,8 @@ func _draw_magicka(bar: Rect2) -> void:
 ## Where everything else is, for whoever doesn't know the keys yet.
 func _draw_ways_out() -> void:
 	var font := get_theme_font(&"font", &"Label")
-	var ways: PackedStringArray = (["Start   Menu", "Back   Map", "LT + press right stick   Army"] if controller.using_gamepad
-			else ["Esc   Menu", "Enter   Map", "I   Army", "L   Captain", "K   Court"])
+	var ways: PackedStringArray = (["Start   Menu", "Back   Map", "Press right stick   Your things"] if controller.using_gamepad
+			else ["Esc   Menu", "Enter   Map", "I   Inventory", "T   Equipment", "L   Skills", "K   Court"])
 	if game.outlaw.active:
 		ways.remove_at(1)
 	for i in ways.size():
@@ -361,7 +361,7 @@ func _draw_experience(bar: Rect2) -> void:
 	_write(font, at, level, 22, EXPERIENCE)
 	var beside := Vector2(bar.end.x + 12, at.y)
 	if character.stat_points + character.skill_points > 0:
-		_write(font, beside, "Points to spend: %s" % ("LT + press right stick, LB" if controller.using_gamepad else "L"), 16, BookPage.CHOSEN)
+		_write(font, beside, "Points to spend: %s" % ("press right stick, RB" if controller.using_gamepad else "L"), 16, BookPage.CHOSEN)
 	elif _gain_left > 0.0:
 		_write(font, beside, "+%d" % roundi(_gain), 18, Color(EXPERIENCE, minf(_gain_left, 1.0)))
 

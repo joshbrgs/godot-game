@@ -1,5 +1,5 @@
 class_name UpgradePanel
-extends Control
+extends BookPage
 ## The upgrade tree of one building: a row for each tier, starting with the tier itself.
 ## The one that is pointed at is explained below. Tabs lead to the player's other kinds of buildings.
 
@@ -9,75 +9,74 @@ const ACTIVE_COLOR := Color(1.0, 0.9, 0.55)
 const LOCKED_COLOR := Color(0.55, 0.55, 0.6)
 const BUSY_COLOR := Color(0.78, 0.78, 0.8)
 
-var game: Match
-var controller: PlayerController
-
 var _building_id := 0
 var _buttons: Dictionary[Technology, Button] = {}
 ## Row by row; the first belongs to the building as it was built.
 var _tier_buttons: Array[Button] = []
 var _tabs_shown: Array[StringName] = []
 
-@onready var _tabs: HBoxContainer = %Tabs
-@onready var _tiers: VBoxContainer = %Tiers
-@onready var _lines: Control = %Lines
-@onready var _explained: Label = %Explained
+var _kind_tabs := HBoxContainer.new()
+var _tiers := VBoxContainer.new()
+var _lines := Control.new()
+var _explained: Label
 
 
-func setup(p_game: Match, p_controller: PlayerController) -> void:
-	game = p_game
-	controller = p_controller
+func _init() -> void:
+	title = "Upgrades"
+	action = &"skills"
+	is_in_person = false
+
+
+func _ready() -> void:
+	super()
+	_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lines.draw.connect(_draw_lines)
-	hide()
+	_page.add_child(_lines)
+	_page.move_child(_lines, 0)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override(&"separation", 18)
+	_columns.add_child(column)
+	_kind_tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	_kind_tabs.add_theme_constant_override(&"separation", 8)
+	column.add_child(_kind_tabs)
+	_tiers.add_theme_constant_override(&"separation", 24)
+	_tiers.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_tiers.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_tiers)
+	_explained = _label(column, "", &"Quiet")
+	_explained.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_explained.custom_minimum_size.y = 46.0
 
 
-## Opens on the selected building, or else on a keep.
-func toggle() -> void:
-	if controller.menu_open and not visible:
-		return
-	if visible:
-		_close()
-		return
+## On the selected building, or else on a keep, or whatever there is.
+func _opened() -> void:
 	var selected := controller.selected_buildings().filter(_has_tree)
 	var building: Building = selected[0] if selected else _find(&"keep")
-	if building == null:
-		EventBus.notice.emit(Match.LOCAL_PLAYER, "No finished keep to upgrade")
-		return
-	show()
-	controller.menu_open = true
-	_show_building(building)
+	if building == null and _own_buildings():
+		building = _own_buildings()[0]
+	_building_id = 0
+	if building:
+		_show_building(building)
+	else:
+		_clear(_kind_tabs)
+		_clear(_tiers)
+		_buttons.clear()
+		_tier_buttons.clear()
 
 
-func _close() -> void:
-	hide()
-	controller.menu_open = false
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"skills") or (visible and event.is_action_pressed(&"cancel")):
-		toggle()
-		get_viewport().set_input_as_handled()
-
-
-## A click beside the panel closes it.
-func _gui_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button and button.pressed:
-		toggle()
-		accept_event()
-
-
-func _process(_delta: float) -> void:
-	if not visible:
-		return
+func _refresh() -> void:
 	var building := game.entities.get_building(_building_id)
 	if building == null or building.owner_id != Match.LOCAL_PLAYER:
-		_close() # Lost it.
+		if _building_id: # Lost it.
+			_opened()
+		_lines.queue_redraw()
+		_explained.text = "" if _building_id else "Nothing to upgrade yet: finish a keep first"
 		return
 	if _kinds() != _tabs_shown:
 		_rebuild_tabs(building)
 	for technology in _buttons:
-		_refresh(_buttons[technology], building, technology)
+		_refresh_step(_buttons[technology], building, technology)
 	for i in _tier_buttons.size():
 		_refresh_tier(_tier_buttons[i], building, i + 1)
 	_lines.queue_redraw()
@@ -126,7 +125,7 @@ func _show_building(building: Building) -> void:
 
 
 func _rebuild_tabs(building: Building) -> void:
-	_clear(_tabs)
+	_clear(_kind_tabs)
 	_tabs_shown = _kinds()
 	for id in _tabs_shown:
 		var tab := Button.new()
@@ -138,7 +137,7 @@ func _rebuild_tabs(building: Building) -> void:
 			var other: Building = building if id == building.data.id else _find(id)
 			if other:
 				_show_building(other))
-		_tabs.add_child(tab)
+		_kind_tabs.add_child(tab)
 
 
 ## Kinds of buildings with an upgrade tree that the player has.
@@ -175,13 +174,7 @@ func _add_button(row: HBoxContainer) -> Button:
 	return button
 
 
-func _clear(container: Container) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()
-
-
-func _refresh(button: Button, building: Building, technology: Technology) -> void:
+func _refresh_step(button: Button, building: Building, technology: Technology) -> void:
 	var research := game.research
 	var note := technology.cost.describe()
 	var color := Color.WHITE

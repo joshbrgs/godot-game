@@ -10,6 +10,7 @@ const DRIFT := 0.12
 
 var _material := ShaderMaterial.new()
 var _time := 0.0
+var _flames: Array[OmniLight3D] = []
 
 @onready var _terrain: Terrain = $Terrain
 @onready var _camera: Camera3D = $Camera3D
@@ -30,29 +31,65 @@ func _process(delta: float) -> void:
 	_time += delta
 	_camera.rotation.y = deg_to_rad(15.0) + sin(_time * DRIFT) * 0.05
 	_camera.rotation.x = deg_to_rad(-1.0) + sin(_time * DRIFT * 0.7) * 0.012
+	for i in _flames.size():
+		_flames[i].light_energy = 1.5 + 0.35 * sin(_time * 9.0 + i * 2.1) * sin(_time * 5.3 + i)
 
 
 func _build_hold() -> void:
-	_place("buildings/keep_3", Vector3(0, 0, -3))
-	_place("buildings/barracks_2", Vector3(-9, 0, 3), 30.0)
-	_place("buildings/market_2", Vector3(8.5, 0, 4), -20.0)
-	_place("buildings/shrine_2", Vector3(9, 0, -5))
-	_place("buildings/tavern_1", Vector3(-10, 0, -7), 20.0)
+	_place("buildings/keep_3", Vector3(-1, 0, -5))
+	_place("buildings/tavern_2", Vector3(9, 0, 5), -25.0)
+	_place("buildings/house/house_2_0", Vector3(-9, 0, 5), 20.0)
 	for i in range(-RING, RING + 1):
-		var gate := i == 0
-		_place("buildings/gate_3" if gate else "buildings/wall_3", Vector3(i * 2, 0, 12))
-		if absi(i) == 2:
-			_place("buildings/ballista_tower", Vector3(i * 2, 3.45, 12), 180.0)
-		elif absi(i) == 6:
-			_place("buildings/arrow_tower", Vector3(i * 2, 3.45, 12))
+		if absi(i) > 1:
+			_place("buildings/wall_3", Vector3(i * 2, 0, 12))
+		if absi(i) == 3 or absi(i) == 8:
+			_place("buildings/crossbow_turret", Vector3(i * 2, 3.45, 12), 180.0)
+	_place("buildings/joined/gatehouse_3", Vector3(0, 0, 12))
 	for side: float in [-1.0, 1.0]:
 		for i in 9:
 			_place("buildings/wall_3", Vector3(side * RING * 2, 0, 10 - i * 2))
-		# A column of soldiers on either side of the way in.
-		for i in 5:
-			_place("units/ironguard" if i % 2 == 0 else "units/soldier", Vector3(side * 2.6, 0, 15.5 + i * 1.7), 180.0)
-	_place("units/rider", Vector3(0, 0, 19), 160.0)
-	_place("units/stormcaller", Vector3(-4.4, 0, 21), 150.0)
+	# The village before the gate, and the fire where those who come late wait for the morning.
+	_place("buildings/house/house_1_0", Vector3(15.5, 0, 19.5), -60.0)
+	_place("buildings/house/house_2_0", Vector3(11.5, 0, 16), -20.0)
+	_place("props/fire_bowl", Vector3(5.2, 0, 23.4))
+	_place("props/cart", Vector3(8.6, 0, 20.4), 40.0)
+	_place("props/hay", Vector3(10.4, 0, 22.0))
+	_place("props/barrels", Vector3(9.8, 0, 19.2))
+	_place("props/log_pile", Vector3(12.2, 0, 21.0), 25.0)
+	for at: Vector3 in [Vector3(-2.6, 0, 14.2), Vector3(2.6, 0, 14.2), Vector3(2.4, 0, 19.0), Vector3(-2.4, 0, 19.0)]:
+		_place("props/torch_post", at)
+		_light(at + Vector3(0, 2.0, 0), 5.0)
+	_light(Vector3(5.2, 1.0, 23.4), 7.0)
+	_people(&"ironguard", Vector3(-3.4, 0, 16.4), 90.0)
+	_people(&"soldier", Vector3(3.6, 0, 16.6), -90.0)
+	_people(&"stormcaller", Vector3(4.4, 0, 24.6), 150.0)
+	_people(&"archer", Vector3(7.0, 0, 24.0), 80.0)
+
+
+## A squad that stands about, as people with bones like everywhere up close.
+func _people(id: StringName, at: Vector3, degrees: float) -> void:
+	var data: UnitData = load("res://data/units/%s.tres" % id)
+	var place := Node3D.new()
+	place.position = at + Vector3.UP * _terrain.height_at(at.x, at.z)
+	place.rotation_degrees.y = degrees
+	add_child(place)
+	var health := Health.new()
+	place.add_child(health)
+	var squad := Squad.new()
+	place.add_child(squad)
+	squad.setup(data, health, _material)
+	if squad.rig():
+		squad.rig().forced = true
+
+
+func _light(at: Vector3, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.62, 0.3)
+	light.light_energy = 1.6
+	light.omni_range = reach
+	light.position = at + Vector3.UP * _terrain.height_at(at.x, at.z)
+	add_child(light)
+	_flames.append(light)
 
 
 func _place(model: String, at: Vector3, degrees := 0.0) -> void:

@@ -12,6 +12,8 @@ signal searching
 
 enum Mode { AWAY, LEADING, FALLEN }
 
+## The inputs that open a page of the book; see [BookPage].
+const BOOK: Array[StringName] = [&"army", &"skills", &"captain", &"court"]
 const LOOK_SPEED := 0.0024
 const STICK_SPEED := 2.6
 const STEEPEST := 1.35
@@ -517,10 +519,8 @@ func _control(event: InputEvent) -> void:
 		_controller.menu_requested.emit()
 	elif guide:
 		return
-	elif event.is_action_pressed(&"army") or event.is_action_pressed(&"skills"):
-		_controller.army_requested.emit()
-	elif event.is_action_pressed(&"captain") or event.is_action_pressed(&"court"):
-		_controller.page_requested.emit(&"captain" if event.is_action_pressed(&"captain") else &"court")
+	elif BOOK.any(func(opens: StringName) -> bool: return event.is_action_pressed(opens)):
+		_controller.page_requested.emit(BOOK.filter(func(opens: StringName) -> bool: return event.is_action_pressed(opens))[0])
 	elif event.is_action_pressed(&"lead"):
 		let_go()
 	elif event.is_action_pressed(&"captain_sneak") and unit():

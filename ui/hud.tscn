@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 [ext_resource type="Script" path="res://ui/pointer_overlay.gd" id="2"]
-[ext_resource type="PackedScene" path="res://ui/upgrade_panel.tscn" id="3"]
+[ext_resource type="Script" path="res://ui/upgrade_panel.gd" id="upgrade_panel"]
+[ext_resource type="Script" path="res://ui/loot_view.gd" id="loot_view"]
+[ext_resource type="Script" path="res://ui/equipment_panel.gd" id="equipment_panel"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="4"]
 [ext_resource type="Script" path="res://ui/minimap.gd" id="5"]
 [ext_resource type="Shader" path="res://shaders/minimap.gdshader" id="6"]
@@ -682,9 +684,29 @@ unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="UpgradePanel" parent="." instance=ExtResource("3")]
+[node name="UpgradePanel" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("upgrade_panel")
+
+[node name="Inventory" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("loot_view")
+
+[node name="EquipmentPanel" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("equipment_panel")
 
 [node name="ArmyPanel" type="Control" parent="."]
 unique_name_in_owner = true

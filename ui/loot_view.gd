@@ -1,6 +1,6 @@
 class_name LootView
-extends Control
-## Going through spoils by hand in first person: what one wears, the squad's pack and a wagon nearby on the left, what
+extends BookPage
+## The inventory, and going through spoils by hand in first person: what one wears, the squad's pack and a wagon nearby on the left, what
 ## lies on the ground on the right. Things are dragged from one to the other, or clicked to send them across; a right
 ## click puts on what can be worn. See [method SpoilsSystem.shift].
 
@@ -14,9 +14,6 @@ const LEEWAY := 1.5
 const SLOT_NAMES: Dictionary[GearData.Slot, String] = {
 	GearData.Slot.WEAPON: "Weapon", GearData.Slot.ARMOR: "Armour", GearData.Slot.SHIELD: "Shield",
 }
-
-var game: Match
-var controller: PlayerController
 
 var _worn: VBoxContainer
 var _pack: VBoxContainer
@@ -34,38 +31,20 @@ var _opened_at := Vector3.ZERO
 var _opened_frame := -1
 
 
-func _init(p_game: Match, p_controller: PlayerController) -> void:
-	game = p_game
-	controller = p_controller
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hide()
+func _init() -> void:
+	title = "Inventory"
+	action_in_person = &"army"
+	is_above = false
+
+
+func setup(p_game: Match, p_controller: PlayerController) -> void:
+	super(p_game, p_controller)
+	controller.captain.searching.connect(open)
 
 
 func _ready() -> void:
-	if game.is_node_ready():
-		controller.captain.searching.connect(open)
-	else:
-		game.ready.connect(func() -> void: controller.captain.searching.connect(open))
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.45)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-	var page := PanelContainer.new()
-	page.theme_type_variation = &"Page"
-	center.add_child(page)
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override(&"separation", 12)
-	page.add_child(rows)
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override(&"separation", 34)
-	rows.add_child(columns)
-
-	var left := _column(columns)
+	super()
+	var left := _half(_columns)
 	_worn = _section(left, "Worn", Place.WORN).get_child(1)
 	var pack := _section(left, "", Place.PACK)
 	_pack_heading = pack.get_child(0)
@@ -73,7 +52,7 @@ func _ready() -> void:
 	_wagon_box = _section(left, "Wagon", Place.WAGON)
 	_wagon = _wagon_box.get_child(1)
 
-	var right := _column(columns)
+	var right := _half(_columns)
 	var ground := _section(right, "", Place.GROUND)
 	ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_ground_heading = ground.get_child(0)
@@ -89,27 +68,30 @@ func _ready() -> void:
 	_hint = Label.new()
 	_hint.theme_type_variation = &"Quiet"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rows.add_child(_hint)
+	_rows.add_child(_hint)
+
+
+## Not at a ship's helm, where one's hands are full.
+func is_offered() -> bool:
+	return super() and unit() != null
 
 
 func open() -> void:
-	if visible or controller.menu_open or unit() == null:
-		return
+	if not visible and unit():
+		super()
+
+
+func _opened() -> void:
 	_shown = ""
 	_opened_at = unit().global_position
 	_opened_frame = Engine.get_process_frames()
-	show()
-	controller.menu_open = true
-	_refresh()
-	if controller.using_gamepad:
+
+
+func _grab_first() -> void:
+	if not _take_all.disabled:
 		_take_all.grab_focus()
-
-
-func close() -> void:
-	if not visible:
-		return
-	hide()
-	controller.menu_open = false
+	else:
+		super()
 
 
 ## The captain who searches, or null: also while at a ship's helm, where who they lead is the boat.
@@ -121,19 +103,14 @@ func unit() -> Unit:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or Engine.get_process_frames() == _opened_frame:
-		return
-	if event.is_action_pressed(&"cancel") or event.is_action_pressed(&"pause") or event.is_action_pressed(&"captain_use"):
-		close()
-		get_viewport().set_input_as_handled()
-
-
-## A click beside the page closes it.
-func _gui_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		close()
-		accept_event()
+	if not visible:
+		super(event)
+	elif Engine.get_process_frames() != _opened_frame: # The key that opened it would close it again.
+		if event.is_action_pressed(&"captain_use"):
+			close()
+			get_viewport().set_input_as_handled()
+		else:
+			super(event)
 
 
 func _process(_delta: float) -> void:
@@ -227,7 +204,7 @@ func _haul_rows(list: VBoxContainer, haul: Dictionary, place: Place) -> void:
 	for kind: String in SpoilsSystem.KINDS:
 		var amount: float = haul.get(kind, 0.0)
 		if amount >= 1.0:
-			_row(list, "%d %s" % [amount, kind], {what = kind, from = place})
+			_thing(list, "%d %s" % [amount, kind], {what = kind, from = place})
 	var counted: Dictionary[String, int] = {}
 	var items: Dictionary[String, Dictionary] = {}
 	for item: Dictionary in haul.get("weapons", []):
@@ -238,7 +215,7 @@ func _haul_rows(list: VBoxContainer, haul: Dictionary, place: Place) -> void:
 
 
 func _item_row(list: VBoxContainer, item: Dictionary, place: Place, text: String) -> void:
-	var row := _row(list, text, {what = item.name, from = place, item = item})
+	var row := _thing(list, text, {what = item.name, from = place, item = item})
 	if place != Place.WORN:
 		var fits := game.digs.suits(unit(), item)
 		row.self_modulate = WEARABLE if fits else Color.WHITE
@@ -249,12 +226,12 @@ func _item_row(list: VBoxContainer, item: Dictionary, place: Place, text: String
 
 func _arrow_row(list: VBoxContainer, place: Place, text: String, count: int) -> void:
 	if count > 0:
-		_row(list, text, {what = SpoilsSystem.ARROWS, from = place})
+		_thing(list, text, {what = SpoilsSystem.ARROWS, from = place})
 	else:
 		_empty_row(list, text)
 
 
-func _row(list: VBoxContainer, text: String, data: Dictionary) -> Button:
+func _thing(list: VBoxContainer, text: String, data: Dictionary) -> Button:
 	var row := Button.new()
 	row.text = text
 	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -323,9 +300,9 @@ func _send(data: Dictionary, to: Place) -> void:
 	game.commands.submit(ShiftLootCommand.new(Match.LOCAL_PLAYER, controller.captain.unit_id, data.what, data.from, to))
 
 
-func _column(parent: Container) -> VBoxContainer:
+func _half(parent: Container) -> VBoxContainer:
 	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 320.0
+	column.custom_minimum_size.x = 440.0
 	column.add_theme_constant_override(&"separation", 14)
 	parent.add_child(column)
 	return column
@@ -338,21 +315,15 @@ func _section(parent: Container, heading: String, place: Place) -> VBoxContainer
 	section.mouse_filter = Control.MOUSE_FILTER_STOP
 	section.set_drag_forwarding(Callable(), _can_drop.bind(place), _drop.bind(place))
 	parent.add_child(section)
-	var title := Label.new()
-	title.text = heading
-	title.theme_type_variation = &"Heading"
-	title.add_theme_font_size_override(&"font_size", 20)
-	title.mouse_filter = Control.MOUSE_FILTER_PASS
-	section.add_child(title)
+	var above := Label.new()
+	above.text = heading
+	above.theme_type_variation = &"Heading"
+	above.add_theme_font_size_override(&"font_size", 20)
+	above.mouse_filter = Control.MOUSE_FILTER_PASS
+	section.add_child(above)
 	var list := VBoxContainer.new()
 	list.set_meta(&"place", place)
 	list.custom_minimum_size.y = ROW_HEIGHT
 	list.mouse_filter = Control.MOUSE_FILTER_PASS
 	section.add_child(list)
 	return section
-
-
-func _clear(container: Container) -> void:
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()

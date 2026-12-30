@@ -11,7 +11,7 @@ var _days := 1
 var _gold := 0
 var _made_for := []
 var _lords: VBoxContainer
-var _rows: Dictionary[int, Button] = {}
+var _lord_rows: Dictionary[int, Button] = {}
 var _bars: Dictionary[int, ProgressBar] = {}
 var _name: Label
 var _lord_text: Label
@@ -31,6 +31,7 @@ var _break: Button
 func _init() -> void:
 	title = "Court"
 	action = &"court"
+	action_in_person = &"court"
 
 
 func _ready() -> void:
@@ -94,7 +95,7 @@ func _refresh() -> void:
 	for keep in seats:
 		_bars[keep.entity_id].value = game.court.mood_of(keep)
 		_bars[keep.entity_id].modulate = PictureTile.HURT.lerp(PictureTile.HEALTHY, smoothstep(0.2, 0.7, game.court.mood_of(keep) / 100.0))
-		_rows[keep.entity_id].self_modulate = CHOSEN if keep.entity_id == _lord_id else Color.WHITE
+		_lord_rows[keep.entity_id].self_modulate = CHOSEN if keep.entity_id == _lord_id else Color.WHITE
 	_name.text = "Your name: %s  (%+d)" % [game.renown.describe(Match.LOCAL_PLAYER), roundi(game.renown.of(Match.LOCAL_PLAYER))]
 	_show_lord(game.entities.get_building(_lord_id))
 	_show_rival()
@@ -156,7 +157,7 @@ func _left(rival: int) -> String:
 
 func _list_lords(seats: Array[Building]) -> void:
 	_clear(_lords)
-	_rows.clear()
+	_lord_rows.clear()
 	_bars.clear()
 	for keep in seats:
 		var lord := keep.garrison.lord
@@ -174,7 +175,7 @@ func _list_lords(seats: Array[Building]) -> void:
 		bar.offset_left = 6.0
 		bar.offset_right = -6.0
 		row.add_child(bar)
-		_rows[keep.entity_id] = row
+		_lord_rows[keep.entity_id] = row
 		_bars[keep.entity_id] = bar
 
 

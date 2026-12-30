@@ -127,7 +127,7 @@ func _grab_first() -> void:
 
 ## With the trigger, the button that opens the upgrades opens this.
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible and event is InputEventJoypadButton and Input.is_action_pressed(&"queue") and event.is_action_pressed(&"skills"):
+	if controller and not controller.captain.is_active() and not visible and event is InputEventJoypadButton and Input.is_action_pressed(&"queue") and event.is_action_pressed(&"skills"):
 		toggle()
 		get_viewport().set_input_as_handled()
 	else:
@@ -156,7 +156,9 @@ func _refresh() -> void:
 		_chosen_id = army[0].entity_id if army else 0
 	var chosen := game.entities.get_unit(_chosen_id)
 	var at_counter := _at_counter()
-	var wares := game.cargo.wares(Match.LOCAL_PLAYER) if at_counter else [] as Array[GearData]
+	var wares: Array[GearData] = []
+	if at_counter:
+		wares = game.cargo.wares(Match.LOCAL_PLAYER)
 	var dead := game.burials.lying.filter(func(f: Fallen) -> bool: return f.owner_id == Match.LOCAL_PLAYER)
 	var now := [army.map(func(u: Unit) -> int: return u.entity_id), store.map(func(w: Dictionary) -> String: return w.name),
 			wagons.map(func(u: Unit) -> int: return u.entity_id), wares, dead,

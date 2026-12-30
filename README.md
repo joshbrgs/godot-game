@@ -203,7 +203,7 @@ under [Your squad](#your-squad). `PartySystem` takes squads apart and puts them 
 `Swing.Side` is always as the captain sees it. `Attacker` chooses for soldiers, and `BlowCommand` and `SteerCommand` carry the captain's.
 
 ### Two hands
-Each hand holds something of its own, in **two sets** that Q (D-pad right) changes between. Choose them on the captain's page (L).
+Each hand holds something of its own, in **two sets** that Q (D-pad right) changes between. Choose them on the Equipment page (T in person): pick a hand, then what goes there.
 
 | | |
 |---|---|
@@ -250,7 +250,7 @@ may take one from above the hearth when their keep is breached, the likelier the
 | Barrowlight | Great axe | Lights your way, full blows go on burning, and it is worse for whatever the sun burns |
 | Hillbreaker | Maul | Staggers for longer, and is hard on buildings |
 
-Give one to your captain's squad on the Army page (I), and it is what you hold in both hands, as long as that hand is set to "your own". It hits 30% harder than one from a smith.
+Give one to your captain's squad on the Army page, or put it on in the inventory, and it is what you hold in both hands, as long as that hand is set to "your own". It hits 30% harder than one from a smith.
 Any squad that fights with blades can bear one, but only a captain has its power. Each is an `ItemData` in `data/relics` like every weapon with a name, whose `arm` names the file in `data/arms` that a captain holds.
 
 ### Spells by hand
@@ -507,7 +507,7 @@ Loaded wagons set off for the nearest keep by themselves, or go where you send t
 
 - A loaded wagon that is beaten **changes hands**, with everything on it. Win it back before it is behind their walls, or rob theirs.
 - It can't found anything but a new keep, which takes in what is on it.
-- The **army screen** (I) lists your squads, what they carry, the armoury and the wagons on the road. Pick a squad, then a weapon to hand it over, or
+- The **army screen** (I from above, a tab of the menu in person) lists your squads, what they carry, the armoury and the wagons on the road. Pick a squad, then a weapon to hand it over, or
   click the one they carry to put it back. They have to be close to a keep for that.
 
 ### Armour and shields
@@ -929,6 +929,10 @@ build on explored ground. In a skirmish both sides know the land around their fi
 Anything that shows or targets the enemy must ask `FogSystem`. The sandbox has fog turned off.
 
 ## Look
+
+Every page has its tabs in the same place; a click turns them, or LB and RB. **From above** the book is the realm's: Captain (L), Army (I), Upgrades (T)
+and Court (K). **In person** it is your own: Inventory (I), which is also what searching spoils opens, Equipment (T), Skills (L), Army and Court (K).
+A new page extends `BookPage`, says which of the two books it is in, and goes into the list in `HUD`. Settings and controls have tabs too (`PageTabs`).
 
 The interface names things and shows what matters right now. It explains them only when asked to: point at an option for a moment, or press N.
 Tents, awnings and wagon covers are sheets of cloth (`ModelKit.cloth`) that sag between their poles, with ropes and pegs.

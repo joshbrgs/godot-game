@@ -134,6 +134,33 @@ corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 draw_center = false
 
+[sub_resource type="StyleBoxFlat" id="tab_normal"]
+content_margin_left = 18.0
+content_margin_top = 5.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(1, 0.96, 0.88, 0)
+border_width_bottom = 2
+border_color = Color(1, 0.96, 0.88, 0.12)
+
+[sub_resource type="StyleBoxFlat" id="tab_hover"]
+content_margin_left = 18.0
+content_margin_top = 5.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(1, 0.96, 0.88, 0.06)
+border_width_bottom = 2
+border_color = Color(0.85, 0.7, 0.4, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="tab_pressed"]
+content_margin_left = 18.0
+content_margin_top = 5.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(1, 0.96, 0.88, 0.08)
+border_width_bottom = 2
+border_color = Color(0.98, 0.82, 0.45, 1)
+
 [sub_resource type="StyleBoxFlat" id="tile_normal"]
 content_margin_left = 4.0
 content_margin_top = 4.0
@@ -239,6 +266,17 @@ Button/styles/hover = SubResource("hover")
 Button/styles/hover_pressed = SubResource("pressed")
 Button/styles/normal = SubResource("normal")
 Button/styles/pressed = SubResource("pressed")
+Tab/base_type = &"Button"
+Tab/colors/font_color = Color(0.68, 0.69, 0.71, 1)
+Tab/colors/font_hover_color = Color(0.96, 0.88, 0.67, 1)
+Tab/colors/font_pressed_color = Color(0.98, 0.85, 0.52, 1)
+Tab/colors/font_hover_pressed_color = Color(0.98, 0.85, 0.52, 1)
+Tab/fonts/font = ExtResource("title")
+Tab/font_sizes/font_size = 18
+Tab/styles/hover = SubResource("tab_hover")
+Tab/styles/hover_pressed = SubResource("tab_pressed")
+Tab/styles/normal = SubResource("tab_normal")
+Tab/styles/pressed = SubResource("tab_pressed")
 Tile/base_type = &"Button"
 Tile/styles/disabled = SubResource("tile_disabled")
 Tile/styles/hover = SubResource("tile_hover")

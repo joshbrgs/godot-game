@@ -133,7 +133,7 @@ func _show_saves() -> void:
 func _add_save_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(460, 44)
+	button.custom_minimum_size = Vector2(760, 50)
 	%Saves.add_child(button)
 	return button
 

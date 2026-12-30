@@ -38,8 +38,8 @@ func _ready() -> void:
 	%SleepButton.pressed.connect(func() -> void: game.rest.sleep())
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
-	game.ready.connect(%UpgradePanel.setup.bind(game, controller))
-	var pages: Array[BookPage] = [%CaptainPanel, %ArmyPanel, %CourtPanel]
+	# In the order of their tabs, whichever of them are shown; see [BookPage].
+	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel]
 	for page in pages:
 		page.bind_to(pages)
 		game.ready.connect(page.setup.bind(game, controller))
@@ -47,7 +47,6 @@ func _ready() -> void:
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
 	add_child(OutlawView.new(game, controller))
-	add_child(LootView.new(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
 	var loading := LoadingScreen.new()
 	add_child(loading)

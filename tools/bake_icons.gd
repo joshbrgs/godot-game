@@ -3,13 +3,14 @@ extends SceneTree
 ## real display, since it has to draw:
 ##   godot --path . -s res://tools/bake_icons.gd
 
-const SIZE := 128
+const SIZE := 256
 const BLUE := Color("4a7fd0")
 
 
 func _initialize() -> void:
 	var stage := SubViewport.new()
 	stage.size = Vector2i.ONE * SIZE * 2
+	stage.msaa_3d = Viewport.MSAA_4X
 	stage.own_world_3d = true
 	stage.transparent_bg = true
 	# Or the camera would still be on its way from the last model.
@@ -41,6 +42,8 @@ func _initialize() -> void:
 	model.add_child(tool)
 
 	await process_frame
+	# Only now: what draws people needs the autoloads, which are not there yet when this file is read.
+	var people: RefCounted = load("res://tools/people_photographer.gd").new()
 	# Names after "--" on the command line bake just those.
 	var only := OS.get_cmdline_user_args()
 	# Buildings made in Blender have a folder of their own, with a mesh for each tier standing alone (house_1_0) and
@@ -52,6 +55,11 @@ func _initialize() -> void:
 			# Only meshes: a .glb from Blender beside them is a scene, and is baked into a .res of its own.
 			if not file.ends_with(".res") or (is_set and not file.get_basename().ends_with("_0")) or (only and icon not in only):
 				continue
+			var data: Resource = people.data_of(icon) if folder == "units" else null
+			if data:
+				await people.photograph(stage, camera, model, data, icon, SIZE)
+				continue
+			model.show()
 			model.mesh = load("res://art/models/%s/%s" % [folder, file])
 			tool.visible = file.get_basename() == "worker"
 			model.rotation_degrees.y = 215.0 if folder == "units" else -28.0
