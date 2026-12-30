@@ -210,6 +210,23 @@ func _start(settings: MatchSettings) -> void:
 	await _ticks(2)
 
 
+
+func test_boats_ride_the_swell_and_leave_a_wake() -> void:
+	var from := _off(game.plan.starts[0])
+	var ship := _spawn(&"warship", from)
+	var motion: BoatMotion = ship.get_node(^"BoatMotion")
+	var wake: GPUParticles3D = motion.get_child(0)
+	var heights := PackedFloat32Array()
+	for i in 30:
+		await get_tree().process_frame
+		heights.append(ship.squad.position.y)
+	_check(Array(heights).max() - Array(heights).min() > 0.01, "it rises and falls lying still")
+	_check(not wake.emitting, "and leaves no wake")
+	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ship.entity_id]), game.plan.starts[1]))
+	await _until(func() -> bool: return wake.emitting, 20.0)
+	_check(wake.emitting, "but it does once under way (it went %.1f m)" % _flat_distance(ship.global_position, from))
+	_check(is_zero_approx(ship.rotation.x) and is_zero_approx(ship.rotation.z), "only its looks rock, not the unit")
+
 func _spawn(id: StringName, at: Variant, owner_id := 0) -> Unit:
 	var point: Vector3 = at if at is Vector3 else Vector3(at.x, 0, at.y)
 	return game.entities.spawn_unit(game.get_unit_data(id), owner_id, point)

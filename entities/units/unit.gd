@@ -714,6 +714,10 @@ func _set_afloat() -> void:
 	var shape: CollisionShape3D = $CollisionShape3D
 	shape.shape = box
 	shape.position.y = box.size.y / 2.0
+	var motion := BoatMotion.new()
+	motion.name = "BoatMotion"
+	add_child(motion)
+	motion.setup(self, squad)
 
 
 func spell_power() -> float:

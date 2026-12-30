@@ -265,6 +265,10 @@ Boats don't use the navmesh. `WaterSystem` keeps a grid of 4 m cells over all wa
 finds the way with `AStarGrid2D`; it also knows which water and which land hangs together. Units aboard are plain
 data, as in a garrison (`Unit.passengers`). `AiNavy` runs the computer's boats.
 
+Boats ride the swell (`BoatMotion`): they rise and fall, roll and pitch, small ones more than large, heel into their
+turns and lift the bow when they get going. Under way they leave foam behind them and at the bow. Only the hull's
+looks move; the unit itself stays level.
+
 ## Day and night
 
 A day lasts 12 minutes. At night, packs of wolves, trolls, wights, werewolves and vampires come out of the dark and
