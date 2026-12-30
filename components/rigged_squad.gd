@@ -563,6 +563,9 @@ func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
 				_attach_part(skeleton, &"claw", _tint(Color.WHITE), Transform3D.IDENTITY, bone)
 		elif BONED.has(part):
 			_attach_boned(skeleton, part, material)
+		elif sculpted and part == &"fangs":
+			# Fangs made for that face, over its lower lip.
+			_attach_part(skeleton, StringName("fangs_" + look.face), _tint(Color.WHITE), CAP)
 		elif sculpted and part in OUT_OF_THE_MOUTH:
 			_attach_part(skeleton, part, material, CAP * FORWARD)
 		else:

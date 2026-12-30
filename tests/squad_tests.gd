@@ -410,7 +410,7 @@ func test_monsters_look_like_what_they_are() -> void:
 				names.append(shown.mesh.resource_path.get_file().get_basename())
 		parts[id] = names
 		held[id] = _carried(unit, RiggedSquad.RIGHT_HAND).get_file()
-	_check(&"fangs" in parts[&"vampire"] and &"cape" in parts[&"vampire"]
+	_check((parts[&"vampire"] as Array).any(func(name: String) -> bool: return name.begins_with("fangs")) and &"cape" in parts[&"vampire"]
 			and (parts[&"vampire"] as Array).any(func(name: String) -> bool: return name.begins_with("eyes_")), "a vampire: %s" % [parts[&"vampire"]])
 	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == ""
 			and &"mane" in parts[&"werewolf"] and &"tail" in parts[&"werewolf"] and parts[&"werewolf"].count(&"claw") == 8,

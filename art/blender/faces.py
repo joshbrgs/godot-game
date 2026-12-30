@@ -303,6 +303,50 @@ def brows(name: str, k: dict, visage: bpy.types.Object) -> bpy.types.Object:
 	return obj
 
 
+def fangs(name: str, k: dict, visage: bpy.types.Object) -> bpy.types.Object:
+	"""Two long eye teeth from under the upper lip, hanging down over the lower one: curved, ivory, darker at the root."""
+	mouth = 0.049 - 0.002 * k.get("sag", 0.0)
+	mesh = bpy.data.meshes.new("fangs_" + name)
+	b = bmesh.new()
+	color = b.verts.layers.float_color.new("Color")
+	lookup = visage.evaluated_get(bpy.context.evaluated_depsgraph_get())
+	for side in (-1.0, 1.0):
+		x = side * 0.0095
+		# The root just inside the upper lip; the tip below the line of the mouth, in front of the lower lip.
+		hit, root, normal, _ = lookup.ray_cast(Vector((x, 0.3, mouth + 0.0035)), Vector((0, -1, 0)))
+		hit2, low, _, _ = lookup.ray_cast(Vector((x, 0.3, mouth - 0.009)), Vector((0, -1, 0)))
+		if not (hit and hit2):
+			continue
+		top = root - Vector((0, 0.0012, 0))
+		tip = Vector((x * 0.92, max(low.y, root.y - 0.002) + 0.0014, mouth - 0.0105))
+		rings = []
+		steps = 6
+		for i in range(steps + 1):
+			t = i / steps
+			# Bowed forward a little at the middle, as teeth over a lip are.
+			at = top.lerp(tip, t) + Vector((0, 0.0012 * math.sin(math.pi * t), 0))
+			radius = 0.0019 * (1.0 - t) ** 0.75 + 0.0001
+			ring = [b.verts.new(at + Vector((math.cos(math.tau * a / 8) * radius, math.sin(math.tau * a / 8) * radius * 0.8, 0)))
+					for a in range(8)]
+			for v in ring:
+				v[color] = (0.93, 0.9, 0.82, 1.0) if t > 0.25 else (0.8, 0.74, 0.66, 1.0)
+			rings.append(ring)
+		for r0, r1 in zip(rings, rings[1:]):
+			for a in range(8):
+				b.faces.new((r0[a], r0[(a + 1) % 8], r1[(a + 1) % 8], r1[a]))
+		b.faces.new(list(reversed(rings[0])))
+		b.faces.new(rings[-1])
+	bmesh.ops.recalc_face_normals(b, faces=b.faces)
+	b.to_mesh(mesh)
+	b.free()
+	obj = bpy.data.objects.new("fangs_" + name, mesh)
+	bpy.context.scene.collection.objects.link(obj)
+	for poly in obj.data.polygons:
+		poly.use_smooth = True
+	_point_colors(obj)
+	return obj
+
+
 def export(obj: bpy.types.Object, folder: str) -> None:
 	bpy.ops.object.select_all(action="DESELECT")
 	obj.select_set(True)
@@ -322,6 +366,7 @@ def main() -> None:
 		export(visage, folder)
 		export(eyes(name, where), folder)
 		export(brows(name, k, visage), folder)
+		export(fangs(name, k, visage), folder)
 
 
 main()
