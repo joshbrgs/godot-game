@@ -1,7 +1,7 @@
 class_name BuildCommand
 extends Command
 ## Reserves a site and sends the given units to construct it. Where a new settlement takes caravans, those nearest to
-## it go there too, and it costs nothing else.
+## it go there too, and it costs nothing else. Given nobody, it is paid for and left to free workers; see [FreeHands].
 
 var unit_ids: PackedInt32Array
 var building_id: StringName
@@ -29,7 +29,8 @@ func execute(game: Match) -> void:
 		EventBus.notice.emit(player_id, "Needs a %s first" % game.economy.base_tier_name(data.base_tier))
 		return
 	builders = builders.filter(func(u: Unit) -> bool: return u.data.can_place(data))
-	if builders.is_empty():
+	var for_anyone := unit_ids.is_empty()
+	if builders.is_empty() and not for_anyone:
 		return
 	var result := game.placement.check(data, cell, turns, player_id)
 	if result != PlacementSystem.Result.OK:
@@ -40,7 +41,7 @@ func execute(game: Match) -> void:
 		_found(game, data, builders, needed)
 		return
 	builders = builders.filter(func(u: Unit) -> bool: return not u.data.is_caravan)
-	if builders.is_empty():
+	if builders.is_empty() and not for_anyone:
 		EventBus.notice.emit(player_id, "This close to a keep, it takes a worker")
 		return
 	if not game.economy.try_spend(player_id, data.cost):
@@ -48,6 +49,8 @@ func execute(game: Match) -> void:
 	var building := game.entities.spawn_building(data, player_id, cell, turns)
 	for unit: Unit in builders:
 		unit.issue_order(UnitOrder.build(building.entity_id), queued)
+	if for_anyone:
+		FreeHands.send(game)
 
 
 func _found(game: Match, data: BuildingData, builders: Array[Unit], needed: int) -> void:

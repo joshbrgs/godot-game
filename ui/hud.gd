@@ -14,6 +14,10 @@ var _notice_left := 0.0
 var _tiles: Array[OptionTile] = []
 var _looked_at: Resource
 var _looked_for := 0.0
+## Whether the build bar is open, or folded down to its heading; the heading, with how many workers are free, stays.
+var _open := true
+var _fold := Button.new()
+var _free := Label.new()
 
 @onready var _notice: Label = %Notice
 @onready var _build_bar: GridContainer = %BuildBar
@@ -52,7 +56,28 @@ func _ready() -> void:
 	var loading := LoadingScreen.new()
 	add_child(loading)
 	loading.setup(controller)
-	_rebuild_bar()
+	_add_heading()
+	game.ready.connect(_rebuild_bar) # What it offers depends on the realm, which is ready after this.
+
+
+## Above the build bar: a button that folds it away or opens it, and how many workers have nothing to do.
+func _add_heading() -> void:
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_panel.remove_child(_build_bar)
+	_build_panel.add_child(column)
+	var heading := HBoxContainer.new()
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(heading)
+	column.add_child(_build_bar)
+	_fold.flat = true
+	_fold.focus_mode = Control.FOCUS_NONE
+	_fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_fold.pressed.connect(func() -> void: _open = not _open)
+	heading.add_child(_fold)
+	_free.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_free.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	heading.add_child(_free)
 
 
 ## For a new match: the road there, and then the basics.
@@ -125,13 +150,10 @@ func _on_selection_changed(_selected: Array[Selectable]) -> void:
 	_rebuild_bar()
 
 
-## Workers offer buildings; otherwise, selected buildings offer units and upgrades.
+## Workers offer buildings; otherwise, selected buildings offer units and upgrades; with neither, whatever free workers
+## could build.
 func _wanted_options() -> Array[Resource]:
-	var wanted: Array[Resource] = []
-	wanted.assign(controller.placeable())
-	if wanted.is_empty():
-		wanted.assign(controller.building_options())
-	return wanted
+	return controller.offered()
 
 
 func _rebuild_bar() -> void:
@@ -163,6 +185,12 @@ func _update_bar() -> void:
 	var caravans := game.placement.free_caravans(Match.LOCAL_PLAYER).size()
 	var for_keeps := game.placement.free_caravans(Match.LOCAL_PLAYER, game.get_building_data(&"keep")).size()
 	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_option()
+	_build_bar.visible = _open
+	var builds := not _tiles.is_empty() and _tiles[0].option is BuildingData
+	_fold.text = "%s %s" % ["−" if _open else "+", "Build" if builds else "Orders"]
+	var free := FreeHands.count(game, Match.LOCAL_PLAYER)
+	_free.text = "%d free worker%s" % [free, "" if free == 1 else "s"]
+	_free.self_modulate = LOSS if free == 0 else Color.WHITE
 	for tile in _tiles:
 		var is_keep := tile.option is BuildingData and (tile.option as BuildingData).is_base
 		tile.disabled = not account.can_afford(tile.cost) if tile.cost else (for_keeps if is_keep else caravans) < tile.caravans

@@ -26,7 +26,8 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_building_id: String
 func execute(game: Match) -> void:
 	var builders := own_units(game, unit_ids).filter(func(u: Unit) -> bool: return u.data.can_build())
 	var data := game.get_building_data(building_id)
-	if builders.is_empty() or data == null or not data.is_line():
+	# Given nobody, the sections are left to free workers; see [FreeHands].
+	if (builders.is_empty() and not unit_ids.is_empty()) or data == null or not data.is_line():
 		return
 	var sites: Array[int] = []
 	var problem := PlacementSystem.Result.OK
@@ -45,6 +46,9 @@ func execute(game: Match) -> void:
 		sites.append(site.entity_id)
 	if sites.is_empty() and problem != PlacementSystem.Result.OK:
 		EventBus.notice.emit(player_id, PlacementSystem.describe(problem))
+	if builders.is_empty():
+		FreeHands.send(game)
+		return
 	if data.is_bridge:
 		_build_from_the_bank(game, builders, sites)
 		return

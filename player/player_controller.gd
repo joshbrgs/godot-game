@@ -283,6 +283,25 @@ func placeable() -> Array[BuildingData]:
 				and (not data.is_effigy or _is_near_fallen_enemy())))
 
 
+## What workers could put up, offered from above when nobody who builds is chosen; free workers then go and build it
+## (see [FreeHands]).
+func buildable() -> Array[BuildingData]:
+	return game.buildings.filter(func(data: BuildingData) -> bool:
+		return game.builds(data, Match.LOCAL_PLAYER) and not data.is_camp and not data.is_effigy and not data.is_cemetery)
+
+
+## What the build bar offers: what the chosen builders can put up; else what the chosen buildings offer; else, with
+## nothing that offers anything chosen, everything that workers can build.
+func offered() -> Array[Resource]:
+	var wanted: Array[Resource] = []
+	wanted.assign(placeable())
+	if wanted.is_empty():
+		wanted.assign(building_options())
+	if wanted.is_empty():
+		wanted.assign(buildable())
+	return wanted
+
+
 func _is_near_fallen_enemy() -> bool:
 	for id in selection.unit_ids():
 		if game.burials.enemy_near(game.entities.get_unit(id).global_position, Match.LOCAL_PLAYER, BurialSystem.RAISING):
@@ -291,7 +310,7 @@ func _is_near_fallen_enemy() -> bool:
 
 
 func begin_placement(data: BuildingData) -> void:
-	if builders_for(data).is_empty():
+	if builders_for(data).is_empty() and data not in buildable():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select a builder first")
 		return
 	_select_held = false
@@ -532,6 +551,8 @@ func _update_ghost() -> bool:
 
 func _cycle_building(step: int) -> void:
 	var choices := placeable()
+	if choices.is_empty() and building_options().is_empty():
+		choices = buildable()
 	if choices:
 		begin_placement(choices[posmod(maxi(choices.find(ghost.data if ghost.is_active() else _last_built), 0) + step, choices.size())])
 	else:

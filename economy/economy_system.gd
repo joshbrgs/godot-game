@@ -493,6 +493,7 @@ func load_state(stores: Array) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	FreeHands.tick(_game)
 	var changed := false
 	for i in _accounts.size():
 		if _accounts[i].advance(delta):
