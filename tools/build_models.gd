@@ -113,11 +113,10 @@ func _initialize() -> void:
 		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club"]:
-		_save("hands/%s" % id, (call("_held_" + id) as Kit).cover(HAND_SURFACES))
-	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet",
-			"dagger", "torch", "greatsword", "great_axe", "maul", "helmet_kettle", "helmet_great", "helmet_spectacle",
-			"helmet_dwarf", "helmet_orc", "helmet_goblin", "helmet_elf", "club"]:
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club", "draw"]:
+		_save_hand(id, (call("_held_" + id) as Kit).cover(HAND_SURFACES))
+	for id: String in ["shield", "kite", "oathwall", "tower", "helmet", "helmet_kettle", "helmet_great", "helmet_spectacle",
+			"helmet_dwarf", "helmet_orc", "helmet_goblin", "helmet_elf"]:
 		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
 
@@ -168,6 +167,41 @@ func _grand(path: String, kit: Kit) -> void:
 		var room := Vector2(FOOTPRINTS[name]) * GRID - Vector2.ONE * GAP * 2.0
 		wider = clampf(minf(room.x / reach.x, room.y / reach.y), 1.0, WIDER)
 	kit.stretch(Vector3(wider, TALLER[name], wider))
+
+
+## Weapons shaped in Blender (art/blender/weapons.py, baked into art/models/weapons by tools/bake_weapons.gd), not
+## here. Held in first person, the hand is made here and the weapon from Blender put in it, where it stands in
+## art/models/weapons; the bow in the hand stays this one, unstrung, as player/captain.gd draws its string.
+const FROM_BLENDER: Array[String] = ["sword", "dagger", "greatsword", "axe", "great_axe", "hammer", "maul", "spear",
+	"staff", "club", "torch"]
+
+
+func _save_hand(id: String, kit: Kit) -> void:
+	var mesh := kit.build()
+	if id in FROM_BLENDER:
+		var hand := mesh.surface_get_arrays(0)
+		var held := (load("res://art/models/weapons/%s.res" % id) as Mesh).surface_get_arrays(0)
+		var both := []
+		both.resize(Mesh.ARRAY_MAX)
+		for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+			both[slot] = _unindexed(hand, slot)
+			both[slot].append_array(_unindexed(held, slot))
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, both)
+	assert(ResourceSaver.save(mesh, "res://art/models/hands/%s.res" % id, ResourceSaver.FLAG_COMPRESS) == OK)
+	print("hands/%s: %d triangles" % [id, mesh.surface_get_array_len(0) / 3])
+
+
+static func _unindexed(arrays: Array, slot: int) -> Variant:
+	var values: Variant = arrays[slot]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if indices.is_empty():
+		return values
+	var out: Variant = values.duplicate()
+	out.resize(indices.size())
+	for i in indices.size():
+		out[i] = values[indices[i]]
+	return out
 
 
 func _save(path: String, kit: Kit) -> void:
@@ -434,7 +468,6 @@ func _held_claws() -> Kit:
 	_joint(kit, Vector3(0, -0.098, 0.0), 1.0, pad, Vector3(0.04, 0.012, 0.04))
 	kit.rod(Vector3(-0.06, -0.07, 0.0), Vector3(-0.08, -0.07, -0.04), 0.013, coat.darkened(0.1), 8)
 	return kit.cylinder(0.0, 0.008, 0.04, Vector3(-0.08, -0.07, -0.04), claw.darkened(0.15), Vector3(-100, 0, 20), 6)
-
 
 
 # Pieces of mines and temples; see systems/delve_room.gd. Each is for a cell of 3 metres, in real size. Walls stand at the
@@ -794,40 +827,57 @@ func _held_grip() -> Kit:
 
 
 func _held_sword() -> Kit:
-	return _sword(_hand(Kit.new()))
-
-
-func _sword(kit: Kit) -> Kit:
-	kit.cylinder(0.018, 0.018, 0.16, Vector3(0, -0.08, 0), LEATHER, Vector3.ZERO, 6)
-	kit.ball(0.028, Vector3(0, -0.12, 0), GOLD)
-	kit.box(Vector3(0.05, 0.025, 0.2), Vector3(0, 0.07, 0), GOLD)
-	kit.box(Vector3(0.012, 0.6, 0.052), Vector3(0, 0.09, 0), STEEL)
-	kit.box(Vector3(0.016, 0.5, 0.012), Vector3(0, 0.1, 0), IRON)
-	return kit.cone(0.03, 0.09, Vector3(0, 0.69, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _hand(Kit.new())
 
 
 func _held_axe() -> Kit:
-	return _axe(_hand(Kit.new()))
-
-
-func _axe(kit: Kit) -> Kit:
-	kit.cylinder(0.017, 0.021, 0.78, Vector3(0, -0.16, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.box(Vector3(0.05, 0.1, 0.08), Vector3(0, 0.46, -0.01), DARK_IRON)
-	for i in 4:
-		kit.box(Vector3(0.026 - i * 0.005, 0.11 + i * 0.045, 0.04), Vector3(0, 0.455 - i * 0.026, -0.06 - i * 0.036), STEEL if i > 1 else IRON)
-	return kit.cone(0.025, 0.1, Vector3(0, 0.51, 0.03), IRON, Vector3(90, 0, 0), 4)
+	return _hand(Kit.new())
 
 
 func _held_hammer() -> Kit:
-	return _hammer(_hand(Kit.new()))
+	return _hand(Kit.new())
 
 
-func _hammer(kit: Kit) -> Kit:
-	kit.cylinder(0.02, 0.023, 0.8, Vector3(0, -0.18, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.box(Vector3(0.12, 0.13, 0.26), Vector3(0, 0.47, 0), IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.14, 0.15, 0.04), Vector3(0, 0.46, 0.13 * side), STEEL)
-	return kit.box(Vector3(0.13, 0.03, 0.12), Vector3(0, 0.52, 0), GOLD)
+## The right hand drawing a bowstring: the string runs up and down through the origin and the arrow points -z from it,
+## as player/captain.gd puts the Hand/Arrow node. Three fingers hook round the string, the first above the arrow and
+## two below, the back of the hand to +x, and the arm goes back past one's cheek towards +z.
+func _held_draw() -> Kit:
+	var kit := Kit.new()
+	for i in 3:
+		var y: float = [0.016, -0.013, -0.037][i]
+		var thick: float = [0.0114, 0.0118, 0.0108][i]
+		var joints: Array[Vector3] = [Vector3(0.024, y, 0.052), Vector3(0.012, y - 0.001, 0.014),
+				Vector3(-0.006, y - 0.002, -0.01), Vector3(-0.017, y - 0.002, 0.008)]
+		_joint(kit, joints[0], thick * 1.3, SKIN)
+		for j in 3:
+			kit.rod(joints[j], joints[j + 1], thick * (1.0 - j * 0.08), SKIN.lightened(0.03 * j), 8)
+			_joint(kit, joints[j + 1], thick * (1.0 - j * 0.08), SKIN)
+		_joint(kit, joints[3] + Vector3(-0.002, 0.0, 0.004), thick * 0.7, NAIL, Vector3(1.0, 1.0, 0.7))
+	# The little finger curled into the palm, and the thumb tucked under, towards one's jaw.
+	var little: Array[Vector3] = [Vector3(0.026, -0.058, 0.056), Vector3(0.014, -0.06, 0.03), Vector3(0.0, -0.058, 0.04)]
+	for j in 2:
+		kit.rod(little[j], little[j + 1], 0.0095, SKIN, 8)
+		_joint(kit, little[j + 1], 0.0095, SKIN)
+	var thumb: Array[Vector3] = [Vector3(0.012, -0.05, 0.1), Vector3(-0.006, -0.064, 0.072), Vector3(-0.01, -0.07, 0.044)]
+	_joint(kit, thumb[0], 1.0, SKIN, Vector3(0.018, 0.022, 0.024))
+	for j in 2:
+		kit.rod(thumb[j], thumb[j + 1], 0.013 - j * 0.001, SKIN, 8)
+		_joint(kit, thumb[j + 1], 0.0125 - j * 0.001, SKIN)
+	_joint(kit, thumb[2] + Vector3(0.0, -0.002, -0.004), 0.009, NAIL, Vector3(1.0, 0.7, 1.0))
+	# The back of the hand and the heel of the palm.
+	_joint(kit, Vector3(0.03, -0.018, 0.08), 1.0, SKIN, Vector3(0.024, 0.048, 0.04))
+	_joint(kit, Vector3(0.01, -0.04, 0.1), 1.0, SKIN, Vector3(0.022, 0.03, 0.026))
+	# The wrist, the bracer and the sleeve, back towards the elbow.
+	var wrist := Vector3(0.03, -0.03, 0.125)
+	var elbow := Vector3(0.09, -0.12, 0.47)
+	var back := (elbow - wrist).normalized()
+	_limb(kit, Vector3(0.026, -0.025, 0.095), wrist + back * 0.03, 0.026, 0.029, SKIN)
+	_limb(kit, wrist + back * 0.02, wrist + back * 0.16, 0.032, 0.039, LEATHER, 8)
+	for along: float in [0.045, 0.125]:
+		_limb(kit, wrist + back * along, wrist + back * (along + 0.016), 0.036 + along * 0.05, 0.037 + along * 0.05, STRAP, 8)
+	kit.box(Vector3(0.016, 0.022, 0.012), wrist + back * 0.042 + Vector3(0.036, 0.0, 0.0), GOLD)
+	_limb(kit, wrist + back * 0.155, wrist + back * 0.19, 0.047, 0.05, Kit.team(0.62), 10)
+	return _limb(kit, wrist + back * 0.185, elbow + back * 0.12, 0.043, 0.056, Kit.team(0.8), 10)
 
 
 ## Both hands on one grip, the left one so far below the right.
@@ -874,84 +924,29 @@ func _held_spell() -> Kit:
 
 
 func _held_dagger() -> Kit:
-	return _dagger(_hand(Kit.new()))
-
-
-func _dagger(kit: Kit) -> Kit:
-	kit.cylinder(0.016, 0.016, 0.13, Vector3(0, -0.07, 0), LEATHER, Vector3.ZERO, 6)
-	kit.ball(0.022, Vector3(0, -0.09, 0), IRON)
-	kit.box(Vector3(0.04, 0.02, 0.12), Vector3(0, 0.055, 0), IRON)
-	kit.box(Vector3(0.01, 0.2, 0.04), Vector3(0, 0.07, 0), STEEL)
-	return kit.cone(0.024, 0.09, Vector3(0, 0.27, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _hand(Kit.new())
 
 
 func _held_torch() -> Kit:
-	return _hand_torch(_hand(Kit.new()))
-
-
-func _hand_torch(kit: Kit) -> Kit:
-	kit.cylinder(0.022, 0.016, 0.5, Vector3(0, -0.14, 0), WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.04, 0.034, 0.12, Vector3(0, 0.32, 0), DARK_WOOD, Vector3.ZERO, 7)
-	kit.ball(0.05, Vector3(0, 0.46, 0), EMBER, 1.3)
-	kit.cone(0.045, 0.16, Vector3(0, 0.47, 0), EMBER, Vector3(0, 0, 6), 6)
-	return kit.cone(0.025, 0.1, Vector3(0.02, 0.52, 0), GOLD, Vector3(0, 0, -10), 5)
+	return _hand(Kit.new())
 
 
 func _held_greatsword() -> Kit:
-	return _greatsword(_both_hands(0.17))
-
-
-func _greatsword(kit: Kit) -> Kit:
-	kit.cylinder(0.019, 0.019, 0.36, Vector3(0, -0.27, 0), LEATHER, Vector3.ZERO, 6)
-	kit.ball(0.034, Vector3(0, -0.3, 0), GOLD)
-	kit.box(Vector3(0.05, 0.03, 0.3), Vector3(0, 0.08, 0), DARK_IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.055, 0.05, 0.035), Vector3(0, 0.075, 0.15 * side), GOLD)
-	kit.box(Vector3(0.022, 0.12, 0.05), Vector3(0, 0.11, 0), DARK_IRON)
-	kit.box(Vector3(0.014, 0.9, 0.07), Vector3(0, 0.2, 0), STEEL)
-	kit.box(Vector3(0.019, 0.72, 0.018), Vector3(0, 0.2, 0), IRON)
-	return kit.cone(0.042, 0.14, Vector3(0, 1.1, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _both_hands(0.17)
 
 
 func _held_great_axe() -> Kit:
-	return _great_axe(_both_hands(0.24))
-
-
-func _great_axe(kit: Kit) -> Kit:
-	kit.cylinder(0.019, 0.022, 1.2, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.026, 0.026, 0.05, Vector3(0, -0.38, 0), IRON, Vector3.ZERO, 6)
-	kit.box(Vector3(0.056, 0.16, 0.09), Vector3(0, 0.66, 0), DARK_IRON)
-	for side: float in [-1.0, 1.0]:
-		for i in 4:
-			var wide := 0.13 + i * 0.05
-			kit.box(Vector3(0.028 - i * 0.006, wide, 0.042), Vector3(0, 0.74 - wide / 2.0, (0.065 + i * 0.038) * side), STEEL if i > 1 else IRON)
-	return kit.cone(0.026, 0.14, Vector3(0, 0.82, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _both_hands(0.24)
 
 
 func _held_maul() -> Kit:
-	return _maul(_both_hands(0.24))
-
-
-func _maul(kit: Kit) -> Kit:
-	kit.cylinder(0.021, 0.025, 1.12, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.box(Vector3(0.17, 0.18, 0.34), Vector3(0, 0.64, 0), IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.2, 0.21, 0.06), Vector3(0, 0.625, 0.17 * side), STEEL)
-	kit.box(Vector3(0.185, 0.05, 0.1), Vector3(0, 0.705, 0), GOLD)
-	return kit.cone(0.03, 0.1, Vector3(0, 0.82, 0), DARK_IRON, Vector3(0, 45, 0), 4)
+	return _both_hands(0.24)
 
 
 func _held_spear() -> Kit:
 	# Held level, unlike the others, so the arm comes from another side.
 	var kit := Kit.new()
-	_hand(kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(76.0)), Vector3.ZERO))).within(Transform3D.IDENTITY)
-	return _spear(kit)
-
-
-func _spear(kit: Kit) -> Kit:
-	kit.cylinder(0.014, 0.017, 1.75, Vector3(0, -0.75, 0), WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.022, 0.022, 0.09, Vector3(0, 0.96, 0), Kit.team(1.1), Vector3.ZERO, 6)
-	return kit.cone(0.036, 0.24, Vector3(0, 1.04, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _hand(kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(76.0)), Vector3.ZERO))).within(Transform3D.IDENTITY)
 
 
 ## Held in the left hand. It has no string: the captain draws that, from tip to tip at the back, so that it can be pulled
@@ -974,14 +969,7 @@ func _bow(kit: Kit, strung := true) -> Kit:
 
 
 func _held_staff() -> Kit:
-	return _staff(_hand(Kit.new()))
-
-
-func _staff(kit: Kit) -> Kit:
-	kit.cylinder(0.022, 0.018, 1.2, Vector3(0, -0.6, 0), DARK_WOOD, Vector3.ZERO, 6)
-	for i in 3:
-		kit.box(Vector3(0.018, 0.16, 0.018), Vector3(0, 0.58, 0) + Vector3(0, 0, 0.05).rotated(Vector3.UP, TAU * i / 3), GOLD, Vector3(0, rad_to_deg(TAU * i / 3), 0))
-	return kit.ball(0.05, Vector3(0, 0.64, 0), FROST, 1.3)
+	return _hand(Kit.new())
 
 
 ## Seen from behind, with the arm that carries it.
@@ -1064,65 +1052,9 @@ func _held_oathwall() -> Kit:
 # origin and points along +y; shields face -z with the grip at the origin; the helmet sits on the head's bone, with
 # its front towards -z. ------------------------------------------------------------------------------------------
 
-func _weapon_sword() -> Kit:
-	return _sword(Kit.new())
-
-
-func _weapon_axe() -> Kit:
-	return _axe(Kit.new())
-
-
-func _weapon_hammer() -> Kit:
-	return _hammer(Kit.new())
-
-
-func _weapon_spear() -> Kit:
-	return _spear(Kit.new())
-
-
-func _weapon_bow() -> Kit:
-	return _bow(Kit.new())
-
-
-func _weapon_dagger() -> Kit:
-	return _dagger(Kit.new())
-
-
-func _weapon_torch() -> Kit:
-	return _hand_torch(Kit.new())
-
-
-func _weapon_greatsword() -> Kit:
-	return _greatsword(Kit.new())
-
-
-func _weapon_great_axe() -> Kit:
-	return _great_axe(Kit.new())
-
-
-func _weapon_maul() -> Kit:
-	return _maul(Kit.new())
-
-
-func _weapon_club() -> Kit:
-	return _club(Kit.new())
-
 
 func _held_club() -> Kit:
-	return _club(_hand(Kit.new()))
-
-
-## A troll's: a young tree, thicker at the top, with a stone bound into it.
-func _club(kit: Kit) -> Kit:
-	kit.cylinder(0.045, 0.03, 0.5, Vector3(0, -0.1, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.09, 0.045, 0.75, Vector3(0, 0.4, 0), WOOD, Vector3(3, 0, 0), 7)
-	kit.cylinder(0.06, 0.09, 0.12, Vector3(0, 1.15, 0.0), WOOD, Vector3(3, 0, 0), 7)
-	kit.box(Vector3(0.11, 0.1, 0.13), Vector3(0.05, 0.95, -0.03), STONE, Vector3(0, 20, 15))
-	return kit.cylinder(0.095, 0.095, 0.05, Vector3(0, 0.88, 0.02), LEATHER, Vector3(3, 0, 0), 7)
-
-
-func _weapon_staff() -> Kit:
-	return _staff(Kit.new())
+	return _hand(Kit.new())
 
 
 func _weapon_shield() -> Kit:

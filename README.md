@@ -971,7 +971,10 @@ and the blocks come back further out, on horseback and in another shape. A unit 
 glTF scene with a skeleton and animations. The units of the line on foot (swords, axes, hammers, spears and bows) have
 one, and so does the Worker: the mannequin of Quaternius's Universal Animation Library (CC0, in
 `art/people/animations/ual`). Mages, menders, sappers and the undead are still blocks. It carries the weapons of
-`art/models/weapons`, made by `build_models.gd`: the weapon of its kind in the right hand (a bow in the left), a shield
+`art/models/weapons`: the blades, axes, hammers, spears, staffs, clubs, torches and bows are shaped in Blender
+(`art/blender/weapons.py`, with fullered lens-shaped blades, wrapped grips, wheel pommels and bearded axe heads, baked
+by `tools/bake_weapons.gd`), and shields and helmets by `build_models.gd`, which also puts the Blender weapons into the
+first-person hands. The weapon of its kind goes in the right hand (a bow in the left), a shield
 on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite, or the
 legionary's tower, instead of the round shield), `rig_off_hand` (a second weapon, struck with by turns in a mirrored
 blow), and `rig_build` and `rig_head`: orcs are tall and broad, dwarves short and broad, goblins small with big heads.
