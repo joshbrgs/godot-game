@@ -696,16 +696,154 @@ def mill(p, tier):
 	p.lump((0.42, 0.34, 0.3), (-1.15, -1.45, 0.6), "cloth", tag="sack")
 
 
+# The Keep: a stone great hall with its gable to the street and a tall tower behind, under roofs in the owner's colours ----
+
+def pyramid(p, cx, cy, half, base, height, mat, tag="spire"):
+	"""A square spire of half width half, sides along x and y."""
+	obj = p.cylinder(half * math.sqrt(2.0), height, (cx, cy, base), mat, segments=4, top=0.0, tag=tag)
+	obj.data.transform(Matrix.Translation((cx, cy, 0)) @ Matrix.Rotation(math.radians(45), 4, "Z") @ Matrix.Translation((-cx, -cy, 0)))
+	return obj
+
+
+def arch_door(p, x, y, w, h, base):
+	"""A double door under a pointed stone arch, in a wall facing -y at y."""
+	p.box((w + 0.5, 0.3, h + 0.3), (x, y - 0.05, base + (h + 0.3) / 2), "pale_stone", tag="surround")
+	p.box((w, 0.34, h), (x, y - 0.08, base + h / 2), "wood", tag="door")
+	p.box((0.06, 0.36, h), (x, y - 0.09, base + h / 2), "timber", tag="doorsplit")
+	for i in range(3):
+		p.box((w + 0.02, 0.37, 0.08), (x, y - 0.1, base + 0.35 + i * (h - 0.7) / 2), "dark_iron", tag="strap")
+	for t in (-1.0, 1.0):
+		p.box((w / 2 + 0.35, 0.32, 0.3), (x + t * (w / 4 + 0.05), y - 0.07, base + h + 0.32), "pale_stone", ("Y", t * 32.0), tag="arch")
+		p.box((0.08, 0.38, 0.08), (x + t * 0.2, y - 0.12, base + h * 0.5), "gold", tag="ring")
+	p.box((0.3, 0.33, 0.36), (x, y - 0.08, base + h + 0.55), "pale_stone", tag="keystone")
+
+
+def keep(p, tier):
+	edge = 3.9
+	p.box((edge * 2, edge * 2, 0.4), (0, 0, 0.2), "dark_stone", tag="plinth")
+	# The great hall.
+	hx = 3.0
+	y0, y1 = -3.35, 1.0
+	eave = 5.6 if tier == 1 else 6.2
+	p.box((hx * 2, y1 - y0, eave - 0.4), (0, (y0 + y1) / 2, 0.4 + (eave - 0.4) / 2), "stone", tag="hall")
+	p.box((hx * 2 + 0.16, y1 - y0 + 0.16, 0.5), (0, (y0 + y1) / 2, 0.65), "pale_stone", tag="base")
+	p.box((hx * 2 + 0.14, y1 - y0 + 0.14, 0.16), (0, (y0 + y1) / 2, eave - 0.1), "pale_stone", tag="cornice")
+	slope = 1.05
+	ridge, up = gable_roof_y(p, y0 - 0.35, y1 + 0.2, hx, eave, slope, 0.3, 0.2, "slate")
+	p.box((0.26, y1 - y0 + 0.55, 0.18), (0, (y0 + y1) / 2 - 0.07, ridge + up - 0.02), "pale_stone", tag="ridge")
+	# The front gable, in stone, with a round window and the banner of the house over the door.
+	p.slab_y([(-hx, eave), (hx, eave), (0.0, ridge)], y0 - 0.25, y0, "stone", "gable")
+	for t in (-1.0, 1.0):
+		p.beam((t * (hx + 0.22), y0 - 0.28, eave - 0.05), (0.0, y0 - 0.28, ridge + 0.2), 0.3, "pale_stone", 0.22)
+	# The arms of the house: a great shield on the gable, with swords crossed behind it.
+	sz = eave + 1.15
+	for t in (-1.0, 1.0):
+		p.box((0.12, 0.08, 1.9), (0, y0 - 0.27, sz), "steel", ("Y", t * 38.0), tag="sword")
+		p.box((0.42, 0.1, 0.08), (t * 0.62, y0 - 0.28, sz - t * 0.0 + 0.78), "gold", ("Y", t * 38.0), tag="crossguard")
+	p.cylinder(0.72, 0.12, (0, y0 - 0.3, sz), "dark_iron", "Y", 14, tag="shieldrim")
+	p.cylinder(0.64, 0.14, (0, y0 - 0.32, sz), "team", "Y", 14, tag="shield")
+	p.box((0.16, 0.16, 1.15), (0, y0 - 0.4, sz), "dark_team", tag="pale")
+	p.box((0.44, 0.18, 0.44), (0, y0 - 0.41, sz), "gold", ("Y", 45.0), tag="device")
+	p.box((1.3, 0.06, 1.9), (0, y0 - 0.06, eave - 1.15), "team", tag="banner")
+	p.box((1.3, 0.07, 0.18), (0, y0 - 0.07, eave - 0.3), "dark_team", tag="band")
+	p.box((0.28, 0.07, 1.55), (0, y0 - 0.08, eave - 1.2), "dark_team", tag="stripe")
+	p.box((0.5, 0.08, 0.5), (0, y0 - 0.09, eave - 1.05), "gold", ("Y", 45.0), tag="device")
+	p.box((1.5, 0.1, 0.1), (0, y0 - 0.1, eave - 0.18), "dark_iron", tag="bannerrod")
+	for t in (-1.0, 1.0):
+		p.box((0.34, 0.06, 0.36), (t * 0.46, y0 - 0.06, eave - 2.26), "team", tag="tail")
+	arch_door(p, 0.0, y0, 1.5, 2.5, 0.4)
+	for i in range(3):
+		p.box((2.6 - 0.3 * i, 0.32, 0.14), (0, y0 - 0.65 + i * 0.3, 0.07 + i * 0.13 + 0.2), "pale_stone", tag="step")
+	for t in (-1.0, 1.0):
+		lantern(p, t * 1.25, y0 - 0.15, 2.4)
+		place(p, props.fire_bowl, (t * 2.2, y0 - 0.55, 0.4), 0.0)
+	# Buttresses and tall windows along the sides, slits low on the front.
+	for sx in (-1.0, 1.0):
+		x = sx * hx
+		for y in (-2.6, -0.85, 0.75):
+			p.box((0.42, 0.5, eave - 1.0), (x + sx * 0.18, y, 0.4 + (eave - 1.0) / 2), "pale_stone", tag="buttress")
+			p.beam((x + sx * 0.39, y, eave - 0.6), (x + sx * 0.05, y, eave - 0.05), 0.5, "pale_stone", 0.36)
+		for y in (-1.72, 0.0):
+			p.box((0.14, 0.62, 1.7), (x + sx * 0.02, y, 3.2), "pale_stone", tag="windowsurround")
+			p.box((0.16, 0.4, 1.45), (x + sx * 0.03, y, 3.2), "ember", tag="window")
+			p.box((0.18, 0.42, 0.05), (x + sx * 0.04, y, 3.2), "dark_iron", tag="transom")
+	for t in (-1.0, 1.0):
+		p.box((0.14, 0.12, 0.7), (t * 2.1, y0 - 0.02, 1.9), "hollow", tag="slit")
+		p.box((0.6, 0.3, 1.2), (t * 2.1, y0 - 0.05, eave - 1.6), "pale_stone", tag="niche")
+		p.box((0.36, 0.32, 0.9), (t * 2.1, y0 - 0.07, eave - 1.7), "ember", tag="niche_window")
+	# The tower at the back.
+	tx, ty, th = 0.0, 2.4, 1.5
+	top = {1: 12.2, 2: 14.6, 3: 16.6}[tier]
+	p.box((th * 2, th * 2, top - 0.4), (tx, ty, 0.4 + (top - 0.4) / 2), "stone", tag="tower")
+	for sx in (-1.0, 1.0):
+		for sy in (-1.0, 1.0):
+			p.box((0.36, 0.36, top - 0.4), (tx + sx * (th - 0.08), ty + sy * (th - 0.08), 0.4 + (top - 0.4) / 2), "pale_stone", tag="quoin")
+	for z in (eave + 0.6, top - 2.6):
+		p.box((th * 2 + 0.12, th * 2 + 0.12, 0.16), (tx, ty, z), "pale_stone", tag="string")
+	for z in (eave + 1.7, top - 1.4):
+		for face, (x, y) in (("y-", (tx, ty - th)), ("x+", (tx + th, ty)), ("x-", (tx - th, ty)), ("y+", (tx, ty + th))):
+			if face in ("x+", "x-"):
+				s_ = 1.0 if face == "x+" else -1.0
+				p.box((0.12, 0.5, 1.0), (x + s_ * 0.02, y, z), "pale_stone", tag="windowsurround")
+				p.box((0.14, 0.3, 0.8), (x + s_ * 0.03, y, z), "ember" if z > eave + 2 else "hollow", tag="window")
+			else:
+				s_ = 1.0 if face == "y+" else -1.0
+				p.box((0.5, 0.12, 1.0), (x, y + s_ * 0.02, z), "pale_stone", tag="windowsurround")
+				p.box((0.3, 0.14, 0.8), (x, y + s_ * 0.03, z), "ember" if z > eave + 2 else "hollow", tag="window")
+	# Machicolations, battlements, and the roof.
+	for i in range(7):
+		t = -th + 0.2 + i * (th * 2 - 0.4) / 6
+		for x, y in ((tx + t, ty - th - 0.12), (tx + t, ty + th + 0.12), (tx - th - 0.12, ty + t), (tx + th + 0.12, ty + t)):
+			p.box((0.2, 0.2, 0.36), (x, y, top - 0.22), "pale_stone", tag="corbel")
+	p.box((th * 2 + 0.36, th * 2 + 0.36, 0.3), (tx, ty, top + 0.05), "stone", tag="gallery")
+	crenels(p, tx, ty, th + 0.08, top + 0.1)
+	roof_h = {1: 2.5, 2: 4.4, 3: 5.8}[tier]
+	pyramid(p, tx, ty, th - 0.05, top + 0.2, roof_h, "team_slate")
+	spire_top = top + 0.2 + roof_h
+	p.cylinder(0.06, 0.5, (tx, ty, spire_top - 0.1), "gold", segments=6, top=0.0, tag="finial")
+	if tier == 1:
+		# Square towers with battlements at the front corners of the hall.
+		for sx in (-1.0, 1.0):
+			cx, cy = sx * (hx - 0.05), y0 + 0.3
+			h_t = eave + 1.0
+			p.box((1.1, 1.1, h_t - 0.4), (cx, cy, 0.4 + (h_t - 0.4) / 2), "stone", tag="corner")
+			p.box((0.14, 0.1, 0.6), (cx, cy - 0.57, eave - 1.2), "hollow", tag="slit")
+			crenels(p, cx, cy, 0.5, h_t)
+	if tier >= 2:
+		pennant(p, tx, ty, spire_top - 0.2, spire_top + 1.0)
+		# Round turrets at the front corners of the hall.
+		for sx in (-1.0, 1.0):
+			cx, cy = sx * (hx + 0.05), y0 + 0.05
+			h_t = eave + 1.4
+			p.cylinder(0.62, h_t - 0.4, (cx, cy, 0.4), "stone", segments=10, tag="turret")
+			p.cylinder(0.72, 0.22, (cx, cy, h_t - 0.2), "pale_stone", segments=10, tag="turretband")
+			p.cylinder(0.08, 0.6, (cx + sx * 0.6, cy, eave - 1.0), "hollow", "Y", 4, tag="slit")
+			p.cylinder(0.78, 1.8 + 0.4 * (tier - 2), (cx, cy, h_t), "team_slate", segments=10, top=0.0, tag="cap")
+			p.cylinder(0.05, 0.45, (cx, cy, h_t + 1.75 + 0.4 * (tier - 2)), "gold" if tier == 3 else "dark_iron", segments=6, top=0.0,
+				tag="finial")
+	if tier == 3:
+		p.box((th * 2 - 0.05, th * 2 - 0.05, 0.12), (tx, ty, top + 0.25), "gold", tag="gilding")
+		for sx in (-1.0, 1.0):
+			for sy in (-1.0, 1.0):
+				p.cylinder(0.32, 1.4, (tx + sx * (th + 0.05), ty + sy * (th + 0.05), top + 0.25), "team_slate", segments=8, top=0.0,
+					tag="pinnacle")
+		for sx in (-1.0, 1.0):
+			pennant(p, sx * (hx + 0.05), y0 + 0.05, eave + 3.4, eave + 4.4)
+
+
 BUILDINGS = {
 	"tavern_1": (tavern, 1), "tavern_2": (tavern, 2),
 	"market_1": (market, 1), "market_2": (market, 2),
 	"smithy_1": (smithy, 1), "smithy_2": (smithy, 2), "smithy_3": (smithy, 3),
 	"barracks_1": (barracks, 1), "barracks_2": (barracks, 2), "stable_1": (stable, 1),
 	"mill_1": (mill, 1), "mill_2": (mill, 2),
+	"keep_1": (keep, 1), "keep_2": (keep, 2), "keep_3": (keep, 3),
 }
 
 house.PALETTE.update({
 	"apple": ("b23a2a", "PLAIN", False),
+	"slate": ("5f6670", "SHINGLES", False),
+	"team_slate": ("c8c8c8", "SHINGLES", True),
 })
 
 
@@ -752,4 +890,4 @@ def layout(names):
 	for name in names:
 		for obj in bpy.data.collections[name].objects:
 			obj.location.x += x
-		x += 7.0 if name.startswith(("tavern", "barracks", "stable")) else 5.5
+		x += 9.0 if name.startswith("keep") else 7.0 if name.startswith(("tavern", "barracks", "stable")) else 5.5

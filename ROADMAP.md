@@ -149,8 +149,8 @@ quick, and it runs anywhere, but no script will turn it into that. In order of h
    then shows the grain and the dents, which flat colours can't.
 3. **Buildings and trees** as real models, with beams, tiles and bark, and simpler versions of each for further away.
    The plain House and its rows are the first, made in Blender (`art/blender/house.py`), with props that fill the towns
-   as they grow (`art/blender/props.py`), and then the Tavern, Market, Smithy, Barracks, Stable and Mill
-   (`art/blender/town_buildings.py`); the keep, the other peoples' homes and the walls come next.
+   as they grow (`art/blender/props.py`), and then the Keep, Tavern, Market, Smithy, Barracks, Stable and Mill
+   (`art/blender/town_buildings.py`); the other peoples' homes and the walls come next.
 4. **Ground cover.** Dense grass around the player, stones, roots and fallen leaves; paths that are worn in; trees at the foot of mountains.
 5. **Light.** On a computer with a good graphics card, Godot's Forward+ renderer adds light that bounces, soft shading in corners,
    fog with rays of light in it, and reflections. The Mobile renderer used now has none of
