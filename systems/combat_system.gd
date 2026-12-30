@@ -52,6 +52,12 @@ const SHOT_DELAY := 0.06
 const GRAVITY := 9.8
 const FLIGHT := 4.0
 const SHAFT := 0.09
+## Arrows shot by hand stay where they stick in the ground or a wall for so many seconds, so many at most, and this deep.
+const STUCK_TIME := 25.0
+const MOST_STUCK := 48
+const STUCK_DEPTH := 0.15
+## How long the box that every projectile is drawn as is; see maps/match.tscn.
+const ARROW_LENGTH := 0.9
 ## The middle of a squad may be so much further away than the closest of its bodies.
 const BODY_REACH := 3.0
 const TO_THE_HEAD := 2.5
@@ -106,6 +112,8 @@ var _building_grid_version := -1
 var by_companion := false
 
 var _projectiles: Array[Projectile] = []
+## Arrows that stuck somewhere: how each lies, and how much longer, as [Transform3D, seconds].
+var _stuck: Array[Array] = []
 
 
 func setup(game: Match) -> void:
@@ -504,11 +512,34 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 			projectile.target_id = building.entity_id
 			hit(projectile.attack, projectile.attacker_id, building.health, projectile.multiplier)
 			_splash(projectile)
+			_stick(projectile, before, after)
 			return true
-	if after.y <= _game.terrain.height_at(after.x, after.z) or (_game.terrain.is_indoors(after.x) and not _game.interiors.is_clear(before, after)):
+	var ground := _game.terrain.height_at(after.x, after.z)
+	if after.y <= ground or (_game.terrain.is_indoors(after.x) and not _game.interiors.is_clear(before, after)):
 		_splash(projectile)
+		if after.y <= ground and before.y > ground:
+			after = before.lerp(after, (before.y - ground) / (before.y - after.y))
+		_stick(projectile, before, after)
 		return true
 	return projectile.time >= projectile.duration
+
+
+## Leaves an arrow where it struck, head first, as it flew.
+func _stick(projectile: Projectile, before: Vector3, after: Vector3) -> void:
+	if projectile.attack.kind != AttackData.Kind.ARROW or projectile.attack.pours or (after - before).length() < 0.001:
+		return
+	var way := (after - before).normalized()
+	if absf(way.y) > 0.99:
+		way = (way + Vector3(0.01, 0, 0)).normalized()
+	var lies := Transform3D(Basis.looking_at(way).scaled(Vector3.ONE * projectile.attack.projectile_scale), after - way * (ARROW_LENGTH / 2.0 * projectile.attack.projectile_scale - STUCK_DEPTH))
+	_stuck.append([lies, STUCK_TIME])
+	if _stuck.size() > MOST_STUCK:
+		_stuck.pop_front()
+
+
+## How many arrows stick somewhere now.
+func stuck_count() -> int:
+	return _stuck.size()
 
 
 ## Carries out a spell at [param at].
@@ -615,6 +646,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			_splash(projectile)
 	_projectiles = flying
+	for each in _stuck.duplicate():
+		each[1] -= delta
+		if each[1] <= 0.0:
+			_stuck.erase(each)
 
 
 func _process(_delta: float) -> void:
@@ -632,5 +667,12 @@ func _process(_delta: float) -> void:
 		for i in mini(projectile.count, MAX_PROJECTILES - count):
 			var aside := Vector3(sin(i * 2.4), sin(i * 4.1) * 0.4, cos(i * 2.4)) * VOLLEY_SPREAD if i > 0 else Vector3.ZERO
 			multimesh.set_instance_transform(count, Transform3D(facing, at + aside))
+			count += 1
+	for each in _stuck:
+		if count >= MAX_PROJECTILES:
+			break
+		var lies: Transform3D = each[0]
+		if _game.fog.can_see(Match.LOCAL_PLAYER, lies.origin):
+			multimesh.set_instance_transform(count, lies)
 			count += 1
 	multimesh.visible_instance_count = count

@@ -14,6 +14,8 @@ const WEAKEST := 0.5
 const STRONGEST := 1.4
 ## Shots led by hand fly faster than those that find their target by themselves.
 const SHOT_SPEED := 1.6
+## How fast, of a full draw, an arrow leaves a bow that was hardly drawn: it flops out and falls short.
+const BARELY_DRAWN := 0.25
 ## Share of the harm from the front that raising a weapon averts, and what a shield adds.
 const GUARD: Dictionary[AttackData.Kind, float] = {
 	AttackData.Kind.BLADE: 0.55, AttackData.Kind.ARROW: 0.15, AttackData.Kind.MAGIC: 0.15, AttackData.Kind.CRUSHING: 0.3,
@@ -319,7 +321,8 @@ func velocity_of(yaw: float, pitch: float, power: float) -> Vector3:
 	var push := 0.5 if shot.pours else LOB_SPEED if lobbed else SHOT_SPEED
 	if not is_serving() and _mind().has(unit.owner_id, CharacterSystem.Skill.FAR_SHOT):
 		push *= CharacterSystem.FAR
-	return way * shot.projectile_speed * push * lerpf(0.5, 1.0, clampf(power, 0.0, 1.0))
+	var least := BARELY_DRAWN if shot.kind == AttackData.Kind.ARROW and not is_serving() else 0.5
+	return way * shot.projectile_speed * push * lerpf(least, 1.0, clampf(power, 0.0, 1.0))
 
 
 ## Whether the others are at it.

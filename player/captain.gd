@@ -31,10 +31,25 @@ const TORCH_REACH := 11.0
 const TORCH_BRIGHTNESS := 2.1
 const TORCH_BY_DAY := 0.12
 const VIEW := 74.0
-const AIMED_VIEW := 52.0
+## The view narrows a little as a bow comes to a full draw.
+const AIMED_VIEW := 60.0
 ## Seconds to draw back a blade and a bow all the way.
 const DRAW_BLADE := 0.55
 const DRAW_BOW := 0.85
+## Where the string is tied to the held bow, at the back of its upper tip (the lower one is mirrored); see
+## tools/build_models.gd. How far back the arrow is nocked at rest and at a full draw: at a full draw its head lies on the
+## hand that holds the bow, so the arrow itself shows how far it is drawn.
+const BOW_TIP := Vector3(0, 0.53, 0.145)
+const NOCK_REST := 0.145
+const NOCK_DRAWN := 0.46
+const NOCK_HEIGHT := 0.02
+## A full draw can be held this many seconds before the arms begin to shake, and then shakes up to this much, in radians
+## of aim, after so many more. Letting go or easing off steadies it again.
+const STEADY := 2.2
+const SHAKING := 3.0
+const SHAKE_MOST := 0.035
+## How the view kicks as the string is let go.
+const LOOSED := Vector3(0.012, 0, 0.006)
 ## One can draw, or let go, this many seconds before the weapon is ready again. The blow then comes as soon as it is.
 const EARLY := 0.3
 ## The weapon stops for so many seconds in whatever it hits, at this point of the swing.
@@ -87,8 +102,8 @@ const POSES: Dictionary[StringName, Array] = {
 		[Vector3(0.02, -0.42, -0.62), Vector3(-96, 8, 14)], [Vector3(0.24, -0.24, -0.46), Vector3(-8, 0, 62)]],
 	&"spear": [[Vector3(0.26, -0.27, -0.42), Vector3(-74, 6, 0)], [Vector3(0.28, -0.2, -0.14), Vector3(-84, 5, 0)],
 		[Vector3(0.12, -0.18, -0.86), Vector3(-87, 5, 0)], [Vector3(0.26, -0.3, -0.42), Vector3(-30, 0, 48)]],
-	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.09, -0.1, -0.62), Vector3(0, -4, -16)],
-		[Vector3(-0.1, -0.11, -0.64), Vector3(-6, -4, -16)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
+	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.15, -0.05, -0.6), Vector3(2, 21, -12)],
+		[Vector3(-0.16, -0.06, -0.62), Vector3(-4, 21, -12)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
 	&"claws": [[Vector3(0.34, -0.34, -0.5), Vector3(24, 14, 10)], [Vector3(0.42, -0.08, -0.34), Vector3(62, 6, -20)],
 		[Vector3(-0.12, -0.34, -0.66), Vector3(-14, 34, 40)], [Vector3(0.16, -0.24, -0.44), Vector3(48, 40, 30)]],
 	# These two rest where a blow begins, since one goes on for a while.
@@ -169,6 +184,13 @@ var _place := Vector3.ZERO
 var _height := 1.0
 var _stride := 0.0
 var _swing := 1.0
+## Of the bow: the two halves of the string, how far back it is pulled now, how long a full draw has been held, and how
+## many arrows there were, to notice a shot.
+var _string: Array[MeshInstance3D] = []
+var _pull := 0.0
+var _held_full := 0.0
+var _shake_time := 0.0
+var _arrows_before := -1
 var _was_drawing := false
 ## The same for what is in the left hand, while that is a weapon. It is drawn on the other side of a mirror.
 var _left_side := Node3D.new()
@@ -837,6 +859,7 @@ func _process(delta: float) -> void:
 		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
 				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
 	_draw_weapon(body, delta)
+	_hold_bow(body, delta)
 	_draw_left(body, delta)
 	_follow(delta)
 	_pose(body, delta)
@@ -998,7 +1021,7 @@ func _follow(delta: float) -> void:
 	_follow_steed(at)
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * delta))
 	camera.rotation = Vector3(pitch, yaw, 0) + _jolt
-	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.0, 1.0, drawn)) if _is_bow() else VIEW
+	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _is_bow() else VIEW
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
 
@@ -1134,7 +1157,67 @@ func _pose(body: Unit, delta: float) -> void:
 	_glow(_orbs[0], _weapon if _tool == &"" else &"", drawn)
 	_glow(_orbs[1], _off, _off_drawn)
 	_arrow.visible = _is_bow() and _tool == &"" and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
-	_arrow.position = Vector3(0, 0.02, lerpf(0.145, 0.36, drawn))
+	# The string follows the hand back slowly, and snaps forward at once.
+	var pull := smoothstep(0.0, 1.0, drawn)
+	_pull = pull if pull < _pull else lerpf(_pull, pull, 1.0 - exp(-30.0 * delta))
+	_arrow.position = nock()
+	_show_string()
+
+
+## Where the arrow is nocked on the held bow, as far back as the string is pulled.
+func nock() -> Vector3:
+	return Vector3(0, NOCK_HEIGHT, lerpf(NOCK_REST, NOCK_DRAWN, _pull))
+
+
+## The string from each tip to the nock, so that it is drawn back in a V.
+func _show_string() -> void:
+	if _string.is_empty():
+		var thread := BoxMesh.new()
+		thread.size = Vector3(0.0035, 1.0, 0.0035)
+		var look := StandardMaterial3D.new()
+		look.albedo_color = Color(0.86, 0.82, 0.7)
+		look.roughness = 0.9
+		thread.material = look
+		for i in 2:
+			var half := MeshInstance3D.new()
+			half.mesh = thread
+			half.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_hand.add_child(half)
+			_string.append(half)
+	var shown := _is_bow() and _hand.visible and _tool == &""
+	var at := nock()
+	for i in 2:
+		var half := _string[i]
+		half.visible = shown
+		if not shown:
+			continue
+		var tip := BOW_TIP * Vector3(1, 1.0 - 2.0 * i, 1)
+		var along := at - tip
+		half.transform = Transform3D(Basis(Quaternion(Vector3.UP, along.normalized())) * Basis.from_scale(Vector3(1, along.length(), 1)), (tip + at) / 2.0)
+
+
+## Holding a full draw too long makes the aim wander, as the arms tire, and letting go kicks the view back a little.
+func _hold_bow(body: Unit, delta: float) -> void:
+	if _arrows_before >= 0 and body.arrows < _arrows_before and _is_bow():
+		_shake(LOOSED, 0.15, 0.06)
+	_arrows_before = body.arrows
+	if not _is_bow() or drawn < 1.0:
+		_held_full = 0.0
+		return
+	_held_full += delta
+	var trembling := clampf((_held_full - STEADY) / SHAKING, 0.0, 1.0) * SHAKE_MOST
+	if trembling <= 0.0:
+		return
+	_shake_time += delta
+	# Two slow waves that never quite repeat, so the aim drifts rather than shivers.
+	var drift := Vector2(cos(_shake_time * 3.1) * 1.3 + cos(_shake_time * 7.7) * 0.4, sin(_shake_time * 4.3) + sin(_shake_time * 9.1) * 0.35)
+	yaw += drift.x * trembling * delta * 2.0
+	pitch = clampf(pitch + drift.y * trembling * delta * 2.0, -STEEPEST, STEEPEST)
+
+
+## How much a full draw shakes now, from 0 to 1.
+func trembling() -> float:
+	return clampf((_held_full - STEADY) / SHAKING, 0.0, 1.0) if _is_bow() and drawn >= 1.0 else 0.0
 
 
 func _pose_left(delta: float, sway: Vector3, ease: float) -> void:

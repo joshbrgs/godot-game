@@ -862,12 +862,13 @@ func _spear(kit: Kit) -> Kit:
 	return kit.cone(0.036, 0.24, Vector3(0, 1.04, 0), STEEL, Vector3(0, 45, 0), 4)
 
 
-## Held in the left hand. The string is towards one's eyes, at the back.
+## Held in the left hand. It has no string: the captain draws that, from tip to tip at the back, so that it can be pulled
+## back with the arrow; see [constant Captain.BOW_TIP].
 func _held_bow() -> Kit:
-	return _bow(_hand(Kit.new(), false))
+	return _bow(_hand(Kit.new(), false), false)
 
 
-func _bow(kit: Kit) -> Kit:
+func _bow(kit: Kit, strung := true) -> Kit:
 	kit.box(Vector3(0.03, 0.18, 0.035), Vector3(0, -0.09, 0), LEATHER)
 	for side: float in [-1.0, 1.0]:
 		var middles := [Vector3(0, 0.17, 0.012), Vector3(0, 0.33, 0.05), Vector3(0, 0.46, 0.115)]
@@ -875,6 +876,8 @@ func _bow(kit: Kit) -> Kit:
 			var at: Vector3 = middles[i] * Vector3(1, side, 1)
 			kit.box(Vector3(0.026 - i * 0.004, 0.19, 0.028 - i * 0.004), at - Vector3(0, 0.095, 0).rotated(Vector3.RIGHT, side * (0.08 + i * 0.2)),
 					LIGHT_WOOD if i < 2 else WHITE, Vector3(rad_to_deg(side * (0.08 + i * 0.2)), 0, 0))
+	if not strung:
+		return kit
 	return kit.box(Vector3(0.004, 1.06, 0.004), Vector3(0, -0.53, 0.145), WHITE)
 
 

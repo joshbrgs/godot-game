@@ -139,7 +139,13 @@ build or manage anything from there.
 
 - **Your squad** stays on the field, and comes when you call.
 - **Blades** hit [what they touch](#hit-boxes-and-hurt-boxes), nearly three times as hard when drawn all the way back. **Arrows and spells** fly where you
-  aim them, arrows drop on the way. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
+  aim them, arrows drop on the way.
+- **A bow** is drawn like a real one: the string comes back in a V and the arrow slides back along the bow until its head rests on your hand,
+  so the arrow is how you see the draw; there is no meter. The view narrows a little at a full draw. A hardly drawn arrow flops out and
+  falls short; a full one flies fast and far, and still drops. Hold a full draw more than two seconds and your arms begin to shake and the
+  aim wanders; ease off or let go. Letting go kicks the view back a little. Arrows stay stuck where they land for a while.
+- **Whoever you hit** shows at the top of the view, with their name and what is left of them: red for their health, pale for what the
+  blow just took, which drains away. It fades out a few seconds after the last hit. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
   once, however weak the shot. Part of every blow on your squad is meant for you: the bar with your name shows how you are. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
