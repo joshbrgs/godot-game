@@ -61,14 +61,17 @@ const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1,
 ## Helmets face -z, and heads +z.
 const CAP := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 const PERSON := preload("res://shaders/person.gdshader")
+## The part of the body in the team colour, and the joints that are it.
+const SASH := 5
+const WAIST: Array[String] = ["pelvis", "spine_01"]
+## How many times the body is smoothed over.
+const SMOOTHING := 6
 ## Weapons alone, made by tools/build_models.gd, by [member UnitData.weapon] and by the shield's gear id.
 const WEAPONS := "res://art/models/weapons/%s.res"
 const SHIELDS: Dictionary[StringName, String] = {&"round_shield": "shield", &"kite_shield": "kite", &"oathwall": "oathwall"}
 ## Held in the left hand rather than the right.
 const LEFT_HANDED: Array[StringName] = [&"bow"]
 
-## Materials by team colour and cloth: the body, then the joints, in the team colour. Shared by all squads alike.
-static var _materials: Dictionary[String, Array] = {}
 ## The body, in the colours of each person; see [Features] and shaders/person.gdshader.
 static var _person: ShaderMaterial
 ## The rig's meshes, with the part of the body each point belongs to in its colour.
@@ -262,18 +265,18 @@ func _make_bodies() -> void:
 ## The one at [param index], in their own looks.
 func _make_body(index: int) -> Node3D:
 	var body := _data.rig.instantiate() as Node3D
-	var materials := _materials_for(_team, _data.rig_cloth)
 	var look := _look_of(index)
 	body.set_meta(&"look", look)
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mesh.mesh = _regioned_of(mesh.mesh, mesh.skin)
 		for surface in mesh.mesh.get_surface_count():
-			mesh.set_surface_override_material(surface, materials[mini(surface, materials.size() - 1)])
+			mesh.set_surface_override_material(surface, _person_material())
 		mesh.set_instance_shader_parameter(&"skin", look.skin)
 		mesh.set_instance_shader_parameter(&"forearms", look.forearms)
 		mesh.set_instance_shader_parameter(&"shirt", look.shirt)
 		mesh.set_instance_shader_parameter(&"trousers", look.trousers)
 		mesh.set_instance_shader_parameter(&"boots", look.boots)
+		mesh.set_instance_shader_parameter(&"team", _team)
 	if not is_equal_approx(_data.rig_head, 1.0):
 		var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 		var head := skeleton.find_bone(HEAD)
@@ -362,15 +365,16 @@ static func _tint(color: Color) -> StandardMaterial3D:
 	return _tints[color]
 
 
-## A copy of the rig's mesh whose first surface, the body, says in its colour which part of the body each point is:
-## skin, forearms, shirt, trousers or boots, by the bone it moves with most. See shaders/person.gdshader.
+## A copy of the rig's mesh, smoothed, whose colours say which part of the body each point is: skin, forearms,
+## shirt, trousers, boots, or the sash at the waist in the team colour, by the bone it moves with most. The joints take
+## the part they join, so that a body reads as one and not in pieces. See shaders/person.gdshader.
 static func _regioned_of(mesh: Mesh, skin: Skin) -> Mesh:
 	if _regioned.has(mesh):
 		return _regioned[mesh]
 	var made := ArrayMesh.new()
 	for surface in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(surface)
-		if surface == 0 and skin:
+		if skin:
 			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
@@ -382,13 +386,84 @@ static func _regioned_of(mesh: Mesh, skin: Skin) -> Mesh:
 				for k in per:
 					if weights[i * per + k] > weights[i * per + most]:
 						most = k
-				colors[i] = Color(_region_of(skin.get_bind_name(bones[i * per + most])) / 4.0, 0, 0)
+				var bone := skin.get_bind_name(bones[i * per + most])
+				var part := SASH if surface > 0 and bone in WAIST else _region_of(bone)
+				colors[i] = Color(part / float(SASH), 0, 0)
 			arrays[Mesh.ARRAY_COLOR] = colors
+			_smooth(arrays)
 		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
 				mesh.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 		made.surface_set_name(surface, mesh.surface_get_name(surface))
 	_regioned[mesh] = made
 	return made
+
+
+## Rounds off the mannequin's bumps and creases without shrinking it (Taubin's way: in a little, then out a little),
+## and works out its normals again. Points in the same place are moved as one, and the open edges, where the body meets
+## its joints, stay put, so that no cracks open between them.
+static func _smooth(arrays: Array) -> void:
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var same: Dictionary[Vector3i, int] = {}
+	var welded := PackedInt32Array()
+	welded.resize(points.size())
+	var places := PackedVector3Array()
+	for i in points.size():
+		var key := Vector3i((points[i] * 10000.0).round())
+		if not same.has(key):
+			same[key] = places.size()
+			places.append(points[i])
+		welded[i] = same[key]
+	var near: Array[PackedInt32Array] = []
+	near.resize(places.size())
+	var edges: Dictionary[Vector2i, int] = {}
+	for t in range(0, indices.size(), 3):
+		for k in 3:
+			var a := welded[indices[t + k]]
+			var b := welded[indices[t + (k + 1) % 3]]
+			if a == b:
+				continue
+			var edge := Vector2i(mini(a, b), maxi(a, b))
+			edges[edge] = edges.get(edge, 0) + 1
+			if b not in near[a]:
+				near[a].append(b)
+				near[b].append(a)
+	for edge: Vector2i in edges:
+		if edges[edge] == 1:
+			near[edge.x] = PackedInt32Array()
+			near[edge.y] = PackedInt32Array()
+	for step in SMOOTHING * 2:
+		var amount := 0.5 if step % 2 == 0 else -0.53
+		var moved := places.duplicate()
+		for v in places.size():
+			if near[v].is_empty():
+				continue
+			var middle := Vector3.ZERO
+			for n in near[v]:
+				middle += places[n]
+			moved[v] = places[v] + (middle / near[v].size() - places[v]) * amount
+		places = moved
+	var normals := PackedVector3Array()
+	normals.resize(places.size())
+	for t in range(0, indices.size(), 3):
+		var a := welded[indices[t]]
+		var b := welded[indices[t + 1]]
+		var c := welded[indices[t + 2]]
+		var face := (places[b] - places[a]).cross(places[c] - places[a])
+		normals[a] += face
+		normals[b] += face
+		normals[c] += face
+	var old_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		points[i] = places[welded[i]]
+		var normal := normals[welded[i]]
+		if normal.length_squared() > 0.0:
+			normal = normal.normalized()
+			# The mesh is wound one way or the other; keep the side it had.
+			old_normals[i] = normal if normal.dot(old_normals[i]) >= 0.0 else -normal
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = old_normals
+	arrays[Mesh.ARRAY_TANGENT] = null
 
 
 ## Skin (0), forearms, shirt, trousers or boots (4), by the name of a bone of the mannequin.
@@ -626,16 +701,9 @@ static func _mirrored(source: Animation, skeleton: Skeleton3D) -> Animation:
 	return mirrored
 
 
-## The body, the same for everyone as their colours are their own, and the joints in the team colour.
-static func _materials_for(team: Color, _clothes: Color) -> Array:
-	var key := team.to_html()
-	if not _materials.has(key):
-		if _person == null:
-			_person = ShaderMaterial.new()
-			_person.shader = PERSON
-		var cloth := _person
-		var joints := StandardMaterial3D.new()
-		joints.albedo_color = team
-		joints.roughness = 0.7
-		_materials[key] = [cloth, joints]
-	return _materials[key]
+## The body, the same for everyone as their colours are their own; see [method _make_body].
+static func _person_material() -> ShaderMaterial:
+	if _person == null:
+		_person = ShaderMaterial.new()
+		_person.shader = PERSON
+	return _person

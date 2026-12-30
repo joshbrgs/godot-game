@@ -289,6 +289,9 @@ func test_everyone_with_bones_has_a_face_of_their_own() -> void:
 	var mesh := body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	_check(mesh.get_surface_override_material(0) is ShaderMaterial and mesh.get_instance_shader_parameter(&"skin") == look.skin,
 			"their body is in their own colours")
+	_check(mesh.get_surface_override_material(1) == mesh.get_surface_override_material(0)
+			and mesh.get_instance_shader_parameter(&"team") == squad.squad.rig()._team,
+			"joints and all, with their team at the waist")
 	var parts := body.find_children("*", "BoneAttachment3D", true, false).map(func(at: Node) -> String:
 		var shown := at.get_child(0) as MeshInstance3D
 		return shown.mesh.resource_path if shown and shown.mesh else "")
