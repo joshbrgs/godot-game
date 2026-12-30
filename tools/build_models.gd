@@ -71,16 +71,12 @@ func _initialize() -> void:
 		for goes_on in [1, 2, 3]:
 			_save("buildings/joined/gate_%d_%d" % [tier, goes_on], _gate(tier, goes_on))
 		_save("buildings/doors/gate_%d" % tier, _gate_leaf([2.9, 3.3, 3.8][tier - 1], tier > 1))
-	for tier in [1, 2]:
-		# Houses and their rows are made in Blender: the plain one in art/blender/house.py, baked into
-		# art/models/buildings/house/, and every other people's in art/blender/peoples.py.
-		_save("buildings/village_%d" % tier, _village(tier))
-		# The tavern, market, smithy, barracks, mill and stable are made in Blender: art/blender/town_buildings.py.
-		_save("buildings/mine_%d" % tier, _mine(tier))
-		_save("buildings/boathouse_%d" % tier, _boathouse(tier))
-		_save("buildings/shrine_%d" % tier, _shrine(tier))
-		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
-	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge", "camp", "dig_camp", "cemetery", "effigy", "earthwork"]:
+	# Houses and their rows are made in Blender: the plain one in art/blender/house.py, baked into
+	# art/models/buildings/house/, and every other people's in art/blender/peoples.py.
+	# The tavern, market, smithy, barracks, mill and stable are made in Blender: art/blender/town_buildings.py.
+	# The village, mine, boathouse, shrine and watchtower, the lumber yard, lodge and camp are made in Blender:
+	# art/blender/outbuildings.py.
+	for id: String in ["road", "old_mine", "forgotten_shrine", "bridge", "dig_camp", "cemetery", "effigy", "earthwork"]:
 		_save("buildings/%s_1" % id, call("_" + id))
 	for joined in 16:
 		_save("buildings/joined/rampart_%d" % joined, _rampart(joined))
@@ -496,7 +492,6 @@ func _held_claws() -> Kit:
 	_joint(kit, Vector3(0, -0.098, 0.0), 1.0, pad, Vector3(0.04, 0.012, 0.04))
 	kit.rod(Vector3(-0.06, -0.07, 0.0), Vector3(-0.08, -0.07, -0.04), 0.013, coat.darkened(0.1), 8)
 	return kit.cylinder(0.0, 0.008, 0.04, Vector3(-0.08, -0.07, -0.04), claw.darkened(0.15), Vector3(-100, 0, 20), 6)
-
 
 
 # Shared by the doors of mines and temples. The pieces inside delves are made in Blender: art/blender/dungeons.py.
@@ -2006,24 +2001,6 @@ func _stones(kit: Kit, count: int, fallen: bool, color: Color) -> void:
 			kit.box(Vector3(0.2, 0.7, 0.36), at + Vector3.UP * 0.9, CRYSTAL if not fallen else color.darkened(0.35), Vector3(4, angle, 0))
 
 
-func _shrine(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(1.75, 1.85, 0.25, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 8)
-	kit.cylinder(1.1, 1.25, 0.25, Vector3.UP * 0.25, STONE, Vector3.ZERO, 8)
-	_stones(kit, 6, false, STONE if tier == 1 else PALE_STONE)
-	var lift := 0.5 if tier == 1 else 1.3
-	if tier == 2:
-		kit.cylinder(0.5, 0.75, 0.9, Vector3.UP * 0.5, PALE_STONE, Vector3.ZERO, 6)
-		for i in 6:
-			var at := Vector3(0, 2.55, 1.45).rotated(Vector3.UP, TAU * (i + 0.5) / 6.0)
-			kit.box(Vector3(1.5, 0.28, 0.4), at, PALE_STONE.lightened(0.1), Vector3(0, 60.0 * (i + 0.5), 0))
-	kit.cylinder(0.42, 0.05, 1.5, Vector3.UP * lift, CRYSTAL, Vector3.ZERO, 5)
-	kit.cone(0.42, 1.6, Vector3.UP * (lift + 1.5), CRYSTAL.lightened(0.25), Vector3.ZERO, 5)
-	for side: float in [-1.0, 1.0]:
-		_banner(kit, Vector3(1.6 * side, 0, 1.6), 2.4, 0.7)
-	return kit
-
-
 func _forgotten_shrine() -> Kit:
 	var kit := Kit.new()
 	kit.cylinder(1.75, 1.85, 0.25, Vector3.ZERO, MOSSY_STONE.darkened(0.2), Vector3.ZERO, 8)
@@ -2057,55 +2034,6 @@ func _earthwork() -> Kit:
 	return kit
 
 
-func _lumber_yard() -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(3.6, 0.15, 1.7), Vector3.ZERO, DARK_WOOD)
-	for x: float in [-1.7, -0.1]:
-		for z: float in [-0.75, 0.75]:
-			kit.box(Vector3(0.15, 1.3, 0.15), Vector3(x, 0, z), DARK_WOOD)
-	kit.box(Vector3(1.7, 1.1, 0.12), Vector3(-0.9, 0.1, -0.75), WOOD)
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-0.9, 0, 0)))
-	kit.roof(Vector3(1.9, 0.75, 2.0), Vector3.UP * 1.3, Kit.team(0.8))
-	kit.within(Transform3D.IDENTITY)
-	for row in 3:
-		for i in 3 - row:
-			kit.cylinder(0.2, 0.2, 1.4, Vector3(0.55 + 0.42 * i + 0.21 * row, 0.35 + 0.36 * row, 0.7), LIGHT_WOOD, Vector3(-90, 0, 0))
-	kit.box(Vector3(0.6, 0.55, 0.6), Vector3(-1.3, 0.15, 0.1), LIGHT_WOOD)
-	kit.cylinder(0.26, 0.24, 0.6, Vector3(-0.55, 0.15, 0.2), WOOD)
-	return kit
-
-
-## A window with light behind it.
-func _window(kit: Kit, at: Vector3, turn := 0.0) -> void:
-	kit.box(Vector3(0.42, 0.46, 0.08), at - Vector3.UP * 0.05, DARK_WOOD, Vector3(0, turn, 0))
-	kit.box(Vector3(0.3, 0.34, 0.12), at, EMBER, Vector3(0, turn, 0))
-
-
-func _village(tier: int) -> Kit:
-	var kit := Kit.new()
-	var walls := LIGHT_WOOD if tier == 1 else PALE_STONE
-	var roof := THATCH if tier == 1 else SLATE
-	kit.box(Vector3(5.4, 0.3, 4.4), Vector3(0, 0, -0.4), DARK_STONE)
-	_hall(kit, Vector3(4.6, 1.9, 3.2), Vector3(0, 0.25, -0.6), walls, roof, 1.7)
-	# A bell tower.
-	kit.box(Vector3(1.2, 3.5 if tier == 1 else 4.3, 1.2), Vector3(-1.7, 0.25, 0.9), walls.darkened(0.1))
-	var top := 3.75 if tier == 1 else 4.55
-	for x: float in [-0.5, 0.5]:
-		for z: float in [-0.5, 0.5]:
-			kit.box(Vector3(0.14, 0.8, 0.14), Vector3(-1.7 + x, top, 0.9 + z), DARK_WOOD)
-	kit.cylinder(0.12, 0.26, 0.42, Vector3(-1.7, top + 0.25, 0.9), GOLD)
-	kit.cylinder(0.0, 1.05, 1.0, Vector3(-1.7, top + 0.8, 0.9), Kit.team(0.9), Vector3(0, 45, 0), 4)
-	_door(kit, Vector3(0.2, 0.3, 1.02), 0.8, 1.3)
-	_window(kit, Vector3(1.4, 1.1, 1.0))
-	_window(kit, Vector3(2.3, 1.1, -0.6), 90.0)
-	_window(kit, Vector3(-2.3, 1.1, -0.9), 90.0)
-	_banner(kit, Vector3(2.4, 0, 1.9), 3.2)
-	# A well on the green.
-	kit.cylinder(0.42, 0.42, 0.5, Vector3(1.0, 0, 2.2), STONE)
-	kit.cylinder(0.3, 0.3, 0.04, Vector3(1.0, 0.5, 2.2), HOLLOW)
-	return kit
-
-
 func _old_mine() -> Kit:
 	var kit := Kit.new()
 	kit.ball(1.9, Vector3(-0.6, -0.9, -0.5), DARK_STONE, 0.85)
@@ -2121,69 +2049,6 @@ func _old_mine() -> Kit:
 	for i in 4:
 		kit.cone(0.16, 0.5, Vector3(-1.6 + 0.9 * i, 0.9 + 0.3 * (i % 2), 0.3 - 0.2 * i), ORE, Vector3(25, 40 * i, 20), 4)
 	_banner(kit, Vector3(2.5, 0, 1.4), 2.4, 0.7)
-	return kit
-
-
-## A shaft into a heap of rock, with a wheel over it.
-func _mine(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.ball(1.5, Vector3(-0.2, -0.6, -0.7), DARK_STONE, 0.95)
-	kit.ball(0.9, Vector3(1.1, -0.3, -0.9), STONE, 0.8)
-	kit.box(Vector3(1.3, 1.25, 0.7), Vector3(-0.3, 0, 0.35), DARK_STONE)
-	_door(kit, Vector3(-0.3, 0, 0.7), 0.85, 1.05)
-	kit.box(Vector3(1.4, 0.18, 0.25), Vector3(-0.3, 1.2, 0.72), WOOD)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.06, 0.06, 1.1), Vector3(-0.3 + 0.2 * side, 0, 1.3), IRON)
-		kit.box(Vector3(0.12, 2.6 if tier == 1 else 3.6, 0.12), Vector3(-0.3 + 0.55 * side, 0.2, -0.3), DARK_WOOD, Vector3(0, 0, 7 * side))
-	kit.box(Vector3(1.0, 0.14, 0.14), Vector3(-0.3, 2.7 if tier == 1 else 3.7, -0.3), DARK_WOOD)
-	kit.cylinder(0.42, 0.42, 0.1, Vector3(-0.3, 2.4 if tier == 1 else 3.4, -0.24), LIGHT_WOOD, Vector3(90, 0, 0), 8)
-	kit.box(Vector3(0.6, 0.4, 0.5), Vector3(1.05, 0.15, 1.1), DARK_WOOD, Vector3(0, 25, 0))
-	kit.ball(0.27, Vector3(1.05, 0.5, 1.1), ORE, 0.7)
-	for i in 3:
-		kit.cone(0.14, 0.45, Vector3(-1.3 + 0.75 * i, 0.55 + 0.25 * (i % 2), -0.1 - 0.2 * i), ORE.lightened(0.15), Vector3(25, 40 * i, 20), 4)
-	if tier == 2:
-		kit.box(Vector3(1.1, 1.0, 1.0), Vector3(-1.2, 0, 1.1), WOOD)
-		kit.box(Vector3(1.3, 0.14, 1.2), Vector3(-1.2, 1.0, 1.1), SLATE)
-	_banner(kit, Vector3(1.65, 0, -0.2), 2.3, 0.6)
-	return kit
-
-
-## A shed at the water with a boat under its roof and a jetty along +z, which stands on posts.
-func _boathouse(tier: int) -> Kit:
-	var kit := Kit.new()
-	var roof := THATCH if tier == 1 else SLATE
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-2.4, -0.7, 1.0]:
-			kit.box(Vector3(0.22, 4.9, 0.22), Vector3(-0.9 + 1.55 * x, -2.4, z), DARK_WOOD)
-		kit.box(Vector3(0.12, 1.5, 3.4), Vector3(-0.9 + 1.55 * x, 0.6, -0.7), WOOD)
-	kit.box(Vector3(3.1, 3.0, 0.14), Vector3(-0.9, -0.5, -2.45), WOOD)
-	kit.box(Vector3(3.3, 0.7, 3.7), Vector3(-0.9, -0.45, -0.7), LIGHT_WOOD.darkened(0.15))
-	kit.roof(Vector3(4.0, 1.7, 4.4), Vector3(-0.9, 2.45, -0.7), roof)
-	kit.box(Vector3(0.9, 0.6, 0.06), Vector3(-0.9, 2.6, 1.45), Kit.team(1.1))
-	for i in 2:
-		kit.box(Vector3(0.8 - 0.35 * i, 0.3, 2.6 - 0.5 * i), Vector3(-0.9, 0.3 + 0.28 * i, -0.4), WOOD if i == 0 else Kit.team(0.8))
-	# The jetty.
-	for i in 11:
-		kit.box(Vector3(1.5, 0.12, 0.6), Vector3(1.6, 0.2, -1.3 + i * 0.66), LIGHT_WOOD if i % 2 == 0 else WOOD)
-	for i in 4:
-		for side: float in [-1.0, 1.0]:
-			kit.cylinder(0.1, 0.11, 3.6, Vector3(1.6 + 0.72 * side, -2.9, -1.2 + i * 2.1), DARK_WOOD, Vector3.ZERO, 5)
-	kit.box(Vector3(0.5, 0.5, 0.5), Vector3(1.9, 0.32, -0.6), LEATHER)
-	kit.cylinder(0.24, 0.24, 0.5, Vector3(1.3, 0.32, 0.5), LIGHT_WOOD, Vector3.ZERO, 7)
-	kit.cylinder(0.06, 0.06, 1.0, Vector3(2.32, 0.3, 5.1), DARK_WOOD, Vector3.ZERO, 4)
-	kit.box(Vector3(0.24, 0.3, 0.24), Vector3(2.32, 1.25, 5.1), EMBER)
-	# Nets hung up to dry.
-	for z: float in [-2.6, -1.6]:
-		kit.box(Vector3(0.09, 1.7, 0.09), Vector3(2.5, 0.2, z), DARK_WOOD)
-	kit.box(Vector3(0.05, 1.0, 1.0), Vector3(2.5, 0.8, -2.1), CLOTH.darkened(0.25))
-	if tier == 2:
-		# A crane, and the ribs of something large.
-		kit.box(Vector3(0.28, 5.4, 0.28), Vector3(0.95, -0.4, 1.7), DARK_WOOD)
-		kit.box(Vector3(0.2, 0.2, 3.2), Vector3(0.95, 4.7, 2.6), WOOD, Vector3(14, 0, 0))
-		kit.box(Vector3(0.05, 2.0, 0.05), Vector3(0.95, 3.0, 4.0), CLOTH)
-		kit.box(Vector3(0.6, 0.4, 0.9), Vector3(0.95, 2.6, 4.0), LIGHT_WOOD)
-		kit.box(Vector3(3.3, 0.9, 0.2), Vector3(-0.9, 0.2, -2.6), PALE_STONE)
-		_banner(kit, Vector3(-2.7, 0, 1.5), 4.2, 0.9)
 	return kit
 
 
@@ -2301,17 +2166,6 @@ func _campfire(kit: Kit) -> void:
 	kit.rod(Vector3(-0.82, 1.08, 0), Vector3(0.82, 1.08, 0), 0.028, WOOD)
 	kit.rod(Vector3(0, 0.95, 0), Vector3(0, 1.08, 0), 0.012, DARK_IRON, 3)
 	kit.cylinder(0.17, 0.12, 0.2, Vector3(0, 0.76, 0), DARK_IRON, Vector3.ZERO, 8)
-
-
-## A fire with a pot over it, two tents and logs to sit on.
-func _camp() -> Kit:
-	var kit := Kit.new()
-	_campfire(kit)
-	_tent(kit, Vector3(-1.25, 0, -0.85), 14, Vector3(1.45, 1.2, 1.7), Kit.team(0.95))
-	_tent(kit, Vector3(1.25, 0, -0.85), -16, Vector3(1.45, 1.15, 1.7), CANVAS)
-	kit.cylinder(0.14, 0.16, 1.1, Vector3(-0.55, 0.14, 1.25), WOOD, Vector3(0, 0, -90), 7)
-	kit.cylinder(0.12, 0.14, 0.9, Vector3(1.15, 0.12, 0.75), DARK_WOOD, Vector3(0, 60, -90), 7)
-	return kit
 
 
 ## Tents, a crane over a shaft, and whatever came up so far.
@@ -2562,34 +2416,6 @@ func _dig_pit() -> Kit:
 	return kit.box(Vector3(1.8, 0.14, 0.14), Vector3(0, 1.9, 3.35), WOOD)
 
 
-func _lodge() -> Kit:
-	var kit := Kit.new()
-	_hall(kit, Vector3(2.5, 1.4, 2.3), Vector3(-0.3, 0, -0.2), WOOD, THATCH.darkened(0.25), 1.5)
-	for i in 4:
-		kit.box(Vector3(2.62, 0.1, 2.42), Vector3(-0.3, 0.15 + 0.35 * i, -0.2), DARK_WOOD)
-	_door(kit, Vector3(-0.3, 0, 1.02), 0.7, 1.1)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.07, 0.6, 0.07), Vector3(-0.3 + 0.12 * side, 1.7, 1.05), WHITE, Vector3(0, 0, -35 * side))
-		kit.box(Vector3(0.08, 1.5, 0.08), Vector3(1.4, 0, 0.4 + 0.65 * side), DARK_WOOD)
-	kit.box(Vector3(0.08, 0.08, 1.5), Vector3(1.4, 1.4, 0.4), DARK_WOOD)
-	kit.box(Vector3(0.05, 0.9, 0.9), Vector3(1.4, 0.45, 0.4), FUR)
-	kit.cylinder(0.3, 0.3, 0.35, Vector3(1.2, 0, 1.45), LIGHT_WOOD)
-	_banner(kit, Vector3(-1.65, 0, 1.5), 2.4, 0.6)
-	return kit
-
-
-## Smaller than those that are ridden, with its head down. Doesn't move.
-func _grazing_horse(kit: Kit, coat: Color) -> void:
-	for side: float in [-1.0, 1.0]:
-		for end: float in [-0.4, 0.45]:
-			kit.box(Vector3(0.12, 0.62, 0.13), Vector3(0.14 * side, 0, end), coat.darkened(0.3))
-	kit.box(Vector3(0.4, 0.42, 1.15), Vector3(0, 0.56, 0.02), coat)
-	kit.box(Vector3(0.2, 0.6, 0.27), Vector3(0, 0.42, -0.78), coat, Vector3(42, 0, 0))
-	kit.box(Vector3(0.06, 0.55, 0.12), Vector3(0, 0.55, -0.72), HOLLOW, Vector3(42, 0, 0))
-	kit.box(Vector3(0.18, 0.2, 0.4), Vector3(0, 0.22, -0.98), coat.lightened(0.05), Vector3(-50, 0, 0))
-	kit.box(Vector3(0.09, 0.5, 0.1), Vector3(0, 0.42, 0.64), HOLLOW, Vector3(-12, 0, 0))
-
-
 ## One piece. The planks are at the origin's height and the posts go down into the water.
 func _bridge() -> Kit:
 	var kit := Kit.new()
@@ -2598,28 +2424,6 @@ func _bridge() -> Kit:
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(2.0, 0.22, 0.2), Vector3(0, -0.36, 0.7 * side), DARK_WOOD)
 		kit.box(Vector3(0.24, 3.0, 0.24), Vector3(0, -3.2, 0.7 * side), DARK_WOOD)
-	return kit
-
-
-func _watchtower(tier: int) -> Kit:
-	var kit := Kit.new()
-	if tier == 1:
-		for x: float in [-1.0, 1.0]:
-			for z: float in [-1.0, 1.0]:
-				kit.box(Vector3(0.16, 4.3, 0.16), Vector3(0.75 * x, 0, 0.75 * z), DARK_WOOD, Vector3(-4 * z, 0, 4 * x))
-		for i in 3:
-			kit.box(Vector3(1.5 - 0.12 * i, 0.12, 1.5 - 0.12 * i), Vector3.UP * (0.9 + 1.1 * i), WOOD)
-		kit.box(Vector3(1.75, 0.18, 1.75), Vector3.UP * 4.1, WOOD)
-	else:
-		kit.cylinder(0.72, 0.9, 4.1, Vector3.ZERO, STONE, Vector3.ZERO, 8)
-		kit.cylinder(1.0, 0.8, 0.35, Vector3.UP * 4.0, PALE_STONE, Vector3.ZERO, 8)
-		_door(kit, Vector3(0, 0, 0.82), 0.5, 1.0)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(1.75, 0.45, 0.1), Vector3(0, 4.3, 0.82 * side), LIGHT_WOOD if tier == 1 else PALE_STONE)
-		kit.box(Vector3(0.1, 0.45, 1.75), Vector3(0.82 * side, 4.3, 0), LIGHT_WOOD if tier == 1 else PALE_STONE)
-		for z: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.1, 1.2, 0.1), Vector3(0.75 * side, 4.3, 0.75 * z), DARK_WOOD)
-	kit.cylinder(0.0, 1.45, 1.2, Vector3.UP * 5.4, Kit.team(0.85), Vector3(0, 45, 0), 4)
 	return kit
 
 
