@@ -115,9 +115,6 @@ func _initialize() -> void:
 		_save("gear/%s" % id, call("_worn_" + id))
 	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club", "draw"]:
 		_save_hand(id, (call("_held_" + id) as Kit).cover(HAND_SURFACES))
-	for id: String in ["shield", "kite", "oathwall", "tower", "helmet", "helmet_kettle", "helmet_great", "helmet_spectacle",
-			"helmet_dwarf", "helmet_orc", "helmet_goblin", "helmet_elf"]:
-		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
 
 
@@ -170,7 +167,7 @@ func _grand(path: String, kit: Kit) -> void:
 
 
 ## Weapons shaped in Blender (art/blender/weapons.py, baked into art/models/weapons by tools/bake_weapons.gd), not
-## here. Held in first person, the hand is made here and the weapon from Blender put in it, where it stands in
+## here; nor shields and helmets alone (art/blender/gear.py, tools/bake_gear.gd). Held in first person, the hand is made here and the weapon from Blender put in it, where it stands in
 ## art/models/weapons; the bow in the hand stays this one, unstrung, as player/captain.gd draws its string.
 const FROM_BLENDER: Array[String] = ["sword", "dagger", "greatsword", "axe", "great_axe", "hammer", "maul", "spear",
 	"staff", "club", "torch"]
@@ -1057,152 +1054,7 @@ func _held_club() -> Kit:
 	return _hand(Kit.new())
 
 
-func _weapon_shield() -> Kit:
-	return _round_shield(Kit.new())
-
-
-## Round at the top and pointed at the bottom, in rows that narrow downwards.
-func _weapon_kite() -> Kit:
-	var kit := Kit.new()
-	for i in 7:
-		var y := 0.26 - i * 0.12
-		var width := 0.5 * cos(clampf((i - 1.5) / 5.0, 0.0, 1.0) * PI * 0.5) + 0.06
-		if i == 0:
-			width = 0.4
-		kit.box(Vector3(width + 0.04, 0.13, 0.03), Vector3(0, y, -0.06), IRON)
-		kit.box(Vector3(width, 0.13, 0.025), Vector3(0, y, -0.08), Kit.team(1.1))
-	kit.box(Vector3(0.05, 0.78, 0.02), Vector3(0, -0.08, -0.095), WHITE)
-	kit.box(Vector3(0.36, 0.05, 0.02), Vector3(0, 0.12, -0.095), WHITE)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-
-
-## The legionary's: as tall as a child, curved around the one behind it, with a boss in the middle.
-func _weapon_tower() -> Kit:
-	var kit := Kit.new()
-	for i in 5:
-		var across := (i - 2) / 2.0
-		var x := across * 0.25
-		var z := -0.06 - 0.05 * (1.0 - across * across)
-		kit.box(Vector3(0.13, 1.0, 0.03), Vector3(x, -0.12, z), Kit.team(1.05), Vector3(0, -across * 22.0, 0))
-		for y: float in [0.38, -0.62]:
-			kit.box(Vector3(0.135, 0.05, 0.045), Vector3(x, y, z - 0.005), GOLD, Vector3(0, -across * 22.0, 0))
-	kit.box(Vector3(0.04, 0.9, 0.02), Vector3(0, -0.12, -0.125), GOLD)
-	kit.box(Vector3(0.5, 0.04, 0.02), Vector3(0, -0.12, -0.12), GOLD)
-	kit.ball(0.08, Vector3(0, -0.12, -0.13), GOLD, 0.6)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-
-
-func _weapon_oathwall() -> Kit:
-	return _long(Kit.new(), DARK_IRON, GOLD)
-
-
-# Helmets sit on the head's bone with the face towards -z. They are a little wider than the head, so that a mail coif
-# (art/blender/outfits.py) fits under them; narrower from side to side than from front to back, like a head.
-
-## The middle of the head, from where helmets are measured, and how much narrower a head is across.
-const CROWN := Vector3(0, 0, 0.006)
-const NARROW := 0.84
-
-
-## A round cap from [param bottom] up, in rings, as high as [param height] at most: half a ball when it is as high as
-## it is wide.
-func _dome(kit: Kit, radius: float, bottom: float, height: float, color: Color, segments := 12) -> Kit:
-	var rings := 5
-	for i in rings:
-		var a := float(i) / rings
-		var b := float(i + 1) / rings
-		var low := radius * sqrt(1.0 - a * a)
-		var high := radius * sqrt(1.0 - b * b)
-		kit.cylinder(high, low, height / rings, CROWN + Vector3(0, bottom + height * a, 0), color, Vector3.ZERO, segments)
-	return kit
-
-
-func _helmet_frame(kit: Kit) -> Kit:
-	return kit.within(Transform3D(Basis.from_scale(Vector3(NARROW, 1, 1)), Vector3.ZERO))
-
-
-## A pointed steel cap with a band and a nose guard, like the soldier's.
-func _weapon_helmet() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	kit.cylinder(0.156, 0.158, 0.06, CROWN + Vector3(0, 0.09, 0), IRON, Vector3.ZERO, 12)
-	kit.cylinder(0.022, 0.154, 0.23, CROWN + Vector3(0, 0.14, 0), STEEL, Vector3.ZERO, 12)
-	return kit.box(Vector3(0.028, 0.11, 0.02), CROWN + Vector3(0, 0.02, -0.162), STEEL)
-
-
-## Round with a broad brim all round, for those who stand under arrows.
-func _weapon_helmet_kettle() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.148, 0.1, 0.215, IRON)
-	kit.cylinder(0.146, 0.146, 0.03, CROWN + Vector3(0, 0.095, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.within(Transform3D.IDENTITY)
-	return kit.cylinder(0.215, 0.225, 0.014, CROWN + Vector3(0, 0.1, 0), STEEL, Vector3.ZERO, 14)
-
-
-## Shut all round, with a slit to see out of and a cross on the face; a crest in the team colour.
-func _weapon_helmet_great() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	kit.cylinder(0.15, 0.152, 0.3, CROWN + Vector3(0, -0.06, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.cylinder(0.11, 0.15, 0.05, CROWN + Vector3(0, 0.24, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.box(Vector3(0.21, 0.022, 0.03), CROWN + Vector3(0, 0.105, -0.15), HOLLOW)
-	kit.box(Vector3(0.03, 0.2, 0.02), CROWN + Vector3(0, -0.05, -0.158), GOLD)
-	kit.box(Vector3(0.17, 0.028, 0.02), CROWN + Vector3(0, 0.135, -0.155), GOLD)
-	kit.within(Transform3D.IDENTITY)
-	return kit.box(Vector3(0.025, 0.07, 0.24), CROWN + Vector3(0, 0.285, 0.0), Kit.team(1.1))
-
-
-## A round helm with guards around the eyes and down the nose, for the vikingr.
-func _weapon_helmet_spectacle() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.149, 0.1, 0.215, IRON)
-	kit.cylinder(0.147, 0.147, 0.03, CROWN + Vector3(0, 0.095, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.box(Vector3(0.022, 0.03, 0.26), CROWN + Vector3(0, 0.28, 0), DARK_IRON)
-	kit.box(Vector3(0.026, 0.1, 0.02), CROWN + Vector3(0, 0.02, -0.152), DARK_IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.07, 0.022, 0.02), CROWN + Vector3(0.05 * side, 0.03, -0.146), DARK_IRON, Vector3(0, 0, -12.0 * side))
-		kit.box(Vector3(0.02, 0.07, 0.02), CROWN + Vector3(0.09 * side, 0.035, -0.13), DARK_IRON, Vector3(0, 30.0 * side, 0))
-	return kit
-
-
-## Broad and heavy, with plates down the cheeks and a gilded ridge.
-func _weapon_helmet_dwarf() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.16, 0.1, 0.22, STEEL)
-	kit.cylinder(0.157, 0.159, 0.055, CROWN + Vector3(0, 0.08, 0), GOLD, Vector3.ZERO, 12)
-	kit.box(Vector3(0.03, 0.045, 0.27), CROWN + Vector3(0, 0.285, 0.0), GOLD)
-	kit.box(Vector3(0.03, 0.12, 0.022), CROWN + Vector3(0, -0.01, -0.158), STEEL)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.025, 0.15, 0.1), CROWN + Vector3(0.15 * side, -0.06, -0.04), STEEL, Vector3(0, 0, 4.0 * side))
-	return kit
-
-
-## Rough black iron, low on the brow, with spikes.
-func _weapon_helmet_orc() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.16, 0.085, 0.215, DARK_IRON, 9)
-	kit.cylinder(0.16, 0.163, 0.045, CROWN + Vector3(0, 0.07, 0), IRON, Vector3.ZERO, 9)
-	kit.within(Transform3D.IDENTITY)
-	for spike: Array in [[Vector3(0, 0.285, 0.0), Vector3.ZERO], [Vector3(0.085, 0.24, 0.03), Vector3(0, 0, -35)],
-			[Vector3(-0.085, 0.24, 0.03), Vector3(0, 0, 35)], [Vector3(0, 0.23, 0.1), Vector3(40, 0, 0)]]:
-		kit.cone(0.025, 0.11, CROWN + spike[0], IRON, spike[1], 5)
-	return kit
-
-
-## A small leather cap with an iron band, pulled down to the ears.
-func _weapon_helmet_goblin() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	kit.cylinder(0.04, 0.152, 0.24, CROWN + Vector3(0, 0.1, 0.01), LEATHER, Vector3(-8, 0, 0), 8)
-	return kit.cylinder(0.147, 0.15, 0.035, CROWN + Vector3(0, 0.09, 0), IRON, Vector3.ZERO, 8)
-
-
-## Smooth and gilded, with a tall swept crest and pointed cheek guards.
-func _weapon_helmet_elf() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.148, 0.1, 0.21, PALE)
-	kit.cylinder(0.146, 0.146, 0.025, CROWN + Vector3(0, 0.1, 0), GOLD, Vector3.ZERO, 12)
-	kit.box(Vector3(0.016, 0.13, 0.2), CROWN + Vector3(0, 0.25, 0.06), GOLD, Vector3(-28, 0, 0))
-	for side: float in [-1.0, 1.0]:
-		kit.cone(0.03, 0.14, CROWN + Vector3(0.135 * side, 0.1, -0.05), GOLD, Vector3(180, 0, -8.0 * side), 4)
-	return kit
+# Shields and helmets alone are made in Blender: art/blender/gear.py, baked by tools/bake_gear.gd.
 
 
 # Armour and shields, worn over somebody of ordinary size -------------------------------------------
