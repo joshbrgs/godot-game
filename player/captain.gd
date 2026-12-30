@@ -7,6 +7,8 @@ extends Node3D
 ## Something has to be shown while one goes through a door: what is behind it, which kind of room that is (empty for
 ## outside), what makes one go, and what tells whether one is there. See [LoadingScreen].
 signal passing_through(title: String, kind: StringName, go: Callable, is_there: Callable)
+## One goes through a heap of spoils by hand; see [LootView].
+signal searching
 
 enum Mode { AWAY, LEADING, FALLEN }
 
@@ -449,8 +451,8 @@ func at_hand() -> Array:
 		RideCommand.Way.TAKE: return ["take a comrade's %s" % own_unit.mount_kind(), _ride.bind(true)]
 		RideCommand.Way.CATCH: return ["catch the %s" % own_unit.mount_kind(), _ride.bind(true)]
 	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
-	if heap and _game.spoils.has_use(own_unit, heap):
-		return ["take %s" % heap.describe(), func() -> void: _game.commands.submit(LootCommand.new(Match.LOCAL_PLAYER, unit_id))]
+	if heap and _game.spoils.has_use(own_unit, heap) and not own_unit.data.is_caravan:
+		return ["search %s" % heap.describe(), searching.emit]
 	if pitch < OutlawSystem.DOWNWARDS and TrapSystem.may_lay(own_unit) and _game.traps.spot_near(_place, LayTrapCommand.REACH) != null:
 		return ["lay a trap (%d wood)" % roundi(TrapSystem.COST), func() -> void:
 			_game.commands.submit(LayTrapCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id])))]
@@ -488,6 +490,8 @@ func at_hand() -> Array:
 		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
 		RideCommand.Way.BUY: return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
+	if heap and _game.spoils.can_carry(own_unit) and not own_unit.data.is_caravan:
+		return ["search %s" % heap.describe(), searching.emit] # Nothing they could take, but room can be made.
 	return []
 
 

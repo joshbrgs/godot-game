@@ -70,7 +70,7 @@ func _initialize() -> void:
 			_save("buildings/joined/gate_%d_%d" % [tier, goes_on], _gate(tier, goes_on))
 		_save("buildings/doors/gate_%d" % tier, _gate_leaf([2.9, 3.3, 3.8][tier - 1], tier > 1))
 	for tier in [1, 2]:
-		_save("buildings/house_%d" % tier, _house(tier))
+		# The plain house and its rows are made in Blender: art/blender/house.py, baked into art/models/buildings/house/.
 		_save("buildings/vikingr_house_%d" % tier, _vikingr_house(tier))
 		_save("buildings/elves_house_%d" % tier, _elves_house(tier))
 		_save("buildings/dwarves_house_%d" % tier, _dwarves_house(tier))
@@ -97,7 +97,7 @@ func _initialize() -> void:
 	for goes_on in [1, 2, 3]:
 		_save("buildings/joined/rampart_gate_%d" % goes_on, _rampart_gate(goes_on))
 		_save("buildings/joined/archer_post_%d" % goes_on, _archer_gallery(goes_on))
-	_save("buildings/doors/rampart_gate", _gate_leaf(3.0, true))
+	_save("buildings/doors/rampart_gate", _gate_leaf(RAMPART_TOP + 0.6, true))
 	_save("buildings/stairs_1", _stairs())
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower", "archer_post", "cauldron", "wall_catapult", "rampart_gate"]:
 		_save("buildings/%s" % id, call("_" + id))
@@ -122,11 +122,63 @@ func _initialize() -> void:
 		_save("gear/%s" % id, call("_worn_" + id))
 	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip"]:
 		_save("hands/%s" % id, call("_held_" + id))
+	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "helmet"]:
+		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
+
+
+## Buildings are made at the size of the people, who are smaller than real ones. Seen in first person they should tower
+## over one, so they are stretched this much upwards, and as wide as their footprint allows, by at most [constant WIDER].
+## The heights in data/buildings go along. Whatever people walk on top of is made at its height instead; see
+## [constant RAMPART_TOP].
+const TALLER: Dictionary[String, float] = {
+	"house": 1.6, "keep": 1.7, "barracks": 1.5, "boathouse": 1.4, "village": 1.5, "market": 1.4, "mine": 1.4, "mill": 1.4,
+	"tavern": 1.6, "shrine": 1.5, "watchtower": 1.6, "stable": 1.4, "lodge": 1.5, "lumber_yard": 1.3, "old_mine": 1.4,
+	"forgotten_shrine": 1.5, "smithy": 1.5, "wall": 1.8, "gate": 1.6,
+}
+## Footprints in build-grid cells, as in data/buildings.
+const FOOTPRINTS: Dictionary[String, Vector2i] = {
+	"house": Vector2i(2, 2), "keep": Vector2i(4, 4), "barracks": Vector2i(3, 2), "boathouse": Vector2i(3, 3),
+	"village": Vector2i(3, 3), "market": Vector2i(2, 2), "mine": Vector2i(2, 2), "mill": Vector2i(2, 2), "tavern": Vector2i(3, 3),
+	"shrine": Vector2i(2, 2), "watchtower": Vector2i(1, 1), "stable": Vector2i(3, 2), "lodge": Vector2i(2, 2),
+	"lumber_yard": Vector2i(2, 1), "old_mine": Vector2i(3, 2), "forgotten_shrine": Vector2i(2, 2), "smithy": Vector2i(2, 2), "wall": Vector2i(1, 1),
+	"gate": Vector2i(1, 1),
+}
+const WIDER := 1.3
+## Metres to a cell of the build grid, as in [PlacementSystem].
+const GRID := 2.0
+## Left free at each side of a footprint.
+const GAP := 0.2
+
+
+## Stretches a building by what it is: "orcs_keep_2" is a keep, "joined/house_1_3" part of a row of houses and
+## "doors/gate_2" what closes a gate. What joins up with its neighbours only gets taller, so that it still lines up.
+func _grand(path: String, kit: Kit) -> void:
+	var parts := path.get_file().split("_")
+	var numbers := 0
+	while parts.size() > 1 and parts[-1].is_valid_int():
+		parts.remove_at(parts.size() - 1)
+		numbers += 1
+	if numbers == 0:
+		return
+	var name := "_".join(parts)
+	for faction: String in ["vikingr_", "elves_", "dwarves_", "orcs_", "goblins_"]:
+		name = name.trim_prefix(faction)
+	if not TALLER.has(name):
+		return
+	var wider := 1.0
+	if numbers == 1 and not path.contains("/joined/") and not path.contains("/doors/"):
+		var box := kit.bounds()
+		var reach := Vector2(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z)) * 2.0
+		var room := Vector2(FOOTPRINTS[name]) * GRID - Vector2.ONE * GAP * 2.0
+		wider = clampf(minf(room.x / reach.x, room.y / reach.y), 1.0, WIDER)
+	kit.stretch(Vector3(wider, TALLER[name], wider))
 
 
 func _save(path: String, kit: Kit) -> void:
 	var file := "res://art/models/%s.res" % path
+	if path.begins_with("buildings/"):
+		_grand(path, kit)
 	if path.begins_with("buildings/") or path.begins_with("interiors/") or path.get_file() in ["caravan", "barrow", "ruins", "standing_stones", "dig_pit", "mine_door", "temple_door"]:
 		kit.cover(SURFACES)
 	assert(ResourceSaver.save(kit.build(), file, ResourceSaver.FLAG_COMPRESS) == OK)
@@ -678,7 +730,10 @@ func _held_grip() -> Kit:
 
 
 func _held_sword() -> Kit:
-	var kit := _hand(Kit.new())
+	return _sword(_hand(Kit.new()))
+
+
+func _sword(kit: Kit) -> Kit:
 	kit.cylinder(0.018, 0.018, 0.16, Vector3(0, -0.08, 0), LEATHER, Vector3.ZERO, 6)
 	kit.ball(0.028, Vector3(0, -0.12, 0), GOLD)
 	kit.box(Vector3(0.05, 0.025, 0.2), Vector3(0, 0.07, 0), GOLD)
@@ -688,7 +743,10 @@ func _held_sword() -> Kit:
 
 
 func _held_axe() -> Kit:
-	var kit := _hand(Kit.new())
+	return _axe(_hand(Kit.new()))
+
+
+func _axe(kit: Kit) -> Kit:
 	kit.cylinder(0.017, 0.021, 0.78, Vector3(0, -0.16, 0), DARK_WOOD, Vector3.ZERO, 6)
 	kit.box(Vector3(0.05, 0.1, 0.08), Vector3(0, 0.46, -0.01), DARK_IRON)
 	for i in 4:
@@ -697,7 +755,10 @@ func _held_axe() -> Kit:
 
 
 func _held_hammer() -> Kit:
-	var kit := _hand(Kit.new())
+	return _hammer(_hand(Kit.new()))
+
+
+func _hammer(kit: Kit) -> Kit:
 	kit.cylinder(0.02, 0.023, 0.8, Vector3(0, -0.18, 0), DARK_WOOD, Vector3.ZERO, 6)
 	kit.box(Vector3(0.12, 0.13, 0.26), Vector3(0, 0.47, 0), IRON)
 	for side: float in [-1.0, 1.0]:
@@ -709,6 +770,10 @@ func _held_spear() -> Kit:
 	# Held level, unlike the others, so the arm comes from another side.
 	var kit := Kit.new()
 	_hand(kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(76.0)), Vector3.ZERO))).within(Transform3D.IDENTITY)
+	return _spear(kit)
+
+
+func _spear(kit: Kit) -> Kit:
 	kit.cylinder(0.014, 0.017, 1.75, Vector3(0, -0.75, 0), WOOD, Vector3.ZERO, 6)
 	kit.cylinder(0.022, 0.022, 0.09, Vector3(0, 0.96, 0), Kit.team(1.1), Vector3.ZERO, 6)
 	return kit.cone(0.036, 0.24, Vector3(0, 1.04, 0), STEEL, Vector3(0, 45, 0), 4)
@@ -716,7 +781,10 @@ func _held_spear() -> Kit:
 
 ## Held in the left hand. The string is towards one's eyes, at the back.
 func _held_bow() -> Kit:
-	var kit := _hand(Kit.new(), false)
+	return _bow(_hand(Kit.new(), false))
+
+
+func _bow(kit: Kit) -> Kit:
 	kit.box(Vector3(0.03, 0.18, 0.035), Vector3(0, -0.09, 0), LEATHER)
 	for side: float in [-1.0, 1.0]:
 		var middles := [Vector3(0, 0.17, 0.012), Vector3(0, 0.33, 0.05), Vector3(0, 0.46, 0.115)]
@@ -728,7 +796,10 @@ func _held_bow() -> Kit:
 
 
 func _held_staff() -> Kit:
-	var kit := _hand(Kit.new())
+	return _staff(_hand(Kit.new()))
+
+
+func _staff(kit: Kit) -> Kit:
 	kit.cylinder(0.022, 0.018, 1.2, Vector3(0, -0.6, 0), DARK_WOOD, Vector3.ZERO, 6)
 	for i in 3:
 		kit.box(Vector3(0.018, 0.16, 0.018), Vector3(0, 0.58, 0) + Vector3(0, 0, 0.05).rotated(Vector3.UP, TAU * i / 3), GOLD, Vector3(0, rad_to_deg(TAU * i / 3), 0))
@@ -737,15 +808,23 @@ func _held_staff() -> Kit:
 
 ## Seen from behind, with the arm that carries it.
 func _held_shield() -> Kit:
-	var kit := Kit.new()
+	return _arm_behind(_round_shield(Kit.new()))
+
+
+## The hand and forearm that carry a shield, seen from behind.
+func _arm_behind(kit: Kit) -> Kit:
+	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
+	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+
+
+## Its face towards -z, and the grip behind at the origin.
+func _round_shield(kit: Kit) -> Kit:
 	kit.cylinder(0.3, 0.3, 0.03, Vector3(0, 0, -0.06), WOOD, Vector3(90, 0, 0), 12)
 	kit.cylinder(0.31, 0.31, 0.02, Vector3(0, 0, -0.08), Kit.team(1.1), Vector3(90, 0, 0), 12)
 	kit.cylinder(0.325, 0.325, 0.022, Vector3(0, 0, -0.072), IRON, Vector3(90, 0, 0), 12)
 	for x: float in [-0.13, 0.0, 0.13]:
 		kit.box(Vector3(0.012, 0.52, 0.012), Vector3(x, -0.26, -0.036), DARK_WOOD)
-	kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
-	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
 
 
 ## Points forward, with its feathers at the origin.
@@ -760,7 +839,11 @@ func _held_arrow() -> Kit:
 
 ## A long shield from behind.
 func _held_long(face: Color, rim: Color) -> Kit:
-	var kit := Kit.new()
+	return _arm_behind(_long(Kit.new(), face, rim))
+
+
+## Its face towards -z, and the grip behind at the origin.
+func _long(kit: Kit, face: Color, rim: Color) -> Kit:
 	# Planks, the outer ones lower, so that the top is an arch.
 	for i in 5:
 		var x := (i - 2) * 0.088
@@ -774,9 +857,7 @@ func _held_long(face: Color, rim: Color) -> Kit:
 		kit.box(Vector3(0.028, 0.46, 0.055), Vector3(0.23 * side, -0.33, -0.07), rim)
 		for y: float in [0.02, -0.24]:
 			kit.box(Vector3(0.03, 0.03, 0.02), Vector3(0.15 * side, y, -0.04), rim)
-	kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
-	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
 
 
 func _held_kite() -> Kit:
@@ -785,6 +866,54 @@ func _held_kite() -> Kit:
 
 func _held_oathwall() -> Kit:
 	return _held_long(DARK_IRON, GOLD)
+
+
+# Weapons alone, for people with bones (components/rigged_squad.gd), in metres. What is held has its grip at the
+# origin and points along +y; shields face -z with the grip at the origin; the helmet sits on the head's bone, with
+# its front towards -z. ------------------------------------------------------------------------------------------
+
+func _weapon_sword() -> Kit:
+	return _sword(Kit.new())
+
+
+func _weapon_axe() -> Kit:
+	return _axe(Kit.new())
+
+
+func _weapon_hammer() -> Kit:
+	return _hammer(Kit.new())
+
+
+func _weapon_spear() -> Kit:
+	return _spear(Kit.new())
+
+
+func _weapon_bow() -> Kit:
+	return _bow(Kit.new())
+
+
+func _weapon_staff() -> Kit:
+	return _staff(Kit.new())
+
+
+func _weapon_shield() -> Kit:
+	return _round_shield(Kit.new())
+
+
+func _weapon_kite() -> Kit:
+	return _long(Kit.new(), Kit.team(1.1), IRON)
+
+
+func _weapon_oathwall() -> Kit:
+	return _long(Kit.new(), DARK_IRON, GOLD)
+
+
+## A pointed steel cap with a band and a nose guard, like the soldier's.
+func _weapon_helmet() -> Kit:
+	var kit := Kit.new()
+	kit.cylinder(0.118, 0.122, 0.06, Vector3(0, 0.1, 0.01), IRON, Vector3.ZERO, 10)
+	kit.cylinder(0.025, 0.115, 0.17, Vector3(0, 0.155, 0.01), STEEL, Vector3.ZERO, 10)
+	return kit.box(Vector3(0.026, 0.1, 0.02), Vector3(0, 0.03, -0.112), STEEL)
 
 
 # Armour and shields, worn over somebody of ordinary size -------------------------------------------
@@ -1611,30 +1740,37 @@ func _steam_cannon() -> Kit:
 	return kit.cylinder(0.17, 0.17, 0.04, Vector3(0, 1.49, -1.5), HOLLOW, Vector3(-78, 0, 0), 8)
 
 
+## Where those who cross from a siege tower stand: a little above the top of a wall. See data/buildings/wall.tres.
+const SIEGE_DECK := 5.0
+
+
 func _siege_tower() -> Kit:
 	var kit := Kit.new()
 	_wheels(kit, 1.6, 1.4, 0.36)
 	kit.box(Vector3(1.7, 0.2, 1.9), Vector3(0, 0.4, 0), DARK_WOOD)
-	kit.box(Vector3(1.45, 2.9, 1.6), Vector3(0, 0.55, 0), WOOD)
-	for i in 3:
-		kit.box(Vector3(1.55, 0.12, 1.7), Vector3(0, 1.1 + i * 0.8, 0), DARK_WOOD)
-	kit.box(Vector3(1.0, 1.5, 0.06), Vector3(0, 1.4, -0.84), Kit.team(1.0))
+	var deck := SIEGE_DECK
+	kit.box(Vector3(1.45, deck - 0.5, 1.6), Vector3(0, 0.55, 0), WOOD)
+	for i in 5:
+		kit.box(Vector3(1.55, 0.12, 1.7), Vector3(0, 1.1 + i * (deck - 1.6) / 4.0, 0), DARK_WOOD)
+	kit.box(Vector3(1.0, 2.2, 0.06), Vector3(0, 1.6, -0.84), Kit.team(1.0))
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.1, 0.5, 1.8), Vector3(0.78 * side, 3.4, 0), LIGHT_WOOD)
-	kit.box(Vector3(1.5, 0.5, 0.1), Vector3(0, 3.4, 0.85), LIGHT_WOOD)
-	return kit.box(Vector3(1.3, 0.1, 1.1), Vector3(0, 3.35, -0.9), LIGHT_WOOD, Vector3(-62, 0, 0))
+		kit.box(Vector3(0.1, 0.5, 1.8), Vector3(0.78 * side, deck, 0), LIGHT_WOOD)
+	kit.box(Vector3(1.5, 0.5, 0.1), Vector3(0, deck, 0.85), LIGHT_WOOD)
+	return kit.box(Vector3(1.3, 0.1, 1.1), Vector3(0, deck - 0.05, -0.9), LIGHT_WOOD, Vector3(-62, 0, 0))
 
 
 ## Leans forward, onto a wall that begins three quarters of a metre ahead.
 func _ladder() -> Kit:
 	var kit := Kit.new()
-	var lean := -17.0
+	var lean := -10.0
+	var length := 5.0
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.1, 3.1, 0.1), Vector3(0.34 * side, 0, 0.12), LIGHT_WOOD, Vector3(lean, 0, 0))
-	for i in 9:
+		kit.box(Vector3(0.1, length, 0.1), Vector3(0.34 * side, 0, 0.12), LIGHT_WOOD, Vector3(lean, 0, 0))
+	for i in 15:
 		var up := 0.3 + i * 0.32
 		kit.box(Vector3(0.7, 0.07, 0.07), Vector3(0, up * cos(deg_to_rad(lean)), 0.12 + up * sin(deg_to_rad(lean))), WOOD)
-	return kit.box(Vector3(0.5, 0.2, 0.04), Vector3(0, 2.62, -0.62), Kit.team(1.0), Vector3(lean, 0, 0))
+	var banner := length - 0.6
+	return kit.box(Vector3(0.5, 0.2, 0.04), Vector3(0, banner * cos(deg_to_rad(lean)), 0.12 + banner * sin(deg_to_rad(lean))), Kit.team(1.0), Vector3(lean, 0, 0))
 
 
 # Boats -------------------------------------------------------------------------------------------
@@ -2230,30 +2366,9 @@ func _window(kit: Kit, at: Vector3, turn := 0.0) -> void:
 	kit.box(Vector3(0.3, 0.34, 0.12), at, EMBER, Vector3(0, turn, 0))
 
 
-func _house(tier: int) -> Kit:
-	var kit := Kit.new()
-	var size := Vector3(2.5, 1.35, 2.2) if tier == 1 else Vector3(3.2, 1.8, 2.5)
-	kit.box(Vector3(size.x + 0.2, 0.25, size.z + 0.2), Vector3.ZERO, STONE)
-	kit.box(size, Vector3(0, 0.1, 0), WHITE.darkened(0.12) if tier == 1 else LIGHT_WOOD)
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.18, size.y + 0.1, 0.18), Vector3(x * size.x / 2.0, 0.1, z * size.z / 2.0), DARK_WOOD)
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO))
-	kit.roof(Vector3(size.z + 0.7, 1.35, size.x + 0.6), Vector3.UP * (size.y + 0.1), THATCH if tier == 1 else SLATE)
-	kit.within(Transform3D.IDENTITY)
-	kit.box(Vector3(0.45, 1.5 + size.y, 0.45), Vector3(size.x * 0.3, 0.1, -size.z * 0.28), DARK_STONE)
-	_door(kit, Vector3(-size.x * 0.2, 0.1, size.z / 2.0 + 0.02), 0.55, 1.0)
-	_window(kit, Vector3(size.x * 0.24, 0.65, size.z / 2.0))
-	_window(kit, Vector3(size.x / 2.0, 0.65, 0.2), 90.0)
-	_window(kit, Vector3(-size.x / 2.0, 0.65, 0.0), 90.0)
-	kit.box(Vector3(0.75, 0.1, 0.5), Vector3(-size.x * 0.2, 1.22, size.z / 2.0 + 0.2), Kit.team(1.0), Vector3(18, 0, 0))
-	return kit
-
-
 ## How the homes of each people look when several stand in a row: walls, their frame, the roof, how high it is, and
 ## how wide the doors are.
 const ROWS: Dictionary[String, Array] = {
-	"": [Color("b9b2a0"), DARK_WOOD, THATCH, 1.5, 0.6],
 	"vikingr_": [Color("5b4433"), WOOD, THATCH, 1.9, 0.6],
 	"elves_": [Color("d8dad2"), PALE_STONE, Color("5b7f73"), 2.0, 0.55],
 	"dwarves_": [STONE, PALE_STONE, SLATE, 0.8, 0.8],
@@ -3015,11 +3130,17 @@ func _wall(tier: int) -> Kit:
 	return kit
 
 
+## How high the walkway on a rampart is, as in data/buildings/rampart.tres and stairs.tres: high enough to look up at
+## in first person. Parapets and steps stay the size of the people who use them. The stairs rise this much over 6 m,
+## which has to stay well below the steepest slope of the navmesh (35 degrees), even on sloping ground.
+const RAMPART_TOP := 3.6
+
+
 ## A section of thick wall with a walkway. It has a parapet on each side where it doesn't go on; see
 ## [member BuildingData.joined_models].
 func _rampart(joined: int) -> Kit:
 	var kit := Kit.new()
-	var top := 2.4
+	var top := RAMPART_TOP
 	kit.box(Vector3(4.0, top - 0.12, 4.0), Vector3.ZERO, STONE)
 	kit.box(Vector3(4.0, 0.12, 4.0), Vector3.UP * (top - 0.12), PALE_STONE.darkened(0.12))
 	for i in 4:
@@ -3033,26 +3154,29 @@ func _rampart(joined: int) -> Kit:
 		for j in 3:
 			kit.box(along * 0.7 + thick * 0.34 + Vector3.UP * 0.45, out * 1.85 + along * (1.34 * (j - 1)) + Vector3.UP * (top + 0.45), PALE_STONE)
 			if j != 1:
-				kit.box(along * 0.5 + thick * 0.06 + Vector3.UP * 0.22, out * 2.0 + along * (0.67 * (j - 1)) + Vector3.UP * (1.1 + 0.3 * j), STONE.darkened(0.12))
-		kit.box(along * 0.7 + thick * 0.08 + Vector3.UP * 1.2, out * 2.0 + Vector3.UP * 0.85, Kit.team(0.95))
+				kit.box(along * 0.5 + thick * 0.06 + Vector3.UP * 0.22, out * 2.0 + along * (0.67 * (j - 1)) + Vector3.UP * (top - 1.3 + 0.3 * j), STONE.darkened(0.12))
+		kit.box(along * 0.7 + thick * 0.08 + Vector3.UP * 1.2, out * 2.0 + Vector3.UP * (top - 1.55), Kit.team(0.95))
+		# A course of stones halfway up, so that a face this tall isn't bare.
+		kit.box(along * 4.0 + thick * 0.1 + Vector3.UP * 0.2, out * 2.0 + Vector3.UP * (top * 0.55), PALE_STONE.darkened(0.2))
 	return kit
 
 
 ## Up along a rampart, which is at +x, towards -z. The last quarter is level, and open to the wall.
 func _stairs() -> Kit:
 	var kit := Kit.new()
-	var steps := 10
+	var top := RAMPART_TOP
+	var steps := 16
 	for i in steps:
-		var high := 2.4 * (i + 1) / steps
+		var high := top * (i + 1) / steps
 		kit.box(Vector3(1.8, high, 6.0 / steps), Vector3(0.1, 0, 4.0 - 6.0 * (i + 0.5) / steps), STONE if i % 2 == 0 else STONE.lightened(0.07))
-	kit.box(Vector3(1.8, 2.28, 2.0), Vector3(0.1, 0, -3.0), STONE)
-	kit.box(Vector3(1.8, 0.12, 2.0), Vector3(0.1, 2.28, -3.0), PALE_STONE.darkened(0.12))
+	kit.box(Vector3(1.8, top - 0.12, 2.0), Vector3(0.1, 0, -3.0), STONE)
+	kit.box(Vector3(1.8, 0.12, 2.0), Vector3(0.1, top - 0.12, -3.0), PALE_STONE.darkened(0.12))
 	# A parapet on the open side and around the landing.
 	for i in 5:
-		kit.box(Vector3(0.25, 0.48 * (i + 1) + 0.4, 1.2), Vector3(-0.87, 0, 3.4 - 1.2 * i), DARK_STONE.lightened(0.05 * (i % 2)))
-	kit.box(Vector3(0.25, 2.95, 2.0), Vector3(-0.87, 0, -3.0), DARK_STONE)
-	kit.box(Vector3(1.9, 2.95, 0.25), Vector3(0.05, 0, -3.87), DARK_STONE)
-	for at: Vector3 in [Vector3(-0.87, 2.95, -2.3), Vector3(-0.87, 2.95, -3.8), Vector3(0.6, 2.95, -3.87)]:
+		kit.box(Vector3(0.25, top * 0.2 * (i + 1) + 0.4, 1.2), Vector3(-0.87, 0, 3.4 - 1.2 * i), DARK_STONE.lightened(0.05 * (i % 2)))
+	kit.box(Vector3(0.25, top + 0.55, 2.0), Vector3(-0.87, 0, -3.0), DARK_STONE)
+	kit.box(Vector3(1.9, top + 0.55, 0.25), Vector3(0.05, 0, -3.87), DARK_STONE)
+	for at: Vector3 in [Vector3(-0.87, top + 0.55, -2.3), Vector3(-0.87, top + 0.55, -3.8), Vector3(0.6, top + 0.55, -3.87)]:
 		kit.box(Vector3(0.32, 0.35, 0.32) + Vector3(0, 0, 0.3 if at.z > -3.0 else 0.0), at, PALE_STONE)
 	return kit
 
@@ -3061,7 +3185,7 @@ func _stairs() -> Kit:
 ## the way through is part of a wider one: bit by bit towards -x and +x.
 func _gateway(goes_on: int) -> Kit:
 	var kit := Kit.new()
-	var top := 2.4
+	var top := RAMPART_TOP
 	kit.box(Vector3(4.0, 0.16, 4.0), Vector3.UP * (top - 0.16), PALE_STONE.darkened(0.12))
 	for i in 5:
 		kit.box(Vector3(4.0, 0.16, 0.22), Vector3(0, top - 0.3, -1.6 + 0.8 * i), DARK_WOOD)
@@ -3237,8 +3361,8 @@ func _rampart_gate(goes_on := 0) -> Kit:
 			if goes_on & 1 << side:
 				continue
 			var way := side * 2 - 1
-			var at := Vector3(1.72 * way, -2.4, 1.98 * z)
-			kit.box(Vector3(0.95, 2.4 + up, 0.75), at, STONE)
+			var at := Vector3(1.72 * way, -RAMPART_TOP, 1.98 * z)
+			kit.box(Vector3(0.95, RAMPART_TOP + up, 0.75), at, STONE)
 			kit.box(Vector3(1.15, 0.8, 0.95), at, DARK_STONE)
 			kit.box(Vector3(1.1, 0.22, 0.9), Vector3(at.x, up, at.z), PALE_STONE)
 			for i in 2:

@@ -1,15 +1,15 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_1.res" id="r11"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_2.res" id="r12"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_3.res" id="r13"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_1.res" id="r21"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_2.res" id="r22"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_3.res" id="r23"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_1_1.res" id="r11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_1_2.res" id="r12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_1_3.res" id="r13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_2_1.res" id="r21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_2_2.res" id="r22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_2_3.res" id="r23"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="icon"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="icon_2"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="house_0"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/house_2.res" id="house_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_1_0.res" id="house_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/house/house_2_0.res" id="house_1"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -41,7 +41,7 @@ description = "Fills with villagers, who make room for more troops, and spend go
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 2)
-height = 3.0
+height = 4.8
 max_health = 300.0
 build_time = 6.0
 vision = 10.0

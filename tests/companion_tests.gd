@@ -111,3 +111,23 @@ func test_they_fall_in_again() -> void:
 	await _ticks(3)
 	_check(unit.led() == null and unit.squad.company() == null and not unit.squad.top_level, "one squad again")
 	_check(unit.squad.stands_at(2).distance_to(unit.global_position) < 2.0, "side by side")
+
+
+func test_people_with_bones_go_their_own_way_too() -> void:
+	var unit := _unit(&"soldier", 0, Vector3(0, 0, 14))
+	await _lead(unit)
+	var rig := unit.squad.rig()
+	rig.forced = true
+	for i in 40:
+		_steer(unit, Vector3.FORWARD)
+		await _ticks(1)
+	await get_tree().process_frame
+	var one := _company(unit).mate(1)
+	_check(rig._bodies[1].global_position.distance_to(unit.squad.stands_at(1)) < 0.3, "drawn where they are")
+	_check(absf(angle_difference(rig._bodies[1].rotation.y, one.turn + PI)) < 0.3, "looking where they look")
+	_check(rig._players[1].current_animation in [&"Walk", &"Jog_Fwd"], "on their feet, %s" % rig._players[1].current_animation)
+	_steer(unit, Vector3.ZERO)
+	one.blow = 0.0
+	one.landed = true
+	await _ticks(2)
+	_check(rig._players[1].current_animation == RiggedSquad.STRIKE and rig._players[2].current_animation != RiggedSquad.STRIKE, "one strikes alone")

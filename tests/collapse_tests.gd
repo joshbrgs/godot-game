@@ -91,7 +91,7 @@ func test_a_wall_falls_on_those_behind_it() -> void:
 func test_rubble_hits_those_beside_but_not_those_who_fell_with_it() -> void:
 	var rampart := _finished(&"rampart", Vector2i(0, 0), 1)
 	await _navmesh_settled()
-	var above := _soldiers(1, rampart.global_position + Vector3.UP * 2.4)
+	var above := _soldiers(1, rampart.global_position + Vector3.UP * 3.6)
 	var beside := _soldiers(0, rampart.global_position + Vector3(0, 0, 1.6))
 	await _ticks(4)
 	_check(game.combat.is_on_wall(above.global_position), "one squad is on top")

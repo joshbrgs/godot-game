@@ -18,6 +18,9 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var radius := 0.5
 ## One soldier, standing on the ground and facing -z. Made by tools/build_models.gd.
 @export var body_mesh: Mesh
+## A body with bones (a glTF scene with a Skeleton3D and an AnimationPlayer) drawn instead of [member body_mesh]
+## up close. See [RiggedSquad]. Null for blocks only.
+@export var rig: PackedScene
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0

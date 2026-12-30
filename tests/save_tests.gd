@@ -114,7 +114,7 @@ func test_ramparts_and_their_guards_survive() -> void:
 	var below := game.entities.spawn_unit(game.soldier, 0, Vector3(-6, 0, 2))
 	below.global_position.y = game.terrain.ground_height_at(-6, 2)
 	var below_id := below.entity_id
-	var guard := game.entities.spawn_unit(game.archer, 0, Vector3(2, 2.4, 2))
+	var guard := game.entities.spawn_unit(game.archer, 0, Vector3(2, 3.6, 2))
 	var id := guard.entity_id
 	await _navmesh_settled()
 	_compare(await _reload(), game.save_state(), "match")

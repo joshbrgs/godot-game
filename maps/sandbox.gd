@@ -6,6 +6,8 @@ extends Match
 const CAMP := Vector3(-12, 0, -40)
 
 @export var skirmish := false
+## Adds siege engines to the sandbox (siege_sandbox.tscn), for looking at them and their models.
+@export var siege := false
 
 
 func _ready() -> void:
@@ -36,6 +38,9 @@ func _start_sandbox() -> void:
 	_spawn_row(rider, 1, CAMP + Vector3(0, 0, 7), 3)
 	_place_finished(&"barracks", 1, CAMP + Vector3(0, 0, -3))
 	_place_finished(&"watchtower", 1, CAMP + Vector3(7, 0, 4))
+	if siege:
+		_spawn_row(get_unit_data(&"ram"), 0, Vector3(9, 0, 12), 2)
+		_spawn_row(get_unit_data(&"catapult"), 0, Vector3(9, 0, 16), 1)
 
 
 func _unhandled_input(event: InputEvent) -> void:

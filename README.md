@@ -9,7 +9,7 @@ Open the project in Godot and press F5, then choose a map size, opponents and di
 all of the others' finished keeps to win.
 
 `maps/sandbox.tscn` (open it and press F6) has ready-made armies and a passive enemy camp for
-trying things out; F2 sends an enemy wave.
+trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same with siege engines added.
 
 ## Controls
 
@@ -89,7 +89,7 @@ while there is still time to step aside. Workers who fell trees know how, and ar
     player/      camera, input, selection, placement ghost
     data/        unit, building and upgrade stats (.tres)
     art/         models, icons, fonts (each with its licence)
-    tools/       scripts that make the models and icons
+    tools/       scripts that make the models and icons; blender_mcp/ makes them in Blender with Claude ([README](tools/blender_mcp/README.md))
     ui/          HUD, menus, settings, and theme.tres, which styles all of it
     maps/  tests/
 
@@ -182,7 +182,7 @@ The others of your squad have minds of their own while you lead them in person:
 - They speak up when they see somebody coming, when somebody falls, when you are badly hurt, and when they are bored.
 
 In mines, halls and on walls they walk in your footsteps, one behind the other. `Companions` has all of it, `LedState` keeps it going, and
-`Squad` draws them.
+`Squad` or `RiggedSquad` draws them.
 
 ### Axe and pick
 
@@ -645,6 +645,12 @@ the valley and 80 to 120 on generated maps, by size.
 
 **Homes** in a row share one roof: two are a duplex and three a longhouse, with room for one or two more in each. They must be of the same tier.
 
+**Towns come alive** as they grow (`TownDressing`). Barrels, crates and washing lines gather by homes, stalls by the
+market, tables by the tavern, training dummies by the barracks and paddocks by the stable, more of them the bigger the
+town around a keep or village is. Past five buildings a town digs a well, past six it puts up signposts where roads
+meet, past nine torches along its roads, and past twelve banners around the keep. They are only for looks, and give
+way to whatever is built where they stand. The props are made in Blender, from `art/blender/props.py`.
+
 Any building but keeps, walls and the like can be **turned and moved** (`MoveBuildingCommand`). Turning on the spot is free. Moving costs 30% of its wood, and
 workers have to do half of the work again; its upgrades stay.
 
@@ -744,7 +750,7 @@ The interface names things and shows what matters right now. It explains them on
 Tents, awnings and wagon covers are sheets of cloth (`ModelKit.cloth`) that sag between their poles, with ropes and pegs.
 
 Every model is put together from boxes, cones and cylinders by `tools/build_models.gd`, so there are
-no files from elsewhere apart from the two fonts. After changing it, make the models and then the
+no files from elsewhere apart from the two fonts and the animation library below. After changing it, make the models and then the
 icons, which are photographs of them:
 
     godot --headless --path . -s res://tools/build_models.gd
@@ -755,6 +761,23 @@ One shader, `shaders/model.gdshader`, draws all of it: it puts in the team's col
 weapons on the graphics card, and darkens what is in the fog of war. To use a model from Blender
 instead, set it as the `body_mesh` of a unit or in the `models` of a building; vertex colours with an
 alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
+
+Up close, soldiers are people with bones instead: `components/rigged_squad.gd` draws them within about 32 m of the camera,
+and the blocks come back further out, on horseback and in another shape. A unit gets them from the `rig` in its data, a
+glTF scene with a skeleton and animations. For now only the Swordsman has one: the mannequin of Quaternius's Universal
+Animation Library (CC0, in `art/people/animations/ual`). It carries the weapons of `art/models/weapons`, made by
+`build_models.gd`: the weapon of its kind in the right hand, a shield on the left forearm and a helmet. Armour that is
+found doesn't show on it yet. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
+
+People are smaller than real ones, so buildings are made to their size and then stretched upwards, and out to their
+footprint, so that they tower over one in first person: see `TALLER` in `build_models.gd`, which the heights in
+`data/buildings` follow. Walls rise about five metres and gatehouses up to seven. What people climb is made at its height
+instead: a rampart's walkway is 3.6 m up (`RAMPART_TOP`), as high as its stairs can climb within the slope that the
+navmesh allows; ladders reach the walls, and a siege tower stands a little above them.
+
+Some models are made in Blender instead, at full size: the Siege Ram and Catapult, the plain House and its rows, from
+`art/blender/house.py`, and the boats (fishing skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
+whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.
 
 Buildings have pictures of planks, stone, thatch, shingles and plaster over their colours. Which one goes by the colour:
 see `SURFACES` in `build_models.gd`. Wood has its grain along the piece, and roofs in the team's colour get shingles.
@@ -775,7 +798,8 @@ run it, and import again:
 
 ### Models from Blender
 
-The axe and the pick are real Blender files, and more can follow. To change one:
+The axe and the pick are Blender files that you can change by hand, or with Claude through [the Blender tools](tools/blender_mcp/README.md).
+By hand:
 
 1. Open `art/blender/axe.blend` or `pick.blend` in Blender 5 or newer, and change it. The grip has to stay at the origin, with the haft going up (Z)
    and the edge pointing forward (Y).

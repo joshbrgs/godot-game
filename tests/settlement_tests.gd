@@ -60,6 +60,33 @@ func test_villagers_walk_about_by_day() -> void:
 	_check(life.walkers() == 0, "all are in at night")
 
 
+func test_towns_fill_up_as_they_grow() -> void:
+	var dressing := game.town_dressing
+	var keep: Building = game.placement.keeps_of(0)[0]
+	var middle := keep.global_position
+	dressing.refresh()
+	var bare := dressing.count()
+	_check(bare > 0, "a keep has something about it already (%d)" % bare)
+	var spots: Array[Vector3] = [Vector3(12, 0, 0), Vector3(-12, 0, 0), Vector3(0, 0, 12), Vector3(0, 0, -12),
+			Vector3(12, 0, 12), Vector3(-12, 0, -12), Vector3(12, 0, -12), Vector3(-12, 0, 12)]
+	var kinds: Array[StringName] = [&"market", &"tavern", &"house", &"house", &"barracks", &"house", &"stable", &"house"]
+	for i in spots.size():
+		game._place_finished(kinds[i], 0, middle + spots[i])
+	dressing.refresh()
+	var grown := dressing.count()
+	_check(grown > bare + spots.size(), "more of everything in a bigger town (%d, then %d)" % [bare, grown])
+	_check(dressing.count(&"stall") > 0, "stalls by the market")
+	_check(dressing.count(&"well") == 1, "and one well")
+	var props := dressing._props.duplicate()
+	dressing._shown = ""
+	dressing.refresh()
+	_check(dressing._props == props, "the same town looks the same each time")
+	var taken: Vector2i = props.keys()[0]
+	game.entities.spawn_building(game.get_building_data(&"house"), 0, taken, 0)
+	dressing.refresh()
+	_check(not dressing._props.has(taken), "props give way to what is built")
+
+
 func _finished_house(at: Vector3) -> Building:
 	game._place_finished(&"house", 0, at)
 	return _newest_building()

@@ -132,6 +132,11 @@ func mate(index: int) -> Mate:
 	return mates[index - 1] if index > 0 and index <= mates.size() else null
 
 
+## Metres a second.
+func speed_of(one: Mate) -> float:
+	return one.pace * _unit.mover.speed
+
+
 func is_fighting() -> bool:
 	return mates.any(func(m: Mate) -> bool: return m.doing == Doing.FIGHT)
 

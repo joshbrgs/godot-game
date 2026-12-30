@@ -106,11 +106,11 @@ func _on_mount_killed(unit: Unit, index: int) -> void:
 
 
 func _lay_down(unit: Unit, index: int) -> void:
-	_topple(unit.squad.figure(), unit, unit.squad.stands_at(index), unit.squad.seat_of(index), _away(unit))
+	_topple(unit.squad.figure(index), unit, unit.squad.stands_at(index), unit.squad.seat_of(index), _away(unit), unit.squad.facing(index))
 
 
 ## Tips over that way, from so high up.
-func _topple(body: Node3D, unit: Unit, at: Vector3, high: float, way: Vector3) -> void:
+func _topple(body: Node3D, unit: Unit, at: Vector3, high: float, way: Vector3, facing := unit.global_basis) -> void:
 	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(body)
 	bodies.append(body)
@@ -120,7 +120,10 @@ func _topple(body: Node3D, unit: Unit, at: Vector3, high: float, way: Vector3) -
 	var to := at + way * THROWN
 	if not _game.terrain.is_indoors(to.x) and not _game.combat.is_on_wall(unit.global_position):
 		to.y = _game.terrain.height_at(to.x, to.z)
-	var upright := unit.global_basis.orthonormalized()
+	var upright := facing.orthonormalized()
+	if body.has_meta(&"falls_itself"):
+		_lie_where_fallen(body, Transform3D(upright, Vector3(at.x, to.y, at.z)))
+		return
 	var axis := Vector3.UP.cross(way).normalized()
 	var angle := PI / 2.0 * randf_range(0.92, 1.0)
 	body.global_transform = Transform3D(upright, from)
@@ -130,6 +133,17 @@ func _topple(body: Node3D, unit: Unit, at: Vector3, high: float, way: Vector3) -
 		body.global_transform = Transform3D(Basis(axis, angle * t * t) * upright, from.lerp(to, t) + Vector3.UP * THICKNESS * t), 0.0, 1.0, FALLING)
 	fall.tween_interval(LYING)
 	fall.tween_property(body, ^"position:y", to.y - 1.0, SINKING)
+	fall.tween_callback(func() -> void:
+		bodies.erase(body)
+		body.queue_free())
+
+
+## For bodies that fall down by themselves: they lie where they are, and sink in later like the others.
+func _lie_where_fallen(body: Node3D, where: Transform3D) -> void:
+	body.global_transform = where
+	var fall := body.create_tween()
+	fall.tween_interval(FALLING + LYING)
+	fall.tween_property(body, ^"position:y", where.origin.y - 1.0, SINKING)
 	fall.tween_callback(func() -> void:
 		bodies.erase(body)
 		body.queue_free())
