@@ -41,7 +41,7 @@ const TALL_MODELS: Dictionary[Kind, Array] = {
 	Kind.DEAD: ["dead_tree", "dead_tree_far"],
 }
 ## How far away they change, for each choice of [member Settings.woods].
-const CLOSE_BY: Array[float] = [0.0, 34.0, 64.0]
+const CLOSE_BY: Array[float] = [0.0, 48.0, 80.0]
 const TALLEST := 16.0
 ## How far a tree may stand from the middle of its cell, so that they aren't in rows.
 const ASTRAY := 0.55
@@ -63,6 +63,8 @@ class Block:
 	var indices: Dictionary[Vector2i, int] = {}
 	var middle := Vector2.ZERO
 	var model := Model.SIMPLE
+	## Drawn for somebody who is there, whatever the player knows.
+	var revealed := false
 
 
 ## x and z are the middle of a grove, y is its radius.
@@ -80,6 +82,8 @@ var _claims: Dictionary[Vector2i, int] = {}
 ## Trees as drawn. Felled ones stay until the local player sees that they are gone.
 var _looks: Dictionary[Vector2i, Look] = {}
 var _blocks: Dictionary[Vector2i, Block] = {}
+## Decided once, even if the ground moves later on.
+var _kinds: Dictionary[Vector2i, Kind] = {}
 ## Blocks that were in view at the last refresh.
 var _in_view: Dictionary[Vector2i, bool] = {}
 var _is_drawn := false
@@ -90,6 +94,7 @@ func setup(game: Match) -> void:
 	_game = game
 	var random := RandomNumberGenerator.new()
 	random.seed = 1
+	game.terrain.pretend_untouched(true)
 	for grove in groves:
 		_plant(grove, random)
 	if woods:
@@ -104,9 +109,11 @@ func setup(game: Match) -> void:
 			_blocks[key] = Block.new()
 			counts[key] = {}
 		var kind := kind_of(cell)
+		_kinds[cell] = kind
 		_blocks[key].indices[cell] = counts[key].get(kind, 0)
 		counts[key][kind] = _blocks[key].indices[cell] + 1
 		_looks[cell] = Look.HIDDEN
+	game.terrain.pretend_untouched(false)
 	for key in _blocks:
 		var block := _blocks[key]
 		# From the full-size trees, since hidden ones have no size.
@@ -136,6 +143,8 @@ func show_in_person(eyes: Vector3) -> void:
 	var near := CLOSE_BY[Settings.woods]
 	for block: Block in _blocks.values():
 		var away := block.middle.distance_to(Vector2(eyes.x, eyes.z)) - BLOCK
+		if away < VISIBLE_RANGE + BLOCK:
+			_reveal(block, true)
 		# Not back and forth at the same place.
 		var limit := near + (4.0 if block.model == Model.NEAR else 0.0)
 		_change_model(block, Model.SIMPLE if near == 0.0 else Model.NEAR if away < limit else Model.FAR)
@@ -144,6 +153,25 @@ func show_in_person(eyes: Vector3) -> void:
 func show_from_above() -> void:
 	for block: Block in _blocks.values():
 		_change_model(block, Model.SIMPLE)
+		_reveal(block, false)
+
+
+## The ground there has moved.
+func settle(cells: Rect2i) -> void:
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			if _looks.has(Vector2i(x, y)):
+				_draw_tree(Vector2i(x, y), _looks[Vector2i(x, y)])
+
+
+## Woods that nobody has been to can be seen from afar by somebody who stands there, and in the same light as others.
+## From above they stay hidden.
+func _reveal(block: Block, value: bool) -> void:
+	if block.revealed == value:
+		return
+	block.revealed = value
+	for cell in block.indices:
+		_draw_tree(cell, _looks[cell])
 
 
 func _change_model(block: Block, model: Model) -> void:
@@ -163,6 +191,8 @@ static func _simple(kind: Kind) -> Mesh:
 
 ## The same every time. Groves are mostly of one kind, with others at the edges.
 func kind_of(cell: Vector2i) -> Kind:
+	if _kinds.has(cell):
+		return _kinds[cell]
 	var luck := posmod(cell.x * 31 + cell.y * 57 + cell.x * cell.y, 101)
 	if luck % DEAD_TREES == 0:
 		return Kind.DEAD
@@ -398,8 +428,8 @@ func _draw_tree(cell: Vector2i, look: Look) -> void:
 	var block := _blocks[_block_of(cell)]
 	var index := block.indices[cell]
 	var trees := block.trees[kind_of(cell)]
-	trees.set_instance_transform(index, _place_of(cell, 0.0 if look == Look.HIDDEN else _size_of(cell)))
-	trees.set_instance_color(index, LIT if look == Look.LIT else DIMMED)
+	trees.set_instance_transform(index, _place_of(cell, 0.0 if look == Look.HIDDEN and not (block.revealed and _wood.has(cell)) else _size_of(cell)))
+	trees.set_instance_color(index, LIT if look == Look.LIT or block.revealed else DIMMED)
 
 
 ## Varied by cell, so that a tree always looks the same.

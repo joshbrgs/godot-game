@@ -59,6 +59,9 @@ var _last_built: BuildingData
 var _train_index := 0
 ## Whether part of a wall was ordered since placement began; the rest is queued behind it.
 var _wall_started := false
+## Whether the drag that is going on draws a box, and whether it moved the map.
+var _boxing := false
+var _dragged := false
 ## The keep looked at last.
 var _keep_index := -1
 ## The idle worker selected last.
@@ -85,7 +88,7 @@ func pointer() -> Vector2:
 
 ## The mouse drag rectangle, or an empty one when not dragging.
 func drag_rect() -> Rect2:
-	if using_gamepad or not _select_held or pointer().distance_to(_drag_start) < DRAG_THRESHOLD:
+	if using_gamepad or not _select_held or not _boxing or pointer().distance_to(_drag_start) < DRAG_THRESHOLD:
 		return Rect2()
 	return Rect2(_drag_start, pointer() - _drag_start).abs()
 
@@ -191,6 +194,32 @@ func demolish() -> void:
 	for item in selection.items():
 		if item.entity is Building:
 			game.commands.submit(DemolishCommand.new(Match.LOCAL_PLAYER, item.entity_id))
+
+
+## The selected building, if it can be turned and moved.
+func movable() -> Building:
+	var chosen := selected_buildings()
+	return chosen[0] if chosen.size() == 1 and chosen[0].data.can_move() and not chosen[0].breached else null
+
+
+## Turns it on the spot. What stands already and is longer than wide only turns around, since anything else means to
+## take it down; see [method move_building].
+func turn_building() -> void:
+	var building := movable()
+	if building:
+		var is_square := building.data.size.x == building.data.size.y
+		var turns := (building.turns + (2 if building.is_started() and not is_square else 1)) % 4
+		var cells := building.cells if is_square or building.is_started() else game.placement.cells_at(building.data, building.global_position, turns)
+		game.commands.submit(MoveBuildingCommand.new(Match.LOCAL_PLAYER, building.entity_id, cells.position, turns))
+
+
+func move_building() -> void:
+	var building := movable()
+	if building:
+		_select_held = false
+		aiming = Aim.NONE
+		ghost.stop()
+		ghost.start(building.data, building)
 
 
 ## The option that the train button would pick.
@@ -299,7 +328,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"attack_move") and not menu_open and not ghost.is_active():
 		_issue_move(true)
 	if ghost.is_active():
-		if builders_for(ghost.data).is_empty():
+		if game.entities.get_building(ghost.moves) == null if ghost.moves else builders_for(ghost.data).is_empty():
 			ghost.stop()
 		else:
 			var ground: Variant = _ground_under_pointer()
@@ -330,13 +359,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if aiming != Aim.NONE and _handle_aim(event):
 		return
+	var motion := event as InputEventMouseMotion
+	if motion and _select_held and not _boxing and (_dragged or pointer().distance_to(_drag_start) >= DRAG_THRESHOLD):
+		rig.drag(motion.position - motion.relative if _dragged else _drag_start, motion.position)
+		_dragged = true
+		return
 	var held := event is InputEventJoypadButton and Input.is_action_pressed(&"queue")
 	if (event.is_action_pressed(&"lead") and event is InputEventKey) or (held and event.is_action_pressed(&"build_menu")):
 		lead()
 	elif event.is_action_pressed(&"sneak") or (held and event.is_action_pressed(&"cancel")):
 		sneak()
 	elif event.is_action_pressed(&"raise_ladder") or (held and event.is_action_pressed(&"select_army")):
-		raise_ladder()
+		if ladder_wall():
+			raise_ladder()
+		else:
+			lay_trap()
 	elif event.is_action_pressed(&"details") or (held and event.is_action_pressed(&"go_home")):
 		details = not details
 	elif event.is_action_pressed(&"cancel"):
@@ -353,7 +390,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cycle_building(1 if ghost.is_active() else 0)
 	elif ghost.is_active() and _handle_placement(event):
 		pass
+	elif event.is_action_pressed(&"build_rotate") and movable():
+		if Input.is_action_pressed(&"queue"):
+			move_building()
+		else:
+			turn_building()
 	elif event.is_action_pressed(&"select"):
+		_boxing = Settings.drag_map == 0 or Input.is_action_pressed(&"queue")
+		_dragged = false
 		_select_held = true
 		_select_time = 0.0
 		_drag_start = pointer()
@@ -455,6 +499,10 @@ func _confirm_placement() -> void:
 	if ghost.result != PlacementSystem.Result.OK:
 		EventBus.notice.emit(Match.LOCAL_PLAYER, PlacementSystem.describe(ghost.result))
 		return
+	if ghost.moves:
+		game.commands.submit(MoveBuildingCommand.new(Match.LOCAL_PLAYER, ghost.moves, ghost.cells.position, ghost.turns))
+		ghost.stop()
+		return
 	var queued := Input.is_action_pressed(&"queue")
 	game.commands.submit(BuildCommand.new(Match.LOCAL_PLAYER, builders_for(ghost.data),
 			ghost.data.id, ghost.cells.position, ghost.turns, queued))
@@ -469,7 +517,7 @@ func _confirm_wall() -> void:
 		return
 	var queued := _wall_started or Input.is_action_pressed(&"queue")
 	game.commands.submit(BuildWallCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(true),
-			ghost.data.id, ghost.line[0], ghost.line[-1], queued))
+			ghost.data.id, ghost.line[0], ghost.line[-1], queued, Earthworks.LIFTS[ghost.turns] if ghost.data.is_earthwork else 0.0))
 	_wall_started = true
 	ghost.end_line()
 
@@ -506,7 +554,7 @@ func _finish_select() -> void:
 	var box := drag_rect()
 	var painted := is_painting()
 	_select_held = false
-	if painted:
+	if painted or _dragged:
 		return
 	var adding := Input.is_action_pressed(&"queue")
 	if box.has_area():
@@ -627,8 +675,8 @@ func _set_rally() -> void:
 
 func _issue_move(aggressive: bool, patrol := false) -> void:
 	var ids := selection.unit_ids()
-	var ground: Variant = _ground_under_pointer()
-	if ground != null and not ids.is_empty():
+	var ground := _place_under_pointer()
+	if not ids.is_empty():
 		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, ground,
 				Input.is_action_pressed(&"queue") and not patrol, aggressive)
 		command.patrol = patrol
@@ -725,6 +773,18 @@ func raise_ladder() -> void:
 	if wall:
 		game.commands.submit(RaiseLadderCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), wall.entity_id))
 		_next_wall_look = 0.0
+
+
+## Whether one of the selected squads stands close to a road.
+func can_lay_trap() -> bool:
+	return Array(selection.unit_ids()).any(func(id: int) -> bool:
+		var unit := game.entities.get_unit(id)
+		return TrapSystem.may_lay(unit) and game.traps.spot_near(unit.global_position) != null)
+
+
+func lay_trap() -> void:
+	if can_lay_trap():
+		game.commands.submit(LayTrapCommand.new(Match.LOCAL_PLAYER, selection.unit_ids()))
 
 
 ## They buy horses or mount up, or get off if they all ride already.
@@ -871,6 +931,18 @@ func _screen_position(entity: Node3D) -> Vector2:
 func _ground_under_pointer() -> Variant:
 	return game.terrain.intersect_ray(
 			rig.camera.project_ray_origin(pointer()), rig.camera.project_ray_normal(pointer()))
+
+
+## The same, or the closest place on the map if that is beyond its edge.
+func _place_under_pointer() -> Vector3:
+	var ground: Variant = _ground_under_pointer()
+	if ground != null:
+		return ground
+	var from := rig.camera.project_ray_origin(pointer())
+	var way := rig.camera.project_ray_normal(pointer())
+	var at := from + way * (-from.y / way.y if way.y < -0.01 else game.terrain.size * 2.0)
+	var area := game.terrain.bounds().grow(-1.0)
+	return Vector3(clampf(at.x, area.position.x, area.end.x), 0, clampf(at.z, area.position.y, area.end.y))
 
 
 func _raycast(mask: int) -> Dictionary:

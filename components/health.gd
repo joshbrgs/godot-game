@@ -8,6 +8,8 @@ signal died
 ## Down to nothing, but not destroyed; see [member stands].
 signal gave_in(attacker_id: int)
 
+const NOTHING := 0.01
+
 var entity: Node3D
 var entity_id: int
 var owner_id: int
@@ -49,6 +51,8 @@ func take_damage(amount: float, attacker_id: int) -> void:
 	if is_dead() or sealed:
 		return
 	current = maxf(current - amount * (1.0 - protection), 1.0 if stands else 0.0)
+	if current < NOTHING: # Rounding would keep somebody alive whose last soldier has fallen.
+		current = 0.0
 	changed.emit()
 	damaged.emit(attacker_id)
 	if is_dead():

@@ -53,7 +53,7 @@ func test_blows_land_on_who_is_ahead() -> void:
 	_blow(unit, 0.0)
 	await _ticks(2)
 	var full := enemy.health.maximum - enemy.health.current - light
-	_check(light > 0.0 and is_equal_approx(full, light * 3.0), "a full swing hits harder, %.1f and %.1f" % [light, full])
+	_check(light > 0.0 and is_equal_approx(full, light * LedState.STRONGEST / LedState.WEAKEST), "a full swing hits harder, %.1f and %.1f" % [light, full])
 
 
 func test_arrows_fly_where_aimed_and_run_out() -> void:

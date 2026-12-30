@@ -1,5 +1,17 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_1.res" id="hs11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/elves_house_1_1.res" id="hf11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_2.res" id="hs12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/elves_house_1_2.res" id="hf12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_3.res" id="hs13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/elves_house_1_3.res" id="hf13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_1.res" id="hs21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/elves_house_2_1.res" id="hf21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_2.res" id="hs22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/elves_house_2_2.res" id="hf22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_3.res" id="hs23"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/elves_house_2_3.res" id="hf23"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="1"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="3"]
@@ -42,7 +54,7 @@ applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &
 script = ExtResource("2")
 stat = 2
 amount = -0.1
-applies_to = Array[StringName]([&"keep", &"barracks", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
+applies_to = Array[StringName]([&"keep", &"barracks", &"archery_range", &"smithy", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
 
 [resource]
 script = ExtResource("1")
@@ -51,7 +63,7 @@ display_name = "The Elves"
 description = "The finest archers, at home where it is quiet. Glade Wardens replace Archers, Stag Riders replace Riders. Archers do 8% more damage and magic hurts the army 15% less, but buildings have 10% less health."
 units = Dictionary[StringName, ExtResource("3")]({&"archer": ExtResource("u0"), &"rider": ExtResource("u1")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
-models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4")})
+models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4")})
 wood = Color(1.2, 1.22, 1.15, 1)
 stone = Color(1.1, 1.18, 1.08, 1)

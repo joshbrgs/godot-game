@@ -103,6 +103,11 @@ func is_machine() -> bool:
 	return is_boat or is_caravan or scales_walls or (attack != null and attack.siege)
 
 
+## Made for sieges, and too large to be mended in passing. Not ladders.
+func is_engine() -> bool:
+	return is_machine() and not is_boat and not is_caravan and not is_ladder()
+
+
 func can_sneak() -> bool:
 	return not is_machine() and not is_lord and armor != AttackData.Armor.CAVALRY
 

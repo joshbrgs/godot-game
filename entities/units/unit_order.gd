@@ -39,6 +39,14 @@ static func dock(wall_id: int) -> UnitOrder:
 	return order
 
 
+## Dig a trap into the road there.
+static func lay_trap(at: Vector3) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Lay"
+	order.position = at
+	return order
+
+
 ## Put a ladder up at an enemy wall.
 static func raise_ladder(wall_id: int) -> UnitOrder:
 	var order := UnitOrder.new()

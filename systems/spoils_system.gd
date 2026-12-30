@@ -12,6 +12,8 @@ const INTERVAL := 15
 const PURSE := 0.15
 const PER_RANK := 0.2
 ## How likely armour that a smith can make is still good, for each piece.
+## Of the wood in a siege engine that lies there once it is broken.
+const WRECK := 0.3
 const INTACT := 0.35
 const ARROWS_EACH := 3
 ## Share of what a building cost that can be saved from the ruins, and gold for each villager who lived there.
@@ -288,6 +290,9 @@ func _on_unit_lost(unit: Unit) -> void:
 	if unit.data.meat > 0:
 		drop(unit.global_position, {food = float(unit.data.meat)})
 		return
+	if unit.data.is_engine():
+		drop(unit.global_position, {wood = roundf(unit.data.cost.wood * WRECK)})
+		return
 	if unit.haul and not unit.data.is_caravan:
 		drop(unit.global_position, unit.haul)
 		unit.haul = {}
@@ -301,7 +306,7 @@ func _on_unit_lost(unit: Unit) -> void:
 
 func _on_building_lost(building: Building) -> void:
 	var data := building.data
-	if not building.is_complete() or data.is_road or data.is_bridge or data.walkway > 0.0 or data.is_effigy or data.is_cemetery or data.is_camp:
+	if not building.is_complete() or data.is_road or data.is_earthwork or data.is_bridge or data.walkway > 0.0 or data.is_effigy or data.is_cemetery or data.is_camp:
 		return
 	drop(building.global_position, _worth(building, RUBBLE))
 

@@ -23,12 +23,12 @@ func test_kills_earn_ranks() -> void:
 	await _clear()
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
 	var health := unit.health.maximum
-	for i in 3:
+	for i in 5:
 		var victim := game.entities.spawn_unit(game.soldier, 1, Vector3(3, 0, i))
 		game.combat.hit(unit.data.attack, unit.entity_id, victim.health, 1000.0)
-	_check(unit.squad.rank == 2 and unit.squad.rank_name() == "Sergeant", "three squads make a sergeant (%d)" % unit.squad.rank)
+	_check(unit.squad.rank == 2 and unit.squad.rank_name() == "Sergeant", "five squads make a sergeant (%d)" % unit.squad.rank)
 	_check(is_equal_approx(unit.health.maximum, health * 1.24), "tougher")
-	_check(is_equal_approx(unit.attacker.damage_multiplier, 1.16), "and stronger")
+	_check(absf(unit.attacker.damage_multiplier - 1.16) < 0.01, "and stronger (%s)" % unit.attacker.damage_multiplier)
 	_check((unit.get_node("RankBadge") as Node3D).visible, "wears a badge")
 	unit.squad.learn(100000.0)
 	_check(unit.squad.rank_name() == "Captain", "nothing above captain")

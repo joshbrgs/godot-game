@@ -63,6 +63,7 @@ func setup(game: Match) -> void:
 	_game = game
 	game.combat.harmed.connect(_on_harmed)
 	game.entities.building_lost.connect(_on_building_lost)
+	game.entities.unit_lost.connect(_on_unit_lost)
 
 
 ## How much faster something of that length tips after [param delta] seconds: like a pendulum on its head, slowly at first.
@@ -111,10 +112,17 @@ func topples(building: Building) -> bool:
 	return building.data.is_line() and not building.data.is_rampart() and push_on(building) != Vector3.ZERO
 
 
+## Away from whoever broke it, or else backwards.
+func push_on_engine(engine: Unit) -> Vector3:
+	var striker := _game.entities.get_health(engine.last_attacker)
+	var away := (engine.global_position - striker.entity.global_position) * Vector3(1, 0, 1) if striker else Vector3.ZERO
+	return away.normalized() if away.length() > 0.1 else (engine.global_basis.z * Vector3(1, 0, 1)).normalized()
+
+
 ## Whether there is anything to come down.
 func breaks(building: Building) -> bool:
 	var data := building.data
-	return not (data.is_road or data.is_bridge or data.capturable) and building.has_begun()
+	return not (data.is_road or data.is_earthwork or data.is_bridge or data.capturable) and building.has_begun()
 
 
 func _physics_process(delta: float) -> void:
@@ -181,6 +189,22 @@ func _on_building_lost(building: Building) -> void:
 	(func() -> void: # Others want to know, too.
 		_struck_by.erase(building.entity_id)
 		_struck_from.erase(building.entity_id)).call_deferred()
+
+
+## A siege tower comes down on whoever stands there.
+func _on_unit_lost(unit: Unit) -> void:
+	if not unit.data.is_engine() or not unit.data.scales_walls:
+		return
+	var fall := Fall.new()
+	fall.at = unit.global_position
+	fall.way = push_on_engine(unit)
+	fall.length = unit.data.body_mesh.get_aabb().end.y * unit.data.soldier_scale
+	fall.width = unit.data.radius
+	fall.harm = WALL_HARM
+	fall.hits = WALL_HITS
+	fall.culprit = unit.last_attacker
+	fall.left = time_to_fall(fall.length)
+	_begin(fall)
 
 
 func _come_down(building: Building) -> void:

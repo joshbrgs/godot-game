@@ -56,7 +56,7 @@ func test_soldiers_grow_up_on_their_deeds() -> void:
 	for i in 3:
 		game.burials.bury(0, [_dead(0)], keep.global_position)
 	game.burials.inspire(plain, keep)
-	_check(is_equal_approx(plain.squad.experience, 0.27 * plain.data.cost.total()) and plain.squad.rank == 0, "a little for each, %.0f" % plain.squad.experience)
+	_check(is_equal_approx(plain.squad.experience, 0.27 * Squad.THRESHOLDS[1] * plain.data.cost.total()) and plain.squad.rank == 0, "a little for each, %.0f" % plain.squad.experience)
 	for i in 30:
 		game.burials.bury(0, [_dead(0)], keep.global_position)
 	_check(game.burials.honour_at(keep) == BurialSystem.MOST_HONOUR, "never a whole rank")

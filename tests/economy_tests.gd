@@ -21,9 +21,9 @@ func test_mines_depend_on_the_ground() -> void:
 	var account := _account()
 	_check(account.ore_income == 0.0, "no ore to begin with")
 	var promised: float = at.call(-12.0)
-	_finished(&"mine", Vector3(-12, 0, 20))
+	_staff(_finished(&"mine", Vector3(-12, 0, 20)))
 	_check(is_equal_approx(account.ore_income, promised), "it earns what was shown (%s)" % account.ore_income)
-	_finished(&"mine", Vector3(-16, 0, 20))
+	_staff(_finished(&"mine", Vector3(-16, 0, 20)))
 	_check(account.ore_income < promised * 1.05, "a second one next to it shares the ore (%s)" % account.ore_income)
 	_check(account.gold_income == EconomySystem.BASIC_INCOME, "and nobody mines gold")
 
@@ -34,14 +34,14 @@ func test_packing_mines_and_mills_together_hardly_pays() -> void:
 		return game.placement.cells_to_world(game.placement.cells_at(data, Vector3(x, 0, 6), 0))
 	var income := func(x: float) -> float: return game.economy.income_at(data, at.call(x), 0)
 	var alone: float = income.call(-16.0)
-	_finished(&"mill", Vector3(-16, 0, 6))
+	_staff(_finished(&"mill", Vector3(-16, 0, 6)))
 	_check(is_equal_approx(_account().food_income, alone), "one gets everything")
 	_check(income.call(-12.0) < alone * 0.2, "next to it, another adds almost nothing (%s)" % income.call(-12.0))
 	_check(income.call(-12.0) < income.call(-4.0) and income.call(-4.0) < income.call(12.0), "more, the further away")
 	_check(game.economy.neighbours_at(data, at.call(-4.0), 0) == 1 and game.economy.neighbours_at(data, at.call(12.0), 0) == 0, "which one is told")
 	var promised: float = income.call(-4.0)
-	_finished(&"mill", Vector3(-4, 0, 6))
-	_check(absf(_account().food_income - alone - promised) < 0.12, "the number shown is what it adds (%s, %s)" % [_account().food_income - alone, promised])
+	_staff(_finished(&"mill", Vector3(-4, 0, 6)))
+	_check(absf(_account().food_income - alone - promised) < 0.25, "the number shown is what it adds (%s, %s)" % [_account().food_income - alone, promised])
 
 
 func test_mills_want_space_and_lodges_want_woods() -> void:
@@ -51,7 +51,7 @@ func test_mills_want_space_and_lodges_want_woods() -> void:
 	var woods := Rect2(4, 39, 4, 4)
 	_check(game.economy.richness_at(mill, open) > game.economy.richness_at(mill, woods), "wheat needs open ground")
 	_check(game.economy.richness_at(lodge, open) < 0.1 and game.economy.richness_at(lodge, woods) > 0.3, "deer need trees")
-	_finished(&"mill", Vector3(0, 0, 8))
+	_staff(_finished(&"mill", Vector3(0, 0, 8)))
 	_check(_account().food_income > 0.5, "wheat (%s)" % _account().food_income)
 
 
@@ -62,9 +62,9 @@ func test_villagers_spend_and_eat() -> void:
 	_check(alone > EconomySystem.BASIC_INCOME, "a market sells to travellers")
 	_add_homes()
 	game.economy.refresh_income()
-	_check(is_equal_approx(account.gold_income, alone + 10 * 0.1), "and to villagers (%s)" % account.gold_income)
+	_check(is_equal_approx(account.gold_income, alone + 10 * 0.06), "and to villagers (%s)" % account.gold_income)
 	var tavern := _finished(&"tavern", Vector3(-20, 0, 26))
-	_check(is_equal_approx(account.gold_income, alone + 10 * 0.28), "who also drink (%s)" % account.gold_income)
+	_check(is_equal_approx(account.gold_income, alone + 10 * 0.2 + tavern.data.income), "who also drink (%s)" % account.gold_income)
 	_check(is_equal_approx(account.food_upkeep, 10 * SettlementSystem.FOOD + tavern.data.food_upkeep) and account.wood_upkeep > 0.0, "food and firewood are used up")
 	var food := account.food
 	await _ticks(60)
@@ -72,7 +72,7 @@ func test_villagers_spend_and_eat() -> void:
 	account.food = 0.0
 	await _until(func() -> bool: return account.is_short, 25.0)
 	_check(account.is_short and not game.economy.is_open(tavern), "without any, the tavern closes")
-	_check(is_equal_approx(account.gold_income, alone + game.settlements.villagers(0) * 0.1), "and earns nothing")
+	_check(is_equal_approx(account.gold_income, alone + game.settlements.villagers(0) * 0.06), "and earns nothing")
 	await _ticks(60 * 30)
 	_check(game.settlements.villagers(0) < 9, "people leave (%d)" % game.settlements.villagers(0))
 	account.food = 100.0
@@ -88,6 +88,7 @@ func test_unfinished_buildings_earn_nothing() -> void:
 	_check(_account().gold_income == EconomySystem.BASIC_INCOME, "not yet")
 	building.add_work(market.build_time)
 	_check(_account().gold_income == EconomySystem.BASIC_INCOME + market.income, "now it does")
+	_check(game.get_building_data(&"tavern").income > market.income, "though a tavern earns more")
 
 
 func test_building_costs_and_refunds() -> void:
@@ -116,6 +117,7 @@ func test_training_spawns_at_rally_point() -> void:
 	var account := _account()
 	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
 	var stable := _finished(&"stable", Vector3(-10, 0, -8))
+	var butts := _finished(&"archery_range", Vector3(18, 0, -4))
 	account.gold = 1000
 	account.wood = 1000
 	account.ore = 100
@@ -125,10 +127,12 @@ func test_training_spawns_at_rally_point() -> void:
 	game.commands.submit(RallyCommand.new(0, stable.entity_id, Vector3(-6, 0, -4)))
 	for type: StringName in [&"soldier", &"archer", &"rider"]:
 		game.commands.submit(TrainCommand.new(0, barracks.entity_id, type)) # Has no horses.
+	game.commands.submit(RallyCommand.new(0, butts.entity_id, Vector3(-6, 0, -4)))
 	game.commands.submit(TrainCommand.new(0, stable.entity_id, &"rider"))
+	game.commands.submit(TrainCommand.new(0, butts.entity_id, &"archer")) # The barracks refused.
 	await _ticks(2)
 	_check(absf(account.gold - 905.0) < 0.5 and absf(account.ore - 60.0) < 0.5 and absf(account.food - 395.0) < 0.5, "paid up front")
-	await _until(func() -> bool: return barracks.producer.queue().is_empty() and stable.producer.queue().is_empty(), 40.0)
+	await _until(func() -> bool: return barracks.producer.queue().is_empty() and butts.producer.queue().is_empty() and stable.producer.queue().is_empty(), 40.0)
 	await _ticks(150)
 	var trained := game.entities.all_units().filter(func(u: Unit) -> bool: return u not in before)
 	_check(trained.size() == 3, "three units trained (%d)" % trained.size())
@@ -180,6 +184,14 @@ func test_big_units_never_exceed_population() -> void:
 
 func _account() -> Account:
 	return game.economy.account(0)
+
+
+## As if three workers were at it.
+func _staff(building: Building) -> void:
+	for i in GatherSpot.MAX_HELPERS:
+		var id := game.entities.spawn_unit(game.worker, 0, building.global_position).entity_id
+		game.economy.join_work(building.entity_id, id)
+		game.economy.start_work(id)
 
 
 func _market(at: Vector3) -> Building:

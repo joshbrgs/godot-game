@@ -8,6 +8,9 @@ extends Node
 
 signal paid(player_id: int)
 
+## A mine or mill only yields something while workers are there: each brings in this much of what it says.
+const PER_HAND := 0.7
+
 ## Mines, mills and the like draw on the land around them. Right next to each other, two of a kind
 ## share it all and bring in no more than one. The further apart, the less they share, until
 ## at the second distance each has its own.
@@ -28,16 +31,18 @@ const SHOPPING_RADIUS := 32.0
 const TREE_CLICK_RADIUS := 2.5
 const WORK_CLICK_RADIUS := 4.0
 ## Chopping near a lumber yard goes faster by this much.
-const LUMBER_YARD_BONUS := 0.5
+const LUMBER_YARD_BONUS := 1.5
 const LUMBER_YARD_RADIUS := 22.0
 ## Gold per second everyone gets, so that nobody can spend themselves into a dead end.
 const BASIC_INCOME := 1.0
 
 ## Workers a player can have, including those in training. Keep upgrades raise it.
-const WORKER_LIMIT := 8
+const WORKER_LIMIT := 14
 
 ## Most units a player can have, however many homes.
 @export var population_limit := 60
+## So many squads on each section of rampart don't count as part of the army.
+const POSTS := 1
 @export var starting_gold := 350
 @export var starting_wood := 250
 @export var starting_ore := 50
@@ -52,6 +57,8 @@ var _accounts: Array[Account] = []
 var _deposits_by_square: Dictionary[Vector2i, PackedVector3Array] = {}
 ## Unit ids by place around each mine or mill; 0 is free.
 var _helpers: Dictionary[int, Array] = {}
+## Those of them who have arrived.
+var _present: Dictionary[int, bool] = {}
 
 
 func setup(game: Match, player_count: int) -> void:
@@ -131,6 +138,8 @@ func income_at(data: BuildingData, area: Rect2, owner_id: int, own_id := 0) -> f
 				var before := _crowding(others, other.footprint, other.entity_id)
 				total -= data.income * other.richness * (1.0 / before - 1.0 / (before + overlap))
 		total = maxf(total, 0.0)
+		if data.takes_helpers: # With everybody there, for one that isn't built yet.
+			total *= PER_HAND * (hands_at(own_id) if own_id else float(GatherSpot.MAX_HELPERS))
 	if data.spending > 0.0:
 		for home in _game.entities.all_buildings():
 			if (home.owner_id == owner_id and home.villagers() > 0
@@ -168,8 +177,10 @@ func refresh_income() -> void:
 			if building.data.income > 0.0:
 				earning.append(building)
 	for building in earning:
-		_earn(building, building.data.income * building.richness / _crowding(
-				_rivals(earning, building.data, building.owner_id), building.footprint, building.entity_id))
+		var worked := PER_HAND * hands_at(building.entity_id) if building.data.takes_helpers else 1.0
+		if worked > 0.0:
+			_earn(building, worked * building.data.income * building.richness / _crowding(
+					_rivals(earning, building.data, building.owner_id), building.footprint, building.entity_id))
 	for home in homes:
 		# One of each kind: a market to shop at, and a tavern to drink in.
 		var nearest: Dictionary[StringName, Building] = {}
@@ -249,14 +260,38 @@ func nearest_boathouse(player_id: int, from: Vector3) -> Building:
 	return best
 
 
-## Living units, also those inside buildings and boats, plus those in training.
+## Living units, also those aboard boats, plus those in training. Whoever is posted somewhere doesn't count, see
+## [method posted]: buildings and walls have a limit of their own.
 func population(player_id: int) -> int:
 	var total := 0
 	for unit in _game.entities.units_of(player_id):
 		total += unit.data.population + unit.population_aboard()
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
-			total += building.producer.queued_population() + building.garrison.population()
+			total += building.producer.queued_population()
+	return total - _on_walls(player_id)
+
+
+## Who is on guard in buildings and on ramparts.
+func posted(player_id: int) -> int:
+	var total := _on_walls(player_id)
+	for building in _game.entities.all_buildings():
+		if building.owner_id == player_id:
+			total += building.garrison.population()
+	return total
+
+
+## Squads that stand on their own rampart, as many as each section has room for.
+func _on_walls(player_id: int) -> int:
+	var total := 0
+	var taken: Dictionary[int, int] = {}
+	for unit in _game.entities.units_of(player_id):
+		if unit.data.attack == null or unit.data.is_machine() or unit.mover.is_moving():
+			continue
+		var section := _game.combat.rampart_below(unit.global_position)
+		if section and section.owner_id == player_id and taken.get(section.entity_id, 0) < POSTS:
+			taken[section.entity_id] = taken.get(section.entity_id, 0) + 1
+			total += unit.data.population
 	return total
 
 
@@ -357,10 +392,48 @@ func leave_work(building_id: int, unit_id: int) -> void:
 	var places: Array = _helpers.get(building_id, [])
 	if unit_id in places:
 		places[places.find(unit_id)] = 0
+	if _present.erase(unit_id):
+		refresh_income()
+
+
+## Once it stands there and begins.
+func start_work(unit_id: int) -> void:
+	if not _present.has(unit_id):
+		_present[unit_id] = true
+		refresh_income()
+
+
+## Workers who are at it there, those who know their trade better counting for more.
+func hands_at(building_id: int) -> float:
+	var total := 0.0
+	for id: int in _helpers.get(building_id, []):
+		var unit := _game.entities.get_unit(id) if _present.has(id) else null
+		if unit and not unit.health.is_dead():
+			total += unit.gather_speed(_game.entities.get_building(building_id).data.income_kind) / unit.data.gather_rate
+	return total
+
+
+## Workers who are there or on their way.
+func crew_of(building: Building) -> int:
+	if building.data.speeds_chopping:
+		return _game.entities.units_of(building.owner_id).filter(func(u: Unit) -> bool:
+			return u.order != null and u.order.state == &"Gather" and u.order.kind == Account.Kind.WOOD and building.distance_to(u.order.position) < LUMBER_YARD_RADIUS).size()
+	return _helpers.get(building.entity_id, []).filter(func(id: int) -> bool: return _game.entities.get_unit(id) != null).size()
+
+
+## The closest mine or mill where somebody is missing, of any kind or just one, or null.
+func short_of_hands(player_id: int, point: Vector3, radius: float, kind := -1) -> Building:
+	var best: Building = null
+	for building in _game.entities.all_buildings():
+		if (building.owner_id == player_id and building.data.takes_helpers and building.is_complete() and (kind < 0 or building.data.income_kind == kind)
+				and crew_of(building) < GatherSpot.MAX_HELPERS and building.distance_to(point) < radius
+				and (best == null or building.distance_to(point) < best.distance_to(point))):
+			best = building
+	return best
 
 
 func _free_place(building_id: int, unit_id: int) -> int:
-	var places: Array = _helpers.get_or_add(building_id, [0, 0, 0, 0])
+	var places: Array = _helpers.get_or_add(building_id, [0, 0, 0])
 	if unit_id in places:
 		return places.find(unit_id)
 	for i in GatherSpot.MAX_HELPERS:
@@ -374,6 +447,9 @@ func gatherable_at(player_id: int, point: Vector3) -> Variant:
 	for kind: Account.Kind in [Account.Kind.ORE, Account.Kind.FOOD]:
 		if workplace_near(point, kind, player_id, WORK_CLICK_RADIUS):
 			return kind
+	var yard := _game.entities.get_building(_game.placement.building_id_at(point))
+	if yard and yard.data.speeds_chopping and yard.owner_id == player_id and yard.is_complete():
+		return Account.Kind.WOOD
 	if _game.forest.nearest(player_id, point, TREE_CLICK_RADIUS) != null:
 		return Account.Kind.WOOD
 	return null

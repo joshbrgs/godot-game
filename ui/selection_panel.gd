@@ -21,6 +21,8 @@ var _queue_shown: Array[UnitData] = []
 var _stance_buttons: Array[Button] = []
 var _release: Button
 var _raze: Button
+var _turn: Button
+var _move: Button
 var _land: Button
 var _gate: Button
 var _inside: Button
@@ -30,6 +32,7 @@ var _sneak: Button
 var _ride: Button
 var _lead: Button
 var _ladder: Button
+var _trap: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
@@ -64,12 +67,18 @@ func _ready() -> void:
 	_ride.pressed.connect(func() -> void: controller.ride())
 	_ladder = _add_order(preload("res://art/icons/symbols/ladder.svg"), "Raise a ladder at the nearest enemy wall (30 wood). Everyone can climb it, until defenders push it over (J)")
 	_ladder.pressed.connect(func() -> void: controller.raise_ladder())
+	_trap = _add_order(preload("res://art/icons/symbols/trap.svg"), "Lay a trap on the road here (15 wood). Enemies only see it when they sneak (J)")
+	_trap.pressed.connect(func() -> void: controller.lay_trap())
 	_lead = _add_order(preload("res://art/icons/symbols/lead.svg"), "Lead them in person, in first person (Enter)")
 	_lead.pressed.connect(func() -> void: controller.lead())
 	_release = _add_action("Send out", "The garrison leaves the building (X)")
 	_release.pressed.connect(func() -> void: controller.stop())
 	_raze = _add_action("Raze", "Tear it down, so that nobody has it. All that it is worth lies there in a heap, and has to be brought to another keep. Honourable lords won't like it (Delete)")
 	_raze.pressed.connect(func() -> void: controller.demolish())
+	_turn = _add_action("Turn", "Turn it on the spot (R)")
+	_turn.pressed.connect(func() -> void: controller.turn_building())
+	_move = _add_action("Move", "")
+	_move.pressed.connect(func() -> void: controller.move_building())
 	_land = _add_action("Land", "Everyone aboard gets off here. Or send the boat to a place on land")
 	_land.pressed.connect(func() -> void: controller.land())
 	_gate = _add_action("Gate", "Opens by itself for your own units, stands open to everybody, or is barred to all (V)")
@@ -123,6 +132,12 @@ func _process(_delta: float) -> void:
 	_release.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool:
 		return b.garrison.size() > 0 and b.producer.queue().is_empty())
 	_raze.visible = not placing and controller.selected_buildings().any(func(b: Building) -> bool: return b.needs_lord())
+	var movable := controller.movable() if not placing else null
+	_turn.visible = movable != null
+	_move.visible = movable != null
+	if movable:
+		var price := MoveBuildingCommand.price_of(movable)
+		_move.tooltip_text = "Put it somewhere else (Shift R). %s" % ("Workers take it down and build it again for %s" % price.describe() if price.total() > 0 else "Nobody has begun yet, so that costs nothing")
 	_land.visible = not placing and not controller.laden_boats().is_empty()
 	_inside.visible = not placing and controller.enterable() != null
 	var cursed := controller.cursed()
@@ -145,6 +160,7 @@ func _process(_delta: float) -> void:
 	if horsemen:
 		_ride.tooltip_text = _horse_text(horsemen)
 	_ladder.visible = not placing and controller.ladder_wall() != null
+	_trap.visible = not placing and controller.can_lay_trap()
 	_lead.visible = Array(controller.selection.unit_ids()).any(func(id: int) -> bool:
 		return game.entities.get_unit(id).data.can_be_led())
 	_show_abilities()
@@ -252,6 +268,10 @@ func _show_building(building: Building) -> Array[UnitData]:
 	if seen and own and building.is_complete() and building.data.earns():
 		_info.text = "+%.1f %s a second%s\n" % [game.economy.income_at(building.data, building.footprint, building.owner_id, building.entity_id) * building.income_multiplier(),
 				Account.NAMES[building.data.income_kind], "" if game.economy.is_open(building) else ", but closed: no food or firewood"] + _info.text
+	if seen and own and building.is_complete() and (building.data.takes_helpers or building.data.speeds_chopping):
+		var crew := game.economy.crew_of(building)
+		_info.text = (("%d workers chop around it. Right-click it with workers to send more\n" % crew) if building.data.speeds_chopping
+				else "%d of %d workers%s\n" % [crew, GatherSpot.MAX_HELPERS, ". Right-click it with workers to send them here" if crew < GatherSpot.MAX_HELPERS else ""]) + _info.text
 	if seen and own:
 		_info.text = _garrison_lines(building) + _info.text
 	if seen and own and building.is_complete() and building.is_gate():
@@ -317,8 +337,9 @@ func _show_placement(data: BuildingData) -> void:
 				if controller.ghost.is_drawing() else "Hold and drag\n" + _more(data.description))
 	elif data.earns():
 		var area := game.placement.cells_to_world(controller.ghost.cells)
-		_info.text = "+%.1f %s a second here%s\n%s" % [
+		_info.text = "+%.1f %s a second here%s%s\n%s" % [
 			game.economy.income_at(data, area, Match.LOCAL_PLAYER), Account.NAMES[data.income_kind],
+			" with %d workers" % GatherSpot.MAX_HELPERS if data.takes_helpers else "",
 			_quality(game.economy.richness_at(data, area)) if data.source != BuildingData.Source.NOTHING else "",
 			_crowding(data, area) + _more(data.description)]
 

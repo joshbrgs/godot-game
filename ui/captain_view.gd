@@ -5,6 +5,8 @@ extends Control
 const TINT := Color(0.95, 0.9, 0.7)
 ## What the edge of the view looks like for those with a curse.
 const FEVER := Color("9ab05a")
+## From this much of one's own health on, everything turns red.
+const BADLY_HURT := 0.4
 const BLOODY := Color("b01020")
 const BEASTLY := Color("e09a30")
 const HURT := Color("d8574a")
@@ -114,9 +116,9 @@ func _process(delta: float) -> void:
 	_hidden.visible = unit != null and unit.sneaking
 	_use.visible = unit != null
 	if unit:
-		if unit.health.current < _last_health - 0.01:
+		if unit.health.current + unit.vigour * unit.health.maximum < _last_health - 0.01:
 			_flash_left = FLASH_TIME
-		_last_health = unit.health.current
+		_last_health = unit.health.current + unit.vigour * unit.health.maximum
 		var parts := PackedStringArray(["%s, %s" % [unit.squad.rank_name(), unit.data.display_name], "%d of %d" % [unit.squad.alive, unit.squad.size]])
 		var led := captain.led()
 		if led:
@@ -135,6 +137,10 @@ func _process(delta: float) -> void:
 				parts.append("%d arrows" % unit.arrows)
 			if unit.squad.skill(kind) > 0:
 				parts.append("%s %d" % [Squad.CRAFTS[kind], unit.squad.skill(kind)])
+		if unit.shield_fraction() > 0.0 and unit.shield_fraction() < 0.95:
+			parts.append("Shield %d%%" % ceili(unit.shield_fraction() * 100.0))
+		elif unit.shields_broken or unit.own_shield_broken:
+			parts.append("Shield broken")
 		if unit.haul:
 			parts.append("Carrying " + CargoSystem.describe(unit.haul))
 		if unit.curse:
@@ -144,8 +150,8 @@ func _process(delta: float) -> void:
 		if unit.mood != Unit.Mood.STEADY:
 			parts.append(Unit.MOOD_NAMES[unit.mood])
 		_status.text = "    ".join(parts)
-		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   B: sneak   Y: ability   Back: let go" if controller.using_gamepad
-				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability   Enter: let go")
+		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   B: sneak   Y: ability" if controller.using_gamepad
+				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability")
 		if unit.is_changed():
 			_keys.text = _keys.text.replace("other weapon", "change back").replace("ability", "howl")
 		if game.outlaw.active:
@@ -210,14 +216,37 @@ func _draw() -> void:
 		var angle := atan2(way.z, way.x)
 		draw_arc(center, BEARING, angle - BEARING_WIDTH, angle + BEARING_WIDTH, 12, Color(bearing[3], strength * 0.85), 3.0 + 4.0 * strength, true)
 	var bar := Rect2(center.x - 150.0, size.y - 98.0, 300.0, 10.0)
+	# One's own wounds in full, and what is left of the others as a thin line at the bottom.
+	var alone := unit.squad.alive == 1
+	var own := unit.health.fraction() if alone else unit.vigour
 	draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * unit.health.fraction(), bar.size.y)),
-			PictureTile.HURT.lerp(PictureTile.HEALTHY, smoothstep(0.25, 0.75, unit.health.fraction())))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * own, bar.size.y)),
+			PictureTile.HURT.lerp(PictureTile.HEALTHY, smoothstep(0.25, 0.75, own)))
+	if own < BADLY_HURT:
+		for i in 8:
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-i * 12.0), Color(BLOODY, 0.3 * (1.0 - own / BADLY_HURT) * (1.0 - i / 8.0)), false, 12.0)
+	if not alone:
+		var others := Rect2(bar.position + Vector2(0, 24), Vector2(bar.size.x, 4))
+		draw_rect(others.grow(1.5), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(others.position, Vector2(others.size.x * unit.health.fraction(), others.size.y)), Color(TINT, 0.8))
+	_draw_ways_out()
 	if unit.is_riding():
 		var ridden := Rect2(bar.position - Vector2(0, 11), Vector2(bar.size.x, 5))
 		draw_rect(ridden.grow(1.5), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(ridden.position, Vector2(ridden.size.x * unit.mount_fraction(), ridden.size.y)), MOUNT)
 	_draw_experience(Rect2(bar.position + Vector2(0, 13), Vector2(bar.size.x, 5)))
+
+
+## Where everything else is, for whoever doesn't know the keys yet.
+func _draw_ways_out() -> void:
+	var font := get_theme_font(&"font", &"Label")
+	var ways: PackedStringArray = (["Start   Menu", "Back   Map", "LT + press right stick   Army"] if controller.using_gamepad
+			else ["Esc   Menu", "Enter   Map", "I   Army", "L   Captain", "K   Court"])
+	if game.outlaw.active:
+		ways.remove_at(1)
+	for i in ways.size():
+		var wide := font.get_string_size(ways[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		_write(font, Vector2(size.x - 20.0 - wide, 30.0 + 22.0 * i), ways[i], 15, Color(TINT, 0.75))
 
 
 ## The way to the next level, below the health.

@@ -3,7 +3,7 @@ extends Resource
 ## Something units can be told to do every now and then, once a [Technology] or an ancient tome has taught them. It
 ## changes how they fight for a while, or is a spell that works at once, or both. New ones need only a file.
 
-enum Formation { RING, LINE, WEDGE, TRAIL }
+enum Formation { RING, LINE, WEDGE, TRAIL, BESIDE }
 
 @export var id: StringName
 @export var display_name: String

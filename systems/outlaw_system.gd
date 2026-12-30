@@ -28,6 +28,8 @@ const PACK_FOOD := 60.0
 ## A stroke with the axe takes so much of a tree, of which so much can be used, and then one has to swing again.
 const STROKE := 12.0
 const LOGS := 3.0
+## Ore for each stroke of the pick, in a rich vein.
+const LUMPS := 2.0
 const SWING := 0.75
 const AXE_REACH := 2.4
 ## How far chopping can be heard, and a tree that comes down.
@@ -92,6 +94,7 @@ const AT_WORK := 16.0
 const HOPE := DayNight.DAY_LENGTH / 3.0
 
 const CHOP := &"chop"
+const DIG := &"dig"
 const CAMP := &"camp"
 const DOUSE := &"douse"
 const SLEEP := &"sleep"
@@ -318,7 +321,30 @@ func at_hand(who: Unit, pitch: float) -> Array:
 
 ## The same for what can wait.
 func at_leisure(who: Unit) -> Array:
-	return ["chop wood", CHOP] if is_outlaw(who) and not who.is_riding() and _tree_at(who) != Vector2i.MAX else []
+	if who.is_riding():
+		return []
+	if _tree_at(who) != Vector2i.MAX:
+		return ["chop wood", CHOP]
+	return ["dig for ore", DIG] if not is_outlaw(who) and _vein_at(who) else []
+
+
+## The player's own mine, for those right in front of it.
+func _vein_at(who: Unit) -> Building:
+	for building in _game.placement.buildings_around(who.global_position, AXE_REACH + 1.0):
+		if building.data.income_kind == Account.Kind.ORE and building.data.takes_helpers and building.owner_id == who.owner_id and building.is_complete() and building.distance_to(who.global_position) <= AXE_REACH:
+			return building
+	return null
+
+
+## A stroke of the pick.
+func _dig(who: Unit) -> void:
+	var mine := _vein_at(who)
+	if mine == null or not can_swing() or who.led() == null:
+		return
+	_next_swing = _game.time_played + SWING
+	who.set_sneaking(false)
+	_game.economy.account(who.owner_id).add(Account.Kind.ORE, LUMPS * lerpf(0.4, 1.0, mine.richness))
+	Audio.play_at(&"chop", who.global_position - who.global_basis.z)
 
 
 ## Only [OutlawCommand] calls this.
@@ -327,6 +353,7 @@ func act(who: Unit, what: StringName) -> void:
 		return
 	match what:
 		CHOP: _chop(who)
+		DIG: _dig(who)
 		CAMP: _pitch(who)
 		DOUSE:
 			var fire := fire_near(who.global_position)
@@ -372,6 +399,10 @@ func _chop(who: Unit) -> void:
 	who.set_sneaking(false)
 	var at := _game.forest.position_of(cell)
 	var cut := _game.forest.chop(cell, STROKE, who.global_position)
+	if not is_outlaw(who): # It goes to the stores.
+		_game.economy.account(who.owner_id).add(Account.Kind.WOOD, LOGS * cut / STROKE)
+		Audio.play_at(&"chop", at)
+		return
 	var account := _account()
 	if account.wood >= PACK_WOOD:
 		_tell("You can't carry any more wood")

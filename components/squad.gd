@@ -14,7 +14,7 @@ signal improved
 const RANKS: PackedStringArray = ["Private", "Corporal", "Sergeant", "Lieutenant", "Captain"]
 ## Experience for each rank, as a multiple of the squad's own price. Destroying enemies
 ## worth that much earns it.
-const THRESHOLDS: PackedFloat32Array = [0.0, 1.0, 2.5, 5.0, 10.0]
+const THRESHOLDS: PackedFloat32Array = [0.0, 2.0, 5.0, 10.0, 20.0]
 const HEALTH_PER_RANK := 0.12
 const DAMAGE_PER_RANK := 0.08
 ## Buildings teach less than soldiers do.
@@ -100,6 +100,10 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 
 
 ## Everyone walks to a new place. Only for looks.
+func formation() -> Ability.Formation:
+	return _formation
+
+
 func form(formation: Ability.Formation) -> void:
 	_formation = formation
 	if _forming:
@@ -274,7 +278,7 @@ func place_of(index: int) -> Vector3:
 
 
 func _spot(index: int, formation: Ability.Formation) -> Vector3:
-	var on_horses := _riding == Unit.Horses.RIDDEN or (_data.is_cavalry() and formation == Ability.Formation.TRAIL)
+	var on_horses := _riding == Unit.Horses.RIDDEN or (_data.is_cavalry() and formation in [Ability.Formation.TRAIL, Ability.Formation.BESIDE])
 	return _place(index, formation) * (HORSE_ROOM if on_horses else 1.0)
 
 
@@ -373,6 +377,21 @@ func set_toughness(value: float) -> void:
 	_health.set_maximum(value * alive)
 
 
+func toughness() -> float:
+	return _toughness
+
+
+## The leader has fallen, and the next one moves up.
+func lose_first() -> void:
+	if alive > 1:
+		_health.take_damage(_health.current - _toughness * (alive - 1), 0)
+	if names.size() > 1:
+		names.append(names[0])
+		names.remove_at(0)
+		merits.remove_at(1)
+		merits.append(0.35)
+
+
 func health_multiplier() -> float:
 	return 1.0 + HEALTH_PER_RANK * rank
 
@@ -464,7 +483,7 @@ func _rank_for(points: float) -> int:
 
 
 func _count_soldiers() -> void:
-	var standing := clampi(ceili(_health.current / _toughness - 0.001), 0, alive)
+	var standing := clampi(ceili(_health.current / _toughness - 0.001), 0 if _health.is_dead() else 1, alive)
 	if standing < alive:
 		var count := alive - standing
 		alive = standing
@@ -489,6 +508,11 @@ func _place(index: int, formation := Ability.Formation.RING) -> Vector3:
 	if formation == Ability.Formation.TRAIL:
 		# The first one leads; the others follow, two abreast.
 		return Vector3.ZERO if index == 0 else Vector3(0.75 if index % 2 == 0 else -0.75, 0, 0.35 + 0.8 * ((index - 1) / 2))
+	if formation == Ability.Formation.BESIDE:
+		# Four of them on both sides and a little ahead, where the first one sees them. The rest follow.
+		var side := 1.0 if index % 2 == 0 else -1.0
+		var row := (index - 1) / 2
+		return Vector3.ZERO if index == 0 else Vector3((1.35 + 0.75 * row) * side, 0, -1.25 - 0.85 * row) if row < 2 else Vector3(0.75 * side, 0, 0.9 + 0.8 * (row - 2))
 	var in_ring := size if size < 6 else size - 1
 	if index == in_ring:
 		return Vector3.ZERO

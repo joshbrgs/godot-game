@@ -1,5 +1,17 @@
 [gd_resource type="Resource" script_class="Faction" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_1.res" id="hs11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/dwarves_house_1_1.res" id="hf11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_2.res" id="hs12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/dwarves_house_1_2.res" id="hf12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_3.res" id="hs13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/dwarves_house_1_3.res" id="hf13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_1.res" id="hs21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/dwarves_house_2_1.res" id="hf21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_2.res" id="hs22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/dwarves_house_2_2.res" id="hf22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_3.res" id="hs23"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/dwarves_house_2_3.res" id="hf23"]
 [ext_resource type="Resource" path="res://data/units/hammerguard.tres" id="e0"]
 [ext_resource type="Resource" path="res://data/units/steam_cannon.tres" id="e1"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e2"]
@@ -57,7 +69,7 @@ display_name = "The Dwarves"
 description = "Builders and engineers from under the mountains. Hammerguards replace Ironguards, Steam Cannons replace Catapults. Walls have 20% more health, siege engines do 12% more damage and miners dig 15% faster, but the army is 6% slower."
 units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"catapult": ExtResource("e1")})
 effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
-models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20")})
+models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("e5"): ExtResource("e6"), ExtResource("e9"): ExtResource("e10"), ExtResource("e13"): ExtResource("e14"), ExtResource("e17"): ExtResource("e18"), ExtResource("e21"): ExtResource("e22")})
 wood = Color(0.86, 0.8, 0.76, 1)
 stone = Color(0.86, 0.84, 0.86, 1)

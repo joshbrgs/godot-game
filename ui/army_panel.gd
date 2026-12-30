@@ -283,7 +283,7 @@ func _list_wares(wares: Array[GearData]) -> void:
 		row.pressed.connect(func() -> void:
 			game.commands.submit(BuyGearCommand.new(Match.LOCAL_PLAYER, gear.id, _chosen_id)))
 	if wares.is_empty():
-		_label(_smithy, "Only in a keep", &"Quiet")
+		_label(_smithy, "Build a smithy", &"Quiet")
 
 
 func _list_wagons(wagons: Array[Unit], dead: Array[Fallen]) -> void:

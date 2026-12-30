@@ -18,7 +18,7 @@ func test_everything_survives() -> void:
 	_newest_keep(1).upgrader.start(game.research.get_technology(&"broad_axes"))
 	var ids := _ids(&"soldier")
 	var veteran := game.entities.get_unit(ids[0])
-	veteran.squad.learn(200.0)
+	veteran.squad.learn(5.0 * veteran.data.cost.total())
 	veteran.health.take_damage(50.0, 0)
 	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ids[1]]), Vector3(10, 0, 10)))
 	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ids[1]]), Vector3(-10, 0, 10), true, true))
@@ -193,7 +193,7 @@ func test_bad_files_are_refused() -> void:
 
 ## Saves to disk, throws the match away and loads it. Returns what was saved.
 func _reload() -> Dictionary:
-	game.save_name = "test-%d" % get_instance_id()
+	game.save_name = "test-%d-%d" % [OS.get_process_id(), get_instance_id()]
 	game.fog.update_all() # Loading does so too, and units have moved since the last time.
 	var path := MatchSave.path_for(game, false)
 	_check(MatchSave.write(game, false) == OK, "saved")

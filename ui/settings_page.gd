@@ -38,7 +38,10 @@ func _ready() -> void:
 	_add("Volume", VOLUMES, &"volume")
 	_add("Music", VOLUMES, &"music")
 	_add("Sounds", VOLUMES, &"effects_volume")
+	_add("Music plays", ["Now and then", "All the time"], &"constant_music")
+	_add("Sounds of orders", OFF_ON, &"chatter")
 	_add("Camera speed", ["Slow", "Normal", "Fast", "Very fast"], &"camera_speed")
+	_add("Left button, dragged", ["Draws a box", "Moves the map"], &"drag_map")
 	_add("Scroll at the screen's edge", OFF_ON, &"edge_scroll")
 	_add("Lessons in a new match", OFF_ON, &"lessons")
 	if not OS.has_feature("web"):

@@ -45,6 +45,11 @@ const CAMP_SITE := 13.0
 ## So many go after an outlaw, if that many others stay, and this far from home at most.
 const HUNTERS := 2
 const HUNT_RADIUS := 260.0
+## Traps on the roads around home: how many, how far from it, how often, and only with so much wood to spare.
+const TRAPS := 5
+const TRAPS_FROM_HOME := 34.0
+const TRAP_EVERY := 50.0
+const TRAP_WOOD := 220.0
 
 var under_attack := false
 
@@ -73,6 +78,7 @@ var _hunters: Dictionary[int, bool] = {}
 ## The one they are climbing, and when they may put up the next ladder.
 var _wall_id := 0
 var _next_ladder := 0.0
+var _next_trap := 0.0
 
 
 func _init(ai: AiPlayer) -> void:
@@ -96,7 +102,7 @@ func think() -> void:
 	if _ai.home() == null:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
-		return u.data.attack != null and not _ai.is_patient(u) and not (u.order and u.order.state == &"Garrison"))
+		return u.data.attack != null and not _ai.is_patient(u) and not (u.order and u.order.state in [&"Garrison", &"Lay"]))
 	_ai.scout.think(soldiers)
 	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0 or (u.data.scales_walls and not u.data.is_ladder())))
 	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
@@ -123,6 +129,7 @@ func think() -> void:
 		_send(reserve, threat)
 	else:
 		_man_buildings(reserve)
+		_lay_traps(reserve)
 		_gather(reserve)
 		if _force.is_empty() and _is_ready_to_attack(reserve):
 			_launch(reserve)
@@ -263,6 +270,21 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 			_ai.submit(GarrisonCommand.new(_ai.player_id, PackedInt32Array([choices[0].entity_id]), building.entity_id))
 			reserve.erase(choices[0])
 			return
+
+
+## On the roads that lead home, while nobody is there.
+func _lay_traps(reserve: Array[Unit]) -> void:
+	if _ai.time < _next_trap or not _is_at_war() or _ai.account().wood < TRAP_WOOD or _ai.game.traps.count(_ai.player_id) >= TRAPS:
+		return
+	_next_trap = _ai.time + TRAP_EVERY
+	var able := reserve.filter(func(u: Unit) -> bool: return TrapSystem.may_lay(u))
+	var way := Vector3.BACK.rotated(Vector3.UP, hash([_ai.player_id, int(_ai.time)]) % 628 / 100.0)
+	var near := _ai.home().global_position + way * TRAPS_FROM_HOME
+	if able.is_empty() or _ai.game.traps.spot_near(near) == null or not _ai.game.water.is_same_land(near, _ai.home().global_position):
+		return
+	able.sort_custom(func(a: Unit, b: Unit) -> bool: return AiPlayer.flat_distance(a.global_position, near) < AiPlayer.flat_distance(b.global_position, near))
+	_ai.submit(LayTrapCommand.new(_ai.player_id, PackedInt32Array([able[0].entity_id]), near))
+	reserve.erase(able[0])
 
 
 func save_state() -> Dictionary:

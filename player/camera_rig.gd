@@ -51,6 +51,19 @@ func take_view() -> void:
 	_ears.make_current()
 
 
+## Moves the map along with the pointer, so that what was below it stays there.
+func drag(from: Vector2, to: Vector2) -> void:
+	var ground := Plane(Vector3.UP, position.y)
+	var before: Variant = ground.intersects_ray(camera.project_ray_origin(from), camera.project_ray_normal(from))
+	var now: Variant = ground.intersects_ray(camera.project_ray_origin(to), camera.project_ray_normal(to))
+	if before == null or now == null:
+		return
+	var moved: Vector3 = before - now
+	var area := terrain.bounds()
+	position.x = clampf(position.x + moved.x, area.position.x, area.end.x)
+	position.z = clampf(position.z + moved.z, area.position.y, area.end.y)
+
+
 ## Jumps there at once.
 func look_at_point(point: Vector3) -> void:
 	position = Vector3(point.x, terrain.height_at(point.x, point.z), point.z)

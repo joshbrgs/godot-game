@@ -1,5 +1,11 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_1.res" id="r11"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_2.res" id="r12"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_1_3.res" id="r13"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_1.res" id="r21"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_2.res" id="r22"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/house_2_3.res" id="r23"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_1.png" id="icon"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="icon_2"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/house_1.res" id="house_0"]
@@ -31,7 +37,7 @@ housing = 4
 script = ExtResource("1")
 id = &"house"
 display_name = "House"
-description = "Fills with villagers, who make room for more troops, and spend gold at markets and taverns nearby. They need food and firewood."
+description = "Fills with villagers, who make room for more troops, and spend gold at markets and taverns nearby. They need food and firewood. Two or three side by side become a duplex or a longhouse, with room for more."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(2, 2)
@@ -45,3 +51,5 @@ villagers = 5
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
 models = Array[Mesh]([ExtResource("house_0"), ExtResource("house_1")])
+row_models = Array[Mesh]([ExtResource("r11"), ExtResource("r12"), ExtResource("r13"), ExtResource("r21"), ExtResource("r22"), ExtResource("r23")])
+row_names = Array[String](["Duplex", "Longhouse"])

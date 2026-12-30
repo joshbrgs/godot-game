@@ -32,7 +32,7 @@ func setup(building: Building, body: MeshInstance3D) -> void:
 func is_burning() -> bool:
 	var data := _building.data
 	var is_stone := data.walkway > 0.0 or (data.is_wall and _building.health.armor == AttackData.Armor.STONE)
-	return (_building.is_complete() and _building.is_in_view() and not data.is_road and not is_stone
+	return (_building.is_complete() and _building.is_in_view() and not data.is_road and not data.is_earthwork and not is_stone
 			and _building.health.fraction() < BURNS_BELOW and not _building.health.is_dead())
 
 

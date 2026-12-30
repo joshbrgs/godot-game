@@ -15,9 +15,10 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var height := 4.0
 ## How it looks at each tier. Made by tools/build_models.gd.
 @export var models: Array[Mesh] = []
-## For walls: how a section with a gate looks at each tier. For ramparts: with the wall going along x, and along z.
+## How a section with a gate looks, for a wall along x: on its own, and as part of a wider gate that goes on towards -x,
+## towards +x, and both ways. Four of them for each tier.
 @export var gate_models: Array[Mesh] = []
-## What closes the gate at each tier.
+## One leaf of what closes the gate at each tier.
 @export var door_models: Array[Mesh] = []
 @export var cost: Cost
 ## Units that can be trained here.
@@ -46,6 +47,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var is_wall := false
 ## A stretch of road: drawn in lines too, and handed to [RoadSystem] once it is finished.
 @export var is_road := false
+## Ground that is dug away or heaped up. Drawn in lines too, and gone once it is done; see [Earthworks].
+@export var is_earthwork := false
 ## A piece of a bridge: drawn in lines, two abreast, only over water.
 @export var is_bridge := false
 ## A thick wall with a walkway on top, this high above the ground; or the stairs up to one.
@@ -53,6 +56,10 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var is_stairs := false
 ## For ramparts: how a section looks by which sides join up with another. Bit by bit: +x, -x, +z, -z.
 @export var joined_models: Array[Mesh] = []
+## For homes: how it looks as part of a row of two or three along x, that goes on towards -x, towards +x, and both ways.
+## Three of them for each tier. And what such rows are called.
+@export var row_models: Array[Mesh] = []
+@export var row_names: Array[String] = []
 ## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
 @export var capturable := false
 ## Whether workers can bring resources here.
@@ -95,8 +102,9 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 
 ## Tiers without a model of their own look like the one before.
 func model(tier: int, gate := false) -> Mesh:
-	var choices := gate_models if gate else models
-	return choices[clampi(tier, 1, choices.size()) - 1]
+	if gate:
+		return gate_models[mini(tier - 1, gate_models.size() / 4 - 1) * 4]
+	return models[clampi(tier, 1, models.size()) - 1]
 
 
 ## Whether what it brings in depends on where it stands.
@@ -116,7 +124,12 @@ func is_rampart() -> bool:
 
 ## Whether it is drawn in lines.
 func is_line() -> bool:
-	return is_wall or is_road or is_bridge
+	return is_wall or is_road or is_bridge or is_earthwork
+
+
+## Whether it can be taken down and put up elsewhere.
+func can_move() -> bool:
+	return not (is_base or is_line() or is_stairs or is_for_soldiers() or is_cemetery or is_dig or capturable or caravans > 0)
 
 
 func rotated_size(turns: int) -> Vector2i:

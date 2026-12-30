@@ -13,7 +13,7 @@ wood = 150
 script = ExtResource("2")
 stat = 2
 amount = 0.25
-applies_to = Array[StringName]([&"keep", &"barracks", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall"])
+applies_to = Array[StringName]([&"keep", &"barracks", &"archery_range", &"smithy", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall"])
 
 [resource]
 script = ExtResource("1")

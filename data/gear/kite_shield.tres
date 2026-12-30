@@ -21,6 +21,7 @@ cost = SubResource("cost")
 tier = 2
 averts = Dictionary[int, float]({0: 0.09, 1: 0.2})
 pace = 0.97
+holds = 1.8
 guard = 0.12
 only_melee = true
 mesh = ExtResource("mesh")

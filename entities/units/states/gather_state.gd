@@ -3,8 +3,8 @@ extends UnitState
 
 enum Phase { GOING, WORKING, DELIVERING }
 
-## How far from the last tree to look for the next one.
-const SEARCH_RADIUS := 18.0
+## How far from the last tree to look for the next one: further and further, before they stop.
+const WIDER: Array[float] = [18.0, 40.0, 80.0]
 ## Give up after failing to reach this many spots in a row.
 const MAX_FAILURES := 4
 const DROP_REACH := 2.5
@@ -41,9 +41,10 @@ func _go() -> void:
 	if not _spot.is_valid():
 		_leave_spot()
 		_continue()
-	elif _flat_distance(_spot.stand) <= _spot.reach:
+	elif _flat_distance(_spot.stand) <= _spot.reach or (not unit.mover.is_moving() and _spot.is_close_enough(unit.global_position)):
 		_failures = 0
 		_phase = Phase.WORKING
+		_spot.begin()
 		unit.mover.stop()
 	elif not unit.mover.is_moving():
 		_spot.skip(_skipped)
@@ -57,6 +58,11 @@ func _go() -> void:
 
 func _work(delta: float) -> void:
 	unit.mover.face(_spot.center, delta)
+	if _spot.is_workplace():
+		if not _spot.is_valid():
+			_leave_spot()
+			_continue()
+		return
 	var room := unit.cargo_room()
 	unit.set_cargo(_order.kind, unit.cargo + _spot.take(minf(unit.gather_speed(_order.kind) * _spot.pace * delta, room)))
 	if not _spot.is_valid():
@@ -80,11 +86,14 @@ func _deliver() -> void:
 
 ## Decides what to do next: fill up, or bring home what we have.
 func _continue() -> void:
-	if unit.cargo_room() <= 0.001:
+	if unit.cargo_room() <= 0.001 and _order.kind == Account.Kind.WOOD:
 		_start_delivery()
 		return
 	if _spot == null:
-		_spot = GatherSpot.claim(unit, _order.kind, _order.position, SEARCH_RADIUS, _skipped)
+		for radius in WIDER:
+			_spot = GatherSpot.claim(unit, _order.kind, _order.position, radius, _skipped)
+			if _spot:
+				break
 	if _spot:
 		_order.position = _spot.center # Work outwards from here.
 		_phase = Phase.GOING
@@ -92,7 +101,7 @@ func _continue() -> void:
 	elif unit.cargo > 0.0:
 		_start_delivery()
 	else:
-		_give_up("Nothing left to gather there")
+		_give_up("Nothing left to gather there" if _order.kind == Account.Kind.WOOD else "There are enough workers already")
 
 
 func _start_delivery() -> void:

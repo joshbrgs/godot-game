@@ -2,6 +2,8 @@
 
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gateway_0.res" id="w0"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gateway_1.res" id="w1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gateway_2.res" id="w2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/gateway_3.res" id="w3"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/rampart_1.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/rampart_1.res" id="m0"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
@@ -59,7 +61,7 @@ height = 2.4
 max_health = 1100.0
 build_time = 8.0
 vision = 8.0
-max_unevenness = 1.6
+max_unevenness = 5.0
 stands_alone = true
 is_wall = true
 walkway = 2.4
@@ -67,4 +69,4 @@ cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
 models = Array[Mesh]([ExtResource("m0"), ExtResource("m0")])
 joined_models = Array[Mesh]([ExtResource("j0"), ExtResource("j1"), ExtResource("j2"), ExtResource("j3"), ExtResource("j4"), ExtResource("j5"), ExtResource("j6"), ExtResource("j7"), ExtResource("j8"), ExtResource("j9"), ExtResource("j10"), ExtResource("j11"), ExtResource("j12"), ExtResource("j13"), ExtResource("j14"), ExtResource("j15")])
-gate_models = Array[Mesh]([ExtResource("w0"), ExtResource("w1")])
+gate_models = Array[Mesh]([ExtResource("w0"), ExtResource("w1"), ExtResource("w2"), ExtResource("w3")])

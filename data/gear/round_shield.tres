@@ -19,6 +19,7 @@ description = "Planks and an iron rim."
 slot = 2
 cost = SubResource("cost")
 averts = Dictionary[int, float]({0: 0.05, 1: 0.12})
+holds = 1.3
 guard = 0.05
 only_melee = true
 mesh = ExtResource("mesh")

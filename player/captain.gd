@@ -189,6 +189,9 @@ func _listen() -> void:
 			Audio.play(&"parry", -4.0)
 			_shake(Vector3(JOLT_HITTING, 0, -JOLT_HITTING), 0.6, 0.12))
 	_game.combat.captain_struck.connect(_on_struck)
+	_game.combat.captain_fell.connect(func(captain: Unit) -> void:
+		if captain == unit():
+			_fall())
 	_game.mounts.thrown.connect(_on_thrown)
 	_game.debris.crashed.connect(func(at: Vector3, weight: float) -> void:
 		var near := 1.0 - at.distance_to(_place) / TREMOR
@@ -423,6 +426,9 @@ func at_hand() -> Array:
 	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
 	if heap and _game.spoils.has_use(own_unit, heap):
 		return ["take %s" % heap.describe(), func() -> void: _game.commands.submit(LootCommand.new(Match.LOCAL_PLAYER, unit_id))]
+	if pitch < OutlawSystem.DOWNWARDS and TrapSystem.may_lay(own_unit) and _game.traps.spot_near(_place, LayTrapCommand.REACH) != null:
+		return ["lay a trap (%d wood)" % roundi(TrapSystem.COST), func() -> void:
+			_game.commands.submit(LayTrapCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id])))]
 	var spot := _game.outlaw.at_hand(own_unit, pitch)
 	if spot:
 		return [spot[0], _be_an_outlaw.bind(spot[1])]
@@ -463,11 +469,11 @@ func at_hand() -> Array:
 ## Whether that is what the button does here.
 func is_chopping() -> bool:
 	var hand := at_hand()
-	return not hand.is_empty() and hand[0] == "chop wood"
+	return not hand.is_empty() and hand[0] in ["chop wood", "dig for ore"]
 
 
 func _be_an_outlaw(what: StringName) -> void:
-	if what == OutlawSystem.CHOP:
+	if what in [OutlawSystem.CHOP, OutlawSystem.DIG]:
 		if not _game.outlaw.can_swing():
 			return
 		_swing = 0.0
@@ -606,8 +612,8 @@ func _physics_process(_delta: float) -> void:
 			return
 		let_go() # Something else became of it.
 		return
-	if _game.outlaw.active and _is_pressed(&"captain_use") and is_chopping():
-		_be_an_outlaw(OutlawSystem.CHOP) # Swings as long as one holds it.
+	if _is_pressed(&"captain_use") and _game.outlaw.can_swing() and is_chopping():
+		at_hand()[1].call() # Swings as long as one holds it.
 	var wish := Vector2.ZERO if _controller.menu_open or _passing else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
 	if guide:
 		_walk_along()
