@@ -119,6 +119,15 @@ var bounty := BOUNTY
 ## Where they think one is, and since when. INF if they have no idea.
 var trail := Vector3.INF
 var trail_since := 0.0
+## What stands beside a friend's camp, for what they offer: [model, where, turned about y].
+const CAMP_OF: Dictionary[OldFriend.Help, Array] = {
+	OldFriend.Help.WAGON: ["res://art/models/props/camp_wagon.res", Vector3(3.7, 0, -0.4), -0.35],
+	OldFriend.Help.TIP: ["res://art/models/props/camp_scout.res", Vector3(-3.4, 0, -0.6), 0.5],
+	OldFriend.Help.MEN: ["res://art/models/props/camp_muster.res", Vector3(4.4, 0, -1.6), -0.45],
+}
+## The telltale that one can see for oneself.
+const HONEST_COLOURS: String = OldFriend.HONEST[1]
+
 var friends: Array[OldFriend] = []
 ## Where a wagon stands that somebody told one about. INF if there is none.
 var wagon_at := Vector3.INF
@@ -1042,15 +1051,33 @@ func _show_figures() -> void:
 		place.global_position = Vector3(friend.at.x, _game.terrain.height_at(friend.at.x, friend.at.z), friend.at.z)
 		place.rotation.y = hash(friend.name) % 628 / 100.0
 		var who: UnitData = [_game.soldier, null, _game.archer][hash(friend.calling) % 3]
-		_add_mesh(place, _game.get_building_data(&"camp").model(1), Vector3(0, 0, 2.2), 0.0, 1.0)
-		_add_mesh(place, who.body_mesh if who else preload("res://art/models/units/villager.res"), Vector3.ZERO, 0.0, who.soldier_scale if who else VillageLife.SCALE)
+		# The old colours hang in the tent only where one is told so.
+		var outlaw := unit()
+		var colours := outlaw.owner_id if outlaw and friend.telltale == HONEST_COLOURS else _game.neutral
+		_add_mesh(place, preload("res://art/models/props/friend_camp.res"), Vector3.ZERO, 0.0, 1.0, colours)
+		var help: Array = CAMP_OF[friend.help]
+		_add_mesh(place, load(help[0]), help[1], help[2], 1.0, colours)
+		_add_mesh(place, _body(who), Vector3(0.9, 0, 1.7), -2.6, _size(who))
+		if friend.help == OldFriend.Help.MEN:
+			# Some of those who would come back, already there.
+			for i in 2:
+				var other: UnitData = [_game.soldier, _game.archer][(hash(friend.name) + i) % 2]
+				_add_mesh(place, _body(other), [Vector3(-1.4, 0, 1.4), Vector3(1.5, 0, 0.3)][i], [2.2, -1.9][i], _size(other))
 		_figures[friend] = place
 
 
-func _add_mesh(place: Node3D, mesh: Mesh, at: Vector3, yaw: float, size: float) -> void:
+func _body(who: UnitData) -> Mesh:
+	return who.body_mesh if who else preload("res://art/models/units/villager.res")
+
+
+func _size(who: UnitData) -> float:
+	return who.soldier_scale if who else VillageLife.SCALE
+
+
+func _add_mesh(place: Node3D, mesh: Mesh, at: Vector3, yaw: float, size: float, colours := -1) -> void:
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
-	part.material_override = _game.get_player_material(_game.neutral)
+	part.material_override = _game.get_player_material(_game.neutral if colours < 0 else colours)
 	part.position = at
 	part.rotation.y = yaw
 	part.scale = Vector3.ONE * size

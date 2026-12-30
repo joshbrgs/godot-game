@@ -888,8 +888,18 @@ glow. Only the 24 nearest the camera shine, and the 4 nearest of those cast shad
 lanterns on the walls still burn, and daylight comes in at the door of every delve.
 
 Inside, the great hall has fireplaces either side of the door, chandeliers
-over the tables and armour between the pillars, and the taproom a stone fireplace, a keg rack, a shelf of goods and hams
-hung over the counter (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
+over the tables and armour between the pillars, a war table with a map and figures for armies, and braziers either
+side of the high seat. The taproom has a stone fireplace with a stew pot and a stack of firewood, a keg rack, a shelf of
+goods, hams hung over the counter, tankards, bread, a cut cheese and a small keg along it, and a round table with stools
+in the middle (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
+
+The old friends who may help an outlaw wait at camps of their own: a tent, a fire with a pot, logs to sit on and packs,
+and beside it what they offer: a covered wagon and harness, a scout's lean-to with a map pinned to a board, or more
+tents, a rack of spears and shields and a banner, with two of those who would come back already at the fire. Where one
+is told that one's old colours still hang inside the tent, they do (`OutlawSystem.CAMP_OF`).
+
+Gateways have floors: flagstones through the gap in a rampart, logs laid across a timber gate and setts between kerbs
+under a stone one, and the foundation under a gateway is sunk below the ground so that it doesn't cover them.
 
 Any building but keeps, walls and the like can be **turned and moved** (`MoveBuildingCommand`). Turning on the spot is free. Moving costs 30% of its wood, and
 workers have to do half of the work again; its upgrades stay.
