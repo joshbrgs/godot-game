@@ -268,8 +268,17 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 
 - **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.6 seconds first, and an arc around the aim
   shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.
-- **Hits show.** Whoever is struck flinches and flashes, your weapon stops in him for a moment, and the view jolts. A red mark
-  means that he is dead. A red arc shows who hurt you.
+- **Hits show.** Whoever is struck flinches and flashes, your weapon stops in him for a moment, the world holds still for a
+  heartbeat, and the view jolts. Blood flies from flesh, sparks from a weapon or shield held up against you, and grit from walls.
+  A red mark means that he is dead. A red arc shows who hurt you.
+- **Stamina**, the gold bar above your health, shows while some is gone: 100, and 10 more for each point of Vigour. It comes back
+  quickly once you have spent none for a second. Running costs a little, warding off a blow costs some (less behind a shield),
+  and a strong blow or a bash costs more. Run out and the bar flickers: you only walk and can't strike hard until it is back to 30,
+  and the next blow you ward off breaks your guard, lets half of it through and staggers you.
+- **Strong blows**: draw a blade all the way. With the stamina for it (more for heavy weapons) it hits harder and throws whoever it
+  meets off balance, stopping a blow they were raising and pushing a lone foe back. Without it the weapon stops short of a full draw.
+- **Bash**: strike while you ward off, to push whoever is in front with your shield or hilt. It hurts a little, stops the blow they
+  are raising and staggers them for a second.
 - **The dead fall over** and lie there for a while, seen from above as well.
 - You can draw, or let go, up to 0.3 seconds before the weapon is ready. The blow then comes as soon as it is.
 - "Shake and rumble" in the settings turns off the jolts and the gamepad's rumble.

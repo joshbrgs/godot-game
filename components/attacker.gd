@@ -119,6 +119,17 @@ func wards(index: int, from: int) -> bool:
 	return ward != Swing.ANY and ward == from and index == warder
 
 
+## Knocked off balance: a blow on its way comes to nothing, and the next one waits so many seconds longer.
+func stagger(seconds: float) -> void:
+	if is_raising():
+		_raising = 0.0
+		cooldown_left = maxf(cooldown_left, attack.cooldown / rate - _takes)
+	_following = 0.0
+	ward = Swing.ANY
+	_ward_left = 0.0
+	cooldown_left += seconds
+
+
 ## A captain struck them from there, and may well do so again.
 func expect(from: int) -> void:
 	if warns and _can_ward():
