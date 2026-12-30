@@ -208,6 +208,16 @@ func _turn_of_body() -> float:
 	return PI / 2.0 * turns
 
 
+## The way its door faces: models are made with it on +z.
+func front() -> Vector3:
+	return Vector3.BACK.rotated(Vector3.UP, _turn_of_body())
+
+
+## Just outside its door, [param gap] from the walls.
+func door(gap: float) -> Vector3:
+	return approach_point(global_position + front() * 20.0, gap)
+
+
 ## Only for those that take up as much room either way.
 func turn_to(value: int) -> void:
 	turns = value % 4

@@ -36,6 +36,7 @@ var _embrace: Button
 var _cure: Button
 var _armoury: VBoxContainer
 var _smithy: VBoxContainer
+var _at_counter_before := true
 var _wagons: VBoxContainer
 var _hint: Label
 
@@ -153,7 +154,8 @@ func _refresh() -> void:
 	if not army.any(func(u: Unit) -> bool: return u.entity_id == _chosen_id):
 		_chosen_id = army[0].entity_id if army else 0
 	var chosen := game.entities.get_unit(_chosen_id)
-	var wares := game.cargo.wares(Match.LOCAL_PLAYER)
+	var at_counter := _at_counter()
+	var wares := game.cargo.wares(Match.LOCAL_PLAYER) if at_counter else [] as Array[GearData]
 	var dead := game.burials.lying.filter(func(f: Fallen) -> bool: return f.owner_id == Match.LOCAL_PLAYER)
 	var now := [army.map(func(u: Unit) -> int: return u.entity_id), store.map(func(w: Dictionary) -> String: return w.name),
 			wagons.map(func(u: Unit) -> int: return u.entity_id), wares, dead,
@@ -161,7 +163,8 @@ func _refresh() -> void:
 	if now != _made_for:
 		if _made_for.is_empty() or now[0] != _made_for[0]:
 			_list_squads(army)
-		if _made_for.is_empty() or wares != _made_for[3]:
+		if _made_for.is_empty() or wares != _made_for[3] or at_counter != _at_counter_before:
+			_at_counter_before = at_counter
 			_list_wares(wares)
 		_made_for = now
 		_list_armoury(store)
@@ -283,7 +286,15 @@ func _list_wares(wares: Array[GearData]) -> void:
 		row.pressed.connect(func() -> void:
 			game.commands.submit(BuyGearCommand.new(Match.LOCAL_PLAYER, gear.id, _chosen_id)))
 	if wares.is_empty():
-		_label(_smithy, "Build a smithy", &"Quiet")
+		_label(_smithy, "Build a smithy" if _at_counter() else "Talk to the smith at one of your smithies", &"Quiet")
+
+
+## Whether gear can be ordered from here: from above the map anywhere, but led in person only from the smith.
+func _at_counter() -> bool:
+	var captain := controller.captain
+	if captain.led() == null or captain.unit() == null:
+		return true
+	return game.tradesfolk.keeper_near(Match.LOCAL_PLAYER, captain.unit().global_position, &"smithy") != null
 
 
 func _list_wagons(wagons: Array[Unit], dead: Array[Fallen]) -> void:

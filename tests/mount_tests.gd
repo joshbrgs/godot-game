@@ -169,3 +169,27 @@ func test_beasts_dont_buy_horses() -> void:
 	game.commands.submit(RideCommand.new(0, unit.entity_id, true))
 	await _ticks(2)
 	_check(unit.mounts == 0 and unit.horses == Unit.Horses.NONE and game.economy.account(0).gold >= gold, "no horse would have them")
+
+
+func test_led_in_person_horses_come_from_the_stable_master() -> void:
+	var stable := game._place_finished(&"stable", 0, Vector3(-9, 0, 4))
+	await _ticks(Tradesfolk.INTERVAL + 1)
+	_check(game.tradesfolk.get_child_count() == 1, "the stable master is at the door")
+	var account := game.economy.account(0)
+	account.gold = 300.0
+	account.food = 300.0
+	var behind := _unit(&"soldier", 0, stable.global_position - stable.front() * 7.0)
+	await _lead(behind)
+	_check(RideCommand.way_for(game, behind) != RideCommand.Way.BUY, "not round the back of the stable")
+	game.commands.submit(RideCommand.new(0, behind.entity_id, true))
+	await _ticks(2)
+	_check(behind.mounts == 0 and account.gold >= 300.0, "nothing bought (%d mounts, %.0f gold)" % [behind.mounts, account.gold])
+	game.commands.submit(LeadCommand.new(0, behind.entity_id, false))
+	var facing := _unit(&"soldier", 0, Tradesfolk.spot(stable) + stable.front() * 1.0)
+	await _lead(facing)
+	_check(RideCommand.way_for(game, facing) == RideCommand.Way.BUY, "face to face, they can")
+	game.commands.submit(RideCommand.new(0, facing.entity_id, true))
+	await _ticks(2)
+	_check(facing.mounts > 0 and account.gold < 300.0, "and do")
+	_check(RideCommand.is_at_stable(game, behind), "from above the map, orders reach the stable from nearby as before")
+

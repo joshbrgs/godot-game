@@ -59,6 +59,7 @@ var climbs := ClimbSystem.new()
 var appetite := AppetiteSystem.new()
 var blight := Blight.new()
 var renown := RenownSystem.new()
+var tradesfolk := Tradesfolk.new()
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
 @onready var economy: EconomySystem = $EconomySystem
@@ -166,6 +167,9 @@ func _ready() -> void:
 	appetite.setup(self)
 	blight.setup(self)
 	renown.setup(self)
+	tradesfolk.name = "Tradesfolk"
+	add_child(tradesfolk)
+	tradesfolk.setup(self)
 	night_raids.setup(self)
 	curses.setup(self)
 	commands.setup(self)
@@ -444,7 +448,8 @@ func _start_journey(owner_id: int, at: Vector3, front: Vector3) -> void:
 ## A player's keep, first workers and guards.
 func _start_base(owner_id: int, keep: Vector3, front: Vector3) -> void:
 	fog.explore(owner_id, keep, HOME_RADIUS)
-	_place_finished(&"keep", owner_id, keep)
+	# Its door, made on the model's +z, towards the people waiting outside it.
+	_place_finished(&"keep", owner_id, keep, posmod(roundi(atan2(front.x, front.z) / (PI / 2.0)), 4))
 	_spawn_row(worker, owner_id, keep + front * 6.0, 4)
 	_spawn_row(soldier, owner_id, keep + front * 9.0, 3)
 	_spawn_row(archer, owner_id, keep + front * 8.0 + Vector3(9, 0, 0), 2)
@@ -468,10 +473,10 @@ func _spawn_row(standard: UnitData, owner_id: int, center: Vector3, count: int) 
 	return ids
 
 
-func _place_finished(id: StringName, owner_id: int, at: Vector3) -> Building:
+func _place_finished(id: StringName, owner_id: int, at: Vector3, turns := 0) -> Building:
 	var data := get_building_data(id)
-	var cells := placement.cells_at(data, at, 0)
-	var building := entities.spawn_building(data, owner_id, cells.position, 0)
+	var cells := placement.cells_at(data, at, turns)
+	var building := entities.spawn_building(data, owner_id, cells.position, turns)
 	if data.is_base:
 		building.garrison.appoint(0)
 	building.add_work(data.build_time)
