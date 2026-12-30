@@ -185,7 +185,7 @@ func test_every_kind_looks_like_itself_with_bones() -> void:
 	_check(_carried(runts, RiggedSquad.LEFT_FOREARM).ends_with("shield.res"), "runts with the shield of their blocks")
 	var cloth := func(unit: Unit) -> Color:
 		var mesh := _first_body(unit).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-		return (mesh.get_surface_override_material(0) as StandardMaterial3D).albedo_color
+		return mesh.get_instance_shader_parameter(&"trousers")
 	_check(cloth.call(legion) != cloth.call(berserkers), "and each in their own clothes")
 	berserkers.squad.raise_weapons(0.5, 0)
 	var first := _player(_first_body(berserkers)).current_animation
@@ -248,6 +248,56 @@ func _carried(unit: Unit, bone: StringName) -> String:
 		if held.bone_name == bone and not held.is_queued_for_deletion():
 			return ((held.get_child(0) as MeshInstance3D).mesh as Mesh).resource_path
 	return ""
+
+
+func test_everyone_with_bones_has_a_face_of_their_own() -> void:
+	await _clear()
+	var soldier := load("res://data/units/soldier.tres") as UnitData
+	var data := load("res://data/units/militia.tres") as UnitData
+	var looks: Array[Features] = []
+	for i in 40:
+		looks.append(Features.roll(data, 17, i))
+	_check(Features.roll(data, 17, 3).skin == looks[3].skin and Features.roll(data, 17, 3).hair == looks[3].hair,
+			"each always looks the same")
+	var skins := {}
+	var hair := {}
+	for look in looks:
+		skins[look.skin] = true
+		hair[look.hair] = true
+	_check(skins.size() >= 4 and hair.size() >= 3, "but they are not all alike")
+	var lord := soldier.duplicate() as UnitData
+	lord.is_lord = true
+	_check(Features.roll(lord, 1, 0).circlet and not Features.roll(soldier, 1, 0).circlet, "lords wear circlets")
+	var scarred := func(kind: UnitData) -> int:
+		var count := 0
+		for i in 200:
+			count += int(not Features.roll(kind, 5, i).scars.is_empty())
+		return count
+	_check(scarred.call(data) < scarred.call(soldier) and scarred.call(soldier) < scarred.call(lord),
+			"soldiers more scarred than villagers, lords most of all")
+	var dwarves := load("res://data/units/hammerguard.tres") as UnitData
+	var bearded := 0
+	for i in 20:
+		bearded += int(Features.roll(dwarves, 9, i).beard != &"")
+	_check(bearded == 20, "every dwarf has a beard")
+
+	var squad := game.entities.spawn_unit(soldier, 0, Vector3.ZERO)
+	squad.squad.rig().forced = true
+	await _frames(2)
+	var body := _first_body(squad)
+	var look := body.get_meta(&"look") as Features
+	var mesh := body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_check(mesh.get_surface_override_material(0) is ShaderMaterial and mesh.get_instance_shader_parameter(&"skin") == look.skin,
+			"their body is in their own colours")
+	var parts := body.find_children("*", "BoneAttachment3D", true, false).map(func(at: Node) -> String:
+		var shown := at.get_child(0) as MeshInstance3D
+		return shown.mesh.resource_path if shown and shown.mesh else "")
+	_check(parts.any(func(path: String) -> bool: return path.ends_with("helmet.res")), "a helmet on a soldier")
+	_check(not parts.any(func(path: String) -> bool: return path.contains("people/hair_") and not path.ends_with("hair_braid.res")),
+			"and no hair through it")
+	if look.beard:
+		_check(parts.any(func(path: String) -> bool: return path.ends_with(String(look.beard) + ".res")), "but a beard below it")
+	_check(parts.filter(func(path: String) -> bool: return path.ends_with("scar.res")).size() == look.scars.size(), "and their scars")
 
 
 func _first_body(unit: Unit) -> Node3D:

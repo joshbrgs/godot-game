@@ -31,6 +31,7 @@ rig = ExtResource("rig")
 rig_cloth = Color(0.435, 0.541, 0.306, 1)
 rig_outfit = &"padded"
 rig_style = &"orc"
+rig_folk = &"orc"
 rig_build = Vector3(1.3, 1.22, 1.25)
 rig_head = 0.95
 attack = SubResource("s1")
