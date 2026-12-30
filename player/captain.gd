@@ -232,6 +232,7 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_game = game
 	_controller = controller
 	camera.cull_mask &= ~UNSEEN_LAYER
+	Settings.changed.connect(_on_settings_changed)
 	_far = camera.far
 	_torch.position = Vector3(-0.35, 0.15, -0.2)
 	_torch.light_color = TORCH
@@ -280,7 +281,17 @@ func _trap_text(body: Unit) -> String:
 			roundi(_game.traps.cost_in_ore(body.owner_id, is_charge))]
 
 
+## Keeps the look in person up to what the player chose.
+func _on_settings_changed() -> void:
+	if _surroundings:
+		Settings.dress(_surroundings, true)
+	if visible:
+		_game.day_night.set_shadow_splits(true)
+
+
 func _exit_tree() -> void:
+	if Settings.changed.is_connected(_on_settings_changed):
+		Settings.changed.disconnect(_on_settings_changed)
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
 	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
 
@@ -411,6 +422,7 @@ func take_over(next: Unit) -> void:
 	_surroundings.fog_depth_curve = 0.75
 	_surroundings.fog_density = MIST
 	_surroundings.fog_light_energy = 1.0
+	Settings.dress(_surroundings, true)
 	camera.environment = _surroundings
 	RenderingServer.global_shader_parameter_set(&"fog_floor", DIMMEST)
 	RenderingServer.global_shader_parameter_set(&"tall", 1.0)

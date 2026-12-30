@@ -16,6 +16,9 @@ const DAWN := 5.0
 const TWILIGHT := 1.5
 ## How far everyone sees at night, compared to the day. Must stay further than units notice enemies.
 const NIGHT_VISION := 0.78
+## How far shadows reach in person, and from above.
+const NEAR_SHADOWS := 200.0
+const FAR_SHADOWS := 110.0
 
 const SUN := Color(1.0, 0.9, 0.75)
 const LOW_SUN := Color(1.0, 0.58, 0.32)
@@ -104,10 +107,13 @@ func light_direction() -> Vector3:
 	return _sun.global_basis.z
 
 
-## Two maps for the shadows, one of them for what is close, or a single one for all that can be seen from above.
+## Several maps for the shadows, the sharpest for what is close, or a single one for all that can be seen from above.
 func set_shadow_splits(near_and_far: bool) -> void:
-	_sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if near_and_far
-			else DirectionalLight3D.SHADOW_ORTHOGONAL)
+	var fine := Settings.effects >= 2
+	_sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_ORTHOGONAL if not near_and_far
+			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if fine else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
+	_sun.directional_shadow_max_distance = (NEAR_SHADOWS if fine else NEAR_SHADOWS * 0.6) if near_and_far else FAR_SHADOWS
+	_sun.directional_shadow_blend_splits = fine
 
 
 func describe() -> String:
