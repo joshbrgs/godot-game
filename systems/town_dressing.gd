@@ -12,21 +12,21 @@ extends Node3D
 const INTERVAL := 30
 ## What stands beside each kind of building, in turn.
 const BESIDE: Dictionary[StringName, Array] = {
-	&"house": [&"washing_line", &"barrels", &"bench", &"crates", &"log_pile", &"sacks"],
+	&"house": [&"washing_line", &"chopping_block", &"barrels", &"bench", &"beehives", &"crates", &"log_pile", &"sacks"],
 	&"tavern": [&"tavern_table", &"barrels", &"round_table", &"bench", &"crates"],
 	&"wayside_tavern": [&"round_table", &"barrels", &"bench"],
 	&"market": [&"stall", &"stall", &"crates", &"sacks", &"stall", &"barrels", &"cart"],
-	&"mill": [&"sacks", &"cart", &"sacks", &"crates"],
-	&"lumber_yard": [&"log_pile", &"cart", &"log_pile"],
+	&"mill": [&"sacks", &"wheelbarrow", &"cart", &"sacks", &"crates"],
+	&"lumber_yard": [&"log_pile", &"chopping_block", &"cart", &"wheelbarrow", &"log_pile"],
 	&"barracks": [&"training_dummy", &"armour_stand", &"weapon_rack", &"arrow_barrel", &"training_dummy", &"sword_rack"],
 	&"archery_range": [&"training_dummy", &"arrow_barrel", &"training_dummy", &"arrow_barrel"],
 	&"smithy": [&"forge", &"anvil", &"grindstone", &"sword_rack", &"armour_stand", &"log_pile"],
-	&"stable": [&"paddock", &"hay", &"paddock", &"cart"],
-	&"village": [&"well", &"cart", &"hay", &"washing_line"],
-	&"lodge": [&"log_pile", &"hay", &"barrels"],
-	&"mine": [&"cart", &"crates", &"barrels"],
-	&"shrine": [&"bench", &"fire_bowl"],
-	&"boathouse": [&"barrels", &"crates", &"sacks"],
+	&"stable": [&"paddock", &"trough", &"hay", &"paddock", &"cart"],
+	&"village": [&"well", &"rune_stone", &"beehives", &"cart", &"trough", &"chopping_block", &"hay", &"washing_line"],
+	&"lodge": [&"drying_hides", &"log_pile", &"hay", &"drying_hides", &"barrels"],
+	&"mine": [&"cart", &"wheelbarrow", &"crates", &"barrels"],
+	&"shrine": [&"rune_stone", &"bench", &"fire_bowl", &"rune_stone"],
+	&"boathouse": [&"fish_rack", &"barrels", &"crates", &"fish_rack", &"sacks"],
 	&"keep": [&"fire_bowl", &"banner_pole", &"fire_bowl", &"banner_pole", &"armour_stand", &"crates", &"armour_stand", &"weapon_rack"],
 }
 ## Buildings in a town for each more thing beside each of them, up to [constant MOST_BESIDE].
@@ -59,6 +59,18 @@ func count(kind := &"") -> int:
 		return _props.size()
 	var index := _kinds.find(kind)
 	return _props.values().filter(func(prop: Vector2i) -> bool: return prop.x == index).size()
+
+
+## Where each prop of that kind stands.
+func placed(kind: StringName) -> Array[Transform3D]:
+	var all: Array[Transform3D] = []
+	var index := _kinds.find(kind)
+	if index < 0:
+		return all
+	for cell: Vector2i in _props:
+		if _props[cell].x == index:
+			all.append(_place(cell))
+	return all
 
 
 func _physics_process(_delta: float) -> void:

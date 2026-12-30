@@ -118,6 +118,13 @@ func set_shadow_splits(near_and_far: bool) -> void:
 			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if fine else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
 	_sun.directional_shadow_max_distance = (NEAR_SHADOWS if fine else NEAR_SHADOWS * 0.6) if near_and_far else FAR_SHADOWS
 	_sun.directional_shadow_blend_splits = fine
+	# In person the nearest map covers only a few metres, so that beams, sills and the folds of thatch cast shadows of
+	# their own; with the most effects the sun is a disc rather than a point, and shadows soften the further they fall.
+	_sun.directional_shadow_split_1 = 0.025 if near_and_far else 0.1
+	_sun.directional_shadow_split_2 = 0.08 if near_and_far else 0.2
+	_sun.directional_shadow_split_3 = 0.3 if near_and_far else 0.5
+	_sun.shadow_normal_bias = 0.6 if near_and_far else 1.0
+	_sun.light_angular_distance = 0.6 if near_and_far and Settings.effects >= 3 else 0.0
 
 
 func describe() -> String:

@@ -41,6 +41,17 @@ house.PALETTE.update({
 	"herbs": ("6f7f3e", "PLAIN", False),
 	"candle": ("efe6c8", "PLAIN", False),
 	"parchment": ("d9c9a0", "PLAIN", False),
+	"rune_red": ("8e2f24", "PLAIN", False),
+	"rune_stone": ("8d8a80", "STONE", False),
+	"lichen": ("8f9a5c", "PLAIN", False),
+	"fish": ("9aa3a0", "PLAIN", False),
+	"dried_fish": ("8a7458", "LEATHER", False),
+	"horn": ("d8cdb0", "PLAIN", False),
+	"skep": ("c9a45a", "ROPE", False),
+	"bee_board": ("6f5a3c", "WOOD", False),
+	"raw_hide": ("a88a68", "LEATHER", False),
+	"chips": ("b89a6a", "WOOD", False),
+	"bark": ("4a3b2c", "WOOD", False),
 })
 
 
@@ -709,6 +720,139 @@ def cellar_hatch(p):
 	p.box((1.3, 0.3, 0.1), (0.0, -0.05, 0.5), "stone", tag="lintel")
 
 
+def lantern_post(p):
+	"""A post by a door with an arm over the path and a lantern hung from it, its glass lit."""
+	p.box((0.3, 0.3, 0.14), (0.0, 0.0, 0.07), "stone", tag="foot")
+	p.box((0.13, 0.13, 2.15), (0.0, 0.0, 1.14), "timber", tag="post")
+	p.box((0.09, 0.5, 0.09), (0.0, -0.22, 2.08), "timber", tag="arm")
+	p.beam((0.0, -0.02, 1.7), (0.0, -0.3, 2.04), 0.035, "timber")
+	p.beam((0.0, -0.4, 2.04), (0.0, -0.4, 1.9), 0.012, "dark_iron")
+	p.cylinder(0.11, 0.05, (0.0, -0.4, 1.86), "dark_iron", segments=8, tag="cap")
+	p.box((0.15, 0.15, 0.22), (0.0, -0.4, 1.73), "ember", tag="glass")
+	for sx in (-1, 1):
+		for sy in (-1, 1):
+			p.box((0.025, 0.025, 0.26), (sx * 0.08, -0.4 + sy * 0.08, 1.73), "dark_iron", tag="frame")
+	p.box((0.19, 0.19, 0.04), (0.0, -0.4, 1.6), "dark_iron", tag="base")
+
+
+def rune_stone(p):
+	"""A standing stone carved with a band of runes that winds round it like a serpent, the cuts painted red."""
+	p.box((0.95, 0.7, 0.12), (0.0, 0.0, 0.04), "earth", tag="bed")
+	p.lump((0.75, 0.42, 2.0), (0.0, 0.0, 1.0), "rune_stone", tag="stone")
+	p.lump((0.6, 0.36, 0.5), (0.0, 0.0, 1.95), "rune_stone", tag="top")
+	# The serpent's band: down the face in a loop, its head at the top.
+	band = [(-0.22, 1.85), (-0.27, 1.45), (-0.2, 1.0), (0.0, 0.62), (0.2, 0.95), (0.24, 1.4), (0.14, 1.8), (-0.05, 1.98)]
+	for (x0, z0), (x1, z1) in zip(band, band[1:]):
+		p.beam((x0, -0.215, z0), (x1, -0.215, z1), 0.035, "rune_red")
+	p.lump((0.12, 0.05, 0.1), (-0.05, -0.22, 1.98), "rune_red", tag="head")
+	for k in range(6):
+		z = 0.85 + k * 0.17
+		p.box((0.05, 0.02, 0.09), (-0.04 + (k % 2) * 0.05, -0.215, z), "soot", tag="rune")
+	p.lump((0.2, 0.04, 0.14), (0.1, -0.2, 0.4), "lichen", tag="lichen")
+	p.lump((0.12, 0.04, 0.09), (-0.18, -0.19, 0.55), "lichen", tag="lichen")
+	p.lump((0.3, 0.2, 0.18), (0.32, 0.1, 0.1), "stone", tag="pebble")
+	p.lump((0.2, 0.16, 0.12), (-0.35, -0.12, 0.07), "stone", tag="pebble")
+
+
+def fish_rack(p):
+	"""A frame of poles with split fish hung on lines to dry, some fresh and some brown."""
+	for x in (-0.75, 0.75):
+		p.beam((x, -0.4, 0.0), (x, 0.0, 1.7), 0.05, "timber")
+		p.beam((x, 0.4, 0.0), (x, 0.0, 1.7), 0.05, "timber")
+	p.beam((-0.85, 0.0, 1.68), (0.85, 0.0, 1.68), 0.045, "timber")
+	for z, y in ((1.25, -0.22), (1.25, 0.22), (0.85, -0.32)):
+		p.beam((-0.72, y, z), (0.72, y, z), 0.015, "rope")
+		for k in range(6):
+			x = -0.6 + k * 0.24
+			mat = "dried_fish" if (k + int(z * 10)) % 3 else "fish"
+			p.box((0.07, 0.02, 0.3), (x, y, z - 0.17), mat, ("Y", (k % 2) * 8.0 - 4.0), tag="fish")
+			p.box((0.1, 0.02, 0.06), (x, y, z - 0.34), mat, tag="tail")
+	p.box((0.5, 0.36, 0.3), (0.45, -0.55, 0.15), "wood", tag="tub")
+	p.box((0.44, 0.3, 0.02), (0.45, -0.55, 0.29), "water", tag="brine")
+
+
+def trough(p):
+	"""A long trough hewn from a log, bound with iron, full of water, with a bucket beside it."""
+	p.box((1.5, 0.5, 0.42), (0.0, 0.0, 0.25), "wood", tag="trough")
+	p.box((1.36, 0.36, 0.02), (0.0, 0.0, 0.465), "water", tag="water")
+	for x in (-0.55, 0.55):
+		p.box((0.06, 0.54, 0.46), (x, 0.0, 0.25), "dark_iron", tag="band")
+		p.box((0.12, 0.6, 0.06), (x, 0.0, 0.03), "timber", tag="chock")
+	p.cylinder(0.14, 0.26, (0.9, -0.25, 0.0), "wood", segments=10, top=0.17, tag="bucket")
+	p.cylinder(0.145, 0.03, (0.9, -0.25, 0.2), "dark_iron", segments=10, tag="hoop")
+	p.beam((0.77, -0.25, 0.3), (1.03, -0.25, 0.3), 0.012, "rope")
+	p.lump((0.5, 0.3, 0.03), (-0.2, -0.45, 0.0), "water", tag="splash")
+
+
+def wheelbarrow(p):
+	"""A plank barrow on one spoked wheel, its handles down on the ground, with a load of earth and a spade across it."""
+	tilt = ("X", -6.0)
+	p.box((0.62, 0.8, 0.05), (0.0, -0.05, 0.42), "wood", tilt, tag="bed")
+	for s in (-1.0, 1.0):
+		p.box((0.05, 0.82, 0.26), (s * 0.33, -0.05, 0.54), "wood", (("Y", s * -12.0)), tag="side")
+		p.beam((s * 0.24, -0.55, 0.3), (s * 0.3, 0.75, 0.05), 0.05, "timber")
+		p.box((0.05, 0.05, 0.3), (s * 0.24, 0.35, 0.18), "timber", tag="leg")
+	p.box((0.6, 0.05, 0.24), (0.0, -0.46, 0.55), "wood", tilt, tag="front")
+	p.cylinder(0.24, 0.07, (0.0, -0.62, 0.24), "dark_iron", axis="X", segments=14, tag="tyre")
+	p.cylinder(0.2, 0.08, (0.0, -0.62, 0.24), "wood", axis="X", segments=14, tag="wheel")
+	p.cylinder(0.05, 0.12, (0.0, -0.62, 0.24), "timber", axis="X", segments=8, tag="hub")
+	p.lump((0.5, 0.62, 0.22), (0.0, -0.08, 0.58), "earth", tag="load")
+	p.beam((-0.25, -0.35, 0.7), (0.3, 0.55, 0.62), 0.025, "timber")
+	p.box((0.16, 0.03, 0.2), (-0.3, -0.42, 0.72), "iron", ("Z", 30.0), tag="spade")
+
+
+def chopping_block(p):
+	"""A stump for splitting logs, its top cut and stained, an axe sunk in it, split wood and chips round it."""
+	p.cylinder(0.3, 0.5, (0.0, 0.0, 0.0), "bark", segments=12, top=0.27, tag="stump")
+	p.cylinder(0.27, 0.02, (0.0, 0.0, 0.5), "chips", segments=12, tag="top")
+	p.beam((0.05, 0.0, 0.52), (0.42, 0.25, 0.95), 0.03, "timber")
+	p.box((0.05, 0.2, 0.14), (0.04, -0.02, 0.56), "steel", ("Z", 30.0), tag="axe")
+	for k in range(7):
+		a = k * 0.9
+		r = 0.5 + (k % 3) * 0.12
+		p.box((0.08, 0.32, 0.08), (math.cos(a) * r, math.sin(a) * r, 0.04 + (k % 2) * 0.06), "light_wood" if k % 2 else "chips",
+			("Z", math.degrees(a) + 90.0 + k * 13.0), tag="split")
+	for k in range(14):
+		a = k * 2.4
+		r = 0.33 + (k % 4) * 0.07
+		p.box((0.05, 0.03, 0.01), (math.cos(a) * r, math.sin(a) * r, 0.005), "chips", ("Z", k * 37.0), tag="chip")
+
+
+def beehives(p):
+	"""Three straw skeps in coils on a plank bench, under a little roof of boards, with a stone on each."""
+	p.box((1.6, 0.5, 0.06), (0.0, 0.0, 0.5), "bee_board", tag="bench")
+	for x in (-0.7, 0.7):
+		p.box((0.08, 0.4, 0.5), (x, 0.0, 0.25), "timber", tag="leg")
+	for k, x in enumerate((-0.5, 0.0, 0.5)):
+		for ring in range(5):
+			r = 0.21 - ring * 0.035
+			p.cylinder(r, 0.075, (x, 0.0, 0.53 + ring * 0.07), "skep", segments=12, top=r - 0.02, tag="coil")
+		p.lump((0.1, 0.1, 0.06), (x, 0.0, 0.89), "stone", tag="weight")
+		p.box((0.08, 0.03, 0.04), (x, -0.2, 0.55), "soot", tag="mouth")
+	for y in (-0.3, 0.3):
+		p.box((0.06, 0.06, 1.25), (-0.85, y, 0.63), "timber", tag="post")
+		p.box((0.06, 0.06, 1.25), (0.85, y, 0.63), "timber", tag="post")
+	for s in (-1.0, 1.0):
+		p.box((1.9, 0.42, 0.04), (0.0, s * 0.18, 1.3), "wood", ("X", s * 18.0), tag="roof")
+
+
+def drying_hides(p):
+	"""Hides laced into frames of poles to dry and stretch, and a scraping log beside them."""
+	for k, (x, turn) in enumerate(((-0.45, -8.0), (0.5, 10.0))):
+		frame = 1.0 - k * 0.15
+		h = 1.1 + k * 0.1
+		for s in (-1.0, 1.0):
+			p.beam((x + s * frame / 2, 0.1, 0.0), (x + s * frame / 2, -0.1, h + 0.25), 0.035, "timber")
+		p.beam((x - frame / 2 - 0.05, 0.0, h + 0.1), (x + frame / 2 + 0.05, -0.05, h + 0.1), 0.03, "timber")
+		p.beam((x - frame / 2 - 0.05, 0.08, 0.3), (x + frame / 2 + 0.05, 0.08, 0.3), 0.03, "timber")
+		p.box((frame - 0.18, 0.03, h - 0.4), (x, 0.03, 0.3 + (h - 0.2) / 2), "raw_hide", ("Z", turn * 0.2), tag="hide")
+		for z in (0.45, 0.75, 1.05):
+			for s in (-1.0, 1.0):
+				p.beam((x + s * (frame / 2 - 0.09), 0.03, z), (x + s * frame / 2, 0.03, z + 0.03), 0.008, "rope")
+	p.cylinder(0.12, 0.9, (0.1, -0.5, 0.12), "bark", axis="X", segments=8, tag="log")
+	p.box((0.6, 0.02, 0.4), (0.0, -0.5, 0.22), "dark_hide" if "dark_hide" in house.PALETTE else "leather", tag="draped")
+
+
 PROPS = {
 	"barrels": barrels, "crates": crates, "sacks": sacks, "cart": cart, "bench": bench, "tavern_table": tavern_table,
 	"torch_post": torch_post, "fire_bowl": fire_bowl, "signpost": signpost, "well": well, "stall": stall, "hay": hay,
@@ -720,6 +864,8 @@ PROPS = {
 	"wall_shield": wall_shield, "antlers": antlers, "sconce": sconce, "wall_shelf": wall_shelf, "rug": rug, "chest": chest,
 	"stool": stool, "candle_stand": candle_stand, "basket": basket, "straw": straw,
 	"wall_door": wall_door, "sealed_door": sealed_door, "wall_grate": wall_grate, "cellar_hatch": cellar_hatch,
+	"lantern_post": lantern_post, "rune_stone": rune_stone, "fish_rack": fish_rack, "trough": trough,
+	"wheelbarrow": wheelbarrow, "chopping_block": chopping_block, "beehives": beehives, "drying_hides": drying_hides,
 }
 
 

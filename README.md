@@ -850,7 +850,23 @@ market, tables by the tavern, training dummies by the barracks and paddocks by t
 town around a keep or village is. Past five buildings a town digs a well, past six it puts up signposts where roads
 meet, past nine torches along its roads, and past twelve banners around the keep. They are only for looks, and give
 way to whatever is built where they stand. Smithies get a forge, an anvil and a grindstone, and barracks and keeps armour
-stands, sword racks and barrels of arrows. Inside, the great hall has fireplaces either side of the door, chandeliers
+stands, sword racks and barrels of arrows. Villages raise rune stones and dig troughs, stables get a trough, shrines
+stand among rune stones and boathouses hang fish to dry. Homes get chopping blocks and beehives, mills, mines and
+lumber yards wheelbarrows, and lodges hides stretched on frames. Homes and halls have a lantern post by the door.
+
+**Up close**, windows are leaded: small diamonds of crown glass in lead, set back in a frame under a lintel, that
+reflect the sky by day, each pane a little differently, and let the light through at night but not the lead
+(`model.gdshader`, which knows window glass by its colour). In person the nearest shadow map covers only a few metres,
+so that sills, beams and the edges of thatch cast shadows of their own, and with the most effects the sun is a disc and
+shadows soften as they fall. Wood has rings that swerve round knots, splits along the grain and nailed joints, and
+thatch is single straws, lit along one side, some grey with age, with their cut ends showing at the foot of each row.
+
+**At night** the towns are lit (`NightLights`): torches, fire bowls, forges, the lanterns by the doors and those over
+the doors in the walls give real light that flickers, on the ground and the walls and whoever walks past, while windows
+glow. Only the 24 nearest the camera shine, and the 4 nearest of those cast shadows. In the lost mine some of the
+lanterns on the walls still burn, and daylight comes in at the door of every delve.
+
+Inside, the great hall has fireplaces either side of the door, chandeliers
 over the tables and armour between the pillars, and the taproom a stone fireplace, a keg rack, a shelf of goods and hams
 hung over the counter (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
 

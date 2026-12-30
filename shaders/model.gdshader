@@ -22,6 +22,8 @@ const float RELIEF_STEP = 2.5;
 // The steepest the relief may tilt the light, so that it never looks like a crease from afar.
 const float STEEPEST = 2.5;
 const int WOOD = 1;
+// Metres across each diamond of a leaded window.
+const float LEADING = 0.11;
 const int ROPE = 9;
 // The way a piece runs that says it brings where it is on the pictures along, in UV.y and UV2.x (metres), worked out
 // where it stands still: outfits on bones, whose points move while the picture has to stay on them. See ModelKit.PINNED.
@@ -56,6 +58,10 @@ instance uniform float thrown = 0.0;
 varying vec2 world;
 // Windows, fires and eyes: whatever has the colour of embers shines in the dark.
 varying flat float glow;
+// Window glass, a colour of its own among those that glow (see the vertex function): leaded panes that reflect by day
+// and shine at night.
+varying flat float pane;
+varying vec3 place;
 // Which picture, or below zero for none, and where on it.
 varying flat float layer;
 // The pictures are made to be multiplied with colours the way they look. Only browsers do that; elsewhere light is linear.
@@ -130,8 +136,11 @@ void vertex() {
 	VERTEX.xz += struck.zw * flash * VERTEX.y * 0.32;
 	VERTEX.y += abs(cos(beat)) * 0.06 * walks;
 	VERTEX = mix(VERTEX, vec3(VERTEX.x, VERTEX.y * 0.68, VERTEX.z - VERTEX.y * 0.16), crouching);
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world = place.xz;
 	glow = COLOR.a * step(0.95, COLOR.r) * step(COLOR.b, 0.4) * night;
+	// Only that one colour (ffc85a in the Blender palette): not white, which outfits dye, nor plaster, nor embers.
+	pane = COLOR.a * step(distance(COLOR.rgb, vec3(1.0, 0.784, 0.353)), 0.04);
 	float skin = 1.0 - smoothstep(0.08, 0.16, distance(COLOR.rgb, vec3(0.788, 0.604, 0.471)));
 	// One's own hands in first person are in one's own skin, and shades of skin stay shades of it.
 	vec3 tone = (own_skin.a > 0.5 ? own_skin.rgb : skin_tone) * clamp(COLOR.rgb / vec3(0.788, 0.604, 0.471), vec3(0.7), vec3(1.3));
@@ -190,8 +199,30 @@ void fragment() {
 			rough = mix(rough, metal > 0.3 ? rough * 0.45 : rough * 0.85, rubbed);
 		}
 	}
+	float lit = glow;
+	if (pane > 0.5) {
+		// Small diamonds of crown glass held in lead: along the wall whichever way it faces, and up.
+		vec2 on = vec2(place.x + place.z, place.y) / LEADING;
+		vec2 diamond = vec2(on.x + on.y, on.x - on.y);
+		vec2 inside = fract(diamond);
+		vec2 edge = min(inside, 1.0 - inside);
+		float came = 1.0 - smoothstep(0.035, 0.07, min(edge.x, edge.y));
+		vec2 which = floor(diamond);
+		float tone = fract(sin(dot(which, vec2(12.9898, 78.233))) * 43758.5453);
+		// Each piece bulges a little and is a little tinted, so that what it reflects wavers from one to the next.
+		vec2 bulge = (inside - 0.5) * 0.35 + (tone - 0.5) * 0.12;
+		NORMAL_MAP = normalize(vec3(bulge * (1.0 - came), 1.0)) * 0.5 + 0.5;
+		vec3 glass = mix(vec3(0.05, 0.075, 0.07), vec3(0.08, 0.09, 0.065), tone);
+		color = mix(glass, vec3(0.09, 0.09, 0.1), came);
+		rough = mix(0.04 + 0.05 * tone, 0.55, came);
+		metal = came * 0.4;
+		shine = mix(0.9, 0.35, came);
+		// At night the light inside comes through the glass and not the lead, brighter in some panes than others.
+		lit *= (1.0 - came) * (0.8 + 0.4 * tone);
+		color = mix(color, color * 0.4, night);
+	}
 	ALBEDO = color * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
-	EMISSION = (COLOR.rgb * glow * 1.6 + vec3(0.55, 0.42, 0.34) * flash) * light;
+	EMISSION = (COLOR.rgb * lit * 1.6 + vec3(0.55, 0.42, 0.34) * flash) * light;
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = shine * light;
