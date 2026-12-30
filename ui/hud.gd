@@ -18,6 +18,8 @@ var _looked_for := 0.0
 var _open := true
 var _fold := Button.new()
 var _free := Label.new()
+## Beside the fold button when the chosen buildings offer something: switches the bar to building and back.
+var _tab := Button.new()
 
 @onready var _notice: Label = %Notice
 @onready var _build_bar: GridContainer = %BuildBar
@@ -61,14 +63,15 @@ func _ready() -> void:
 	game.ready.connect(_rebuild_bar) # What it offers depends on the realm, which is ready after this.
 
 
-## The commander's bar, above the selection: kinds of troops, formations, and shapes of one's own.
+## The commander's bar, above the map, where the selection card and the build bar leave room: kinds of troops,
+## formations, and shapes of one's own.
 func _add_army_bar() -> void:
 	var bar := ArmyBar.new()
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
-	bar.offset_left = 232.0
-	bar.offset_top = -100.0
-	bar.offset_bottom = -100.0
+	bar.offset_left = 12.0
+	bar.offset_top = -228.0
+	bar.offset_bottom = -228.0
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bar.add_theme_stylebox_override(&"panel", _build_panel.get_theme_stylebox(&"panel"))
 	add_child(bar)
@@ -90,6 +93,12 @@ func _add_heading() -> void:
 	_fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_fold.pressed.connect(func() -> void: _open = not _open)
 	heading.add_child(_fold)
+	_tab.focus_mode = Control.FOCUS_NONE
+	_tab.pressed.connect(func() -> void:
+		controller.showing_buildings = not controller.showing_buildings
+		_open = true
+		_rebuild_bar())
+	heading.add_child(_tab)
 	_free.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_free.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	heading.add_child(_free)
@@ -203,6 +212,8 @@ func _update_bar() -> void:
 	_build_bar.visible = _open
 	var builds := not _tiles.is_empty() and _tiles[0].option is BuildingData
 	_fold.text = "%s %s" % ["−" if _open else "+", "Build" if builds else "Orders"]
+	_tab.visible = controller.has_orders_and_buildings()
+	_tab.text = "Orders" if builds else "Build"
 	var free := FreeHands.count(game, Match.LOCAL_PLAYER)
 	_free.text = "%d free worker%s" % [free, "" if free == 1 else "s"]
 	_free.self_modulate = LOSS if free == 0 else Color.WHITE

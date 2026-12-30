@@ -41,6 +41,8 @@ var uses_keys := false
 ## How the selected army stands when sent somewhere: see [ArmyFormation]. With [constant ArmyFormation.Shape.CUSTOM],
 ## the saved shape in [member custom_slot].
 var army_shape := ArmyFormation.Shape.BLOCK
+## The build bar shows what can be built rather than what the chosen buildings offer; a new selection resets it.
+var showing_buildings := false
 var custom_slot := 0
 var aiming := Aim.NONE
 ## What the next click uses while aiming an ability.
@@ -79,6 +81,7 @@ var _idle_index := -1
 
 func _ready() -> void:
 	captain.setup(game, self)
+	EventBus.selection_changed.connect(func(_selected: Array[Selectable]) -> void: showing_buildings = false)
 	var mark := CaptainMark.new()
 	mark.setup(self)
 	game.add_child.call_deferred(mark)
@@ -296,14 +299,20 @@ func buildable() -> Array[BuildingData]:
 
 ## What the build bar offers: what the chosen builders can put up; else what the chosen buildings offer; else, with
 ## nothing that offers anything chosen, everything that workers can build.
+## With [member showing_buildings], buildings even when the chosen buildings offer something.
 func offered() -> Array[Resource]:
 	var wanted: Array[Resource] = []
 	wanted.assign(placeable())
-	if wanted.is_empty():
+	if wanted.is_empty() and not showing_buildings:
 		wanted.assign(building_options())
 	if wanted.is_empty():
 		wanted.assign(buildable())
 	return wanted
+
+
+## Whether the bar could show either what the chosen buildings offer or what can be built, and so has a tab for each.
+func has_orders_and_buildings() -> bool:
+	return placeable().is_empty() and not building_options().is_empty()
 
 
 func _is_near_fallen_enemy() -> bool:
@@ -557,8 +566,8 @@ func _update_ghost() -> bool:
 
 func _cycle_building(step: int) -> void:
 	var choices := placeable()
-	if choices.is_empty() and building_options().is_empty():
-		choices = buildable()
+	if choices.is_empty():
+		choices = buildable() # Free workers build it, whatever is chosen.
 	if choices:
 		begin_placement(choices[posmod(maxi(choices.find(ghost.data if ghost.is_active() else _last_built), 0) + step, choices.size())])
 	else:

@@ -20,7 +20,7 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Move, attack, gather, help build | Right-click | X |
 | Attack-move (fight on the way) | F, or its button and then a click | RT |
 | Add to selection / queue orders | Shift | LT |
-| Build menu: always there from above, folded away with its heading; with nobody chosen, free workers go and build it | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
+| Build menu: always there from above, folded away with its heading; with no worker chosen, free workers go and build it; with a building chosen, its Build tab | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
 | Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
 | Turn / move a building that stands | R / Shift+R, or its buttons | D-pad up / LT + D-pad up |
 | Rally point (with a building) | Right-click | X |

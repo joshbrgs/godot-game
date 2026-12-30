@@ -35,9 +35,9 @@ func setup(game: Match, controller: PlayerController) -> void:
 		var button := _button(shapes, ArmyFormation.NAMES[shape], "Alt+%s: they form up so where they stand, and stand so where they are sent" % "QWERTY"[shape])
 		button.pressed.connect(controller.set_shape.bind(shape))
 		_shapes.append(button)
-	shapes.add_child(VSeparator.new())
+	var own := _row(rows, "Your own")
 	for slot in ArmyFormation.SLOTS:
-		var button := _button(shapes, "%d" % (slot + 1), "Alt+%s: your own formation. Ctrl-click or Ctrl+Alt+%s to save how the selected stand now" % ["7890"[slot], "7890"[slot]])
+		var button := _button(own, "%d" % (slot + 1), "Alt+%s: your own formation. Ctrl-click or Ctrl+Alt+%s to save how the selected stand now" % ["7890"[slot], "7890"[slot]])
 		button.gui_input.connect(_on_slot_input.bind(slot))
 		_slots.append(button)
 		_saved.append(false)

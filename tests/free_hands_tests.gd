@@ -27,3 +27,23 @@ func test_free_workers_build_what_nobody_was_told_to() -> void:
 	_check(busy == mini(FreeHands.HANDS, workers.size()), "free workers go to it: %d" % busy)
 	await _until(site.is_complete, 40.0)
 	_check(site.is_complete(), "and put it up")
+
+
+func test_with_a_building_chosen_the_bar_can_still_build() -> void:
+	var home: Building = game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return b.owner_id == 0 and b.is_complete())[0]
+	controller.selection.replace([home.selectable])
+	await _ticks(1)
+	_check(not controller.building_options().is_empty() and controller.offered() == controller.building_options(),
+			"a chosen %s offers what it makes" % home.data.id)
+	_check(controller.has_orders_and_buildings(), "and the bar has a tab for building")
+	controller.showing_buildings = true
+	var barracks := game.get_building_data(&"barracks")
+	_check(barracks in controller.offered(), "which shows buildings")
+	controller.begin_placement(barracks)
+	_check(controller.ghost.is_active() and controller.ghost.data == barracks, "and one can be placed, with no worker chosen")
+	controller.ghost.stop()
+	controller.selection.replace([])
+	controller.selection.replace([home.selectable])
+	await _ticks(1)
+	_check(not controller.showing_buildings, "choosing anew shows its orders again")
