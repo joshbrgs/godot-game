@@ -27,7 +27,13 @@ const STRIKE := &"Sword_Attack"
 const FLINCH := &"Hit_Chest"
 const DEATH := &"Death01"
 ## These repeat; the library leaves some of them playing once.
-const LOOPED: Array[StringName] = [&"Idle", &"Sword_Idle", &"Walk", &"Jog_Fwd", &"Crouch_Idle", &"Crouch_Fwd"]
+const LOOPED: Array[StringName] = [&"Idle", &"Sword_Idle", &"Pistol_Idle", &"Walk", &"Jog_Fwd", &"Crouch_Idle", &"Crouch_Fwd"]
+## How each weapon is fought with, by [member UnitData.weapon]: the stance between blows, and the blow. The rest are
+## swung like a sword. The library has no bow, but holding a pistol in both hands looks like drawing one.
+const STANCES: Dictionary[StringName, Array] = {
+	&"spear": [&"Sword_Idle", &"Punch_Cross"],
+	&"bow": [&"Pistol_Idle", &"Pistol_Shoot"],
+}
 ## A flinch this much harder than the last one is a new blow.
 const NEW_BLOW := 0.2
 ## What the joints of the mannequin are tinted with, besides the team colour: muted cloth for the rest.
@@ -41,6 +47,11 @@ const HEAD := &"Head"
 ## the knuckles from the little finger to the forefinger along +z; the palm is towards -x on the right, +x on the left.
 const RIGHT_GRIP := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(-0.03, 0.085, 0.0))
 const LEFT_GRIP := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.03, 0.085, 0.0))
+## A bow is held the other way round, with the string towards whoever holds it.
+const BOW_GRIP := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3(0.03, 0.085, 0.0))
+## Held like this while thrusting: along the forearm, so that the point goes where the fist goes. Carried otherwise,
+## where it would drag along the ground.
+const THRUSTS: Dictionary[StringName, Transform3D] = {&"spear": Transform3D(Basis(), Vector3(-0.02, 0.06, 0.0))}
 ## A shield on the outside of the left forearm (-x of its bone), facing away from it.
 const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-0.09, 0.14, 0.0))
 ## Helmets face -z, and heads +z.
@@ -132,7 +143,7 @@ func corpse(index: int) -> Node3D:
 func raise(value: float, index: int) -> void:
 	var raising := value > 0.0
 	if raising and not _raised:
-		_play_once(index, STRIKE)
+		_play_once(index, _strike())
 	_raised = raising
 
 
@@ -224,19 +235,20 @@ func _equip(body: Node3D) -> void:
 		if old is BoneAttachment3D:
 			skeleton.remove_child(old)
 			old.queue_free()
+	body.remove_meta(&"held")
 	var weapon := String(_data.weapon)
 	if ResourceLoader.exists(WEAPONS % weapon):
 		var left := _data.weapon in LEFT_HANDED
-		_attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, LEFT_GRIP if left else RIGHT_GRIP)
+		body.set_meta(&"held", _attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, _carried()))
 	if _shield and _data.weapon not in LEFT_HANDED:
 		_attach(skeleton, LEFT_FOREARM, _shield, STRAP)
 	if _helmet:
 		_attach(skeleton, HEAD, "helmet", CAP)
 
 
-func _attach(skeleton: Skeleton3D, bone: StringName, model: String, where: Transform3D) -> void:
+func _attach(skeleton: Skeleton3D, bone: StringName, model: String, where: Transform3D) -> Node3D:
 	if skeleton.find_bone(bone) < 0:
-		return
+		return null
 	var holder := BoneAttachment3D.new()
 	holder.bone_name = bone
 	skeleton.add_child(holder)
@@ -245,6 +257,7 @@ func _attach(skeleton: Skeleton3D, bone: StringName, model: String, where: Trans
 	part.material_override = _gear_material
 	part.transform = where
 	holder.add_child(part)
+	return part
 
 
 static func _weapon_mesh(model: String) -> Mesh:
@@ -272,13 +285,14 @@ func _follow(delta: float) -> void:
 			speed = company.speed_of(one)
 			looping = _looped_animation(speed, speed > STANDS, one.doing == Companions.Doing.FIGHT)
 			if one.blow >= 0.0 and not _striking[i]:
-				_play_once(i, STRIKE)
+				_play_once(i, _strike())
 			_striking[i] = int(one.blow >= 0.0)
+		var player := _players[i]
+		_grip(body, _busy[i] > 0.0 and player.current_animation == _strike())
 		if _busy[i] > 0.0:
 			_busy[i] -= delta
 			if _busy[i] > 0.0:
 				continue
-		var player := _players[i]
 		if player.current_animation != looping:
 			player.play(looping, BLEND)
 		player.speed_scale = _pace_of(looping, speed, size * _fit)
@@ -291,7 +305,7 @@ func _looped_animation(speed: float, walking: bool, fighting: bool) -> StringNam
 		var size := _bodies[0].scale.y if not _bodies.is_empty() else 1.0
 		return &"Jog_Fwd" if speed > lerpf(WALK_PACE, JOG_PACE, JOG_FROM) * size else &"Walk"
 	if fighting:
-		return &"Sword_Idle"
+		return STANCES[_data.weapon][0] if STANCES.has(_data.weapon) else &"Sword_Idle"
 	return &"Idle"
 
 
@@ -301,6 +315,27 @@ func _pace_of(animation: StringName, speed: float, size: float) -> float:
 	if pace == 0.0 or speed < 0.1:
 		return 1.0
 	return clampf(speed / (pace * size), SLOWEST, FASTEST)
+
+
+func _strike() -> StringName:
+	return STANCES[_data.weapon][1] if STANCES.has(_data.weapon) else STRIKE
+
+
+## Holds the weapon for a thrust, or as it is carried.
+func _grip(body: Node3D, thrusting: bool) -> void:
+	var held := body.get_meta(&"held", null) as Node3D
+	if held == null or not THRUSTS.has(_data.weapon):
+		return
+	var where: Transform3D = THRUSTS[_data.weapon] if thrusting else _carried()
+	if not held.transform.is_equal_approx(where):
+		held.transform = where
+
+
+## How the weapon sits in the hand when nobody thrusts with it.
+func _carried() -> Transform3D:
+	if _data.weapon == &"bow":
+		return BOW_GRIP
+	return LEFT_GRIP if _data.weapon in LEFT_HANDED else RIGHT_GRIP
 
 
 func _play_once(index: int, animation: StringName) -> void:

@@ -88,6 +88,46 @@ func test_rigged_people_up_close() -> void:
 	_check(not unit.squad.is_rigged(), "and on horseback")
 
 
+
+func test_archers_and_spearmen_fight_with_their_own_weapons() -> void:
+	await _clear()
+	var archers := game.entities.spawn_unit(load("res://data/units/archer.tres") as UnitData, 0, Vector3.ZERO)
+	var spearmen := game.entities.spawn_unit(load("res://data/units/spearman.tres") as UnitData, 0, Vector3(6, 0, 0))
+	archers.squad.rig().forced = true
+	spearmen.squad.rig().forced = true
+	await _frames(2)
+	_check(archers.squad.is_rigged() and spearmen.squad.is_rigged(), "both have bodies up close")
+	var archer := _first_body(archers)
+	var bow := _held(archer)
+	_check(bow != null and (bow.get_parent() as BoneAttachment3D).bone_name == RiggedSquad.LEFT_HAND
+			and bow.transform.is_equal_approx(RiggedSquad.BOW_GRIP), "the bow in the left hand, string towards the archer")
+	_check(not archer.find_children("*", "BoneAttachment3D", true, false).any(
+			func(held: BoneAttachment3D) -> bool: return held.bone_name == RiggedSquad.LEFT_FOREARM), "and no shield")
+	archers.squad.raise_weapons(0.5, 0)
+	_check(_player(archer).current_animation == &"Pistol_Shoot", "archers shoot rather than swing")
+	var spearman := _first_body(spearmen)
+	var spear := _held(spearman)
+	_check(spear != null and spear.transform.is_equal_approx(RiggedSquad.RIGHT_GRIP), "the spear carried upright")
+	spearmen.squad.raise_weapons(0.5, 0)
+	await _frames(1)
+	_check(_player(spearman).current_animation == &"Punch_Cross" and spear.transform.is_equal_approx(RiggedSquad.THRUSTS[&"spear"]),
+			"spearmen thrust, with the spear along the arm")
+	await _frames(40)
+	_check(spear.transform.is_equal_approx(RiggedSquad.RIGHT_GRIP), "and carry it again afterwards")
+
+
+func _first_body(unit: Unit) -> Node3D:
+	return unit.squad.rig().get_children().filter(func(child: Node) -> bool: return child is Node3D)[0]
+
+
+func _held(body: Node3D) -> Node3D:
+	return body.get_meta(&"held", null) as Node3D
+
+
+func _player(body: Node3D) -> AnimationPlayer:
+	return body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+
+
 func _frames(count: int) -> void:
 	for i in count:
 		await get_tree().process_frame
