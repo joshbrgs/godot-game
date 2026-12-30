@@ -56,7 +56,7 @@ func _initialize() -> void:
 			"barrow_king", "ancient_vampire", "cave_spiders", "brood_mother"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
-		_save("buildings/keep_%d" % tier, _keep(tier))
+		# The keep is made in Blender: art/blender/town_buildings.py.
 		_save("buildings/vikingr_keep_%d" % tier, _vikingr_keep(tier))
 		_save("buildings/elves_keep_%d" % tier, _elves_keep(tier))
 		_save("buildings/dwarves_keep_%d" % tier, _dwarves_keep(tier))
@@ -1931,38 +1931,6 @@ func _hall(kit: Kit, size: Vector3, at: Vector3, walls: Color, roof: Color, roof
 			var lean := rad_to_deg(atan2((size.x + 0.7) / 2.0, roof_height))
 			kit.box(Vector3(0.14, Vector2((size.x + 0.7) / 2.0, roof_height).length() + 0.7, 0.14),
 					eaves + Vector3(side * (size.x + 0.7) / 2.0, 0, end * (size.z / 2.0 + 0.3)), DARK_WOOD, Vector3(0, 0, side * lean))
-
-
-func _keep(tier: int) -> Kit:
-	var kit := Kit.new()
-	var stone: Color = [STONE, PALE_STONE, PALE_STONE.lightened(0.12)][tier - 1]
-	var height := 2.6 + 0.6 * tier
-	kit.box(Vector3(7.6, 0.5, 7.6), Vector3.ZERO, DARK_STONE)
-	kit.box(Vector3(6.4, height, 6.4), Vector3.ZERO, stone)
-	kit.box(Vector3(6.6, 0.25, 6.6), Vector3.UP * (height - 0.5), Kit.team(0.8))
-	_battlements(kit, Vector2(3.0, 3.0), height, Vector3.ZERO, stone.lightened(0.1))
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			_round_tower(kit, Vector3(3.05 * x, 0, 3.05 * z), 0.72, height + 0.7 + 0.5 * tier, stone.darkened(0.08))
-	_hall(kit, Vector3(3.4, 1.8 + 0.4 * tier, 4.6), Vector3.UP * height, WOOD if tier == 1 else stone, SLATE, 2.0)
-	kit.box(Vector3(2.0, 0.35, 0.8), Vector3(0, 0, 3.9), DARK_STONE)
-	_door(kit, Vector3(0, 0.3, 3.2), 1.5, 2.0)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.7, 1.7, 0.08), Vector3(1.75 * side, 0.9, 3.25), Kit.team(1.15))
-		kit.box(Vector3(0.7, 0.12, 0.12), Vector3(1.75 * side, 2.6, 3.25), GOLD)
-	if tier == 1:
-		_banner(kit, Vector3(0, height + 3.8, 0), 1.8)
-	else:
-		var top := height + 1.4 + 1.6 * tier
-		kit.box(Vector3(2.3, top, 2.3), Vector3(0, 0, -1.2), stone)
-		_battlements(kit, Vector2(1.05, 1.05), top, Vector3(0, 0, -1.2), stone.lightened(0.1), 0.36, 0.8)
-		kit.cylinder(0.0, 1.15, 2.2, Vector3(0, top, -1.2), Kit.team(0.85), Vector3(0, 45, 0), 4)
-		if tier == 3:
-			kit.box(Vector3(2.5, 0.2, 2.5), Vector3(0, top - 0.4, -1.2), GOLD)
-			for x: float in [-1.0, 1.0]:
-				kit.cone(0.14, 0.9, Vector3(3.05 * x, height + 4.0, 3.05), GOLD, Vector3.ZERO, 5)
-		_banner(kit, Vector3(0, top + 1.9, -1.2), 1.7)
-	return kit
 
 
 ## Dragons on the gables of a long hall, inside a ring of stakes.

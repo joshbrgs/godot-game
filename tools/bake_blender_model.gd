@@ -5,8 +5,9 @@ extends SceneTree
 ## What it reads from the glTF, which tools/blender_mcp writes (custom properties in Blender are "extras" there):
 ## - Each material's colour becomes the vertex colour. A material with skarnhold_team = true becomes a shade of the
 ##   owner's colour instead (alpha 0), as bright as its grey.
-## - A material with skarnhold_surface = "WOOD", "STONE", "THATCH", "SHINGLES", "PLASTER" or "CANVAS" gets that texture, as
-##   ModelKit.cover() gives buildings. Wood grain runs along the longest side of each object, so keep beams apart.
+## - A material with skarnhold_surface = "WOOD", "STONE", "THATCH", "SHINGLES", "PLASTER", "CANVAS", "IRON", "LEATHER",
+##   "ROPE" or "CLOTH" gets that texture, as ModelKit.cover() gives buildings. Wood grain runs along the longest side of
+##   each object, so keep beams apart. Iron is metal: steel, bands, nails and chains too.
 ## - An object with skarnhold_part = "LEG_A", "LEG_B" or "ARM" moves like ModelKit.moving(): about the point
 ##   skarnhold_pivot_y up and skarnhold_pivot_z along (Godot axes), by skarnhold_swing.
 ## Everything else stands still. The .blend stays the source; run this again after each export.
@@ -46,7 +47,7 @@ static func bake(root: Node) -> ArrayMesh:
 			var material := instance.get_active_material(s)
 			var color := _color(material)
 			var surface := _surface(material)
-			var coded := uv + Vector2(4 * (surface + 8 * grain), 0) if surface else uv
+			var coded := uv + Vector2(Kit.code(surface, grain), 0) if surface else uv
 			var arrays := instance.mesh.surface_get_arrays(s)
 			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var turned: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]

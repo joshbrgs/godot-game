@@ -89,7 +89,9 @@ a sign; the market is stalls under a canopy, then a hall with an arcade and a be
 with the forge at the back under its chimney, and gets stone walls as it grows. The **Barracks** is a long framed hall with
 shields along the front, then a stone one with a watch tower; the **Stable** a thatched barn with stalls open under a
 lean-to and a hay loft; the **Mill** a timber smock mill, then a stone tower mill with a stage around it, with sails in the
-owner's colours. `export_all(<project>/art/models/buildings)` writes `<building>_<tier>.glb` for all of them; bake each
+owner's colours. The **Keep** is a stone great hall with its gable to the street, the arms of the house over a
+great door, and a tall tower behind it under a spire in the owner's colours; it gains round turrets and a taller spire as
+it grows. `export_all(<project>/art/models/buildings)` writes `<building>_<tier>.glb` for all of them; bake each
 into the `.res` beside it.
 
 Rigged people (the roadmap's first graphics step) won't fit this: they need a second way to draw units, with `Skeleton3D`
