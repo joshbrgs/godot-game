@@ -170,11 +170,11 @@ func _grand(path: String, kit: Kit) -> void:
 ## here; nor shields and helmets alone (art/blender/gear.py, tools/bake_gear.gd). Held in first person, the hand is made here and the weapon from Blender put in it, where it stands in
 ## art/models/weapons; the bow in the hand stays this one, unstrung, as player/captain.gd draws its string.
 const FROM_BLENDER: Array[String] = ["sword", "dagger", "greatsword", "axe", "great_axe", "hammer", "maul", "spear",
-	"staff", "club", "torch"]
+	"staff", "club", "torch", "shield", "kite", "oathwall"]
 
 
 func _save_hand(id: String, kit: Kit) -> void:
-	var mesh := kit.build()
+	var mesh := _smooth_shaded(kit.build())
 	if id in FROM_BLENDER:
 		var hand := mesh.surface_get_arrays(0)
 		var held := (load("res://art/models/weapons/%s.res" % id) as Mesh).surface_get_arrays(0)
@@ -187,6 +187,37 @@ func _save_hand(id: String, kit: Kit) -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, both)
 	assert(ResourceSaver.save(mesh, "res://art/models/hands/%s.res" % id, ResourceSaver.FLAG_COMPRESS) == OK)
 	print("hands/%s: %d triangles" % [id, mesh.surface_get_array_len(0) / 3])
+
+
+## The same mesh shaded smooth rather than flat, as hands are round: each point's normal is the average of those of the
+## triangles that meet there in the same colour, leaving creases sharper than [constant CREASE] radians as they are.
+const CREASE := 1.0
+
+
+static func _smooth_shaded(mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var meeting: Dictionary = {}
+	for i in points.size():
+		var key := [points[i].snappedf(0.0001), colors[i].to_html()]
+		if not meeting.has(key):
+			meeting[key] = []
+		(meeting[key] as Array).append(i)
+	var smoothed := PackedVector3Array()
+	smoothed.resize(points.size())
+	for together: Array in meeting.values():
+		for i: int in together:
+			var sum := Vector3.ZERO
+			for k: int in together:
+				if normals[k].dot(normals[i]) > cos(CREASE):
+					sum += normals[k]
+			smoothed[i] = sum.normalized() if sum.length_squared() > 0.0 else normals[i]
+	arrays[Mesh.ARRAY_NORMAL] = smoothed
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 static func _unindexed(arrays: Array, slot: int) -> Variant:
@@ -971,7 +1002,7 @@ func _held_staff() -> Kit:
 
 ## Seen from behind, with the arm that carries it.
 func _held_shield() -> Kit:
-	return _arm_behind(_round_shield(Kit.new()))
+	return _arm_behind(Kit.new())
 
 
 ## The hand and forearm that carry a shield, seen from behind.
@@ -994,16 +1025,6 @@ func _arm_behind(kit: Kit) -> Kit:
 	return _limb(kit, wrist + down * 0.175, elbow + down * 0.1, 0.043, 0.056, Kit.team(0.8), 10)
 
 
-## Its face towards -z, and the grip behind at the origin.
-func _round_shield(kit: Kit) -> Kit:
-	kit.cylinder(0.3, 0.3, 0.03, Vector3(0, 0, -0.06), WOOD, Vector3(90, 0, 0), 12)
-	kit.cylinder(0.31, 0.31, 0.02, Vector3(0, 0, -0.08), Kit.team(1.1), Vector3(90, 0, 0), 12)
-	kit.cylinder(0.325, 0.325, 0.022, Vector3(0, 0, -0.072), IRON, Vector3(90, 0, 0), 12)
-	for x: float in [-0.13, 0.0, 0.13]:
-		kit.box(Vector3(0.012, 0.52, 0.012), Vector3(x, -0.26, -0.036), DARK_WOOD)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-
-
 ## Points forward, with its feathers at the origin.
 func _held_arrow() -> Kit:
 	var kit := Kit.new()
@@ -1014,35 +1035,12 @@ func _held_arrow() -> Kit:
 	return kit
 
 
-## A long shield from behind.
-func _held_long(face: Color, rim: Color) -> Kit:
-	return _arm_behind(_long(Kit.new(), face, rim))
-
-
-## Its face towards -z, and the grip behind at the origin.
-func _long(kit: Kit, face: Color, rim: Color) -> Kit:
-	# Planks, the outer ones lower, so that the top is an arch.
-	for i in 5:
-		var x := (i - 2) * 0.088
-		var top := 0.2 - absf(i - 2) * absf(i - 2) * 0.022
-		var length := 0.74 - absf(i - 2) * 0.15
-		kit.box(Vector3(0.084, length, 0.03), Vector3(x, top - length, -0.06), WOOD.lightened(0.06 * (i % 2)))
-		kit.box(Vector3(0.088, length, 0.02), Vector3(x, top - length, -0.085), face)
-		kit.box(Vector3(0.092, 0.03, 0.055), Vector3(x, top - 0.01, -0.07), rim)
-		kit.box(Vector3(0.092, 0.03, 0.055), Vector3(x, top - length - 0.01, -0.07), rim)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.028, 0.46, 0.055), Vector3(0.23 * side, -0.33, -0.07), rim)
-		for y: float in [0.02, -0.24]:
-			kit.box(Vector3(0.03, 0.03, 0.02), Vector3(0.15 * side, y, -0.04), rim)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-
-
 func _held_kite() -> Kit:
-	return _held_long(Kit.team(1.1), IRON)
+	return _arm_behind(Kit.new())
 
 
 func _held_oathwall() -> Kit:
-	return _held_long(DARK_IRON, GOLD)
+	return _arm_behind(Kit.new())
 
 
 # Weapons alone, for people with bones (components/rigged_squad.gd), in metres. What is held has its grip at the

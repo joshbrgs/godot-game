@@ -439,6 +439,12 @@ func test_weapons_from_blender_are_in_the_hands_that_hold_them() -> void:
 		_check(held.get_aabb().grow(0.01).encloses(reach), "the hand holds all of the %s" % id)
 		_check(reach.has_point(Vector3(0, 0.01, 0)) or reach.grow(0.03).has_point(Vector3.ZERO), "the %s's grip is at the origin" % id)
 	_check(load("res://art/models/hands/draw.res") is Mesh, "a hand to draw the string with")
+	for id: String in ["sword", "shield", "kite", "spell", "draw"]:
+		var normals: PackedVector3Array = (load("res://art/models/hands/%s.res" % id) as Mesh).surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+		var broken := 0
+		for normal in normals:
+			broken += int(absf(normal.length() - 1.0) > 0.05)
+		_check(broken == 0, "the %s hand is shaded smooth with sound normals: %d broken" % [id, broken])
 
 
 func test_ones_own_hands_are_in_ones_own_skin() -> void:
