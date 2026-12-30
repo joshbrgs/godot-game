@@ -66,8 +66,14 @@ Point the data at the .res (`body_mesh` in `data/units/*.tres`), and bake its ic
 `godot --path . -s res://tools/bake_icons.gd -- <name>`, then import (`godot_import`) before anything loads the new icon.
 `maps/siege_sandbox.tscn` (F6) puts siege engines beside the sandbox army, to look at them in the game.
 
-The first model made this way is the Siege Ram: `art/blender/siege_ram.blend` → `art/models/units/siege_ram.glb` →
-`siege_ram.res`. `build_models.gd` still makes the old `ram.res`, which nothing uses now.
+Made this way so far, each as `art/blender/<name>.blend` → `art/models/units/<name>.glb` → `<name>.res`:
+
+| Unit | Source | Moving part |
+|---|---|---|
+| Siege Ram | `siege_ram.blend` | the beam, about the ridge (0, 2.0, 0), swing 0.35 |
+| Catapult | `catapult.blend` → `siege_catapult` | the arm, about the skein (0, 0.65, -0.1), swing -1.1 |
+
+`build_models.gd` still makes the old `ram.res` and `catapult.res`, which nothing uses now.
 
 Rigged people (the roadmap's first graphics step) won't fit this: they need a second way to draw units, with `Skeleton3D`
 and `AnimationPlayer`.
