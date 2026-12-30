@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/war_troll.png" id="e0"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/war_troll.res" id="e2"]
@@ -30,6 +31,13 @@ description = "Tears down buildings with its club, and unlike a ram also whoever
 icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
+rig = ExtResource("rig")
+rig_cloth = Color(0.365, 0.376, 0.4, 1)
+rig_folk = &"troll"
+rig_outfit = &"plate_orc"
+rig_build = Vector3(1.5, 1.4, 1.45)
+rig_head = 0.85
+rig_helmet = &"helmet_orc"
 weapon = &"hammer"
 attack = SubResource("s1")
 cost = SubResource("s2")

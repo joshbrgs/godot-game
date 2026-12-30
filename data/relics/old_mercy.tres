@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://economy/items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://economy/items/item_part.gd" id="part"]
+[ext_resource type="Script" path="res://economy/items/keen_part.gd" id="keen"]
+[ext_resource type="Script" path="res://economy/items/ward_part.gd" id="ward"]
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("keen")
+bonus = 0.2
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("ward")
+shares = Dictionary[int, float]({0: 0.1})
+
+[resource]
+script = ExtResource("item")
+id = &"old_mercy"
+display_name = "Old Mercy"
+description = "A notched old blade that has saved more lives than it took."
+kind = 0
+parts = Array[ExtResource("part")]([SubResource("part0"), SubResource("part1")])

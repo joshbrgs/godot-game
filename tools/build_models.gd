@@ -119,11 +119,11 @@ func _initialize() -> void:
 		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell"]:
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club"]:
 		_save("hands/%s" % id, call("_held_" + id))
 	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet",
 			"dagger", "torch", "greatsword", "great_axe", "maul", "helmet_kettle", "helmet_great", "helmet_spectacle",
-			"helmet_dwarf", "helmet_orc", "helmet_goblin", "helmet_elf"]:
+			"helmet_dwarf", "helmet_orc", "helmet_goblin", "helmet_elf", "club"]:
 		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
 
@@ -993,6 +993,23 @@ func _weapon_great_axe() -> Kit:
 
 func _weapon_maul() -> Kit:
 	return _maul(Kit.new())
+
+
+func _weapon_club() -> Kit:
+	return _club(Kit.new())
+
+
+func _held_club() -> Kit:
+	return _club(_hand(Kit.new()))
+
+
+## A troll's: a young tree, thicker at the top, with a stone bound into it.
+func _club(kit: Kit) -> Kit:
+	kit.cylinder(0.045, 0.03, 0.5, Vector3(0, -0.1, 0), DARK_WOOD, Vector3.ZERO, 6)
+	kit.cylinder(0.09, 0.045, 0.75, Vector3(0, 0.4, 0), WOOD, Vector3(3, 0, 0), 7)
+	kit.cylinder(0.06, 0.09, 0.12, Vector3(0, 1.15, 0.0), WOOD, Vector3(3, 0, 0), 7)
+	kit.box(Vector3(0.11, 0.1, 0.13), Vector3(0.05, 0.95, -0.03), STONE, Vector3(0, 20, 15))
+	return kit.cylinder(0.095, 0.095, 0.05, Vector3(0, 0.88, 0.02), LEATHER, Vector3(3, 0, 0), 7)
 
 
 func _weapon_staff() -> Kit:

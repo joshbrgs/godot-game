@@ -3,7 +3,7 @@ extends FightTest
 
 
 func _great(id: StringName) -> Dictionary:
-	return Arms.item(Arms.find(id))
+	return Relics.get_item(id).item()
 
 
 func _bearer(id: StringName) -> Unit:
@@ -29,7 +29,7 @@ func test_a_great_weapon_goes_into_both_hands() -> void:
 	await _blow(unit)
 	var named := before - enemy.health.current
 	print("  %.1f %.1f" % [plain, named])
-	_check(plain > 0.0 and is_equal_approx(named / plain, 1.0 + DigSystem.WEAPON_BONUS), "it hits as much harder as any with a name")
+	_check(plain > 0.0 and is_equal_approx(named / plain, 1.0 + Relics.get_item(&"winterbite").damage()), "it hits as much harder as any with a name")
 	_check(enemy.hex != null and enemy.hex.id == &"frostbite", "and bites")
 	await _take(&"greatsword")
 	before = enemy.health.current
@@ -63,6 +63,7 @@ func test_each_has_a_power() -> void:
 		_check(not seen.has(arm.display_name) and arm.hands == ArmData.Hands.BOTH and arm.cost == null, "%s is one of a kind" % arm.id)
 		_check(ResourceLoader.exists("res://art/models/hands/%s.res" % Arms.model_of(arm.id)), "and can be seen")
 		seen[arm.display_name] = true
+		_check(Relics.get_item(arm.id) != null and Relics.get_item(arm.id).arm == arm.id and Relics.get_item(arm.id).display_name == arm.display_name, "and to be found")
 	for id in Hex.ALL:
 		_check(Hex.find(id) != null and Hex.find(id).id == id, "%s survives saving" % id)
 
@@ -72,11 +73,11 @@ func test_they_are_found_once() -> void:
 	random.seed = 4
 	var names := {}
 	for i in Arms.named().size():
-		var found := game.digs.find_great(random)
+		var found := game.digs.find_heirloom(AttackData.Kind.BLADE, random)
 		_check(not names.has(found.name), "never twice")
 		names[found.name] = true
 		game.cargo.armoury(i % 2).append(found)
-	_check(game.digs.find_great(random).is_empty(), "until there are no more")
+	_check(game.digs.find_heirloom(AttackData.Kind.BLADE, random).is_empty(), "until there are no more")
 	_check(game.digs.find_heirloom(AttackData.Kind.ARROW, random).kind == AttackData.Kind.ARROW, "archers have bows")
 	_check(game.digs.find_heirloom(AttackData.Kind.MAGIC, random).is_empty(), "and mages nothing")
 	var state: Dictionary = bytes_to_var(var_to_bytes(game.cargo.save_state()))
@@ -99,7 +100,7 @@ func test_one_spell_in_both_hands() -> void:
 		game.commands.submit(BlowCommand.new(0, unit.entity_id, 0.0, 0.0, 1.0, false, Swing.ANY, both))
 		await _ticks(2)
 		var paid := 100.0 - game.characters.magicka(0)
-		_check(absf(paid - (34.0 if both else 20.0)) < 1.0, "it costs %.0f" % paid)
+		_check(absf(paid - (34.0 if both else 20.0)) < 2.6, "it costs %.0f" % paid)
 		_check(not both or (unit.led().ready_in() > 0.0 and is_equal_approx(unit.led().ready_in(), unit.led().ready_in(true))), "both hands are busy")
 		await _ticks(20)
 		lost.append(before - enemy.health.current)

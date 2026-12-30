@@ -7,14 +7,14 @@ global uniform float night;
 // Made by tools/build_textures.gd, and set by Settings. Grey in the middle, to multiply with the colours.
 global uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform bool surfaces_shown;
-// For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope, cloth, mail and fur, as in ModelKit.Surface: the metres
+// For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope, cloth, mail, fur and steel, as in ModelKit.Surface: the metres
 // that each picture covers, how deep its relief is in metres, how rough it is in the hollows and on top, and how much
 // of a metal it is. Its height is in the alpha of the picture.
-const float TILE[12] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2, 0.36, 0.4};
-const float RELIEF[12] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005, 0.006, 0.006};
-const float ROUGH_LOW[12] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96, 0.9, 0.98};
-const float ROUGH_HIGH[12] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9, 0.5, 0.82};
-const float METAL[12] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.0, 0.0, 0.7, 0.0};
+const float TILE[13] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2, 0.36, 0.4, 0.6};
+const float RELIEF[13] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005, 0.006, 0.006, 0.003};
+const float ROUGH_LOW[13] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96, 0.9, 0.98, 0.7};
+const float ROUGH_HIGH[13] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9, 0.5, 0.82, 0.44};
+const float METAL[13] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.85, 0.0, 0.0, 0.0, 0.7, 0.0, 0.9};
 // Surfaces past this one all have this number, and which one they are is where wood keeps its grain. See ModelKit.MORE.
 const int MORE = 7;
 // Texels over which the slope of the relief is measured.
@@ -59,6 +59,11 @@ varying flat float layer;
 // The pictures are made to be multiplied with colours the way they look. Only browsers do that; elsewhere light is linear.
 varying flat float linear;
 varying vec2 spot;
+// Of outfits, from Blender: dirt worked into what the light hardly reaches, and edges rubbed bright. See
+// tools/bake_outfit.gd.
+varying float grime;
+varying float wear;
+varying flat float weathered;
 varying flat float flash;
 
 vec3 swing(vec3 point, vec2 pivot, float angle) {
@@ -100,6 +105,9 @@ void vertex() {
 		TANGENT = along;
 		BINORMAL = cross(along, NORMAL);
 	}
+	weathered = float(surface == MORE && axis == PINNED && part == 0);
+	grime = weathered > 0.5 ? floor(UV2.y) / 255.0 : 0.0;
+	wear = weathered > 0.5 ? fract(UV2.y) : 0.0;
 	float blow = alone ? INSTANCE_CUSTOM.z : abs(float(INSTANCE_ID) - raised.y) < 0.5 ? raised.x : 0.0;
 	vec2 pivot = vec2(UV.y, UV2.x);
 	if (part == 1) {
@@ -164,6 +172,19 @@ void fragment() {
 		// Less light reaches into the hollows.
 		shine *= mix(0.35, 1.0, found.a);
 		color *= mix(0.82, 1.0, smoothstep(0.0, 0.45, found.a));
+		if (weathered > 0.5) {
+			// In patches, larger than the grain: the same picture, much bigger. Nothing worn in the field is clean.
+			float patch = textureGrad(surfaces, vec3(spot * 0.27 + 0.31, layer), across * 0.27, down * 0.27).a;
+			float dirty = clamp(max(grime, 0.25) * (0.5 + 0.9 * patch), 0.0, 1.0);
+			color = mix(color, color * vec3(0.5, 0.43, 0.36), dirty * 0.85);
+			rough = mix(rough, 0.97, dirty * 0.7);
+			shine *= 1.0 - 0.7 * dirty;
+			// Dirt does not shine like the metal under it.
+			metal *= 1.0 - 0.6 * dirty;
+			float rubbed = smoothstep(0.25, 0.7, wear * (0.55 + 0.9 * patch) * (0.6 + 0.4 * found.a));
+			color = mix(color, metal > 0.3 ? color * 1.55 + 0.05 : color * 1.3 + 0.02, rubbed * (metal > 0.3 ? 1.0 : 0.6));
+			rough = mix(rough, metal > 0.3 ? rough * 0.45 : rough * 0.85, rubbed);
+		}
 	}
 	ALBEDO = color * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
 	EMISSION = (COLOR.rgb * glow * 1.6 + vec3(0.55, 0.42, 0.34) * flash) * light;

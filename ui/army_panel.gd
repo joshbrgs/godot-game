@@ -211,8 +211,8 @@ func _show_chosen(unit: Unit) -> void:
 		var is_filled := piece != null or (slot == GearData.Slot.WEAPON and not unit.relic.is_empty())
 		_slots[slot].disabled = not (is_filled and home)
 		_slots[slot].tooltip_text = "Put it back into the armoury" if is_filled else ""
-		if slot == GearData.Slot.WEAPON and unit.relic.has("arm"):
-			_slots[slot].tooltip_text = "%s\n%s" % [Arms.describe_item(unit.relic), _slots[slot].tooltip_text]
+		if slot == GearData.Slot.WEAPON and unit.relic:
+			_slots[slot].tooltip_text = "%s\n%s" % [CargoSystem.describe_item(unit.relic), _slots[slot].tooltip_text]
 		if piece:
 			_slots[slot].text = piece.display_name
 			_slots[slot].tooltip_text = "%s\n%s" % [piece.describe(), _slots[slot].tooltip_text]
@@ -273,10 +273,7 @@ func _list_armoury(store: Array) -> void:
 				"%d × %s" % [counts[item.name], item.name] if counts[item.name] > 1 else item.name)
 		counts.erase(item.name)
 		row.set_meta(&"item", item)
-		row.tooltip_text = ("%s\n%s" % [gear.description, gear.describe()] if gear
-				else "+%d%% damage, and half as much again against whatever the sun burns" % roundi(DigSystem.WEAPON_BONUS * 100))
-		if item.has("arm"):
-			row.tooltip_text = "%s\n%s. A captain holds it in both hands" % [Arms.describe_item(item), row.tooltip_text]
+		row.tooltip_text = CargoSystem.describe_item(item)
 		row.pressed.connect(func() -> void:
 			game.commands.submit(EquipCommand.new(Match.LOCAL_PLAYER, _chosen_id, item.name)))
 	if store.is_empty():

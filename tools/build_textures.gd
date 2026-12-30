@@ -10,7 +10,7 @@ extends SceneTree
 const SIDE := 256
 const SHEETS: Dictionary[String, Array] = {
 	"ground": ["grass", "dirt", "rock", "snow", "sand", "paving", "litter"],
-	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas", "iron", "leather", "rope", "cloth", "mail", "fur"],
+	"surfaces": ["wood", "stone", "thatch", "shingles", "plaster", "canvas", "iron", "leather", "rope", "cloth", "mail", "fur", "steel"],
 }
 
 var _random := RandomNumberGenerator.new()
@@ -441,6 +441,70 @@ func _fur() -> void:
 			# Down the picture is down what wears it: locks hang from their roots.
 			var point := at + Vector2(lean * step + sin(t * 3.0) * 0.8, step)
 			_dab(point, Vector3.ONE * shade * (0.7 + 0.5 * t), 0.4 + 0.6 * (1.0 - t), 0.6)
+
+
+## Armour plate: worked smooth and polished round the body, so that faint streaks run across it, with the scratches
+## and nicks of use over them, pits, a few shallow dents, and a little rust where the pits are.
+func _steel() -> void:
+	var broad := _cloud(3, 3)
+	var warm := _cloud(5, 2)
+	var fine := _cloud(64, 2)
+	# Streaks of polish, side to side: each row a little lighter or darker than the next, smoothed.
+	var rows := PackedFloat32Array()
+	for y in SIDE:
+		rows.append(_random.randf())
+	for round_ in 2:
+		var smoothed := PackedFloat32Array()
+		for y in SIDE:
+			smoothed.append((rows[posmod(y - 1, SIDE)] + rows[y] * 2.0 + rows[(y + 1) % SIDE]) / 4.0)
+		rows = smoothed
+	for i in _colors.size():
+		var y := i / SIDE
+		var tint := Vector3(0.97, 0.99, 1.03).lerp(Vector3(1.03, 1.0, 0.95), warm[i])
+		_colors[i] = tint * (0.86 + 0.2 * broad[i] + 0.07 * (rows[y] - 0.5) + 0.04 * (fine[i] - 0.5))
+		_heights[i] = 0.8
+	# Longer marks of the polishing, side to side.
+	for n in 160:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var shade := _random.randf_range(0.93, 1.08)
+		for step in _random.randi_range(20, 110):
+			at.x += 1.0
+			var i := posmod(int(at.y), SIDE) * SIDE + posmod(int(at.x), SIDE)
+			_colors[i] *= shade
+	# A few shallow dents.
+	for n in 26:
+		var middle := Vector2(_random.randf(), _random.randf()) * SIDE
+		var radius := _random.randf_range(4.0, 10.0)
+		for y in range(-int(radius), int(radius) + 1):
+			for x in range(-int(radius), int(radius) + 1):
+				var out := Vector2(x, y).length() / radius
+				if out < 1.0:
+					var i := posmod(int(middle.y) + y, SIDE) * SIDE + posmod(int(middle.x) + x, SIDE)
+					var dent := 0.07 * (1.0 - out * out)
+					_heights[i] = minf(_heights[i], 0.8 - dent)
+					# Lit from above: dark on the upper side of the hollow, bright below.
+					_colors[i] *= 1.0 + dent * 1.5 * (y / radius)
+	# Scratches: thin grooves, bright where they caught the light, some long and some short.
+	for n in 110:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var angle := _random.randf() * TAU
+		var bright := _random.randf() < 0.6
+		var length := _random.randi_range(4, 30) if n % 6 else _random.randi_range(40, 80)
+		for step in length:
+			angle += _random.randf_range(-0.03, 0.03)
+			at += Vector2.from_angle(angle)
+			var i := posmod(int(at.y), SIDE) * SIDE + posmod(int(at.x), SIDE)
+			_dab(at, _colors[i] * (1.08 if bright else 0.9), 0.72, 0.28)
+	# Pits, with rust in some.
+	var rust := _cloud(10, 2)
+	for n in 220:
+		var at := Vector2(_random.randf(), _random.randf()) * SIDE
+		var i := posmod(int(at.y), SIDE) * SIDE + posmod(int(at.x), SIDE)
+		var rusty := rust[i] > 0.62
+		_dab(at, Vector3(0.72, 0.5, 0.36) if rusty else _colors[i] * 0.7, 0.5, 0.6)
+		if rusty:
+			for k in 6:
+				_dab(at + Vector2(_random.randf_range(-2.5, 2.5), _random.randf_range(-1.0, 3.5)), Vector3(0.95, 0.72, 0.55), 0.6, 0.35)
 
 
 ## Paints a soft dot, a little over one pixel wide. Goes round the edges, so that the picture repeats.

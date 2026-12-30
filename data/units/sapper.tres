@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/sapper.png" id="e0"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/sapper.res" id="e2"]
@@ -35,6 +36,13 @@ description = "Carries kegs of powder to walls and buildings, faster than any ra
 icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
+rig = ExtResource("rig")
+rig_cloth = Color(0.42, 0.36, 0.28, 1)
+rig_headwear = &"cap"
+rig_weapon = &"hammer"
+rig_folk = &"goblin"
+rig_build = Vector3(1.1, 0.9, 1.05)
+rig_head = 1.4
 attack = SubResource("s1")
 cost = SubResource("s2")
 speed = 4.9

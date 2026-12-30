@@ -26,11 +26,10 @@ const LIGHT_SLEEP := 2.6
 const HATCHES := 1.9
 const TOUCHES := 1.1
 const CAUGHT := 2.5
-## Gold in a chest, times the level, and in the last one.
-const GOLD := 140.0
-const LAST_GOLD := 450.0
-## How likely there is something with a name in a chest off the way, and a tome in the last.
-const RELIC_CHANCE := 0.45
+## What is in a chest off the way, and in the last one, gold times the level; see [LootTable].
+const CHEST_LOOT: LootTable = preload("res://data/loot/delve_chest.tres")
+const LAST_CHEST_LOOT: LootTable = preload("res://data/loot/delve_last_chest.tres")
+## How likely there is a tome in the last chest.
 const TOME_CHANCE := 0.6
 ## For the last tome, if one knows all of them.
 const PAPER_GOLD := 300.0
@@ -295,7 +294,8 @@ func _open_chest(unit: Unit, room: DelveRoom, chamber: int) -> void:
 	var player_id := unit.owner_id
 	var random := delve.random(100 + chamber)
 	var is_last := chamber == delve.layout().last
-	var gold := roundf((LAST_GOLD if is_last else GOLD) * delve.level * random.randf_range(0.8, 1.2))
+	var found := (LAST_CHEST_LOOT if is_last else CHEST_LOOT).roll(random, delve.level, _game.digs.taken())
+	var gold: float = found.get("gold", 0.0)
 	if is_last and random.randf() < TOME_CHANCE:
 		var unknown := _game.tomes.spells.filter(func(s: Ability) -> bool: return not _game.tomes.knows(player_id, s))
 		if unknown:
@@ -303,7 +303,7 @@ func _open_chest(unit: Unit, room: DelveRoom, chamber: int) -> void:
 		else:
 			gold += PAPER_GOLD
 	_game.economy.account(player_id).add(Account.Kind.GOLD, gold)
-	var relic := _game.digs.find_relic(random) if is_last or random.randf() < RELIC_CHANCE else {}
+	var relic: Dictionary = found.get("weapons", [{}])[0]
 	EventBus.notice.emit(player_id, "%d gold%s" % [gold, ", and %s" % relic.name if relic else ""])
 	Audio.play(&"coins")
 	if relic.is_empty():

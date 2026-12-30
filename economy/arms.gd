@@ -58,20 +58,9 @@ static func for_sale() -> Array[ArmData]:
 	return ALL.filter(func(a: ArmData) -> bool: return a.cost != null)
 
 
-## The great weapons with a name. Whoever bears one holds it in both hands.
+## The great weapons with a name; as things to find they are in [Relics]. Whoever bears one holds it in both hands.
 static func named() -> Array[ArmData]:
 	return ALL.filter(func(a: ArmData) -> bool: return a.is_named)
-
-
-## One of those as what lies in an armoury. Everyone who fights with blades can bear it.
-static func item(arm: ArmData) -> Dictionary:
-	return {name = arm.display_name, kind = AttackData.Kind.BLADE, arm = arm.id}
-
-
-## What a named weapon does, for lists; empty for those that are just better.
-static func describe_item(of: Dictionary) -> String:
-	var arm := find(of.get("arm", &""))
-	return "%s\n%s" % [arm.description, arm.describe()] if arm else ""
 
 
 ## By whose model it is shown.

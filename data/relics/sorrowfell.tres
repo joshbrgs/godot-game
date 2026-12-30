@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://economy/items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://economy/items/item_part.gd" id="part"]
+[ext_resource type="Script" path="res://economy/items/bane_part.gd" id="bane"]
+[ext_resource type="Script" path="res://economy/items/keen_part.gd" id="keen"]
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("keen")
+bonus = 0.25
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("bane")
+foe = 3
+factor = 1.75
+
+[resource]
+script = ExtResource("item")
+id = &"sorrowfell"
+display_name = "Sorrowfell"
+description = "It felled the troll of Sorrow Fell, or so the songs say."
+kind = 0
+parts = Array[ExtResource("part")]([SubResource("part0"), SubResource("part1")])

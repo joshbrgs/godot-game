@@ -247,11 +247,11 @@ may take one from above the hearth when their keep is breached, the likelier the
 | The Long Vigil | Greatsword | Blocks far better |
 | Swiftsorrow | Greatsword | Strikes more often |
 | Hearthcleaver | Great axe | Heals you by a fifth of the harm it does |
-| Barrowlight | Great axe | Lights your way, and full blows go on burning |
+| Barrowlight | Great axe | Lights your way, full blows go on burning, and it is worse for whatever the sun burns |
 | Hillbreaker | Maul | Staggers for longer, and is hard on buildings |
 
 Give one to your captain's squad on the Army page (I), and it is what you hold in both hands, as long as that hand is set to "your own". It hits 30% harder than one from a smith.
-Any squad that fights with blades can bear one, but only a captain has its power. Each is a file in `data/arms` with `is_named`, listed in `Arms`.
+Any squad that fights with blades can bear one, but only a captain has its power. Each is an `ItemData` in `data/relics` like every weapon with a name, whose `arm` names the file in `data/arms` that a captain holds.
 
 ### Spells by hand
 Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** everyone knows; the others come from [tomes](#tomes-and-practice), or from being a caster who knows them.
@@ -491,8 +491,10 @@ ground, where there is less to find; never on land that a keep covers. The map s
 - An **ancient vampire** that is losing at night turns into mist. It then sleeps in a lair and hunts in villages at night. Every night leaves tracks: the
   red circle on the map gets smaller until you find the lair. There, or in daylight, it can't slip away.
 - Now and then somebody down there wants to talk. Listen closely to how the diggers describe them.
-- A named weapon goes to the most seasoned guard who can use it, or else onto the wagons: +30% damage, and half as much again against whatever the sun burns. It goes with a unit that
-  becomes a lord, and to whoever strikes its bearer down.
+- A named weapon goes to the most seasoned guard who can use it, or else onto the wagons. Each is its own: Grave Oath and Dusk Caller are
+  twice as hard on whatever the sun burns, Kingsbane on lords and captains, Sorrowfell on trolls, Hartstring on riders; the Widow's Tooth
+  simply hits hardest, Wolfsong and Ravensight strike more often, and Old Mercy turns blades aside. The tooltip says what each does. It
+  goes with a unit that becomes a lord, and to whoever strikes its bearer down.
 
 What a place hides is decided when the map is made. `DigSite` holds the state and the odds, `DigSystem` digs, `Fiend` is the vampire at large, and
 `DigChoice` lists the decisions, which show up as tiles like units and upgrades and go through `DigCommand`. The AI digs as well (`AiDigger`): it posts guards,
@@ -544,9 +546,21 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
   comes in person: gold, and sometimes something rare. You can lose all this in the same way.
 - Then **rule or raze**: a keep with a new lord keeps what is there. Razed before that, all that it was worth lies in a heap in front of
   the ruins, with the chest, and has to be brought to another keep. Honourable lords don't like that.
+- **Wild things** keep a hoard: trolls sit on gold and ore and now and then something with a name, bandits carry a purse or a few
+  arrows, wights some grave goods, and a barrow king old armour.
 - The computer's squads take what they find as well, and its wagons fetch what is worth the trip.
 
 `SpoilsSystem` decides what there is and who takes it, `Spoils` is one heap, and `LootCommand` picks it up in person.
+
+What turns up where is in **loot tables** in `data/loot`, made in the inspector rather than in code: a `LootTable` has what is always
+there, and rolls among weighted `LootEntry` lines (goods, arrows, a weapon with a name, a piece of gear, nothing, or another table). What
+may only be found once makes way for the others when it has been. `relics.tres` is shared by digs, delves and the chests of keeps;
+`UnitData.loot` gives a kind of unit its own.
+
+**Weapons with a name** are made of parts (`ItemData` in `data/relics`, listed in `Relics`): `KeenPart` hits harder, `BanePart` is worse
+for one kind of foe, `SwiftPart` strikes more often, `WardPart` turns some attacks aside. Rare armour and shields can carry parts as well
+(`GearData.parts`). A new weapon is a new resource with a few parts, and a new kind of part is a small script that answers what it is
+about.
 
 ## You, the captain
 
@@ -956,6 +970,14 @@ hat for spearmen); they are wide enough to go over a mail coif. A helmet hides t
 While somebody plays a captain, their body holds what is in their hands (see [Arms]): a greatsword, great axe or maul
 in both, or a second weapon, a torch that lights the way, or the shield in the left. The parts are made by tools/build_people.gd, into
 art/models/people.
+Cloth, leather and fur are laid on bodies from the shared texture array, fixed to where each point stands at rest so
+it does not swim as they move, with darker hems where one piece of clothing meets another; the undead, trolls and
+goblins are grimy. Villagers sometimes wear a straw hat, a hood or a cap (`rig_headwear` gives one to a whole kind:
+witches and stormcallers hooded, menders and sappers in caps). Monsters have their own folks: wights are pale light
+that floats, fading below the knees and trailing mist (`rig_spirit`, shaders/spirit.gdshader); draugr and the barrow
+king (crowned, `rig_crowned`) are grey-blue undead in barrow mail; trolls are huge and bare with tusks and a club
+(`rig_weapon`, which changes what the body holds and nothing else); vampires are pallid, fanged and caped; werewolves
+are furred all over with a wolf's head and fight with their hands. All of them have eyes that shine.
 Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
 archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from
@@ -1096,6 +1118,7 @@ Add `-- test_name` to run just some of them.
 - [x] Mines and temples in the mountains
 - [x] Vampirism and lycanthropy
 - [x] Loot from battles, buildings and keeps
+- [x] Loot tables, and weapons with a name made of parts
 - [x] Fights in person that you can read and feel, and a play log
 - [x] Workers assigned to mines and mills, a smithy, an archery range, longhouses, wide gates
 - [x] Moving earth, and moving buildings

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://economy/items/item_data.gd" id="1"]
+[ext_resource type="Script" path="res://economy/items/item_part.gd" id="2"]
+[ext_resource type="Script" path="res://economy/items/keen_part.gd" id="3"]
+
+[sub_resource type="Resource" id="keen"]
+script = ExtResource("3")
+bonus = 0.3
+
+[resource]
+script = ExtResource("1")
+id = &"hillbreaker"
+display_name = "Hillbreaker"
+description = "Whoever it meets with a full blow needs a long moment to stand up straight."
+kind = 0
+parts = Array[ExtResource("2")]([SubResource("keen")])
+arm = &"hillbreaker"

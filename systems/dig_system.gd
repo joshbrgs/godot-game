@@ -26,10 +26,6 @@ const ORE := 40.0
 const TOME_CHANCE := 0.4
 const WEAPON_CHANCE := 0.25
 const RESTLESS := 0.35
-## How often it is armour or shields rather than a weapon.
-const GEAR_SHARE := 0.35
-## And how often a weapon is a great one for both hands; see [method Arms.named].
-const GREAT_SHARE := 0.4
 ## For the last tome, if one knows all of them.
 const PAPER_GOLD := 400.0
 const GHOST_GOLD := 600.0
@@ -40,11 +36,12 @@ const FIGHT_RADIUS := 20.0
 const PREPARED := 0.45
 ## What the sun takes from the dead each second, as a share of their health.
 const SUNBURN := 0.015
-## Weapons with a name: how much harder they hit, and how much on top of that against what comes out at night.
+## What a weapon with a name did before they were made of parts: how much harder it hit, and how much on top of that
+## against what comes out at night. For those from old saves that aren't known any more; see [Relics].
 const WEAPON_BONUS := 0.3
 const BANE := 1.5
-const BLADES: PackedStringArray = ["Frostbrand", "Grave Oath", "The Widow's Tooth", "Sorrowfell", "Kingsbane", "Old Mercy", "Emberwake", "Wolfsong"]
-const BOWS: PackedStringArray = ["Longwinter", "The Quiet Word", "Ravensight", "Hartstring", "Dusk Caller"]
+## Which weapon with a name, or which old armour, turns up; see [method find_relic].
+const RELICS: LootTable = preload("res://data/loot/relics.tres")
 
 @export var wight: UnitData
 @export var king: UnitData
@@ -223,7 +220,7 @@ func get_unit_data(id: StringName) -> UnitData:
 
 ## What someone with such a weapon does to [param target], on top of the usual.
 static func bane(attacker: Unit, target: Unit, kind: AttackData.Kind) -> float:
-	return BANE if attacker.relic_helps(kind) and (target.data.burns_in_daylight or (target.curse and target.curse.is_vampire())) else 1.0
+	return Relics.of(attacker.relic).against(attacker, target) if attacker.relic_helps(kind) else 1.0
 
 
 func save_state() -> Dictionary:
@@ -442,41 +439,20 @@ func _spread_word(site: DigSite, camp: Building) -> void:
 
 ## A weapon with a name, or armour that nobody makes any more. Never the same twice; empty once all of them are found.
 func find_relic(random: RandomNumberGenerator) -> Dictionary:
-	var taken := _taken()
-	var old := CargoSystem.GEAR.filter(func(g: GearData) -> bool: return g.is_rare() and not taken.has(g.display_name))
-	if old and random.randf() < GEAR_SHARE:
-		var gear: GearData = old[random.randi() % old.size()]
-		return gear.item()
-	var great := find_great(random) if random.randf() < GREAT_SHARE else {}
-	if great:
-		return great
-	var is_bow := random.randf() < 0.35
-	return _find_named(BOWS if is_bow else BLADES, AttackData.Kind.ARROW if is_bow else AttackData.Kind.BLADE, random)
+	var found: Array = RELICS.roll(random, 1.0, taken()).get("weapons", [])
+	return found[0] if found else {}
 
 
-## One of those for both hands, or empty.
-func find_great(random: RandomNumberGenerator) -> Dictionary:
-	var taken := _taken()
-	var free := Arms.named().filter(func(a: ArmData) -> bool: return not taken.has(a.display_name))
-	return Arms.item(free[random.randi() % free.size()]) if free else {}
-
-
-## What the lord of a great house has above the hearth: a bow for archers, and nothing for mages.
+## What the lord of a great house has above the hearth: a great weapon, or a bow for archers. Nothing for mages.
 func find_heirloom(kind: AttackData.Kind, random: RandomNumberGenerator) -> Dictionary:
-	match kind:
-		AttackData.Kind.BLADE: return find_great(random)
-		AttackData.Kind.ARROW: return _find_named(BOWS, kind, random)
-	return {}
+	var free := Relics.unfound(kind, taken())
+	if kind == AttackData.Kind.BLADE:
+		free = free.filter(func(each: ItemData) -> bool: return each.arm != &"")
+	return free[random.randi() % free.size()].item() if free else {}
 
 
-func _find_named(names: PackedStringArray, kind: AttackData.Kind, random: RandomNumberGenerator) -> Dictionary:
-	var taken := _taken()
-	var free := Array(names).filter(func(each: String) -> bool: return not taken.has(each))
-	return {name = free[random.randi() % free.size()], kind = kind} if free else {}
-
-
-## Every name that somebody somewhere has already.
-func _taken() -> Dictionary:
+## Names of the weapons with a name and the old armour that somebody has already found, wherever they are now.
+func taken() -> Dictionary:
 	var taken := {}
 	for building in _game.entities.all_buildings():
 		taken[building.garrison.lord.get("relic", {}).get("name", "")] = true

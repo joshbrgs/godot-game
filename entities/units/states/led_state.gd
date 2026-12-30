@@ -555,7 +555,7 @@ func _skill_with(attack: AttackData, left := false) -> float:
 	if not _is_main(left):
 		multiplier *= unit.squad.skilled_with(attack.kind) / unit.squad.skilled_damage()
 	if unit.relic and not unit.is_changed():
-		multiplier /= 1.0 if unit.relic_helps(attack.kind) else 1.0 + DigSystem.WEAPON_BONUS
+		multiplier /= 1.0 if unit.relic_helps(attack.kind) else 1.0 + Relics.of(unit.relic).damage()
 	return multiplier
 
 

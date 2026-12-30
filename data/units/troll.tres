@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/troll.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/troll.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Resource" path="res://data/loot/troll_hoard.tres" id="loot"]
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
@@ -34,5 +36,13 @@ radius = 1.1
 soldiers = 1
 soldier_scale = 1.0
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.427, 0.357, 0.29, 1)
+rig_folk = &"troll"
+rig_bare = true
+rig_build = Vector3(1.5, 1.4, 1.45)
+rig_head = 0.85
+rig_weapon = &"club"
 attack = SubResource("attack")
 cost = SubResource("cost")
+loot = ExtResource("loot")

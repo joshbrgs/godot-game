@@ -26,7 +26,7 @@ enum Way { CUT, CHOP, THRUST, SHOT, SPELL }
 @export var gives_light := false
 ## What a full blow lays on whoever it hits, if anything.
 @export var hex: Hex
-## One of a kind, and only to be found; see [method DigSystem.find_relic].
+## One of a kind, and only to be found; see [member ItemData.arm].
 @export var is_named := false
 ## Whose looks and movements it has, if there are none for its own [member id].
 @export var model: StringName
