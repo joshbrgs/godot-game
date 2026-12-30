@@ -8,6 +8,7 @@ const FAR := 220.0
 const HOME_LAND := 60.0
 ## No more of them at a time, and not next to each other.
 const MOST_EFFIGIES := 2
+const MOST_IF_CRUEL := 5
 const APART := 45.0
 ## From this much on it sends a wagon for what lies on a battlefield.
 const WORTH_IT := 60.0
@@ -81,7 +82,7 @@ func think(reserve: Array[Unit]) -> Array[Unit]:
 			return AttackCommand.new(_ai.player_id, ids, target.entity_id))
 	var data := _ai.game.get_building_data(&"effigy")
 	var standing := _ai.buildings().filter(func(b: Building) -> bool: return b.data.is_effigy)
-	if standing.size() >= MOST_EFFIGIES or not _ai.account().can_afford(data.cost):
+	if standing.size() >= (MOST_IF_CRUEL if _ai.game.renown.is_cruel(_ai.player_id) else MOST_EFFIGIES) or not _ai.account().can_afford(data.cost):
 		return free
 	for unit in free:
 		var fallen := _ai.game.burials.enemy_near(unit.global_position, _ai.player_id, BurialSystem.RAISING) if unit.data.can_place(data) and not unit.data.can_build() else null
@@ -110,6 +111,8 @@ func _is_at_it(unit: Unit) -> bool:
 
 
 func _effigy_to_wreck() -> BuildingSighting:
+	if _ai.game.renown.is_cruel(_ai.player_id):
+		return null # They don't mind it.
 	var home := _ai.home().global_position
 	for sighting in _ai.intel.buildings():
 		if not sighting.data.is_effigy or sighting.distance_to(home) > HOME_LAND or _ai.economy.is_dangerous(sighting.position):

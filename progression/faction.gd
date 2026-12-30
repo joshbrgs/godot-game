@@ -17,6 +17,21 @@ extends Resource
 ## Whether they can catch a [Curse].
 @export var is_human := false
 
+## Lives on hunting and on the dead rather than on wheat; see [AppetiteSystem].
+@export var eats_meat := false
+## Nights in the open cost them nothing; see [RestSystem].
+@export var never_sleeps := false
+## Goes over walls without a ladder; see [ClimbSystem].
+@export var climbs_walls := false
+## The grass dies around their keeps; see [Blight].
+@export var blights_land := false
+## Thinks well of effigies and of whoever is feared, and little of mercy; see [method CourtSystem.judge].
+@export var is_cruel := false
+## How many more fit into each home, as a share. Their army may be larger by half as much.
+@export var brood := 0.0
+## Ids of buildings that they have no use for.
+@export var never_builds: Array[StringName] = []
+
 ## Standard models and icons, and what it has instead.
 @export var models: Dictionary[Mesh, Mesh] = {}
 @export var icons: Dictionary[Texture2D, Texture2D] = {}

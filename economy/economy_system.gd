@@ -87,7 +87,8 @@ func try_spend(player_id: int, cost: Cost) -> bool:
 	if _accounts[player_id].spend(cost):
 		paid.emit(player_id)
 		return true
-	EventBus.notice.emit(player_id, _accounts[player_id].describe_shortage(cost))
+	EventBus.notice.emit(player_id, _accounts[player_id].describe_shortage(cost).replace(
+			"a mill or a hunting lodge", "a hunting lodge, or win a battle" if _game.appetite.eats_meat(player_id) else "a mill or a hunting lodge"))
 	return false
 
 
@@ -174,7 +175,7 @@ func refresh_income() -> void:
 		if is_open(building):
 			if building.data.spending > 0.0:
 				shops.append(building)
-			if building.data.income > 0.0:
+			if building.data.income > 0.0 and not _is_useless(building):
 				earning.append(building)
 	for building in earning:
 		var worked := PER_HAND * hands_at(building.entity_id) if building.data.takes_helpers else 1.0
@@ -192,6 +193,11 @@ func refresh_income() -> void:
 					nearest[shop.data.id] = shop
 		for shop: Building in nearest.values():
 			_earn(shop, home.villagers() * shop.data.spending)
+
+
+## A mill for those who don't touch bread.
+func _is_useless(building: Building) -> bool:
+	return building.data.source == BuildingData.Source.FIELDS and _game.appetite.eats_meat(building.owner_id)
 
 
 ## Taverns without supplies are closed.
@@ -300,7 +306,13 @@ func population_cap(player_id: int) -> int:
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id and building.is_complete():
 			total += building.housing()
-	return mini(total, population_limit)
+	return mini(total, limit_of(player_id))
+
+
+## Most units that a player can have, whatever they build.
+func limit_of(player_id: int) -> int:
+	var faction := _game.faction_of(player_id)
+	return roundi(population_limit * (1.0 + (faction.brood / 2.0 if faction else 0.0)))
 
 
 func worker_limit(player_id: int) -> int:
@@ -367,7 +379,7 @@ func chopping_pace(player_id: int, point: Vector3) -> float:
 ## Whether the player's workers can help there: at a mine, or in a mill's fields.
 func is_workplace(building: Building, kind: Account.Kind, player_id: int) -> bool:
 	return (building != null and building.owner_id == player_id and building.is_complete()
-			and building.data.takes_helpers and building.data.income_kind == kind)
+			and building.data.takes_helpers and building.data.income_kind == kind and not _is_useless(building))
 
 
 ## The nearest one, with a free place if it is [param for_unit]. Null if there is none.
@@ -425,7 +437,7 @@ func crew_of(building: Building) -> int:
 func short_of_hands(player_id: int, point: Vector3, radius: float, kind := -1) -> Building:
 	var best: Building = null
 	for building in _game.entities.all_buildings():
-		if (building.owner_id == player_id and building.data.takes_helpers and building.is_complete() and (kind < 0 or building.data.income_kind == kind)
+		if (building.owner_id == player_id and building.data.takes_helpers and building.is_complete() and not _is_useless(building) and (kind < 0 or building.data.income_kind == kind)
 				and crew_of(building) < GatherSpot.MAX_HELPERS and building.distance_to(point) < radius
 				and (best == null or building.distance_to(point) < best.distance_to(point))):
 			best = building

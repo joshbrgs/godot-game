@@ -30,9 +30,10 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
 	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * (spot.up + vec3(bend.x, 0.0, bend.y)));
 	world_at = foot;
-	float dry = smoothstep(0.55, 0.85, value_noise(foot * 0.11 + 70.0) * 0.7 + hash(foot + UV.x) * 0.4);
+	float dry = smoothstep(0.55, 0.85, value_noise(foot * 0.11 + 70.0) * 0.7 + hash(foot + UV.x) * 0.4 + spot.dead);
 	vec3 tip = mix(tip_color, dry_color, dry) * mix(0.8, 1.15, hash(foot * 1.3 + UV.x * 5.0));
 	color = mix(foot_color, tip, UV.y * UV.y * 0.6 + UV.y * 0.4);
+	color = mix(color, dot(color, vec3(0.3, 0.55, 0.15)) * vec3(1.45, 1.02, 0.55), smoothstep(0.2, 0.9, spot.dead));
 }
 
 void fragment() {

@@ -314,7 +314,7 @@ func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
 		return false
 	var population := economy.population(_ai.player_id)
 	var wanted := _ai.first_attack_strength + _waves * _ai.attack_growth
-	return AiPlayer.strength(reserve) >= wanted or population >= economy.population_limit - 2
+	return AiPlayer.strength(reserve) >= wanted or population >= economy.limit_of(_ai.player_id) - 2
 
 
 ## With anybody at all.
@@ -422,6 +422,9 @@ func _advance(force: Array[Unit]) -> void:
 ## front of it, or INF to go on: they are inside, or have to hack their way through.
 func _scale_walls(force: Array[Unit], from: Vector3, goal: Vector3) -> Vector3:
 	var game := _ai.game
+	if force.any(game.climbs.can_climb):
+		_wall_id = 0
+		return Vector3.INF
 	var walls := game.placement.buildings_around(from, WALLS_NEAR).filter(func(b: Building) -> bool:
 		return b.data.is_wall and b.is_complete() and _ai.intel.is_hostile(b.owner_id) and game.fog.is_known(_ai.player_id, b.health))
 	if walls.is_empty():

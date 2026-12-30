@@ -34,6 +34,7 @@ const FROST := Color("8fd6ff")
 const HEALING := Color("8fe08a")
 const EMBER := Color("ffb347")
 const ORC := Color("6f8a4e")
+const CLAY := Color("8c6040")
 const GOBLIN := Color("93a84a")
 const DEMON := Color("8a3a3e")
 const BASALT := Color("3b3540")
@@ -55,7 +56,7 @@ func _initialize() -> void:
 			"barrow_king", "ancient_vampire", "cave_spiders", "brood_mother"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
-		_save("buildings/keep_%d" % tier, _keep(tier))
+		# The keep is made in Blender: art/blender/town_buildings.py.
 		_save("buildings/vikingr_keep_%d" % tier, _vikingr_keep(tier))
 		_save("buildings/elves_keep_%d" % tier, _elves_keep(tier))
 		_save("buildings/dwarves_keep_%d" % tier, _dwarves_keep(tier))
@@ -118,7 +119,7 @@ func _initialize() -> void:
 		_save("gear/%s" % id, call("_worn_" + id))
 	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip"]:
 		_save("hands/%s" % id, call("_held_" + id))
-	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "helmet"]:
+	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet"]:
 		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
 
@@ -890,8 +891,35 @@ func _weapon_shield() -> Kit:
 	return _round_shield(Kit.new())
 
 
+## Round at the top and pointed at the bottom, in rows that narrow downwards.
 func _weapon_kite() -> Kit:
-	return _long(Kit.new(), Kit.team(1.1), IRON)
+	var kit := Kit.new()
+	for i in 7:
+		var y := 0.26 - i * 0.12
+		var width := 0.5 * cos(clampf((i - 1.5) / 5.0, 0.0, 1.0) * PI * 0.5) + 0.06
+		if i == 0:
+			width = 0.4
+		kit.box(Vector3(width + 0.04, 0.13, 0.03), Vector3(0, y, -0.06), IRON)
+		kit.box(Vector3(width, 0.13, 0.025), Vector3(0, y, -0.08), Kit.team(1.1))
+	kit.box(Vector3(0.05, 0.78, 0.02), Vector3(0, -0.08, -0.095), WHITE)
+	kit.box(Vector3(0.36, 0.05, 0.02), Vector3(0, 0.12, -0.095), WHITE)
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
+
+
+## The legionary's: as tall as a child, curved around the one behind it, with a boss in the middle.
+func _weapon_tower() -> Kit:
+	var kit := Kit.new()
+	for i in 5:
+		var across := (i - 2) / 2.0
+		var x := across * 0.25
+		var z := -0.06 - 0.05 * (1.0 - across * across)
+		kit.box(Vector3(0.13, 1.0, 0.03), Vector3(x, -0.12, z), Kit.team(1.05), Vector3(0, -across * 22.0, 0))
+		for y: float in [0.38, -0.62]:
+			kit.box(Vector3(0.135, 0.05, 0.045), Vector3(x, y, z - 0.005), GOLD, Vector3(0, -across * 22.0, 0))
+	kit.box(Vector3(0.04, 0.9, 0.02), Vector3(0, -0.12, -0.125), GOLD)
+	kit.box(Vector3(0.5, 0.04, 0.02), Vector3(0, -0.12, -0.12), GOLD)
+	kit.ball(0.08, Vector3(0, -0.12, -0.13), GOLD, 0.6)
+	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
 
 
 func _weapon_oathwall() -> Kit:
@@ -1932,38 +1960,6 @@ func _hall(kit: Kit, size: Vector3, at: Vector3, walls: Color, roof: Color, roof
 					eaves + Vector3(side * (size.x + 0.7) / 2.0, 0, end * (size.z / 2.0 + 0.3)), DARK_WOOD, Vector3(0, 0, side * lean))
 
 
-func _keep(tier: int) -> Kit:
-	var kit := Kit.new()
-	var stone: Color = [STONE, PALE_STONE, PALE_STONE.lightened(0.12)][tier - 1]
-	var height := 2.6 + 0.6 * tier
-	kit.box(Vector3(7.6, 0.5, 7.6), Vector3.ZERO, DARK_STONE)
-	kit.box(Vector3(6.4, height, 6.4), Vector3.ZERO, stone)
-	kit.box(Vector3(6.6, 0.25, 6.6), Vector3.UP * (height - 0.5), Kit.team(0.8))
-	_battlements(kit, Vector2(3.0, 3.0), height, Vector3.ZERO, stone.lightened(0.1))
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			_round_tower(kit, Vector3(3.05 * x, 0, 3.05 * z), 0.72, height + 0.7 + 0.5 * tier, stone.darkened(0.08))
-	_hall(kit, Vector3(3.4, 1.8 + 0.4 * tier, 4.6), Vector3.UP * height, WOOD if tier == 1 else stone, SLATE, 2.0)
-	kit.box(Vector3(2.0, 0.35, 0.8), Vector3(0, 0, 3.9), DARK_STONE)
-	_door(kit, Vector3(0, 0.3, 3.2), 1.5, 2.0)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.7, 1.7, 0.08), Vector3(1.75 * side, 0.9, 3.25), Kit.team(1.15))
-		kit.box(Vector3(0.7, 0.12, 0.12), Vector3(1.75 * side, 2.6, 3.25), GOLD)
-	if tier == 1:
-		_banner(kit, Vector3(0, height + 3.8, 0), 1.8)
-	else:
-		var top := height + 1.4 + 1.6 * tier
-		kit.box(Vector3(2.3, top, 2.3), Vector3(0, 0, -1.2), stone)
-		_battlements(kit, Vector2(1.05, 1.05), top, Vector3(0, 0, -1.2), stone.lightened(0.1), 0.36, 0.8)
-		kit.cylinder(0.0, 1.15, 2.2, Vector3(0, top, -1.2), Kit.team(0.85), Vector3(0, 45, 0), 4)
-		if tier == 3:
-			kit.box(Vector3(2.5, 0.2, 2.5), Vector3(0, top - 0.4, -1.2), GOLD)
-			for x: float in [-1.0, 1.0]:
-				kit.cone(0.14, 0.9, Vector3(3.05 * x, height + 4.0, 3.05), GOLD, Vector3.ZERO, 5)
-		_banner(kit, Vector3(0, top + 1.9, -1.2), 1.7)
-	return kit
-
-
 ## Dragons on the gables of a long hall, inside a ring of stakes.
 func _vikingr_keep(tier: int) -> Kit:
 	var kit := Kit.new()
@@ -2110,37 +2106,57 @@ func _orcs_keep(tier: int) -> Kit:
 	return kit
 
 
-## Whatever was lying around, stacked up until it stood.
+## A mound that they have chewed out of clay, as termites do: uneven, full of holes, and with a glow inside. Nothing of it is
+## straight. [param luck] makes each one different.
+func _mound(kit: Kit, at: Vector3, radius: float, high: float, luck: int, team_top := false) -> void:
+	var y := 0.0
+	var wide := radius
+	var drift := Vector3.ZERO
+	var steps := 5
+	for i in steps:
+		var up := float(i + 1) / steps
+		var next := radius * (1.0 - pow(up, 0.75) * 0.8) * (1.0 + 0.09 * sin(luck * 2.1 + i * 2.6))
+		kit.cylinder(next, wide * 1.04, high / steps + 0.03, at + drift + Vector3.UP * y, CLAY.darkened(0.06 * ((i + luck) % 3)), Vector3(0, 31.0 * i + 17.0 * luck, 0), 8)
+		y += high / steps
+		wide = next
+		drift += Vector3(sin(luck * 1.7 + i), 0, cos(luck * 2.9 + i)) * radius * 0.05
+	kit.cone(wide * 1.03, high * 0.3, at + drift + Vector3.UP * y, Kit.team(0.85) if team_top else CLAY.lightened(0.08), Vector3(4, 20 * luck, 5), 6)
+	# Ribs that run up it, as if it had dripped.
+	for i in 5:
+		var turn := TAU * i / 5.0 + luck
+		var foot := Vector3(cos(turn), 0, sin(turn))
+		kit.rod(at + foot * radius * 1.0, at + drift * 0.7 + foot * radius * 0.42 + Vector3.UP * high * (0.55 + 0.2 * sin(i * 2.3 + luck)), radius * 0.13, CLAY.darkened(0.16), 5)
+	for i in 4:
+		var turn := TAU * i / 4.0 + luck * 0.8 + 0.5
+		var up := 0.3 + 0.13 * ((i * 3 + luck) % 4)
+		var out := radius * (1.0 - pow(up, 0.75) * 0.8) * 0.86
+		var hole := at + drift * up + Vector3(cos(turn) * out, high * up, sin(turn) * out)
+		kit.ball(radius * 0.12, hole, HOLLOW, 1.3)
+		if i % 2 == luck % 2:
+			kit.ball(radius * 0.075, hole + Vector3(cos(turn), 0, sin(turn)) * radius * 0.06, EMBER, 1.3)
+
+
+## Their way in, rather a burrow than a door.
+func _burrow(kit: Kit, at: Vector3, wide: float, high: float) -> void:
+	kit.ball(wide * 0.75, at + Vector3(0, high * 0.1, -wide * 0.35), CLAY.darkened(0.2), high / wide * 0.85)
+	kit.ball(wide * 0.52, at + Vector3(0, high * 0.05, wide * 0.02), HOLLOW, high / wide * 0.95)
+
+
+## One large mound with others leaning against it.
 func _goblins_keep(tier: int) -> Kit:
 	var kit := Kit.new()
-	kit.box(Vector3(7.4, 0.5, 7.4), Vector3.ZERO, MOSSY_STONE)
-	var turns: Array[float] = [4.0, -7.0, 9.0, -5.0, 6.0]
-	var y := 0.4
+	kit.cylinder(3.6, 3.75, 0.35, Vector3.ZERO, CLAY.darkened(0.25), Vector3.ZERO, 12)
+	_mound(kit, Vector3(0, 0.1, -0.4), 2.5, 4.9 + 1.1 * tier, 1, true)
+	var places: Array[Vector3] = [Vector3(-2.2, 0.1, 1.1), Vector3(2.3, 0.1, 0.6), Vector3(-2.1, 0.1, -2.0), Vector3(2.0, 0.1, -2.1), Vector3(1.9, 0.1, 2.3)]
 	for i in tier + 2:
-		var wide := 5.6 - i * 0.85
-		var high := 1.75 - i * 0.12
-		var shift := Vector3(0.35 * (1 if i % 2 else -1), 0, -0.25 * (i % 3)) * float(i > 0)
-		var turn := Vector3(0, turns[i], 0)
-		kit.box(Vector3(wide, high, wide * 0.92), shift + Vector3.UP * y, WOOD if i % 2 else DARK_WOOD.lightened(0.1), turn)
-		kit.box(Vector3(wide + 0.7, 0.18, wide * 0.92 + 0.7), shift + Vector3.UP * (y + high), LIGHT_WOOD, turn + Vector3(3, 0, 4 if i % 2 else -4))
-		kit.box(Vector3(0.45, 0.45, 0.1), shift + Vector3(0.2 * wide * (1 if i % 2 else -1), y + 0.7, wide * 0.46 + 0.02), EMBER, turn)
-		y += high + 0.12
-	kit.cone(1.9, 2.0, Vector3(0.1, y, -0.3), Kit.team(0.85), Vector3(6, 0, -8), 5)
-	_banner(kit, Vector3(0.2, y + 1.3, -0.3), 2.0, 0.9)
-	# Huts that hang on as well as they can, and props to keep it all up.
-	for i in tier + 1:
-		var side := -1.0 if i % 2 else 1.0
-		var at := Vector3(2.75 * side, 1.7 + 1.15 * i, 0.9 - 1.1 * (i % 3))
-		kit.box(Vector3(1.3, 1.1, 1.3), at, LIGHT_WOOD, Vector3(0, 8 * side, 5 * side))
-		kit.cone(1.2, 1.0, at + Vector3.UP * 1.1, THATCH, Vector3(0, 45, 5 * side), 4)
-		kit.box(Vector3(0.14, at.y + 0.2, 0.14), Vector3(3.2 * side, 0, at.z + 0.4), DARK_WOOD, Vector3(0, 0, 3 * side))
-		kit.box(Vector3(0.1, 0.3, 0.3), at + Vector3(0.62 * side, 0.4, 0), EMBER)
-	_door(kit, Vector3(0.2, 0.4, 2.62), 1.2, 1.4)
-	kit.box(Vector3(1.9, 0.12, 0.9), Vector3(0.2, 2.0, 2.95), Kit.team(1.1), Vector3(16, 0, 5))
+		_mound(kit, places[i], 1.3 - 0.08 * i, 3.0 + 0.45 * tier - 0.35 * (i % 3), i + 2)
+	_burrow(kit, Vector3(-0.1, 0.3, 2.15), 1.35, 1.6)
+	# Bones by the way in, of whatever they had.
 	for side: float in [-1.0, 1.0]:
-		for i in 3:
-			kit.cone(0.16, 1.5 + 0.2 * (i % 2), Vector3((1.5 + i * 0.75) * side, 0.2, 3.35), DARK_WOOD, Vector3(16, 0, 8 * side), 4)
-		_banner(kit, Vector3(3.3 * side - 0.3, 0, 2.9), 2.8, 0.8)
+		for i in 2:
+			kit.cone(0.13, 1.7 - 0.4 * i, Vector3((1.05 + i * 0.5) * side - 0.1, 0.2, 2.9 + 0.2 * i), WHITE, Vector3(10, 0, 14 * side), 4)
+		_banner(kit, Vector3(3.1 * side - 0.3, 0, 3.0), 2.8 + 0.3 * tier, 0.8)
+	_banner(kit, Vector3(0.1, 5.6 + 1.25 * tier, -0.4), 1.8, 0.9)
 	return kit
 
 
@@ -2277,13 +2293,15 @@ const ROWS: Dictionary[String, Array] = {
 	"elves_": [Color("d8dad2"), PALE_STONE, Color("5b7f73"), 2.0, 0.55],
 	"dwarves_": [STONE, PALE_STONE, SLATE, 0.8, 0.8],
 	"orcs_": [WOOD, DARK_WOOD, LEATHER, 1.7, 0.75],
-	"goblins_": [LIGHT_WOOD, MOSSY_STONE, THATCH, 1.3, 0.5],
+	"goblins_": [],
 }
 
 
 ## Part of a duplex or a longhouse along x, one to each home, with its doors towards z. See [method _gateway] for
 ## [param goes_on].
 func _row_house(people: String, tier: int, goes_on: int) -> Kit:
+	if people == "goblins_":
+		return _row_mounds(tier, goes_on)
 	var kit := Kit.new()
 	var style := ROWS[people]
 	var high := 1.45 if tier == 1 else 2.35
@@ -2292,9 +2310,8 @@ func _row_house(people: String, tier: int, goes_on: int) -> Kit:
 	var right := 2.0 if goes_on & 2 else 1.7
 	var wide := right - left
 	var middle := (left + right) / 2.0
-	var crooked := 2.0 if people == "goblins_" else 0.0
 	kit.box(Vector3(wide, 0.3, deep + 0.25), Vector3(middle, 0, 0), DARK_STONE)
-	kit.box(Vector3(wide, high, deep), Vector3(middle, 0.1, 0), style[0], Vector3(crooked, 0, 0))
+	kit.box(Vector3(wide, high, deep), Vector3(middle, 0.1, 0), style[0])
 	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(middle, 0, 0)))
 	kit.roof(Vector3(deep + 0.8, style[3], wide + (0.3 if goes_on != 3 else 0.0)), Vector3.UP * (high + 0.1), style[2])
 	kit.within(Transform3D.IDENTITY)
@@ -2400,22 +2417,32 @@ func _orcs_house(tier: int) -> Kit:
 	return kit
 
 
-## Leans one way below and the other way above.
 func _goblins_house(tier: int) -> Kit:
 	var kit := Kit.new()
-	kit.box(Vector3(2.5, 0.2, 2.4), Vector3.ZERO, MOSSY_STONE)
-	kit.box(Vector3(2.1, 1.2, 1.9), Vector3(0, 0.1, 0), WOOD, Vector3(0, 4, 3))
-	kit.box(Vector3(2.5, 0.14, 2.3), Vector3(-0.05, 1.3, 0), LIGHT_WOOD, Vector3(4, 4, 7))
+	kit.cylinder(1.25, 1.3, 0.2, Vector3.ZERO, CLAY.darkened(0.25), Vector3.ZERO, 10)
+	_mound(kit, Vector3(-0.1, 0.05, -0.15), 1.02, 2.2 if tier == 1 else 3.1, 3 + tier)
+	_mound(kit, Vector3(0.75, 0.05, 0.35), 0.5, 1.2 if tier == 1 else 1.9, 6)
 	if tier == 2:
-		kit.box(Vector3(1.5, 1.0, 1.4), Vector3(0.2, 1.35, -0.1), LIGHT_WOOD, Vector3(0, -9, -5))
-		kit.box(Vector3(0.3, 0.3, 0.08), Vector3(0.35, 1.7, 0.62), EMBER, Vector3(0, -9, -5))
-	kit.cone(1.35 if tier == 1 else 1.2, 1.2, Vector3(0.1, 1.4 if tier == 1 else 2.3, -0.05), THATCH, Vector3(4, 40, -8), 4)
-	_door(kit, Vector3(-0.35, 0.1, 0.98), 0.5, 0.75)
-	_window(kit, Vector3(0.5, 0.6, 0.98), 4.0)
-	kit.box(Vector3(0.9, 0.08, 0.55), Vector3(-0.35, 1.02, 1.15), Kit.team(1.05), Vector3(18, 0, 6))
-	kit.cylinder(0.09, 0.09, 1.0, Vector3(0.75, 1.4, 0.35), IRON, Vector3(0, 0, -14))
-	kit.box(Vector3(0.1, 1.5, 0.1), Vector3(1.25, 0, 0.6), DARK_WOOD, Vector3(0, 0, 12))
-	return kit.cylinder(0.22, 0.22, 0.5, Vector3(1.1, 0, 0.95), LIGHT_WOOD, Vector3.ZERO, 7)
+		_mound(kit, Vector3(-0.75, 0.05, -0.75), 0.48, 1.9, 9)
+	_burrow(kit, Vector3(-0.25, 0.1, 0.8), 0.52, 0.8)
+	kit.rod(Vector3(-1.05, 0, 0.95), Vector3(-1.15, 1.5, 0.95), 0.04, DARK_WOOD)
+	return kit.box(Vector3(0.05, 0.6, 0.45), Vector3(-1.13, 0.85, 0.72), Kit.team(1.0), Vector3(0, 0, 4))
+
+
+## Mounds that have grown into one another, one to each home. See [method _row_house].
+func _row_mounds(tier: int, goes_on: int) -> Kit:
+	var kit := Kit.new()
+	var left := -2.0 if goes_on & 1 else -1.6
+	var right := 2.0 if goes_on & 2 else 1.6
+	kit.box(Vector3(right - left, 0.25, 2.8), Vector3((left + right) / 2.0, 0, 0), CLAY.darkened(0.25))
+	# The ridge between them has to meet the one next door.
+	kit.within(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(left, 0.1, 0)))
+	kit.cylinder(1.0, 1.0, right - left, Vector3.ZERO, CLAY.darkened(0.06), Vector3(0, 22.5, 0), 8)
+	kit.within(Transform3D.IDENTITY)
+	_mound(kit, Vector3(-0.65, 0.05, -0.1), 1.2, 2.5 if tier == 1 else 3.5, goes_on + 2)
+	_mound(kit, Vector3(0.85, 0.05, 0.05), 0.95, 1.9 if tier == 1 else 2.9, goes_on + 6)
+	_burrow(kit, Vector3(-0.65, 0.1, 1.1), 0.52, 0.8)
+	return kit.box(Vector3(0.45, 0.6, 0.05), Vector3(0.75, 0.75, 1.08), Kit.team(1.0), Vector3(-14, 0, 0))
 
 
 func _village(tier: int) -> Kit:

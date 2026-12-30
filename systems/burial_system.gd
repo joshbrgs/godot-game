@@ -114,7 +114,8 @@ func bury(player_id: int, dead: Array, at: Vector3) -> void:
 	for unit in _game.entities.units_of(player_id):
 		if cemetery.distance_to(unit.global_position) <= MOURNERS:
 			hearten(unit)
-	_game.court.stir(player_id, minf(4.0 * dead.size(), 8.0), "The dead were buried", CourtSystem.Nature.HONOURABLE)
+	_game.court.judge(player_id, minf(4.0 * dead.size(), 8.0), "The dead were buried")
+	_game.renown.add(player_id, RenownSystem.Deed.BURIED, mini(dead.size(), 2))
 	EventBus.notice.emit(player_id, "%s %s at rest. Those who were there take heart" % [
 			", ".join(dead.map(Fallen.title_of)), "is" if dead.size() == 1 else "are"])
 
@@ -155,7 +156,7 @@ func _physics_process(_delta: float) -> void:
 	for fallen: Fallen in lying.duplicate():
 		if _game.time_played - fallen.since > LIES:
 			_take_away(fallen)
-			_game.court.stir(fallen.owner_id, -4.0, "%s was left to the crows" % fallen.name, CourtSystem.Nature.HONOURABLE)
+			_game.court.judge(fallen.owner_id, -4.0, "%s was left to the crows" % fallen.name)
 		else:
 			fallen.model.visible = fallen.owner_id == Match.LOCAL_PLAYER or _game.fog.can_see(Match.LOCAL_PLAYER, fallen.position)
 	for id: int in _graves.keys():
@@ -232,7 +233,8 @@ func _on_building_added(building: Building) -> void:
 		if fallen:
 			_take_away(fallen)
 			_effigies[building.entity_id] = fallen
-			_game.court.stir(building.owner_id, -8.0, "You raised an effigy", CourtSystem.Nature.HONOURABLE, true)
+			_game.court.judge(building.owner_id, -8.0, "You raised an effigy", 5.0, true)
+			_game.renown.add(building.owner_id, RenownSystem.Deed.EFFIGY)
 	if building.data.is_cemetery:
 		_set_stones.call_deferred(building)
 
@@ -248,6 +250,13 @@ func _tear_down(id: int) -> void:
 	EventBus.notice.emit(fallen.owner_id, "The effigy of %s is down. A wagon can bring them home" % fallen.title())
 
 
+## Nothing is left of them to bury.
+func devour(fallen: Fallen, by_player: int) -> void:
+	_take_away(fallen)
+	_game.renown.add(by_player, RenownSystem.Deed.ATE_THE_DEAD)
+	EventBus.notice.emit(fallen.owner_id, DiplomacySystem.at_start("%s have eaten %s" % [_game.diplomacy.name_of(by_player), fallen.title()]))
+
+
 func hearten(unit: Unit) -> void:
 	_hearts[unit.entity_id] = _game.time_played + HEART
 
@@ -257,14 +266,20 @@ func _set_moods() -> void:
 		if _hearts[id] < _game.time_played or _game.entities.get_unit(id) == null:
 			_hearts.erase(id)
 	var shaken: Dictionary[int, bool] = {}
+	var proud: Dictionary[int, bool] = {}
 	for id in _effigies:
 		var effigy := _game.entities.get_building(id)
 		if effigy and effigy.is_complete():
 			for unit in _game.combat.units_near(effigy.global_position, DREAD):
-				if unit.owner_id == _effigies[id].owner_id and unit.data.attack and not unit.data.is_machine():
+				if unit.data.attack == null or unit.data.is_machine():
+					continue
+				if _game.renown.respects_effigies(unit):
+					if unit.owner_id == effigy.owner_id:
+						proud[unit.entity_id] = true
+				elif unit.owner_id == _effigies[id].owner_id:
 					shaken[unit.entity_id] = true
 	for unit in _game.entities.awake_units():
-		unit.set_mood(Unit.Mood.SHAKEN if shaken.has(unit.entity_id) else Unit.Mood.HEARTENED if _hearts.has(unit.entity_id) else Unit.Mood.STEADY)
+		unit.set_mood(Unit.Mood.SHAKEN if shaken.has(unit.entity_id) else Unit.Mood.HEARTENED if _hearts.has(unit.entity_id) or proud.has(unit.entity_id) else Unit.Mood.STEADY)
 
 
 ## The one at the closest keep. Starts it if there is none yet; null if there is no room.

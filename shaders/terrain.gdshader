@@ -8,9 +8,12 @@ uniform sampler2D dirt : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D paved : filter_linear, repeat_disable, hint_default_black;
 // How thick trees grow, one pixel for each corner of a cell.
 uniform sampler2D wooded : filter_linear, repeat_disable, hint_default_black;
+// Where the grass has died, one pixel for each cell.
+uniform sampler2D blighted : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform vec3 dirt_color : source_color = vec3(0.47, 0.41, 0.31);
+uniform vec3 dead_color : source_color = vec3(0.3, 0.22, 0.14);
 uniform vec3 litter_color : source_color = vec3(0.44, 0.36, 0.25);
 uniform vec3 stone_color : source_color = vec3(0.46, 0.45, 0.43);
 // Set from Terrain.COLORS, which the minimap uses too.
@@ -147,6 +150,15 @@ void fragment() {
 		layer.rgb *= litter_color * shade;
 		// Less of it from above, where the woods should stay green.
 		lay(color, layer, litter * mix(0.55, 1.0, tall));
+	}
+	float dead = texture(blighted, grid / cells).r * (1.0 - sand) * (1.0 - snow);
+	if (dead > 0.01 && rock < 1.0) {
+		// First the grass turns to straw, then bare earth shows through.
+		float withered = smoothstep(0.05, 0.6, dead + ragged * 0.5);
+		color.rgb = mix(color.rgb, dot(color.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.12, 0.8, 0.46), withered);
+		vec4 layer = picture(DIRT, world, across.xz, down.xz);
+		layer.rgb *= dead_color * shade;
+		lay(color, layer, 0.85 * smoothstep(0.35, 0.95, dead * 0.8 + (patches - 0.5) * 0.7 + ragged * 0.4));
 	}
 	if (sand > 0.0) {
 		vec4 layer = picture(SAND, world, across.xz, down.xz);

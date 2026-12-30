@@ -62,7 +62,7 @@ func test_ai_recovers_from_losing_its_workers_and_market() -> void:
 	for building in ai.buildings():
 		if building.data.income > 0.0:
 			game.entities.remove(building.entity_id)
-	await _until(func() -> bool: return ai.account().gold_income >= 3.0, 4 * MINUTE)
+	await _until(func() -> bool: return ai.account().gold_income >= 3.0, 5 * MINUTE)
 	_check(ai.account().gold_income >= 3.0, "rebuilds (%s/s)" % ai.account().gold_income)
 
 

@@ -55,6 +55,10 @@ var earthworks: Earthworks
 @onready var placement: PlacementSystem = $PlacementSystem
 ## Props that fill the towns as they grow. Only for looks.
 var town_dressing := TownDressing.new()
+var climbs := ClimbSystem.new()
+var appetite := AppetiteSystem.new()
+var blight := Blight.new()
+var renown := RenownSystem.new()
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
 @onready var economy: EconomySystem = $EconomySystem
@@ -155,6 +159,13 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["RenownSystem", renown]]:
+		each[1].name = each[0]
+		add_child(each[1])
+	climbs.setup(self)
+	appetite.setup(self)
+	blight.setup(self)
+	renown.setup(self)
 	night_raids.setup(self)
 	curses.setup(self)
 	commands.setup(self)
@@ -226,6 +237,12 @@ func own_unit(unit: UnitData, player_id: int) -> UnitData:
 	return faction.own(unit) if faction else unit
 
 
+## Whether that people puts up such a building at all.
+func builds(data: BuildingData, player_id: int) -> bool:
+	var faction := faction_of(player_id)
+	return faction == null or data.id not in faction.never_builds
+
+
 ## What others make of whoever walks around in person for that player, on top of everything else.
 func charm_of(player_id: int) -> float:
 	return characters.charm(player_id) - curses.disgrace(player_id)
@@ -274,6 +291,8 @@ func save_state() -> Dictionary:
 		terrain = terrain.save_state(),
 		roads = roads.save_state(),
 		traps = traps.save_state(),
+		blight = blight.save_state(),
+		renown = renown.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
@@ -314,6 +333,8 @@ func _load_pending() -> bool:
 	fog.load_state(state.fog)
 	roads.load_state(state.roads)
 	traps.load_state(state.get("traps", []))
+	blight.load_state(state.get("blight", []))
+	renown.load_state(state.get("renown", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)
 	lords.load_state(state.get("lords", {}))

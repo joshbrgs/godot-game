@@ -27,3 +27,5 @@ func physics_update(delta: float) -> void:
 		# Stopped short of it by a wall?
 		if unit.mover.path_ends_near(_destination, STOP_SHORT) or not breach():
 			unit.finish_order()
+		elif current_target() == null:
+			unit.mover.move_to(_destination)

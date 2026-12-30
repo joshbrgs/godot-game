@@ -10,6 +10,8 @@ uniform sampler2D wooded : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D dirt : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D paved : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D bare : filter_linear, repeat_disable, hint_default_black;
+// Where it has died.
+uniform sampler2D blighted : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform float water_level = -0.45;
@@ -25,6 +27,7 @@ struct Spot {
 	// From 0 to 1: how much grass there is, and how much wood.
 	float grass;
 	float wood;
+	float dead;
 };
 
 Spot spot_at(vec2 world) {
@@ -42,13 +45,15 @@ Spot spot_at(vec2 world) {
 	spot.up = normalize(vec3(-slope.x, cell_size, -slope.y));
 	vec2 corner = (grid + 0.5) / (cells + 1.0);
 	spot.wood = texture(wooded, corner).r;
+	spot.dead = texture(blighted, grid / cells).r;
 	float built = max(texture(paved, grid / cells).r, texture(bare, grid / cells).r);
 	spot.grass = smoothstep(0.86, 0.93, spot.up.y)
 			* smoothstep(water_level + 0.1, water_level + 0.45, spot.height)
 			* (1.0 - smoothstep(snow_from, snow_from + 1.2, spot.height))
 			* (1.0 - smoothstep(0.2, 0.5, texture(dirt, corner).r))
 			* (1.0 - smoothstep(0.1, 0.5, built))
-			* (1.0 - step(0.3, max(max(a.g, b.g), max(c.g, d.g))));
+			* (1.0 - step(0.3, max(max(a.g, b.g), max(c.g, d.g))))
+			* (1.0 - 0.72 * smoothstep(0.3, 1.0, spot.dead));
 	return spot;
 }
 

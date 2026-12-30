@@ -23,7 +23,7 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_building_id: String
 func execute(game: Match) -> void:
 	var builders := own_units(game, unit_ids)
 	var data := game.get_building_data(building_id)
-	if data == null:
+	if data == null or not game.builds(data, player_id):
 		return
 	if game.economy.base_tier(player_id) < data.base_tier:
 		EventBus.notice.emit(player_id, "Needs a %s first" % game.economy.base_tier_name(data.base_tier))

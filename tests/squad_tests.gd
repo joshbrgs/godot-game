@@ -142,7 +142,7 @@ func test_every_kind_looks_like_itself_with_bones() -> void:
 	for unit: Unit in [legion, berserkers, runts]:
 		unit.squad.rig().forced = true
 	await _frames(2)
-	_check(_carried(legion, RiggedSquad.LEFT_FOREARM).ends_with("oathwall.res"), "legionaries behind their tall shields")
+	_check(_carried(legion, RiggedSquad.LEFT_FOREARM).ends_with("tower.res"), "legionaries behind their tall shields")
 	_check(_carried(berserkers, RiggedSquad.LEFT_HAND).ends_with("axe.res") and _carried(berserkers, RiggedSquad.RIGHT_HAND).ends_with("axe.res"),
 			"an axe in each hand of a berserker")
 	_check(_carried(runts, RiggedSquad.LEFT_FOREARM).ends_with("shield.res"), "runts with the shield of their blocks")
@@ -150,6 +150,59 @@ func test_every_kind_looks_like_itself_with_bones() -> void:
 		var mesh := _first_body(unit).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		return (mesh.get_surface_override_material(0) as StandardMaterial3D).albedo_color
 	_check(cloth.call(legion) != cloth.call(berserkers), "and each in their own clothes")
+	berserkers.squad.raise_weapons(0.5, 0)
+	var first := _player(_first_body(berserkers)).current_animation
+	berserkers.squad.raise_weapons(-0.1, 0)
+	await _frames(60)
+	berserkers.squad.raise_weapons(0.5, 0)
+	_check(first == RiggedSquad.STRIKE and _player(_first_body(berserkers)).current_animation == RiggedSquad.LEFT_STRIKE,
+			"berserkers strike with one axe and then the other")
+
+
+func test_orcs_are_tall_and_dwarves_and_goblins_short() -> void:
+	await _clear()
+	var heights: Dictionary[StringName, float] = {}
+	var x := -12.0
+	for id: StringName in [&"soldier", &"ravager", &"hammerguard", &"runt"]:
+		var unit := game.entities.spawn_unit(load("res://data/units/%s.tres" % id) as UnitData, 0, Vector3(x, 0, 0))
+		unit.squad.rig().forced = true
+		x += 8.0
+		await _frames(2)
+		var body := _first_body(unit)
+		heights[id] = body.basis.y.length()
+		if id == &"hammerguard":
+			_check(body.basis.x.length() / body.basis.y.length() > 1.3, "dwarves broad for their height")
+	_check(heights[&"ravager"] > heights[&"soldier"] * 1.15, "orcs taller than men (%s)" % heights)
+	_check(heights[&"hammerguard"] < heights[&"soldier"] * 0.8 and heights[&"runt"] < heights[&"soldier"] * 0.7,
+			"dwarves and goblins shorter")
+
+
+func test_a_blow_with_the_left_is_the_mirror_of_one_with_the_right() -> void:
+	var rig := load("res://art/people/animations/ual/UAL1_Standard.glb") as PackedScene
+	RiggedSquad._prepare(rig)
+	var right := rig.instantiate() as Node3D
+	var left := rig.instantiate() as Node3D
+	add_child(right)
+	add_child(left)
+	var skeleton := right.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var mirror := left.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var worst := 0.0
+	var swung := 0.0
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone(&"hand_r")).origin
+	for share: float in [0.2, 0.45, 0.7]:
+		for pair: Array in [[right, RiggedSquad.STRIKE], [left, RiggedSquad.LEFT_STRIKE]]:
+			var player := _player(pair[0])
+			player.play(pair[1])
+			player.seek(player.current_animation_length * share, true)
+		for names: Array in [[&"hand_r", &"hand_l"], [&"foot_l", &"foot_r"], [&"Head", &"Head"]]:
+			var at := skeleton.get_bone_global_pose(skeleton.find_bone(names[0])).origin
+			var other := mirror.get_bone_global_pose(mirror.find_bone(names[1])).origin
+			worst = maxf(worst, Vector3(-at.x, at.y, at.z).distance_to(other))
+		swung = maxf(swung, skeleton.get_bone_global_pose(skeleton.find_bone(&"hand_r")).origin.distance_to(rest))
+	_check(swung > 0.3, "the blow moves the hand (%.2f)" % swung)
+	_check(worst < 0.03, "the left hand goes where the right one went, on the other side (%.3f)" % worst)
+	right.free()
+	left.free()
 
 
 ## The model one of them carries on that bone, or "".

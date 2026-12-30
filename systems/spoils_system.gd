@@ -410,7 +410,8 @@ func sack(keep: Building) -> void:
 	var owner := keep.owner_id
 	_game.entities.remove(keep.entity_id)
 	drop(at, haul)
-	_game.court.stir(owner, -SACKED, "You sacked a keep", CourtSystem.Nature.HONOURABLE, true)
+	_game.court.judge(owner, -SACKED, "You sacked a keep", SACKED, true)
+	_game.renown.add(owner, RenownSystem.Deed.SACKED)
 	EventBus.notice.emit(owner, "Sacked. %s lie in front of the ruins: bring it to a keep" % CargoSystem.describe(haul))
 
 

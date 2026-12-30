@@ -262,7 +262,7 @@ func trainable() -> Array[UnitData]:
 ## Homes make room for as many units as they have villagers.
 func housing() -> int:
 	if data.villagers > 0:
-		return villagers()
+		return roundi(villagers() * (1.0 + (_faction.brood if _faction else 0.0)))
 	if needs_lord():
 		return 0
 	var total := data.housing
