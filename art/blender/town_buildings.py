@@ -147,8 +147,8 @@ def lantern(p, x, y, z, s=-1.0):
 def pennant(p, x, y, base, top):
 	p.cylinder(0.05, top - base, (x, y, base), "timber", segments=6, tag="pole")
 	p.cylinder(0.07, 0.14, (x, y, top), "gold", segments=6, top=0.0, tag="finial")
-	p.box((0.04, 0.8, 0.42), (x, y - 0.42, top - 0.35), "team", tag="pennant")
-	p.box((0.045, 0.3, 0.2), (x, y - 0.93, top - 0.33), "dark_team", tag="pennant")
+	p.box((0.04, 0.8, 0.42), (x, y - 0.42, top - 0.35), "team_cloth", tag="pennant")
+	p.box((0.045, 0.3, 0.2), (x, y - 0.93, top - 0.33), "dark_team_cloth", tag="pennant")
 
 
 def awning(p, x0, x1, y_wall, z_wall, y_out, z_out, stripes=None):
@@ -277,8 +277,8 @@ def tavern(p, tier):
 			p.beam((cx + t * (half_c + 0.3), yc - 0.4, eave - 0.3 * slope + 0.05), (cx, yc - 0.4, c_ridge + 0.1), 0.08, "timber", 0.26)
 			p.beam((cx, yc - 0.4, c_ridge + 0.1), (cx - t * 0.5, yc - 0.4, c_ridge + 0.1 + 0.5 * slope), 0.08, "timber", 0.2)
 		window(p, cx, yc - 0.2, eave + 0.55, -1, 0.42, 0.5)
-		p.box((0.9, 0.05, 1.3), (cx, yc - 0.06, 3.35), "team", tag="banner")
-		p.box((0.9, 0.06, 0.18), (cx, yc - 0.07, 3.95), "dark_team", tag="band")
+		p.box((0.9, 0.05, 1.3), (cx, yc - 0.06, 3.35), "team_cloth", tag="banner")
+		p.box((0.9, 0.06, 0.18), (cx, yc - 0.07, 3.95), "dark_team_cloth", tag="band")
 		p.box((0.36, 0.07, 0.36), (cx, yc - 0.08, 3.3), "gold", ("Y", 45.0), tag="device")
 		pennant(p, half_x + 0.1, 0.0, ridge + up - 0.1, ridge + 2.1)
 
@@ -510,11 +510,11 @@ def barracks(p, tier):
 		p.cylinder(0.24, 0.06, (x, front - 0.06, zc), "team" if i % 2 == 0 else "wood", "Y", 10, tag="shield")
 		p.cylinder(0.07, 0.08, (x, front - 0.09, zc), "iron", "Y", 6, tag="boss")
 	for x in (-1.25, 0.55):
-		p.box((0.5, 0.05, 1.3), (x, front - 0.04, 1.6), "team", tag="banner")
-		p.box((0.5, 0.06, 0.12), (x, front - 0.05, 2.2), "dark_team", tag="band")
+		p.box((0.5, 0.05, 1.3), (x, front - 0.04, 1.6), "team_cloth", tag="banner")
+		p.box((0.5, 0.06, 0.12), (x, front - 0.05, 2.2), "dark_team_cloth", tag="band")
 		p.box((0.62, 0.08, 0.06), (x, front - 0.06, 2.28), "timber", tag="banner_rod")
 		for t in (-1.0, 1.0):
-			p.box((0.16, 0.05, 0.18), (x + t * 0.17, front - 0.04, 0.88), "team", tag="tail")
+			p.box((0.16, 0.05, 0.18), (x + t * 0.17, front - 0.04, 0.88), "team_cloth", tag="tail")
 	lantern(p, -1.25 + 0.65, front, 2.35)
 	chimney(p, 1.6, 0.6, eave - 0.4, ridge + 0.6)
 	place(p, props.weapon_rack, (-2.3, -half_y - 0.3, 0.0), 0.0)
@@ -633,7 +633,7 @@ def sails(p, hub, radius, width):
 		p.beam(e0, e1, 0.05, "light_wood", 0.05)
 		m = (inner + outer) / 2
 		centre = (hx + d[0] * m + n[0] * width / 2, hy - 0.25, hz + d[2] * m + n[2] * width / 2)
-		p.box((outer - inner, 0.03, width - 0.06), centre, "team" if i % 2 == 0 else "linen", ("Y", -math.degrees(a)), tag="sail")
+		p.box((outer - inner, 0.03, width - 0.06), centre, "team_cloth" if i % 2 == 0 else "linen", ("Y", -math.degrees(a)), tag="sail")
 
 
 def mill(p, tier):
@@ -744,13 +744,13 @@ def keep(p, tier):
 	p.cylinder(0.64, 0.14, (0, y0 - 0.32, sz), "team", "Y", 14, tag="shield")
 	p.box((0.16, 0.16, 1.15), (0, y0 - 0.4, sz), "dark_team", tag="pale")
 	p.box((0.44, 0.18, 0.44), (0, y0 - 0.41, sz), "gold", ("Y", 45.0), tag="device")
-	p.box((1.3, 0.06, 1.9), (0, y0 - 0.06, eave - 1.15), "team", tag="banner")
-	p.box((1.3, 0.07, 0.18), (0, y0 - 0.07, eave - 0.3), "dark_team", tag="band")
-	p.box((0.28, 0.07, 1.55), (0, y0 - 0.08, eave - 1.2), "dark_team", tag="stripe")
+	p.box((1.3, 0.06, 1.9), (0, y0 - 0.06, eave - 1.15), "team_cloth", tag="banner")
+	p.box((1.3, 0.07, 0.18), (0, y0 - 0.07, eave - 0.3), "dark_team_cloth", tag="band")
+	p.box((0.28, 0.07, 1.55), (0, y0 - 0.08, eave - 1.2), "dark_team_cloth", tag="stripe")
 	p.box((0.5, 0.08, 0.5), (0, y0 - 0.09, eave - 1.05), "gold", ("Y", 45.0), tag="device")
 	p.box((1.5, 0.1, 0.1), (0, y0 - 0.1, eave - 0.18), "dark_iron", tag="bannerrod")
 	for t in (-1.0, 1.0):
-		p.box((0.34, 0.06, 0.36), (t * 0.46, y0 - 0.06, eave - 2.26), "team", tag="tail")
+		p.box((0.34, 0.06, 0.36), (t * 0.46, y0 - 0.06, eave - 2.26), "team_cloth", tag="tail")
 	arch_door(p, 0.0, y0, 1.5, 2.5, 0.4)
 	for i in range(3):
 		p.box((2.6 - 0.3 * i, 0.32, 0.14), (0, y0 - 0.65 + i * 0.3, 0.07 + i * 0.13 + 0.2), "pale_stone", tag="step")

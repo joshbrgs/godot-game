@@ -52,6 +52,44 @@ const FURNISHINGS: Dictionary[StringName, Array] = {
 		[&"weapon_wall", Vector3(-4.3, -0.4, 5.04), PI, []],
 	],
 }
+## What may go on a wall or the floor of each room, the likelier ones more than once.
+const WALL_HALL: Array[StringName] = [&"tapestry", &"tapestry", &"tapestry", &"wall_shield", &"wall_shield", &"antlers", &"sconce"]
+const WALL_INN: Array[StringName] = [&"wall_shelf", &"wall_shelf", &"antlers", &"sconce", &"sconce", &"wall_shield"]
+const FLOOR_HALL: Array[StringName] = [&"chest", &"candle_stand", &"candle_stand", &"basket", &"stool"]
+const FLOOR_INN: Array[StringName] = [&"stool", &"basket", &"sacks", &"chest"]
+## Places on the walls and floors that a hall or inn may or may not fill, so that no two look the same:
+## [where, turned about y, how likely it is filled, what may go there]. Wall pieces have their backs to the wall.
+## Which piece, and whether, follows from the building, so a room looks the same each time one goes in.
+const DECOR: Dictionary[StringName, Array] = {
+	HALL: [
+		# Behind the lord's seat, and along the long walls.
+		[Vector3(-2.6, 0, -10.0), 0.0, 0.9, [&"tapestry"]], [Vector3(2.6, 0, -10.0), 0.0, 0.9, [&"tapestry"]],
+		[Vector3(-4.9, 0, -10.0), 0.0, 0.6, [&"tapestry", &"wall_shield", &"antlers"]],
+		[Vector3(4.9, 0, -10.0), 0.0, 0.6, [&"tapestry", &"wall_shield", &"antlers"]],
+		[Vector3(6.4, 0, -8.4), -PI / 2, 0.7, WALL_HALL], [Vector3(-6.4, 0, -8.4), PI / 2, 0.7, WALL_HALL],
+		[Vector3(6.4, 0, -6.0), -PI / 2, 0.7, WALL_HALL], [Vector3(-6.4, 0, -6.0), PI / 2, 0.7, WALL_HALL],
+		[Vector3(6.4, 0, -1.0), -PI / 2, 0.7, WALL_HALL], [Vector3(-6.4, 0, -1.0), PI / 2, 0.7, WALL_HALL],
+		[Vector3(6.4, 0, 1.4), -PI / 2, 0.7, WALL_HALL], [Vector3(-6.4, 0, 1.4), PI / 2, 0.7, WALL_HALL],
+		[Vector3(6.4, 0, 5.9), -PI / 2, 0.6, WALL_HALL], [Vector3(-6.4, 0, 5.9), PI / 2, 0.6, WALL_HALL],
+		# A rug before the lord, and things in the corners and between the pillars and the walls.
+		[Vector3(0, 0, -5.3), 0.0, 0.7, [&"rug"]],
+		[Vector3(5.5, 0, -9.35), PI, 0.7, FLOOR_HALL], [Vector3(-5.5, 0, -9.35), PI, 0.7, FLOOR_HALL],
+		[Vector3(5.45, 0, -0.9), -PI / 2, 0.5, FLOOR_HALL], [Vector3(-5.45, 0, -0.9), PI / 2, 0.5, FLOOR_HALL],
+		[Vector3(5.45, 0, 1.5), -PI / 2, 0.5, FLOOR_HALL], [Vector3(-5.45, 0, 1.5), PI / 2, 0.5, FLOOR_HALL],
+	],
+	INN: [
+		[Vector3(-5.7, 0, 2.1), PI / 2, 0.7, WALL_INN], [Vector3(-5.7, 0, -3.9), PI / 2, 0.8, [&"wall_shelf", &"sconce"]],
+		[Vector3(5.7, 0, 0.5), -PI / 2, 0.7, WALL_INN], [Vector3(3.6, 0, -4.98), 0.0, 0.7, WALL_INN],
+		[Vector3(-2.2, 0, 4.98), PI, 0.6, WALL_INN], [Vector3(2.4, 0, 4.98), PI, 0.6, WALL_INN],
+		[Vector3(-5.15, 0, 2.2), PI / 2, 0.6, FLOOR_INN], [Vector3(5.0, 0, -4.45), 0.0, 0.7, FLOOR_INN],
+		[Vector3(2.9, 0, -4.5), 0.0, 0.5, FLOOR_INN],
+		[Vector3(0.2, 0, 1.2), PI / 2, 0.5, [&"rug"]], [Vector3(0.0, 0, 3.3), 0.4, 0.5, [&"straw"]],
+	],
+}
+## Where loose things are in the way, as [width, depth]; anything not here is walked over or hangs on a wall.
+const UNDERFOOT: Dictionary[StringName, Array] = {
+	&"chest": [0.85, 0.55], &"candle_stand": [0.45, 0.45], &"basket": [0.5, 0.5], &"stool": [0.4, 0.4], &"sacks": [0.9, 0.8],
+}
 const LIGHTS: Dictionary[StringName, Array] = {
 	HALL: [
 		[Vector3(0, 1.7, -1.3), WARM, 3.2, 12.0], [Vector3(3.3, 2.4, 4.3), CANDLE, 1.7, 8.0], [Vector3(-3.3, 2.4, 4.3), CANDLE, 1.7, 8.0],
@@ -81,6 +119,7 @@ var _figures: Node3D
 var _lights: Array[OmniLight3D] = []
 var _feast: MeshInstance3D
 var _chest: MeshInstance3D
+var _decor: Array = []
 
 
 func setup(game: Match, building: Building, in_slot: int) -> void:
@@ -92,7 +131,7 @@ func setup(game: Match, building: Building, in_slot: int) -> void:
 	var walls := MeshInstance3D.new()
 	walls.mesh = load("res://art/models/interiors/%s.res" % kind)
 	add_child(walls)
-	for each: Array in FURNISHINGS[kind]:
+	for each: Array in FURNISHINGS[kind] + decor():
 		var thing := MeshInstance3D.new()
 		thing.mesh = load("res://art/models/props/%s.res" % each[0])
 		thing.position = each[1]
@@ -140,13 +179,33 @@ func size() -> Vector2:
 ## Where one can't walk.
 func blocked() -> Array:
 	var all := BLOCKED[kind].duplicate()
-	for each: Array in FURNISHINGS[kind]:
+	for each: Array in FURNISHINGS[kind] + decor():
 		var foot: Array = each[3]
 		if not foot.is_empty():
 			# From the wall into the room, to where the middle of what is in the way is.
 			var middle: Vector3 = each[1] + Basis(Vector3.UP, each[2]) * Vector3(0, 0, _depth(each[0]) / 2.0)
 			all.append([middle.x, middle.z, foot[0], foot[1]])
 	return all
+
+
+## What fills this room's [constant DECOR], in the form of [constant FURNISHINGS].
+func decor() -> Array:
+	if _decor.is_empty() and kind:
+		_decor = decor_of(kind, building_id)
+	return _decor
+
+
+## What fills the [constant DECOR] of that kind of room in that building.
+static func decor_of(of_kind: StringName, id: int) -> Array:
+	var chosen: Array = []
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([of_kind, id])
+	for each: Array in DECOR[of_kind]:
+		var could: Array = each[3]
+		var what: StringName = could[random.randi_range(0, could.size() - 1)]
+		if random.randf() < each[2]:
+			chosen.append([what, each[0], each[1], UNDERFOOT.get(what, [])])
+	return chosen
 
 
 ## How far something stands out from its wall, for props whose back is against one; others are centred.
