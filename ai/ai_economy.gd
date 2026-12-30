@@ -332,6 +332,10 @@ func _add_buildings(options: Array[Option]) -> void:
 	var mills := _count(&"mill")
 	if _ai.game.economy.short_of_hands(_ai.player_id, Vector3.ZERO, INF, Account.Kind.FOOD):
 		pass # Those that stand need hands, not neighbours.
+	elif _ai.game.appetite.eats_meat(_ai.player_id):
+		var lodges := _count(&"lodge")
+		if lodges == 0 or spare < 1.5 or (account.food < 150.0 and spare < 4.0):
+			_add_building(options, 0.84 if lodges == 0 or spare < 0.0 else 0.7, &"lodge", _place_near_trees)
 	elif mills == 0 or spare < 1.5 or (account.food < 150.0 and spare < 4.0):
 		_add_building(options, 0.84 if mills == 0 or spare < 0.0 else 0.69, &"mill", _place_in_town)
 		if mills > 0:
@@ -363,10 +367,11 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.48, &"watchtower", _place_outpost)
 
 	# Homes that are still filling count as full.
+	var limit := economy.limit_of(_ai.player_id)
 	var cap := economy.population_cap(_ai.player_id) + _empty_rooms()
-	if cap < economy.population_limit and cap - economy.population(_ai.player_id) < 8:
+	if cap < limit and cap - economy.population(_ai.player_id) < 8:
 		_add_building(options, 0.74, &"house", _place_in_town)
-	elif cap < economy.population_limit:
+	elif cap < limit:
 		_add_building(options, 0.46, &"house", _place_in_town)
 	if markets >= 2 and barracks >= 1 and _ai.time > FIRST_DIG and _ai.digger.camp() == null:
 		var site: Variant = _ai.digger.find_place(_ai.game.get_building_data(&"dig_camp"), _is_avoided)

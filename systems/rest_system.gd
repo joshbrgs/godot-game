@@ -61,8 +61,11 @@ static func fatigue_of(weariness: float) -> Fatigue:
 	return Fatigue.EXHAUSTED if weariness >= LIMITS[2] else Fatigue.TIRED if weariness >= LIMITS[1] else Fatigue.RESTED
 
 
-## Those who live out in the wild, summoned help, and whoever only drives something, don't tire.
+## Peoples who never sleep, those who live out in the wild, summoned help, and whoever only drives something, don't tire.
 func tires(unit: Unit) -> bool:
+	var faction := _game.faction_of(unit.owner_id)
+	if faction and faction.never_sleeps and unit.curse == null:
+		return false
 	return unit.owner_id != _game.neutral and unit.data.attack != null and not unit.data.is_machine() and unit.data.lifetime <= 0.0 and not unit.data.is_lord
 
 

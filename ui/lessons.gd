@@ -21,6 +21,9 @@ const STEPS: Array[Array] = [
 	["Houses bring people and a barracks brings soldiers. Be home before dark.\nThe buttons at the top right are your captain, army, court and upgrades. Enter leads a squad in person; every key is under Controls in the menu (Esc)",
 		"Houses bring people and a barracks brings soldiers. Be home before dark.\nPress the right stick for upgrades, with LT for your army. LT + Y leads a squad in person; every button is under Controls in the menu (Start)", &"_has_read"],
 ]
+## Instead of the mill, for those who eat no bread.
+const HUNT: Array[String] = ["Click your worker and build a hunting lodge (B) by the woods near the keep. Your people live on meat, and on whoever falls in battle",
+	"A on your worker, Y, and build a hunting lodge by the woods near the keep. Your people live on meat, and on whoever falls in battle"]
 
 var _game: Match
 var _controller: PlayerController
@@ -78,7 +81,8 @@ func _process(delta: float) -> void:
 		_done_for = DONE_TIME
 		Audio.play(&"select")
 	if _step < STEPS.size():
-		_text.text = STEPS[_step][1 if _controller.using_gamepad else 0]
+		var words: Array = HUNT if STEPS[_step][2] == &"_has_staffed" and _game.appetite.eats_meat(Match.LOCAL_PLAYER) else STEPS[_step]
+		_text.text = words[1 if _controller.using_gamepad else 0]
 		_text.modulate = Color("9fd49a") if _done_for > 0.0 else Color.WHITE
 		_hint.text = "%d of %d%s" % [_step + 1, STEPS.size(), "" if _controller.using_gamepad else "   Backspace: no more of this"]
 	reset_size()
@@ -148,6 +152,8 @@ func _has_trained() -> bool:
 
 
 func _has_staffed() -> bool:
+	if _game.appetite.eats_meat(Match.LOCAL_PLAYER):
+		return _game.entities.all_buildings().any(func(b: Building) -> bool: return b.owner_id == Match.LOCAL_PLAYER and b.data.id == &"lodge")
 	return _game.entities.all_buildings().any(func(b: Building) -> bool:
 		return b.owner_id == Match.LOCAL_PLAYER and b.data.takes_helpers and _game.economy.hands_at(b.entity_id) > 0.0)
 

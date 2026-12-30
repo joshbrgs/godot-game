@@ -59,8 +59,9 @@ applies_to = Array[StringName]([&"market"])
 [resource]
 script = ExtResource("e25")
 id = &"orcs"
+is_cruel = true
 display_name = "The Orcs"
-description = "Clans who settle everything by hand. Ravagers replace Ironguards, War Trolls replace Siege Rams. Whoever fights up close does 8% more damage, but magic hurts the army 10% more and markets earn 12% less."
+description = "Clans who settle everything by hand. Ravagers replace Ironguards, War Trolls replace Siege Rams. Whoever fights up close does 8% more damage, but magic hurts the army 10% more and markets earn 12% less. They respect effigies and whoever is feared."
 units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"ram": ExtResource("e1")})
 effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})

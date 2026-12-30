@@ -21,7 +21,7 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 1. **What the play logs show**: the first half hour above all, then pace and prices.
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Goblins and cruelty**: see [below](#goblins-orcs-and-cruelty).
+3. **Each people its own way to play**: the Orcs next, then the rest; see [below](#the-peoples).
 4. **Moats**: see below.
 
 ## Towns and earth, what is left
@@ -41,15 +41,39 @@ The others walk, look around, fight and talk on their own; see the [README](READ
 - Lending a hand: chopping and digging along with you, carrying spoils, helping up somebody who is down.
 - Voices, and lines that suit each faction.
 
-## Goblins, Orcs and cruelty
+## The peoples
 
-- **Goblins eat only meat.** No wheat and no mills: they live on hunting, and on the dead. After a battle they eat the fallen of other
-  factions, which fills their stores and leaves nobody to bury.
-- **Goblins never sleep.** Nights in the open cost them nothing, and they need no camps. So the night is when they come.
-- **The land dies around their keeps.** The grass browns and dries up, further out as the keep grows, and comes back slowly once they are gone.
-- **Orcs, Goblins and vampires respect cruelty.** Effigies don't shake them. Their own lords think more of a ruler who raises them, plunders
-  and spares nobody, and less of one who buries enemies and begs for truces. Everybody else sees it the other way round.
-- For this each ruler needs a name for cruelty or for mercy, which the court, truces and defecting lords go by.
+Each should play, look and be fought differently. The Goblins are the first that do: see the [README](README.md#goblins). What the others
+are to become:
+
+- **Orcs: thick skin and heavy hands.**
+  - They shrug off more of every blow than anybody else.
+  - Their smithies are the best there are: better weapons, and terrible damage with them.
+  - They live in huts of hide, bone and rough timber.
+- **Elves: the forest itself.**
+  - The best archers, and at home in the dark of the woods: great at sneaking and at booby traps.
+  - They heal by themselves, away from campfires, keeps and menders.
+  - They build like trees grow, and their keeps stand in thick forest. Founding one raises an **Elder Tree**: huge, ancient and mythical, and
+    the woods close in around it.
+- **Dwarves: stone and powder.**
+  - Fantastic miners, with mighty walls and siege engines.
+  - They dabble in explosives: charges under walls, kegs, mines in the ground.
+  - Later, **keeps inside mountains**: like a great mine, with halls and workshops in the rock, and a courtyard large enough to gather and
+    hold an army in. This needs building sites on mountains, and rooms that armies can fight in, not just a captain.
+- **Vikingr: the sea and the axe.**
+  - Great on the water, and they carry home extra loot from battles and raids.
+  - Powerful with axes.
+  - Their menders are **witches**, who heal, and who lay powerful Nordic curses on whoever stands against them.
+- **The Empire: gold and knights.** The way it is headed already.
+  - Gold comes in more readily than for anybody else.
+  - Armies built around knights and heavy cavalry.
+
+For the Goblins and for cruelty, still missing:
+
+- Raids at night, by a computer that knows its Goblins don't sleep.
+- Goblins you can see on the wall, hand over hand, rather than walking up it.
+- Trees that lose their leaves where the land has died.
+- Cruelty towards prisoners, once there are any; and villagers who flee from whoever is feared.
 
 ## Loot, what is left
 
@@ -208,7 +232,7 @@ All six are in the game; see the [README](README.md#factions). Still missing:
 
 - **Workers, archers and other shared units** that look like their own people. For now even the orcs have human farmhands.
 - Barracks, walls and other buildings of their own shape rather than just their own colours.
-- Fighting styles for the computer that suit each: goblins that raid, dwarves that sit behind walls.
+- Fighting styles for the computer that suit each: goblins that raid by night, dwarves that sit behind walls.
 
 | Faction | Best at | Own units |
 |---|---|---|

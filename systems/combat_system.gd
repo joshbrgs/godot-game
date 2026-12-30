@@ -284,6 +284,8 @@ func _teach(attacker: Unit, worth: float) -> void:
 
 ## Some factions carry off what is left of a building that their units bring down.
 func _plunder(building: Building, attacker: Unit) -> void:
+	if attacker and building.data.villagers > 0 and building.is_complete() and building.owner_id != _game.neutral:
+		_game.renown.add(attacker.owner_id, RenownSystem.Deed.BURNT_HOME)
 	var faction := _game.faction_of(attacker.owner_id) if attacker else null
 	if faction == null or faction.plunder <= 0.0 or not building.is_complete() or building.data.cost == null:
 		return

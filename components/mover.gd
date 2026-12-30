@@ -61,6 +61,9 @@ var _retries := 0
 var _heading := Vector3.ZERO
 var _off_navmesh := true
 var _stuck_timer := 0.0
+## For those who climb walls with their bare hands: how fast, as a share of their speed.
+var climbing_pace := 1.0
+var _is_climbing := false
 ## What the ground under it does to its speed.
 var _pace := 1.0
 var _closest := INF
@@ -114,6 +117,17 @@ func path_ends_level(point: Vector3) -> bool:
 	return not _path.is_empty() and absf(point.y - _path[-1].y) < Attacker.ARMS_LENGTH
 
 
+## Whether the latest path ends further than that from where it should lead, or below a rampart that is the goal.
+func falls_short(tolerance: float) -> bool:
+	return (not _path_pending and not _path.is_empty() and water == null and (not path_ends_near(_target, tolerance)
+			or (absf(_target.y - _path[-1].y) > DROP and terrain.is_deck(Vector2(_target.x, _target.z)))))
+
+
+## Where the latest path leads. Ask [method falls_short] first.
+func way_ends() -> Vector3:
+	return _path[-1]
+
+
 ## Called by [NavigationSystem] when it is this unit's turn.
 func update_path() -> void:
 	_path_pending = false
@@ -131,6 +145,8 @@ func _physics_process(delta: float) -> void:
 	if not _navmesh_ready():
 		return
 	_pace = navigation.pace_at(_body.global_position) if is_moving() and water == null else 1.0
+	if _is_climbing:
+		_pace *= climbing_pace
 	if _moving and not _path_pending:
 		_heading = _follow_path(delta)
 	# While waiting for a path, keep going the way we were.
@@ -231,6 +247,7 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	_off_navmesh = not next.is_equal_approx(on_mesh)
 	var lift := navigation.lift_at(next, player_id)
 	next.y = terrain.height_at(next.x, next.z) + lift
+	_is_climbing = lift > 0.3
 	if lift == 0.0 and absf(next.y - from.y) > DROP and absf(terrain.height_at(from.x, from.z) - from.y) < 0.1:
 		return
 	_body.global_position = next

@@ -279,7 +279,7 @@ func builders_for(data: BuildingData) -> PackedInt32Array:
 ## evening.
 func placeable() -> Array[BuildingData]:
 	return game.buildings.filter(func(data: BuildingData) -> bool:
-		return (not builders_for(data).is_empty() and (not data.is_camp or game.rest.is_evening())
+		return (not builders_for(data).is_empty() and game.builds(data, Match.LOCAL_PLAYER) and (not data.is_camp or game.rest.is_evening())
 				and (not data.is_effigy or _is_near_fallen_enemy())))
 
 

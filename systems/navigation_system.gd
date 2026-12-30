@@ -49,6 +49,8 @@ class Passage:
 	var lift: float
 	## For one that leads up onto a rampart rather than across: which way, from the outside.
 	var onto := Vector2.ZERO
+	## How wide the way up is.
+	var width := LADDER_WIDTH
 	## One strip for each way through that isn't blocked.
 	var lanes: Array[Rect2] = []
 	## The part of each lane to keep to, away from the walls beside it.
@@ -198,13 +200,14 @@ func remove_obstacle(id: int) -> void:
 ## Lets one player's units through an obstacle, straight across from side to side. With
 ## [param lift], they climb over it at that height, or below it if that is negative, or with [param onto] up to the walkway there, in that
 ## direction. Returns false if all sides are blocked.
-func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0, onto := Vector2.ZERO, is_public := false) -> bool:
+func open_passage(id: int, area: Rect2, player_id: int, lift := 0.0, onto := Vector2.ZERO, is_public := false, width := LADDER_WIDTH) -> bool:
 	close_passage(id)
 	var passage := Passage.new()
 	passage.area = area
 	passage.player_id = player_id
 	passage.lift = lift
 	passage.onto = onto
+	passage.width = width
 	passage.is_public = is_public
 	_passages[id] = passage
 	_connect_passage(passage)
@@ -554,7 +557,7 @@ func _connect_ladder(passage: Passage) -> void:
 	var outside := edge - passage.onto * PASSAGE_OVERLAP
 	if _is_obstructed(outside):
 		return
-	var beside := passage.onto.orthogonal().abs() * LADDER_WIDTH / 2.0
+	var beside := passage.onto.orthogonal().abs() * passage.width / 2.0
 	var lane := Rect2(outside - beside, beside * 2.0).expand(edge + passage.onto * AGENT_RADIUS + beside)
 	passage.lanes.append(lane.abs())
 	passage.tracks.append(lane.abs())

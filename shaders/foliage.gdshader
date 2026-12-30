@@ -8,6 +8,10 @@ render_mode cull_disabled;
 // Trees carry what the player sees of them in their own colour instead; see Forest.
 uniform bool fogged = true;
 uniform float gust_speed = 0.35;
+// Where everything has died; see Blight.
+uniform sampler2D blighted : filter_linear, repeat_disable, hint_default_black;
+uniform float cells = 64.0;
+uniform float cell_size = 2.0;
 
 const vec2 WIND = vec2(0.93, 0.36);
 
@@ -38,6 +42,8 @@ void vertex() {
 	at = world;
 	// No two quite the same.
 	COLOR.rgb *= mix(vec3(0.86, 0.9, 0.88), vec3(1.14, 1.08, 0.96), hash(floor(foot.xz * 3.0)));
+	float dead = textureLod(blighted, foot.xz / cell_size / cells + 0.5, 0.0).r;
+	COLOR.rgb = mix(COLOR.rgb, dot(COLOR.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.35, 1.0, 0.58), smoothstep(0.15, 0.7, dead));
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_linear(COLOR.rgb);
 	}

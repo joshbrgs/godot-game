@@ -56,8 +56,9 @@ func appeal(from: int, days: int, gold: int) -> float:
 	if game.court.is_feasting(from):
 		score += 0.3
 	score += game.charm_of(from)
+	score += RenownSystem.WEIGHT * game.renown.regard(from, _ai.player_id)
 	for building in game.entities.all_buildings():
-		if building.data.is_effigy and building.owner_id == from and game.burials.likeness(building) and game.burials.likeness(building).owner_id == _ai.player_id:
+		if not game.renown.is_cruel(_ai.player_id) and building.data.is_effigy and building.owner_id == from and game.burials.likeness(building) and game.burials.likeness(building).owner_id == _ai.player_id:
 			score -= 0.3
 	if _ai.army.is_attacking():
 		score -= 0.4

@@ -86,6 +86,9 @@ func fight(target: Health, delta: float) -> bool:
 
 ## Turns on the nearest building in the way, walls included. Returns whether there is one.
 func breach() -> bool:
+	if unit.game.climbs.has_way(unit): # Over it rather than through it.
+		set_target(null)
+		return true
 	var wall := unit.game.combat.find_building(
 			unit.owner_id, unit.global_position, BREACH_RADIUS, _ignored, true)
 	if wall:

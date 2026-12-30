@@ -111,6 +111,22 @@ func stir(player_id: int, amount: float, reason: String, nature := -1, only := f
 			please(keep, amount * (2.0 if cares and not only else 1.0), reason)
 
 
+## As [method stir] for honour. But cruel peoples see such things their own way: their lords make [param cruel] of it.
+func judge(player_id: int, amount: float, reason: String, cruel := 0.0, only := false) -> void:
+	if not _game.renown.is_cruel(player_id):
+		stir(player_id, amount, reason, Nature.HONOURABLE, only)
+	elif cruel != 0.0:
+		stir(player_id, cruel, reason)
+
+
+## What [param keep]'s lord cares about, in a few words.
+func describe_nature(keep: Building) -> String:
+	var nature: int = keep.garrison.lord.get("nature", 0)
+	if nature == Nature.HONOURABLE and _game.renown.is_cruel(keep.owner_id):
+		return "Fierce  ·  Thinks well of effigies and plunder, and nothing of mercy"
+	return "%s  ·  %s" % [NATURES[nature], NATURE_TEXTS[nature]]
+
+
 ## What a lord adds to his talents out of joy. Bitter ones leave everything at that.
 func zeal(lord: Dictionary) -> int:
 	return 1 if lord.get("mood", FRESH) >= CONTENT else 0

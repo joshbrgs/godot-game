@@ -172,6 +172,7 @@ func answer(player_id: int, from: int, accepts: bool) -> void:
 	_game.economy.account(player_id if payer == from else from).gold += absi(offer.gold)
 	_truces[_pair(from, player_id)] = _game.time_played + offer.days * DayNight.DAY_LENGTH
 	for each: Array in [[from, player_id], [player_id, from]]:
+		_game.renown.add(each[0], RenownSystem.Deed.TRUCE)
 		EventBus.notice.emit(each[0], "Truce with %s, for %s" % [name_of(each[1]), describe_days(offer.days)])
 	changed.emit()
 
@@ -182,7 +183,8 @@ func break_truce(player_id: int, other: int) -> void:
 	_truces.erase(_pair(player_id, other))
 	_ended[_pair(player_id, other)] = _game.time_played
 	_broken[player_id] = truces_broken_by(player_id) + 1
-	_game.court.stir(player_id, -8.0, "You broke your word", CourtSystem.Nature.HONOURABLE)
+	_game.court.judge(player_id, -8.0, "You broke your word")
+	_game.renown.add(player_id, RenownSystem.Deed.BROKEN_WORD)
 	for each in _game.player_count:
 		if each != player_id:
 			EventBus.notice.emit(each, at_start("%s broke their truce with %s" % [name_of(player_id), "you" if each == other else name_of(other)]))

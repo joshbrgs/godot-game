@@ -13,6 +13,7 @@ var _made_for := []
 var _lords: VBoxContainer
 var _rows: Dictionary[int, Button] = {}
 var _bars: Dictionary[int, ProgressBar] = {}
+var _name: Label
 var _lord_text: Label
 var _feast: Button
 var _rivals: VBoxContainer
@@ -43,6 +44,9 @@ func _ready() -> void:
 	_lords = VBoxContainer.new()
 	_lords.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_lords)
+	_name = _label(left, "", &"Quiet")
+	_name.mouse_filter = Control.MOUSE_FILTER_STOP
+	_name.tooltip_text = "Effigies, broken truces, sacked keeps and burnt homes make you feared. Burials and truces make you merciful.\nOrcs and Goblins respect the one, everybody else the other. Vampires leave the feared alone"
 	_lord_text = _label(left, "", &"Quiet")
 	_lord_text.custom_minimum_size.y = 74.0
 	_feast = _row(left, null, "")
@@ -91,6 +95,7 @@ func _refresh() -> void:
 		_bars[keep.entity_id].value = game.court.mood_of(keep)
 		_bars[keep.entity_id].modulate = PictureTile.HURT.lerp(PictureTile.HEALTHY, smoothstep(0.2, 0.7, game.court.mood_of(keep) / 100.0))
 		_rows[keep.entity_id].self_modulate = CHOSEN if keep.entity_id == _lord_id else Color.WHITE
+	_name.text = "Your name: %s  (%+d)" % [game.renown.describe(Match.LOCAL_PLAYER), roundi(game.renown.of(Match.LOCAL_PLAYER))]
 	_show_lord(game.entities.get_building(_lord_id))
 	_show_rival()
 
@@ -102,8 +107,7 @@ func _show_lord(keep: Building) -> void:
 		return
 	var lord := keep.garrison.lord
 	var mood := game.court.mood_of(keep)
-	var nature: int = lord.get("nature", 0)
-	var lines := PackedStringArray(["%s  ·  %s  ·  %s" % [CourtSystem.describe_mood(mood), CourtSystem.NATURES[nature], CourtSystem.NATURE_TEXTS[nature]]])
+	var lines := PackedStringArray(["%s  ·  %s" % [CourtSystem.describe_mood(mood), game.court.describe_nature(keep)]])
 	for reason: Array in lord.get("reasons", []):
 		lines.append("%s%s" % ["+ " if reason[1] > 0.0 else "– " if reason[1] < 0.0 else "", reason[0]])
 	if mood <= CourtSystem.FED_UP and game.court.seats(Match.LOCAL_PLAYER).size() > 1:
@@ -136,6 +140,8 @@ func _show_rival() -> void:
 	else:
 		var broken := game.diplomacy.truces_broken_by(_rival)
 		_rival_text.text = "Broke their word %d time%s" % [broken, "" if broken == 1 else "s"] if broken else "Never broke their word"
+		_rival_text.text += "\n%s. %s" % [game.renown.describe(_rival) if absf(game.renown.of(_rival)) >= RenownSystem.KNOWN else "No name yet",
+				"They respect whoever is feared" if game.renown.is_cruel(_rival) else "They trust whoever is merciful"]
 	_days_text.text = DiplomacySystem.describe_days(_days)
 	_gold_text.text = "No gold" if _gold == 0 else "You pay %d gold" % _gold if _gold > 0 else "They pay %d gold" % -_gold
 	var trouble := game.diplomacy.trouble(me, _rival, _gold) if is_known else ""

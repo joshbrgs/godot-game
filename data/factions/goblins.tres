@@ -42,7 +42,7 @@
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("e25")
 stat = 9
-amount = 0.2
+amount = 0.35
 applies_to = Array[StringName]([&"barracks", &"archery_range", &"stable"])
 
 [sub_resource type="Resource" id="s2"]
@@ -51,13 +51,32 @@ stat = 2
 amount = -0.12
 applies_to = Array[StringName]([&"keep", &"barracks", &"archery_range", &"smithy", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
 
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("e25")
+stat = 2
+amount = -0.33
+applies_to = Array[StringName]([&"house", &"village"])
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("e25")
+stat = 8
+amount = 1.0
+applies_to = Array[StringName]([&"lodge"])
+
 [resource]
 script = ExtResource("e26")
 id = &"goblins"
+eats_meat = true
+never_sleeps = true
+climbs_walls = true
+blights_land = true
+is_cruel = true
+brood = 0.6
+never_builds = Array[StringName]([&"mill"])
 display_name = "The Goblins"
-description = "Small, many, and never where one looks. Runts replace Swordsmen, Wolf Riders replace Riders, Sappers replace Siege Rams. Barracks and stables train 20% faster, but buildings have 12% less health."
+description = "Small, many, and never where one looks. They climb walls, never sleep, and eat meat and the fallen instead of bread. Their mounds hold 60% more of them and fall apart easily, and the land around their keeps dies. Barracks and stables train 35% faster. They respect effigies and whoever is feared."
 units = Dictionary[StringName, ExtResource("e3")]({&"soldier": ExtResource("e0"), &"rider": ExtResource("e1"), &"ram": ExtResource("e2")})
-effects = Array[ExtResource("e25")]([SubResource("s1"), SubResource("s2")])
+effects = Array[ExtResource("e25")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
 models = Dictionary[Mesh, Mesh]({ExtResource("e4"): ExtResource("e5"), ExtResource("e8"): ExtResource("e9"), ExtResource("e12"): ExtResource("e13"), ExtResource("e16"): ExtResource("e17"), ExtResource("e20"): ExtResource("e21"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("e6"): ExtResource("e7"), ExtResource("e10"): ExtResource("e11"), ExtResource("e14"): ExtResource("e15"), ExtResource("e18"): ExtResource("e19"), ExtResource("e22"): ExtResource("e23")})
 wood = Color(0.92, 0.84, 0.66, 1)

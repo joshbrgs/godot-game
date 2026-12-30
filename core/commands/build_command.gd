@@ -23,7 +23,7 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_building_id: String
 func execute(game: Match) -> void:
 	var builders := own_units(game, unit_ids)
 	var data := game.get_building_data(building_id)
-	if data == null:
+	if data == null or not game.builds(data, player_id):
 		return
 	builders = builders.filter(func(u: Unit) -> bool: return u.data.can_place(data))
 	if builders.is_empty():

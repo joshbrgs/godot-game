@@ -67,6 +67,9 @@ var _decks: Dictionary[Vector2i, PackedFloat32Array] = {}
 ## One pixel for each cell that the local player knows to be paved.
 var _paved: Image
 var _paved_texture: ImageTexture
+var _blight_texture: ImageTexture
+## What else asked what the land is like.
+var _described: Array[ShaderMaterial] = []
 
 
 ## Without a plan, makes the small valley that sandboxes and tests use.
@@ -347,8 +350,21 @@ func _wooded() -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+## Where the grass has died; see [Blight].
+func show_blight(picture: ImageTexture) -> void:
+	_blight_texture = picture
+	for plants in _described:
+		plants.set_shader_parameter(&"blighted", picture)
+	for each: ShaderMaterial in [material, preload("res://art/scenery.tres")]:
+		each.set_shader_parameter(&"blighted", picture)
+		each.set_shader_parameter(&"cells", float(_quads))
+		each.set_shader_parameter(&"cell_size", float(SPACING))
+
+
 ## Tells a material that includes growing.gdshaderinc what the land is like.
 func describe_to(plants: ShaderMaterial) -> void:
+	if plants not in _described:
+		_described.append(plants)
 	if _land == null:
 		var land := PackedFloat32Array()
 		land.resize(_heights.size() * 2)
@@ -358,7 +374,7 @@ func describe_to(plants: ShaderMaterial) -> void:
 		_land_image = Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RGF, land.to_byte_array())
 		_land = ImageTexture.create_from_image(_land_image)
 	plants.set_shader_parameter(&"land", _land)
-	for picture: Array in [[&"wooded", material.get_shader_parameter(&"wooded")], [&"dirt", _dirt_texture], [&"paved", _paved_texture]]:
+	for picture: Array in [[&"wooded", material.get_shader_parameter(&"wooded")], [&"dirt", _dirt_texture], [&"paved", _paved_texture], [&"blighted", _blight_texture]]:
 		if picture[1]:
 			plants.set_shader_parameter(picture[0], picture[1])
 	plants.set_shader_parameter(&"cells", float(_quads))

@@ -281,12 +281,28 @@ Choose yours under New match; opponents get different ones as long as there are 
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
-| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks, archery ranges and stables train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
+| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks, archery ranges and stables train 35% faster, and most of it is cheap; see below | Buildings -12% health, homes -45% | Bigger Kegs: Sappers hit harder and run faster |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
 standard unit it counts as, so upgrades and abilities for that one work for it too. Use
 `Match.own_unit()` rather than a standard unit when giving a player something. The sandbox has no factions.
+
+### Goblins
+
+They live by rules of their own, each a switch in `Faction` that any other people could have too:
+
+- **Meat only** (`eats_meat`). They build no mills, and have no use for one they take. Hunting lodges bring in twice as much, and whoever of others
+  falls within 16 m of them is a meal: 12 food for each head of population. Bodies of rank are eaten after 35 quiet seconds, and then there is nobody left to
+  bury (`AppetiteSystem`).
+- **No sleep** (`never_sleeps`). Nights in the open don't tire them.
+- **Crowded mounds** (`brood`). They live in mounds of clay like termites do. Each holds 60% more, their army may be 30% larger than anybody else's, and a
+  mound falls apart at little more than half the usual damage.
+- **Walls don't stop them** (`climbs_walls`). Squads on foot climb over palisades, and up onto ramparts and down the other side, slowly and without
+  ladders. In person, just walk against the wall. Riders and Sappers can't. Catch them on the way up, or from above (`ClimbSystem`).
+- **The land dies** around their keeps (`blights_land`). The grass browns and dries up, further out with each day, and no wheat grows there. It recovers slowly
+  once they are gone (`Blight`).
+- **Cruelty impresses them**, and the Orcs as well (`is_cruel`); see [below](#a-name-for-cruelty).
 
 ## Starting out: caravans
 
@@ -527,6 +543,17 @@ When a squad of Sergeants or better falls, or a lord, or a squad that you lead i
   Tear it down, and your soldiers there take heart, and the body can still be brought home.
 
 The AI does all of this too. `BurialSystem` keeps the dead, the graves and the effigies, and `AiUndertaker` looks after them for the AI.
+
+## A name for cruelty
+
+Every ruler has a name, from *Merciful* to *Feared* (`RenownSystem`). It is at the bottom of the Court screen, and next to each kingdom you know.
+
+- **Cruel**: raising effigies, breaking a truce, sacking a keep, burning homes, and eating the dead.
+- **Merciful**: burying your own, and agreeing to a truce. Either fades with time.
+- **Orcs and Goblins respect the cruel.** They agree to a truce with them more easily, and with the merciful less so. Everybody else sees it the other way round.
+- **Effigies don't shake** Orcs, Goblins or vampires. Near one that their own side raised, they take heart instead.
+- Their **lords** are pleased by effigies and sacked keeps, and don't care about burials or broken words. Lords of honour elsewhere still mind.
+- The vampires of the night leave those alone who are **Feared**.
 
 ## Villages, lords and garrisons
 
@@ -893,6 +920,7 @@ Add `-- test_name` to run just some of them.
 - [x] Loaded wagons, the armoury and the army screen
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
+- [x] Goblins that eat meat, never sleep, climb walls and kill the land around them; names for cruelty and mercy
 - [x] An opening on the road in first person, and lessons for the basics
 - [x] Great halls and taverns to walk into, and last stands inside them
 - [x] Levels, stats and a tree of skills for the captain

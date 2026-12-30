@@ -2,7 +2,7 @@ class_name NightRaids
 extends Node
 ## Every night, packs of creatures come out of the dark for what players have built, and for
 ## outlying buildings most of all. They belong to the neutral player. More and worse ones come as nights
-## go by. In daylight they turn back; vampires and wights burn.
+## go by. In daylight they turn back; vampires and wights burn. Vampires leave those alone who are feared.
 
 enum Danger { NONE, NORMAL, DEADLY }
 
@@ -81,7 +81,7 @@ func send_pack(player_id: int, strength: float) -> Array[Unit]:
 		return pack
 	var choices: Array[UnitData] = []
 	for i in creatures.size():
-		if first_nights[i] <= _game.day_night.night():
+		if first_nights[i] <= _game.day_night.night() and not _spares(creatures[i], player_id):
 			choices.append(creatures[i])
 	var left := minf(strength, MAX_PACK)
 	while choices and pack.size() < 12:
@@ -125,7 +125,7 @@ func _physics_process(delta: float) -> void:
 					send_pack(player_id, maxf(share, 70.0))
 	for unit in creatures_out():
 		if unit.is_idle():
-			var target := _nearest_prey(unit.global_position)
+			var target := _nearest_prey(unit)
 			if target:
 				_hunt(unit, target)
 
@@ -177,10 +177,16 @@ func _pick_target(player_id: int) -> Building:
 	return prey[_random.rand_weighted(weights)]
 
 
-func _nearest_prey(from: Vector3) -> Building:
+## One of their own kind.
+func _spares(creature: UnitData, player_id: int) -> bool:
+	return creature.carries_curse == Curse.Kind.VAMPIRISM and _game.renown.is_feared(player_id)
+
+
+func _nearest_prey(unit: Unit) -> Building:
+	var from := unit.global_position
 	var best: Building = null
 	for building in _game.entities.all_buildings():
-		if _is_prey(building) and (best == null or building.distance_to(from) < best.distance_to(from)):
+		if _is_prey(building) and not _spares(unit.data, building.owner_id) and (best == null or building.distance_to(from) < best.distance_to(from)):
 			best = building
 	return best
 
