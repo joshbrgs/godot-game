@@ -31,6 +31,7 @@ scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
 rig = ExtResource("rig")
 rig_cloth = Color(0.498, 0.580, 0.251, 1)
+rig_style = &"goblin"
 rig_build = Vector3(1.1, 0.9, 1.05)
 rig_head = 1.4
 rig_shield = &"shield"

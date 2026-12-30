@@ -30,6 +30,10 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 ## head. Dwarves are short and broad, orcs tall and broad, goblins small and big-headed.
 @export var rig_build := Vector3.ONE
 @export var rig_head := 1.0
+## The armour of [Outfits] they wear when they were given none (dyed in [member rig_cloth] where it is), or "" for
+## none; and whose cut of each outfit they wear when there is one: "mail_dwarf" rather than "mail" for "dwarf".
+@export var rig_outfit := &""
+@export var rig_style := &""
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0

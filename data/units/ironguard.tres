@@ -40,6 +40,7 @@ population = 2
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
 rig_cloth = Color(0.294, 0.318, 0.341, 1)
+rig_outfit = &"plate"
 rig_shield = &"kite"
 weapon = &"axe"
 has_shield = true

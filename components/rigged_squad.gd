@@ -84,6 +84,8 @@ var _gear_material: Material
 ## What they carry besides the weapon of their kind: the name of a model in [constant WEAPONS], or "" for none.
 var _shield := ""
 var _helmet := false
+## What they wear of [Outfits]: the piece of armour they were given, or what their kind wears.
+var _outfit := &""
 ## A tool of [HandTools] in the right hand instead of the weapon, or empty.
 var _tool := &""
 var _bodies: Array[Node3D] = []
@@ -113,16 +115,18 @@ func setup(squad: Squad, data: UnitData, material: Material) -> void:
 	_team = team if team is Color else Color.GRAY
 	_shield = _own_shield()
 	_helmet = data.has_helmet
+	_outfit = data.rig_outfit
 	_prepare(data.rig)
 
 
-## A shield or armour they found or were given, or null to take it off; see [method Squad.show_gear]. Only shields and
-## helmets show for now: armour isn't made to fit the rig.
+## A shield or armour they found or were given, or null to take it off; see [method Squad.show_gear]. Armour that
+## [Outfits] has no outfit for leaves them in what their kind wears.
 func show_gear(slot: GearData.Slot, piece: GearData) -> void:
 	if slot == GearData.Slot.SHIELD:
 		_shield = SHIELDS.get(piece.id, "shield") if piece else _own_shield()
 	elif slot == GearData.Slot.ARMOR:
 		_helmet = _data.has_helmet or (piece != null and piece.has_helmet)
+		_outfit = piece.id if piece and Outfits.has(piece.id) else _data.rig_outfit
 	for body in _bodies:
 		_equip(body)
 
@@ -259,9 +263,11 @@ func _make_body() -> Node3D:
 	return body
 
 
-## Puts the weapon in the hand, the shield on the arm and the helmet on the head, instead of whatever was there.
+## Dresses them, and puts the weapon in the hand, the shield on the arm and the helmet on the head, instead of whatever
+## was there.
 func _equip(body: Node3D) -> void:
 	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	Outfits.dress(skeleton, _outfit, _data.rig_style, _gear_material, _data.rig_cloth)
 	for old in skeleton.get_children():
 		if old is BoneAttachment3D:
 			skeleton.remove_child(old)

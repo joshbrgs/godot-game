@@ -33,16 +33,10 @@ func _initialize() -> void:
 	quit(failed)
 
 
-## One surface for all the outfit's parts, with its skin as metadata.
+## One surface for the outfit, and a second for what is dyed (skarnhold_dyed) if anything is, with its skin as
+## metadata.
 static func bake(root: Node) -> ArrayMesh:
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var uvs := PackedVector2Array()
-	var uv2s := PackedVector2Array()
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	var indices := PackedInt32Array()
+	var surfaces: Array[Dictionary] = [{}, {}]
 	var skin: Skin = null
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var instance := node as MeshInstance3D
@@ -52,41 +46,52 @@ static func bake(root: Node) -> ArrayMesh:
 			skin = instance.skin
 		for s in instance.mesh.get_surface_count():
 			var material := instance.get_active_material(s)
-			var color := _color(material)
-			var code := float(Kit.code(_surface(material), Kit.PINNED)) if _surface(material) else 0.0
-			var arrays := instance.mesh.surface_get_arrays(s)
-			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var turned: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-			var start := vertices.size()
-			for i in points.size():
-				var point := points[i]
-				var normal := turned[i].normalized()
-				# As the shader faces its pictures, see there.
-				var along := Vector3.RIGHT if absf(normal.y) > 0.95 else Vector3.UP.cross(normal).normalized()
-				vertices.append(point)
-				normals.append(normal)
-				colors.append(color)
-				uvs.append(Vector2(code, point.dot(along)))
-				uv2s.append(Vector2(point.dot(along.cross(normal)), 0.0))
-			bones.append_array(arrays[Mesh.ARRAY_BONES])
-			weights.append_array(arrays[Mesh.ARRAY_WEIGHTS])
-			var own: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
-			for i in own:
-				indices.append(start + i)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
-	arrays[Mesh.ARRAY_BONES] = bones
-	arrays[Mesh.ARRAY_WEIGHTS] = weights
-	arrays[Mesh.ARRAY_INDEX] = indices
+			var dyed: bool = material != null and (material.get_meta("extras", {}) as Dictionary).get("skarnhold_dyed", false)
+			_add(surfaces[int(dyed)], instance.mesh.surface_get_arrays(s), material)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	for each in surfaces:
+		if each.is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		for key: int in each:
+			arrays[key] = each[key]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.set_meta(&"skin", skin.duplicate() if skin else null)
 	return mesh
+
+
+static func _add(to: Dictionary, arrays: Array, material: Material) -> void:
+	if to.is_empty():
+		to[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+		to[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+		to[Mesh.ARRAY_COLOR] = PackedColorArray()
+		to[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+		to[Mesh.ARRAY_TEX_UV2] = PackedVector2Array()
+		to[Mesh.ARRAY_BONES] = PackedInt32Array()
+		to[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array()
+		to[Mesh.ARRAY_INDEX] = PackedInt32Array()
+	var color := _color(material)
+	var surface := _surface(material)
+	var code := float(Kit.code(surface, Kit.PINNED)) if surface else 0.0
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var turned: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var start: int = to[Mesh.ARRAY_VERTEX].size()
+	for i in points.size():
+		var point := points[i]
+		var normal := turned[i].normalized()
+		# As the shader faces its pictures, see there.
+		var along := Vector3.RIGHT if absf(normal.y) > 0.95 else Vector3.UP.cross(normal).normalized()
+		to[Mesh.ARRAY_VERTEX].append(point)
+		to[Mesh.ARRAY_NORMAL].append(normal)
+		to[Mesh.ARRAY_COLOR].append(color)
+		to[Mesh.ARRAY_TEX_UV].append(Vector2(code, point.dot(along)))
+		to[Mesh.ARRAY_TEX_UV2].append(Vector2(point.dot(along.cross(normal)), 0.0))
+	to[Mesh.ARRAY_BONES].append_array(arrays[Mesh.ARRAY_BONES])
+	to[Mesh.ARRAY_WEIGHTS].append_array(arrays[Mesh.ARRAY_WEIGHTS])
+	var own: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
+	for i in own:
+		to[Mesh.ARRAY_INDEX].append(start + i)
 
 
 static func _surface(material: Material) -> int:

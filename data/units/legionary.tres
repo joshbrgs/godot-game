@@ -40,6 +40,7 @@ population = 2
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
 rig_cloth = Color(0.655, 0.690, 0.722, 1)
+rig_outfit = &"mail"
 rig_shield = &"tower"
 has_shield = true
 attack = SubResource("attack")

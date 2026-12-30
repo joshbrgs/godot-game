@@ -17,15 +17,19 @@ MANNEQUIN = "art/people/animations/ual/UAL1_Standard.glb"
 OUT = "art/people/outfits"
 
 PALETTE = {
-	# name: (hex, surface for shaders/model.gdshader, team colour)
-	"linen": ("c9b48c", "CLOTH", False),
-	"quilt": ("a8875a", "CLOTH", False),
-	"leather": ("5b3b23", "LEATHER", False),
-	"mail": ("8a8e94", "MAIL", False),
-	"plate": ("aeb2b8", "IRON", False),
-	"dark_plate": ("6a6e75", "IRON", False),
-	"brass": ("b08a3e", "IRON", False),
-	"team": ("e6e6e6", "CLOTH", True),
+	# name: (hex, surface for shaders/model.gdshader, team colour, dyed in the colour of their clothes)
+	"dyed": ("ffffff", "CLOTH", False, True),
+	"wool": ("5e5245", "CLOTH", False, False),
+	"quilt": ("a8875a", "CLOTH", False, False),
+	"leather": ("5b3b23", "LEATHER", False, False),
+	"dark_leather": ("3a281b", "LEATHER", False, False),
+	"mail": ("8a8e94", "MAIL", False, False),
+	"old_mail": ("5f5c55", "MAIL", False, False),
+	"plate": ("aeb2b8", "IRON", False, False),
+	"dark_plate": ("5a5650", "IRON", False, False),
+	"brass": ("b08a3e", "IRON", False, False),
+	"rags": ("6b5a44", "CLOTH", False, False),
+	"team": ("e6e6e6", "CLOTH", True, False),
 }
 
 
@@ -33,7 +37,7 @@ def material(name):
 	found = bpy.data.materials.get(name)
 	if found:
 		return found
-	hex_colour, surface, team = PALETTE[name]
+	hex_colour, surface, team, dyed = PALETTE[name]
 	m = bpy.data.materials.new(name)
 	rgb = [int(hex_colour[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
 	srgb = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
@@ -43,6 +47,8 @@ def material(name):
 	m["skarnhold_surface"] = surface
 	if team:
 		m["skarnhold_team"] = True
+	if dyed:
+		m["skarnhold_dyed"] = True
 	return m
 
 
@@ -55,8 +61,9 @@ def sleeves(to=0.47, inner=0.16):
 	return lambda co: co.z > 1.3 and inner < abs(co.x) <= to
 
 
-def thighs(to=0.62, top=0.97):
-	return lambda co: abs(co.x) < 0.22 and to <= co.z <= top
+def thighs(to=0.62, top=0.97, ragged=0.0):
+	# A ragged hem is longer in some places than others.
+	return lambda co: abs(co.x) < 0.22 and to + ragged * math.sin(co.x * 90.0 + co.y * 70.0) <= co.z <= top
 
 
 def calves(top=0.5, bottom=0.12):
@@ -70,6 +77,14 @@ def hood(face_open=True):
 			return False
 		return not (face_open and co.y < -0.05 and 1.55 < co.z < 1.72 and abs(co.x) < 0.075)
 	return covers
+
+
+def legs(top=1.0, bottom=0.3):
+	return lambda co: abs(co.x) < 0.22 and bottom <= co.z <= top
+
+
+def feet(top=0.34):
+	return lambda co: abs(co.x) < 0.22 and co.z <= top
 
 
 def either(*regions):
@@ -173,28 +188,107 @@ def piece(base, covers, offset, thickness, colour, ridges=0.0, flare=0.0):
 	return copy
 
 
+def under(body, sleeves_to=0.0):
+	"""Dyed sleeves to the wrists, where armour leaves the forearms bare: what the body wears under it is its own."""
+	return [piece(body, sleeves(0.72, sleeves_to), 0.01, 0.006, "dyed")] if sleeves_to else []
+
+
+def belt(body, out):
+	return piece(body, torso(1.1, 1.02), out, 0.014, "dark_leather")
+
+
 OUTFITS = {
-	# Quilted cloth to the knees, with a standing collar and a belt.
-	"padded": lambda body: [
-		piece(body, either(torso(1.56), sleeves(0.72), thighs(0.6)), 0.014, 0.01, "quilt", ridges=0.006, flare=0.1),
-		piece(body, torso(1.1, 1.02), 0.03, 0.014, "leather"),
+	# Quilted cloth to the knees, with a standing collar.
+	"padded": lambda body: under(body) + [
+		piece(body, either(torso(1.56), sleeves(0.72), thighs(0.6)), 0.016, 0.01, "quilt", ridges=0.006, flare=0.1),
+		belt(body, 0.032),
 	],
-	# A hauberk of mail with sleeves to the elbows and a split skirt, a coif, and a belt.
-	"mail": lambda body: [
-		piece(body, either(torso(1.56), sleeves(0.5), thighs(0.6)), 0.016, 0.008, "mail", flare=0.12),
+	# A hauberk of mail with sleeves to the elbows and a split skirt, and a coif.
+	"mail": lambda body: under(body, 0.4) + [
+		piece(body, either(torso(1.56), sleeves(0.5), thighs(0.6)), 0.018, 0.008, "mail", flare=0.12),
 		piece(body, hood(), 0.018, 0.008, "mail"),
-		piece(body, torso(1.1, 1.02), 0.032, 0.014, "leather"),
+		belt(body, 0.034),
+	],
+	# Old mail from a barrow, dark with age, under a ragged dyed surcoat.
+	"barrow_mail": lambda body: under(body, 0.4) + [
+		piece(body, either(torso(1.56), sleeves(0.5), thighs(0.58)), 0.018, 0.008, "old_mail", flare=0.12),
+		piece(body, hood(), 0.018, 0.008, "old_mail"),
+		piece(body, either(torso(1.46), thighs(0.7)), 0.03, 0.006, "dyed", flare=0.14),
+		belt(body, 0.044),
 	],
 	# Plate over mail: breastplate, shoulders, arms and legs.
-	"plate": lambda body: [
-		piece(body, either(torso(1.56), sleeves(0.5), thighs(0.62)), 0.016, 0.008, "mail", flare=0.1),
+	"plate": lambda body: under(body, 0.4) + [
+		piece(body, either(torso(1.56), sleeves(0.5), thighs(0.62)), 0.018, 0.008, "mail", flare=0.1),
 		piece(body, hood(), 0.018, 0.008, "mail"),
-		piece(body, torso(1.46, 1.0), 0.034, 0.012, "plate"),
-		piece(body, lambda co: co.z > 1.36 and 0.13 < abs(co.x) < 0.3, 0.04, 0.012, "plate"),
+		piece(body, torso(1.46, 1.0), 0.036, 0.012, "plate"),
+		piece(body, lambda co: co.z > 1.36 and 0.13 < abs(co.x) < 0.3, 0.042, 0.012, "plate"),
 		piece(body, sleeves(0.7, 0.52), 0.026, 0.01, "plate"),
-		piece(body, thighs(0.62, 0.88), 0.03, 0.01, "plate"),
-		piece(body, calves(0.48, 0.14), 0.026, 0.01, "plate"),
-		piece(body, torso(1.1, 1.02), 0.048, 0.014, "leather"),
+		piece(body, thighs(0.62, 0.88), 0.032, 0.01, "plate"),
+		piece(body, calves(0.48, 0.3), 0.028, 0.01, "plate"),
+		belt(body, 0.05),
+	],
+	# Each people's own cut, with the same stats. Dwarves: a long hauberk to the knees under a broad brass-studded belt.
+	"mail_dwarf": lambda body: under(body, 0.4) + [
+		piece(body, either(torso(1.56), sleeves(0.5), thighs(0.48)), 0.018, 0.008, "mail", flare=0.18),
+		piece(body, hood(), 0.018, 0.008, "mail"),
+		piece(body, torso(1.12, 0.98), 0.036, 0.018, "dark_leather"),
+		piece(body, torso(1.07, 1.03), 0.05, 0.01, "brass"),
+	],
+	"plate_dwarf": lambda body: under(body, 0.4) + [
+		piece(body, either(torso(1.56), sleeves(0.5), thighs(0.48)), 0.018, 0.008, "mail", flare=0.16),
+		piece(body, hood(), 0.018, 0.008, "mail"),
+		piece(body, torso(1.46, 1.0), 0.036, 0.014, "plate"),
+		piece(body, lambda co: co.z > 1.33 and 0.12 < abs(co.x) < 0.33, 0.046, 0.014, "plate"),
+		piece(body, sleeves(0.7, 0.52), 0.026, 0.01, "plate"),
+		piece(body, calves(0.48, 0.3), 0.028, 0.01, "plate"),
+		piece(body, torso(1.12, 0.98), 0.052, 0.018, "dark_leather"),
+		piece(body, torso(1.07, 1.03), 0.066, 0.01, "brass"),
+	],
+	# Orcs: no hood, dark rough iron, a great left pauldron, a hide kilt.
+	"mail_orc": lambda body: [
+		piece(body, either(torso(1.5), thighs(0.66, ragged=0.04)), 0.018, 0.008, "old_mail", flare=0.1),
+		piece(body, lambda co: co.z > 1.34 and 0.12 < co.x < 0.34, 0.05, 0.016, "dark_plate"),
+		piece(body, torso(1.12, 1.0), 0.034, 0.02, "dark_leather"),
+	],
+	"plate_orc": lambda body: [
+		piece(body, either(torso(1.5), thighs(0.62, ragged=0.04)), 0.018, 0.012, "dark_leather", flare=0.1),
+		piece(body, torso(1.46, 1.02), 0.04, 0.016, "dark_plate"),
+		piece(body, lambda co: co.z > 1.3 and 0.12 < abs(co.x) < 0.36, 0.06, 0.02, "dark_plate"),
+		piece(body, sleeves(0.7, 0.5), 0.028, 0.012, "dark_plate"),
+		piece(body, calves(0.5, 0.3), 0.03, 0.012, "dark_plate"),
+		piece(body, torso(1.12, 0.98), 0.058, 0.02, "leather"),
+	],
+	"padded_orc": lambda body: [
+		piece(body, either(torso(1.5), thighs(0.62, ragged=0.04)), 0.016, 0.012, "dark_leather", ridges=0.004, flare=0.1),
+		piece(body, lambda co: co.z > 1.34 and 0.12 < co.x < 0.34, 0.04, 0.014, "leather"),
+		piece(body, torso(1.1, 1.0), 0.034, 0.016, "leather"),
+	],
+	# Goblins: whatever they could find, in rags.
+	"padded_goblin": lambda body: [
+		piece(body, either(torso(1.54), sleeves(0.45), thighs(0.66, ragged=0.06)), 0.016, 0.008, "rags", ridges=0.005, flare=0.08),
+		piece(body, torso(1.1, 1.02), 0.03, 0.012, "dark_leather"),
+	],
+	"mail_goblin": lambda body: [
+		piece(body, either(torso(1.54), sleeves(0.4), thighs(0.7, ragged=0.05)), 0.018, 0.008, "old_mail", flare=0.08),
+		piece(body, thighs(0.62, 0.9, ragged=0.06), 0.03, 0.006, "rags", flare=0.1),
+		piece(body, torso(1.1, 1.02), 0.034, 0.012, "dark_leather"),
+	],
+	# Elves: long slim coats of dyed quilt, and mail under a dyed surcoat to the knees.
+	"padded_elf": lambda body: [
+		piece(body, either(torso(1.58), sleeves(0.72), thighs(0.5)), 0.014, 0.008, "dyed", ridges=0.003, flare=0.05),
+		piece(body, torso(1.08, 1.03), 0.026, 0.008, "leather"),
+	],
+	"mail_elf": lambda body: under(body, 0.4) + [
+		piece(body, either(torso(1.56), sleeves(0.5)), 0.018, 0.008, "mail"),
+		piece(body, hood(), 0.018, 0.008, "mail"),
+		piece(body, either(torso(1.46), thighs(0.5)), 0.032, 0.006, "dyed", flare=0.06),
+		piece(body, torso(1.08, 1.03), 0.044, 0.008, "leather"),
+	],
+	# Vikingr: mail over a dyed tunic whose skirt shows below it, no coif.
+	"mail_vikingr": lambda body: under(body, 0.4) + [
+		piece(body, thighs(0.56, 0.95), 0.014, 0.006, "dyed", flare=0.1),
+		piece(body, either(torso(1.54), sleeves(0.5), thighs(0.7)), 0.02, 0.008, "mail", flare=0.08),
+		piece(body, torso(1.1, 1.02), 0.036, 0.014, "dark_leather"),
 	],
 }
 
@@ -231,5 +325,5 @@ def build(root, name):
 
 if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [os.getcwd()]
-	for name in OUTFITS:
+	for name in args[1:] or OUTFITS:
 		build(args[0], name)
