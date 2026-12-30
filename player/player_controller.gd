@@ -38,6 +38,10 @@ var _next_wall_look := 0.0
 var using_gamepad := false
 ## Whether options were last picked with the keyboard.
 var uses_keys := false
+## How the selected army stands when sent somewhere: see [ArmyFormation]. With [constant ArmyFormation.Shape.CUSTOM],
+## the saved shape in [member custom_slot].
+var army_shape := ArmyFormation.Shape.BLOCK
+var custom_slot := 0
 var aiming := Aim.NONE
 ## What the next click uses while aiming an ability.
 var aimed_ability: Ability
@@ -374,7 +378,7 @@ func _drop_hidden_from_selection() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if menu_open or captain.is_active() or event.is_echo() or _handle_control_group(event):
+	if menu_open or captain.is_active() or event.is_echo() or _handle_command_keys(event) or _handle_control_group(event):
 		return
 	if aiming != Aim.NONE and _handle_aim(event):
 		return
@@ -461,7 +465,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func move_selection_to(point: Vector3) -> void:
 	var ids := selection.unit_ids()
 	if ids:
-		game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, point, Input.is_action_pressed(&"queue"), false))
+		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, point, Input.is_action_pressed(&"queue"), false)
+		_shape(command)
+		game.commands.submit(command)
 
 
 func _look_at_next_keep() -> void:
@@ -701,8 +707,132 @@ func _issue_move(aggressive: bool, patrol := false) -> void:
 		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, ground,
 				Input.is_action_pressed(&"queue") and not patrol, aggressive)
 		command.patrol = patrol
+		_shape(command)
 		game.commands.submit(command)
 		Audio.play(&"order")
+
+
+## Gives a move the chosen formation, if it is more than the plain square.
+func _shape(command: MoveCommand) -> void:
+	if army_shape == ArmyFormation.Shape.BLOCK and not ids_mixed_kinds(command.unit_ids):
+		return
+	command.shape = army_shape
+	if army_shape == ArmyFormation.Shape.CUSTOM:
+		var saved := ArmyFormation.load_slot(custom_slot)
+		command.custom = saved[0]
+		command.custom_kinds = saved[1]
+
+
+## Whether these squads are of more than one kind, and so stand better arranged by it.
+func ids_mixed_kinds(ids: PackedInt32Array) -> bool:
+	var kinds := {}
+	for id in ids:
+		var unit := game.entities.get_unit(id)
+		if unit:
+			kinds[ArmyFormation.kind_of(unit.data)] = true
+	return kinds.size() > 1
+
+
+## The squads that go to war: not workers, caravans, boats or lords.
+func army() -> Array[Unit]:
+	return game.entities.units_of(Match.LOCAL_PLAYER).filter(func(unit: Unit) -> bool:
+		return (unit.visible and not unit.data.can_build() and not unit.data.is_caravan and not unit.data.is_boat
+				and not unit.data.is_lord and unit.led() == null))
+
+
+## Picks every squad of the army of that kind, or all of it for -1. With the queue key, adds them.
+func select_kind(kind: int) -> void:
+	var picked: Array[Selectable] = []
+	for unit in army():
+		if kind < 0 or ArmyFormation.is_of(unit.data, kind as ArmyFormation.Kind):
+			picked.append(unit.selectable)
+	if picked.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "No %s in the army" % ("squads" if kind < 0 else ArmyFormation.KIND_NAMES[kind].to_lower()))
+		return
+	if Input.is_action_pressed(&"queue"):
+		for item in selection.items():
+			if item not in picked:
+				picked.append(item)
+	selection.replace(picked)
+
+
+## Chooses how the selected army stands, and has it form up so where it is, facing the way it faces now.
+func set_shape(shape: ArmyFormation.Shape, slot := 0) -> void:
+	if shape == ArmyFormation.Shape.CUSTOM and ArmyFormation.load_slot(slot)[0].is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Nothing saved there yet: Ctrl-click to save how the selected stand")
+		return
+	army_shape = shape
+	custom_slot = slot
+	var units: Array[Unit] = []
+	for id in selection.unit_ids():
+		units.append(game.entities.get_unit(id))
+	if units.is_empty():
+		return
+	var facing := _facing_of(units)
+	var middle := Vector3.ZERO
+	for unit in units:
+		middle += unit.global_position / units.size()
+	var command := MoveCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), middle)
+	command.facing = facing
+	command.shape = shape
+	if shape == ArmyFormation.Shape.CUSTOM:
+		var saved := ArmyFormation.load_slot(slot)
+		command.custom = saved[0]
+		command.custom_kinds = saved[1]
+	game.commands.submit(command)
+	Audio.play(&"order")
+
+
+## Saves how the selected squads stand now, to use again on any others.
+func save_shape(slot: int) -> void:
+	var units: Array[Unit] = []
+	for id in selection.unit_ids():
+		units.append(game.entities.get_unit(id))
+	if units.size() < 2:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select the squads whose places to save")
+		return
+	var spacing := 0.0
+	for unit in units:
+		spacing = maxf(spacing, unit.data.radius * 2.0 + MoveCommand.GAP)
+	var shape := ArmyFormation.capture(units, _facing_of(units), spacing)
+	ArmyFormation.save_slot(slot, shape[0], shape[1])
+	army_shape = ArmyFormation.Shape.CUSTOM
+	custom_slot = slot
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "Formation %d saved" % (slot + 1))
+
+
+## Which way they face, between them; ahead of the camera if they face every way.
+func _facing_of(units: Array[Unit]) -> Vector3:
+	var sum := Vector3.ZERO
+	for unit in units:
+		sum += -unit.global_basis.z * Vector3(1, 0, 1)
+	if sum.length() < 0.3 * units.size():
+		sum = -rig.camera.global_basis.z * Vector3(1, 0, 1)
+	return sum.normalized() if sum.length() > 0.01 else Vector3.FORWARD
+
+
+## With Alt: 1 to 6 pick the army or a kind of it, Q W E R T Y set a formation, 7 to 0 a saved one; with Ctrl too,
+## 7 to 0 save one. Looked at before anything else, so that the same keys without Alt keep their meaning.
+const SHAPE_KEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y]
+
+
+func _handle_command_keys(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or not key.alt_pressed:
+		return false
+	if key.physical_keycode in SHAPE_KEYS:
+		set_shape(SHAPE_KEYS.find(key.physical_keycode) as ArmyFormation.Shape)
+	elif key.physical_keycode >= KEY_1 and key.physical_keycode <= KEY_6:
+		select_kind(key.physical_keycode - KEY_1 - 1)
+	elif key.physical_keycode in [KEY_7, KEY_8, KEY_9, KEY_0]:
+		var slot := posmod(key.physical_keycode - KEY_7, 10)
+		if key.is_command_or_control_pressed():
+			save_shape(slot)
+		else:
+			set_shape(ArmyFormation.Shape.CUSTOM, slot)
+	else:
+		return false
+	return true
 
 
 ## Goes on in first person, as the captain of a selected unit, or else of the one closest to where the camera looks.

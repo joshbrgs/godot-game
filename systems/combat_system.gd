@@ -289,7 +289,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 ## Everybody hostile within [param reach] of [param target] but itself takes a blow of [param rider] too.
 func trample(rider: Unit, target: Health, reach: float, impact: float) -> void:
 	for unit in units_near(target.entity.global_position, reach):
-		if unit.health != target and are_enemies(unit.owner_id, rider.owner_id) and not unit.data.is_boat and not (unit.active and unit.active.braces):
+		if unit.health != target and are_enemies(unit.owner_id, rider.owner_id) and not unit.data.is_boat and not unit.braces():
 			hit(rider.data.attack, rider.entity_id, unit.health, rider.attacker.damage_multiplier * impact)
 
 

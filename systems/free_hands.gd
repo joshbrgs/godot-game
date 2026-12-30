@@ -2,7 +2,7 @@ class_name FreeHands
 extends RefCounted
 ## Free workers put up what nobody is building: each site whose owner has idle workers gets the nearest of them, up to
 ## [constant HANDS] at a time. A building ordered without anybody chosen to build it is left to them; see
-## [BuildCommand].
+## [BuildCommand]. Only for the one who plays: the computer sends its own builders.
 
 ## Ticks between looks, and how many go to one site.
 const INTERVAL := 30
@@ -19,7 +19,7 @@ static func send(game: Match) -> void:
 	var idle: Dictionary[int, Array] = {}
 	var working: Dictionary[int, int] = {}
 	for unit in game.entities.all_units():
-		if not unit.data.can_build() or unit.data.is_caravan:
+		if unit.owner_id != Match.LOCAL_PLAYER or not unit.data.can_build() or unit.data.is_caravan:
 			continue
 		if unit.order and unit.order.state == &"Build":
 			working[unit.order.target_id] = working.get(unit.order.target_id, 0) + 1

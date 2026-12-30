@@ -43,6 +43,9 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
+| All of one kind: army, foot, shields, archers, horse, siege (Shift adds) | Alt+1-6, or the troop buttons | |
+| Formation: block, line, wedge, column, loose, shield wall | Alt+Q W E R T Y, or the buttons | |
+| Your own formations: use / save how the selected stand | Alt+7-0 / Ctrl+Alt+7-0, or click / Ctrl-click 1-4 | |
 
 In first person:
 
@@ -318,6 +321,20 @@ a log full of spikes hanging above.
 Squads on foot can sneak (C). They are slower, but others only see them from 10 m away, or 4.5 m among trees, and from closer still
 at night. The first blow out of hiding hits twice as hard. Striking or being hit ends it. Those who follow a captain sneak along.
 The rules are the same for everybody, but the computer doesn't sneak yet.
+
+## Commanding an army
+
+From above, the bar over the selection picks troops by kind and sets how they stand. A formation is used for every
+move the selected make afterwards, and pressing it makes them form up where they are, facing the way they face.
+
+- **Block** is how squads have always gone together. Mixed kinds still arrange themselves: foot in front, archers
+  behind them, horse on the wings, engines at the back. **Line** puts everyone who fights up close in one long rank.
+  **Wedge** leads with a point, **column** marches two abreast, **loose** spreads out against arrows.
+- **Shield wall**: squads with shields close up in front and lock them. Until their next order they take as little
+  from arrows and blades as the Shield Wall ability gives, charges break on them, and they move at half speed.
+- Squads keep their place in a formation: pushed out of it, or back from chasing someone, they return to it.
+- **Your own**: arrange some squads as you like, select them and Ctrl-click a slot (1 to 4). Clicking the slot later
+  puts any selection into that shape, each squad where one of its kind stood. Saved shapes stay between matches.
 
 ## Looking after an army
 

@@ -13,14 +13,21 @@ const TEND_RADIUS := 14.0
 const TEND_INTERVAL := 15
 ## How many enemies below the wall guards pass over before they look at each again.
 const GUARD_MEMORY := 12
+## Squads this far from their place in a formation go back to it, looking every so many ticks; see [member Unit.spot].
+const OUT_OF_PLACE := 1.2
+const RETURN_INTERVAL := 45
+## Every other try goes round whoever is in the way, by so far to one side and then the other.
+const DETOUR := 2.6
 
 var _home: Vector3
 var _returning := false
+var _tries := 0
+var _detour := Vector3.INF
 
 
 func enter(context: Variant) -> void:
 	super(context)
-	_home = unit.global_position
+	_home = unit.global_position if unit.spot == Vector3.INF else unit.spot
 	_returning = false
 	unit.mover.stop()
 	unit.health.damaged.connect(_on_damaged)
@@ -33,7 +40,22 @@ func exit() -> void:
 func physics_update(delta: float) -> void:
 	if _returning:
 		_returning = unit.mover.is_moving()
+		if not _returning and _detour != Vector3.INF:
+			_detour = Vector3.INF
+			_go_home()
 		return
+	# Pushed out of its place in a formation: back to it, once there is room.
+	if unit.spot != Vector3.INF and _target_id == 0 and (Engine.get_physics_frames() + unit.entity_id) % RETURN_INTERVAL == 0:
+		if unit.global_position.distance_to(_home) <= OUT_OF_PLACE:
+			_tries = 0
+		else:
+			_tries += 1
+			var way := (_home - unit.global_position) * Vector3(1, 0, 1)
+			if _tries % 2 == 0 and way.length() > 0.1:
+				var side := way.normalized().cross(Vector3.UP) * (DETOUR if _tries % 4 == 0 else -DETOUR)
+				_detour = unit.game.navigation.clamp_to_navmesh(unit.global_position + side + way * 0.5)
+			_go_home()
+			return
 	if unit.data.heal_power > 0.0:
 		_tend()
 		return
@@ -89,7 +111,7 @@ func _tend() -> void:
 func _go_home() -> void:
 	set_target(null)
 	_returning = true
-	unit.mover.move_to(_home)
+	unit.mover.move_to(_home if _detour == Vector3.INF else _detour)
 
 
 ## Hit from beyond sight: go after the attacker instead of standing there.

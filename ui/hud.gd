@@ -51,6 +51,7 @@ func _ready() -> void:
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
 	add_child(OutlawView.new(game, controller))
+	_add_army_bar()
 	add_child(LootView.new(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
 	var loading := LoadingScreen.new()
@@ -58,6 +59,20 @@ func _ready() -> void:
 	loading.setup(controller)
 	_add_heading()
 	game.ready.connect(_rebuild_bar) # What it offers depends on the realm, which is ready after this.
+
+
+## The commander's bar, above the selection: kinds of troops, formations, and shapes of one's own.
+func _add_army_bar() -> void:
+	var bar := ArmyBar.new()
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 232.0
+	bar.offset_top = -100.0
+	bar.offset_bottom = -100.0
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.add_theme_stylebox_override(&"panel", _build_panel.get_theme_stylebox(&"panel"))
+	add_child(bar)
+	game.ready.connect(bar.setup.bind(game, controller))
 
 
 ## Above the build bar: a button that folds it away or opens it, and how many workers have nothing to do.

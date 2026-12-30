@@ -758,7 +758,7 @@ func _trample(ahead: Vector3) -> void:
 			continue
 		if ((other.global_position - front) * Vector3(1, 0, 1)).length() > other.data.radius + 0.6:
 			continue
-		var braced: bool = (other.active and other.active.braces) or (other.data.attack and other.data.attack.multipliers.get(AttackData.Armor.CAVALRY, 1.0) > 1.0
+		var braced: bool = other.braces() or (other.data.attack and other.data.attack.multipliers.get(AttackData.Armor.CAVALRY, 1.0) > 1.0
 				and other.data.attack.projectile_speed <= 0.0)
 		if braced or other.squad.size == 1:
 			if braced and _gallop >= TRAMPLING:
