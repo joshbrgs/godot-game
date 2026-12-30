@@ -73,3 +73,56 @@ func test_back_in_their_places_when_it_is_over() -> void:
 	for i in ours.squad.alive:
 		_check(ours.squad.member(i).origin.distance_to(ours.squad.place_of(i)) < 0.1, "%d is back in place" % i)
 	_check(ours.squad.clash_of(0) == null, "and nobody fights alone any more")
+
+
+func test_they_form_two_ranks_facing_the_enemy() -> void:
+	var both := _two_squads()
+	var ours := both[0]
+	for i in 120:
+		ours.health.heal(1000.0)
+		both[1].health.heal(1000.0)
+		await _ticks(1)
+	var toward := (both[1].global_position - ours.global_position) * Vector3(1, 0, 1)
+	toward = toward.normalized()
+	var front := 0.0
+	var rear := 0.0
+	for i in ours.squad.alive:
+		var ahead := (ours.squad.stands_at(i) + (ours.global_basis * ours.squad.clash_of(i).drift) - ours.global_position).dot(toward)
+		if i < ours.squad.front_rank():
+			front += ahead / ours.squad.front_rank()
+		else:
+			rear += ahead / (ours.squad.alive - ours.squad.front_rank())
+	_check(front > rear + 0.4, "the front rank stands ahead of the rear, %.2f against %.2f" % [front, rear])
+
+
+func test_a_shield_wall_holds_its_rank() -> void:
+	var both := _two_squads()
+	var ours := both[0]
+	ours.set_walled(true)
+	ours.stance = Unit.Stance.AGGRESSIVE
+	for i in 120:
+		ours.health.heal(1000.0)
+		both[1].health.heal(1000.0)
+		await _ticks(1)
+	var spread := 0.0
+	for i in ours.squad.front_rank():
+		var one := ours.squad.clash_of(i)
+		_check(one != null, "%d is in the fight" % i)
+		if one:
+			spread = maxf(spread, absf(one.drift.length() - one.wanted.length()))
+	var far := 0.0
+	for i in ours.squad.front_rank():
+		far = maxf(far, ours.squad.clash_of(i).wanted.length() if ours.squad.clash_of(i) else 0.0)
+	_check(far < 1.0, "nobody steps out of a shield wall, %.2f at most" % far)
+
+
+func test_shields_go_up_in_a_wall() -> void:
+	var ours := _unit(&"soldier", 0, Vector3(0, 0, 0))
+	ours.squad.rig().forced = true
+	await _ticks(20)
+	var lift := ours.squad.rig().shield_lift(1)
+	_check(lift < 0.05, "shields hang at rest, %.2f" % lift)
+	ours.set_walled(true)
+	await _ticks(20)
+	lift = ours.squad.rig().shield_lift(1)
+	_check(lift > 0.95, "and go up in a shield wall, %.2f" % lift)

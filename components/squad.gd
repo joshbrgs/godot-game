@@ -155,6 +155,12 @@ func is_fighting() -> bool:
 	return _fighting
 
 
+## Whether they stand in a shield wall, or brace in some other way; see [method Unit.braces].
+func braces() -> bool:
+	var unit := get_parent() as Unit
+	return unit != null and unit.braces()
+
+
 func is_crouching() -> bool:
 	return _crouching
 
@@ -224,6 +230,10 @@ func company() -> Companions:
 
 func to_local_of_unit(point: Vector3) -> Vector3:
 	return (get_parent() as Node3D).global_transform.affine_inverse() * point
+
+
+func to_global_of_unit(point: Vector3) -> Vector3:
+	return (get_parent() as Node3D).global_transform * point
 
 
 ## Where that one is in the world.
@@ -509,6 +519,16 @@ func _spot(index: int, formation: Ability.Formation) -> Vector3:
 	return _place(index, formation) * (HORSE_ROOM if on_horses else 1.0)
 
 
+## How many stand in the front rank of a line: half of them, and at least three.
+func front_rank() -> int:
+	return maxi(3, ceili(size / 2.0))
+
+
+## Where that one stands in a line, seen from the middle of the unit, the front towards -z.
+func rank_spot(index: int) -> Vector3:
+	return _spot(index, Ability.Formation.LINE)
+
+
 ## Leaves out the first soldier, whose eyes one looks through.
 func hide_first(value: bool) -> void:
 	_headless = value
@@ -741,8 +761,10 @@ func _place(index: int, formation := Ability.Formation.RING) -> Vector3:
 	if size == 1:
 		return Vector3.ZERO
 	if formation == Ability.Formation.LINE:
-		# Two rows, from the middle outwards, so that it stays closed as soldiers fall.
-		return Vector3([0.0, -0.66, 0.66][index % 3], 0, 0.7 * (index / 3) - 0.35) * _data.radius
+		# Two ranks, each from the middle outwards, so that it stays closed as soldiers fall.
+		var across := index % front_rank()
+		var side := -1.0 if across % 2 == 1 else 1.0
+		return Vector3(ceilf(across / 2.0) * side * 0.66, 0, 0.7 * (index / front_rank()) - 0.35) * _data.radius
 	if formation == Ability.Formation.WEDGE:
 		var row := 0 if index == 0 else 1 if index < 3 else 2
 		return Vector3((index - row * (row + 1) / 2 - row / 2.0) * 0.95, 0, row * 0.8 - 0.7) * _data.radius

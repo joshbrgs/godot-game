@@ -48,6 +48,8 @@ const LEAN := 0.3
 const RIGHT_HAND := &"hand_r"
 const LEFT_HAND := &"hand_l"
 const LEFT_FOREARM := &"lowerarm_l"
+## Seconds to lift a shield or lower it.
+const SHIELD_LIFT := 0.25
 const HEAD := &"Head"
 ## Where a grip sits in a fist, with what is held pointing out past the thumb. In a hand the fingers run along +y and
 ## the knuckles from the little finger to the forefinger along +z; the palm is towards -x on the right, +x on the left.
@@ -355,6 +357,9 @@ func _make_body(index: int) -> Node3D:
 		var head := skeleton.find_bone(HEAD)
 		if head >= 0:
 			skeleton.set_bone_pose_scale(head, Vector3.ONE * _data.rig_head)
+	var lift := ShieldUp.new()
+	(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(lift)
+	body.set_meta(&"shield_up", lift)
 	return body
 
 
@@ -380,6 +385,7 @@ func _equip(body: Node3D) -> void:
 		var left := weapon in LEFT_HANDED
 		body.set_meta(&"held", _attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, _carried(weapon)))
 	var off_hand: StringName = arms[1] if arms else &""
+	var shielded := false
 	if arms and off_hand != Arms.SHIELD:
 		if off_hand != Arms.NOTHING and not _tool and ResourceLoader.exists(WEAPONS % off_hand):
 			var part := _attach(skeleton, LEFT_HAND, String(off_hand), LEFT_GRIP)
@@ -393,8 +399,10 @@ func _equip(body: Node3D) -> void:
 				part.add_child(flame)
 	elif (_shield or arms) and weapon not in LEFT_HANDED:
 		_attach(skeleton, LEFT_FOREARM, _shield if _shield else "shield", STRAP)
+		shielded = true
 	elif _data.rig_off_hand and not _tool and ResourceLoader.exists(WEAPONS % _data.rig_off_hand):
 		_attach(skeleton, LEFT_HAND, String(_data.rig_off_hand), LEFT_GRIP)
+	body.set_meta(&"shielded", shielded)
 	if _wears_helmet():
 		_attach(skeleton, HEAD, _helmet_model(), CAP)
 	if body.has_meta(&"look"):
@@ -809,7 +817,9 @@ func _follow(delta: float) -> void:
 				_play_strike(i)
 			_striking[i] = int(clash.blow >= 0.0)
 		var player := _players[i]
-		_grip(body, _busy[i] > 0.0 and player.current_animation == _strike())
+		var striking := _busy[i] > 0.0 and player.current_animation == _strike()
+		_lift_shield(body, i, striking, looping, delta)
+		_grip(body, striking)
 		if _busy[i] > 0.0:
 			_busy[i] -= delta
 			if _busy[i] > 0.0:
@@ -817,6 +827,24 @@ func _follow(delta: float) -> void:
 		if player.current_animation != looping:
 			player.play(looping, BLEND)
 		player.speed_scale = _pace_of(looping, speed, size * _fit * _data.rig_build.y)
+
+
+## How far that one's shield is up, from 0 to 1.
+func shield_lift(index: int) -> float:
+	var lift := _bodies[index].get_meta(&"shield_up", null) as ShieldUp if index < _bodies.size() else null
+	return lift.amount if lift else 0.0
+
+
+## Shield up in a wall, and in a fight between blows; down otherwise.
+func _lift_shield(body: Node3D, index: int, striking: bool, looping: StringName, delta: float) -> void:
+	var lift := body.get_meta(&"shield_up", null) as ShieldUp
+	if lift == null:
+		return
+	var up := 0.0
+	if body.get_meta(&"shielded", false) and not striking and index < _squad.alive and not (index == 0 and _squad.company()):
+		var fighting: bool = looping == (STANCES[_data.weapon][0] if STANCES.has(_data.weapon) else &"Sword_Idle")
+		up = 1.0 if _squad.braces() or fighting else 0.0
+	lift.amount = move_toward(lift.amount, up, delta / SHIELD_LIFT)
 
 
 func _looped_animation(speed: float, walking: bool, fighting: bool) -> StringName:

@@ -1,15 +1,13 @@
 class_name Clash
 extends RefCounted
-## Two squads at each other, for the eye: the front ones step out to a foe of their own, face him and strike in their
-## own time, and the rest wait behind, facing the enemy. The squad still fights as one, with one blow and one pool of
+## Two squads at each other, for the eye: they stand in two ranks facing the enemy, the front rank steps out to a foe
+## each, faces him and strikes in its own time, and the rear rank waits behind. A shield wall holds its rank instead. The squad still fights as one, with one blow and one pool of
 ## health; see [Squad]. Not against a captain, whose foes fight as [Attacker] says.
 
 ## Seconds between looking around again.
 const THINK := 0.4
 ## How far beyond its reach a squad sees whom to step out to.
 const LOOK := 2.0
-## Share of them who step out; the rest stay in their places.
-const FRONT := 0.6
 ## The furthest anybody steps from their place, in metres.
 const OUT := 1.8
 ## How far apart two who fight stand, besides what the weapon reaches.
@@ -22,6 +20,8 @@ const LEAST_PAUSE := 0.7
 const MOST_PAUSE := 1.8
 const BLOW := 0.6
 const WIND_UP := 0.32
+## How much closer together a shield wall stands, side by side.
+const TIGHT := 0.75
 ## Metres added to how far away a foe seems for each of us who already fights him, so that they pair off.
 const TAKEN := 1.6
 ## Closer than this to where they want to be, they are there.
@@ -114,7 +114,8 @@ func raised(index: int) -> float:
 	return up * (1.0 - smoothstep(BLOW * 0.75, BLOW, one.blow))
 
 
-## Whom to fight: the nearest squad of the enemy at hand, and for each of the front ones a foe of their own.
+## Whom to fight: the nearest squad of the enemy at hand. They stand in two ranks facing it; each of the front rank
+## steps out to a foe of their own, or in a shield wall stays in it, shoulder to shoulder, and the rear rank waits.
 func _look_around() -> void:
 	_enemy = _find_enemy()
 	if _enemy == null:
@@ -124,39 +125,37 @@ func _look_around() -> void:
 			one.foe = -1
 		return
 	var middle := _enemy.global_position
-	var order: Array[int] = []
-	for i in _squad.alive:
-		order.append(i)
-	order.sort_custom(func(a: int, b: int) -> bool:
-		return _squad.stands_at(a).distance_squared_to(middle) < _squad.stands_at(b).distance_squared_to(middle))
-	var front := ceili(_squad.alive * FRONT)
+	var unit_turn := _unit.global_rotation.y
+	var ahead := _squad.to_local_of_unit(middle) * Vector3(1, 0, 1)
+	var facing := Basis(Vector3.UP, atan2(-ahead.x, -ahead.z)) if ahead.length() > 0.05 else Basis.IDENTITY
+	var walled := _squad.braces()
+	var front := _squad.front_rank()
 	var fought := PackedInt32Array()
 	fought.resize(_enemy.squad.alive)
 	var gap := APART + _unit.attacker.reach
-	var unit_turn := _unit.global_rotation.y
-	for rank in order.size():
-		var i := order[rank]
+	for i in _squad.alive:
 		var one := _ones[i]
-		var at := _squad.stands_at(i)
-		var foe := -1
-		if rank < front:
+		var spot := _squad.rank_spot(i) * (Vector3(TIGHT, 1, 1) if walled else Vector3.ONE)
+		var rank := facing * spot - _squad.place_of(i)
+		one.wanted = rank
+		one.foe = -1
+		var at := _squad.to_global_of_unit(facing * spot)
+		var towards := middle
+		if i < front:
 			var best := INF
 			for j in _enemy.squad.alive:
 				var far := _enemy.squad.stands_at(j).distance_to(at) + TAKEN * fought[j]
 				if far < best:
 					best = far
-					foe = j
-		one.foe = foe
-		var towards := middle
-		if foe >= 0:
-			fought[foe] += 1
-			towards = _enemy.squad.stands_at(foe)
-			var away := (at - towards) * Vector3(1, 0, 1)
-			var spot := towards + (away.normalized() if away.length() > 0.05 else Vector3.BACK) * gap
-			one.wanted = (_squad.to_local_of_unit(spot) - _squad.place_of(i)) * Vector3(1, 0, 1)
-			one.wanted = one.wanted.limit_length(OUT)
-		else:
-			one.wanted = Vector3.ZERO
+					one.foe = j
+		if one.foe >= 0:
+			fought[one.foe] += 1
+			towards = _enemy.squad.stands_at(one.foe)
+			if not walled:
+				var away := (at - towards) * Vector3(1, 0, 1)
+				var close := towards + (away.normalized() if away.length() > 0.05 else Vector3.BACK) * gap
+				var step := ((_squad.to_local_of_unit(close) - _squad.place_of(i)) * Vector3(1, 0, 1) - rank).limit_length(OUT)
+				one.wanted = rank + step
 		var look := (towards - at) * Vector3(1, 0, 1)
 		one.looks = angle_difference(unit_turn, atan2(-look.x, -look.z)) if look.length() > 0.05 else 0.0
 

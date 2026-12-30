@@ -281,8 +281,9 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 
 ### How a fight feels
 
-- **Squads fight man to man.** When two squads meet, the front ones step out of their places to a foe of their own, face him and
-  strike in their own time, while the rest wait behind, facing the enemy. It is only for the eye: the squad still deals one blow and
+- **Squads fight man to man.** When two squads meet they stand in two ranks facing each other. The front rank steps out to a foe
+  each, faces him and strikes in its own time, shields up between blows, while the rear rank waits behind. A shield wall stays
+  shoulder to shoulder with shields raised instead of stepping out. It is only for the eye: the squad still deals one blow and
   shares one pool of health.
 - **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.6 seconds first, and an arc around the aim
   shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.
