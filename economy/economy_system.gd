@@ -43,8 +43,8 @@ const WORKER_LIMIT := 14
 @export var population_limit := 60
 ## So many squads on each section of rampart don't count as part of the army.
 const POSTS := 1
-@export var starting_gold := 350
-@export var starting_wood := 250
+@export var starting_gold := 200
+@export var starting_wood := 150
 @export var starting_ore := 50
 @export var starting_food := 150
 ## Where there is ore in the ground: x and z are the middle, y is how much, up to 1. Nobody sees it;

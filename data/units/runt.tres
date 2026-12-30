@@ -5,6 +5,7 @@
 [ext_resource type="ArrayMesh" path="res://art/models/units/runt.res" id="e2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
 
 [sub_resource type="Resource" id="s1"]
@@ -28,6 +29,9 @@ description = "A whole crowd for the price of a few. They die as quickly as they
 icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
+rig = ExtResource("rig")
+rig_cloth = Color(0.498, 0.580, 0.251, 1)
+rig_shield = &"shield"
 attack = SubResource("s1")
 cost = SubResource("s2")
 speed = 5.9

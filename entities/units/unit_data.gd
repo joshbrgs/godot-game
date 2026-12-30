@@ -21,6 +21,11 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 ## A body with bones (a glTF scene with a Skeleton3D and an AnimationPlayer) drawn instead of [member body_mesh]
 ## up close. See [RiggedSquad]. Null for blocks only.
 @export var rig: PackedScene
+## How that body looks besides the team colour: its clothes, a shield of art/models/weapons by name instead of the
+## round one (which it then carries even without [member has_shield]), and a second weapon in the left hand.
+@export var rig_cloth := Color(0.42, 0.37, 0.3)
+@export var rig_shield := &""
+@export var rig_off_hand := &""
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0
