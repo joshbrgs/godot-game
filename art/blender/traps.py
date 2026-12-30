@@ -29,7 +29,7 @@ siege.PALETTE.update({
     "leaves": ("5d6b2e", "PLAIN", False, 0.9, 0.0),
     "dry_leaves": ("8a6a33", "PLAIN", False, 0.9, 0.0),
     "bark": ("3f2e20", "WOOD", False, 0.9, 0.0),
-    "twine": ("b59a6a", "PLAIN", False, 0.9, 0.0),
+    "twine": ("b59a6a", "ROPE", False, 0.9, 0.0),
 })
 
 

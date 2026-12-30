@@ -36,7 +36,20 @@ def _mat(name, hexcol, rough=0.85, metal=0.0, team=False):
     m.diffuse_color = _srgb(hexcol)
     if team:
         m["skarnhold_team"] = True
+    if name in SURFACES:
+        m["skarnhold_surface"] = SURFACES[name]
+    elif "skarnhold_surface" in m:
+        del m["skarnhold_surface"]
     return m
+
+
+## The picture each material gets in the game (shaders/model.gdshader); the rest stay plain colour. Wood and rope run
+## along each object's longest side, so pieces of either stay separate objects.
+SURFACES = {
+    "wood": "WOOD", "dark_wood": "WOOD", "light_wood": "WOOD", "hull_a": "WOOD", "hull_b": "WOOD", "hull_dark_a": "WOOD",
+    "hull_dark_b": "WOOD", "iron": "IRON", "dark_iron": "IRON", "steel": "IRON", "leather": "LEATHER", "cloth": "CLOTH",
+    "white": "CANVAS", "team_sail": "CANVAS", "rope": "ROPE", "net": "ROPE", "thatch": "THATCH",
+}
 
 
 def materials():
@@ -48,6 +61,7 @@ def materials():
         "iron": _mat("iron", "7d858c", 0.45, 0.8), "dark_iron": _mat("dark_iron", "4b5157", 0.5, 0.8),
         "steel": _mat("steel", "a7b0b8", 0.35, 0.9), "leather": _mat("leather", "6b4a33"),
         "team": _mat("team", "e0e0e0", 0.9, 0.0, True), "team_dark": _mat("team_dark", "bdbdbd", 0.9, 0.0, True),
+        "team_sail": _mat("team_sail", "e0e0e0", 0.9, 0.0, True),
         "cloth": _mat("cloth", "b9ad92"), "white": _mat("white", "dcd8cc"), "rope": _mat("rope", "b9ad92"),
         "skin": _mat("skin", "c99a78"), "thatch": _mat("thatch", "9c8350"), "red": _mat("red", "a8433a"),
         "ember": _mat("ember", "ffb347"), "fish": _mat("fish", "8fa3b3", 0.4, 0.3), "net": _mat("net", "8d8a72"),
@@ -210,7 +224,8 @@ def sail(name, at, width, height, belly, M, mats=("white", "team"), cols=6, rows
     for c in range(cols):
         for r in range(rows):
             bm.faces.new([vs[(c, r)], vs[(c, r + 1)], vs[(c + 1, r + 1)], vs[(c + 1, r)]]).material_index = c % 2
-    o = _from_bm(name, bm, [M[mats[0]], M[mats[1]]])
+    # Sails are canvas, the stripes in the owner's colour too.
+    o = _from_bm(name, bm, [M["team_sail" if m == "team" else m] for m in mats])
     o.modifiers.new("Solidify", "SOLIDIFY").thickness = 0.03
     rod(name + "_yard", Vector(at) + Vector((-width / 2 - 0.2, -0.05, 0.05)), Vector(at) + Vector((width / 2 + 0.2, -0.05, 0.05)),
         0.06, M["dark_wood"], 6)

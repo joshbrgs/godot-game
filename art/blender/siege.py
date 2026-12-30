@@ -30,17 +30,17 @@ PALETTE = {
     "pale_stone": ("a5a6a3", "STONE", False, 0.9, 0.0),
     "dark_stone": ("5d6066", "STONE", False, 0.9, 0.0),
     "canvas": ("d6ccb0", "CANVAS", False, 0.9, 0.0),
-    "cloth": ("b9ad92", "PLAIN", False, 0.9, 0.0),
-    "rope": ("a8996e", "PLAIN", False, 0.9, 0.0),
-    "hide": ("7a5238", "PLAIN", False, 0.8, 0.0),
-    "dark_hide": ("55392a", "PLAIN", False, 0.8, 0.0),
-    "leather": ("6b4a33", "PLAIN", False, 0.7, 0.0),
+    "cloth": ("b9ad92", "CLOTH", False, 0.9, 0.0),
+    "rope": ("a8996e", "ROPE", False, 0.9, 0.0),
+    "hide": ("7a5238", "LEATHER", False, 0.8, 0.0),
+    "dark_hide": ("55392a", "LEATHER", False, 0.8, 0.0),
+    "leather": ("6b4a33", "LEATHER", False, 0.7, 0.0),
     "horn": ("dcd8cc", "PLAIN", False, 0.6, 0.0),
     "skin": ("c99a78", "PLAIN", False, 0.8, 0.0),
-    "thatch": ("9c8350", "PLAIN", False, 0.9, 0.0),
-    "iron": ("7d858c", "PLAIN", False, 0.45, 0.8),
-    "dark_iron": ("4b5157", "PLAIN", False, 0.5, 0.8),
-    "steel": ("a7b0b8", "PLAIN", False, 0.35, 0.9),
+    "thatch": ("9c8350", "THATCH", False, 0.9, 0.0),
+    "iron": ("7d858c", "IRON", False, 0.45, 0.8),
+    "dark_iron": ("4b5157", "IRON", False, 0.5, 0.8),
+    "steel": ("a7b0b8", "IRON", False, 0.35, 0.9),
     "bronze": ("a9793f", "PLAIN", False, 0.4, 0.85),
     "pale_bronze": ("c7975a", "PLAIN", False, 0.35, 0.85),
     "gold": ("d6a53c", "PLAIN", False, 0.35, 0.9),
@@ -73,6 +73,8 @@ def materials():
             m["skarnhold_team"] = True
         if surface != "PLAIN":
             m["skarnhold_surface"] = surface
+        elif "skarnhold_surface" in m:
+            del m["skarnhold_surface"]
         made[name] = m
     return made
 

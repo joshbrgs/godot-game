@@ -25,7 +25,7 @@ from town_buildings import gable_roof_x, place
 
 house.PALETTE.update({
 	"canvas": ("d6ccb0", "CANVAS", False),
-	"hide": ("7a5238", "PLAIN", False),
+	"hide": ("7a5238", "LEATHER", False),
 	"bronze": ("a9793f", "PLAIN", False),
 	"team_shingles": ("c4c4c4", "SHINGLES", True),
 })
