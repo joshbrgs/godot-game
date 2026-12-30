@@ -623,6 +623,12 @@ the valley and 80 to 120 on generated maps, by size.
 
 **Homes** in a row share one roof: two are a duplex and three a longhouse, with room for one or two more in each. They must be of the same tier.
 
+**Towns come alive** as they grow (`TownDressing`). Barrels, crates and washing lines gather by homes, stalls by the
+market, tables by the tavern, training dummies by the barracks and paddocks by the stable, more of them the bigger the
+town around a keep or village is. Past five buildings a town digs a well, past six it puts up signposts where roads
+meet, past nine torches along its roads, and past twelve banners around the keep. They are only for looks, and give
+way to whatever is built where they stand. The props are made in Blender, from `art/blender/props.py`.
+
 Any building but keeps, walls and the like can be **turned and moved** (`MoveBuildingCommand`). Turning on the spot is free. Moving costs 30% of its wood, and
 workers have to do half of the work again; its upgrades stay.
 

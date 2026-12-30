@@ -53,6 +53,8 @@ var earthworks: Earthworks
 @onready var roads: RoadSystem = $RoadSystem
 @onready var water: WaterSystem = $WaterSystem
 @onready var placement: PlacementSystem = $PlacementSystem
+## Props that fill the towns as they grow. Only for looks.
+var town_dressing := TownDressing.new()
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
 @onready var economy: EconomySystem = $EconomySystem
@@ -150,6 +152,9 @@ func _ready() -> void:
 	($Slumber as Slumber).setup(self)
 	($VillageLife as VillageLife).setup(self)
 	($Fields as Fields).setup(self)
+	town_dressing.name = "TownDressing"
+	add_child(town_dressing)
+	town_dressing.setup(self)
 	night_raids.setup(self)
 	curses.setup(self)
 	commands.setup(self)
