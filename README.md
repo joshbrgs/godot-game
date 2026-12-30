@@ -932,7 +932,12 @@ beard, scars, now and then an eyepatch, and a circlet for lords. Villagers are s
 soldiers have seen a fight or two, lords most of them, and are greyer, in good cloth. `rig_folk` gives each folk its
 own skins, hair and beards (green orcs with tusks, goblins with pointed ears, dwarves always bearded, fair elves), and
 `rig_hair`, `rig_beardless` and `rig_bare` set them for a whole kind: shieldmaidens in braids, berserkers bare-chested.
-A helmet hides the hair but not the beard or a braid. The parts are made by tools/build_people.gd, into
+Everyone has eyes, a mouth, brows in the colour of their hair and a nose. Helmets follow the folk's cut (a heavy
+gilded helm for dwarves, spiked black iron for orcs, a leather cap for goblins, a crested gilded one for elves, a helm
+with eye guards for the vikingr) unless the kind has its own in `rig_helmet` (a great helm for the ironguard, a kettle
+hat for spearmen); they are wide enough to go over a mail coif. A helmet hides the hair but not the beard or a braid.
+While somebody plays a captain, their body holds what is in their hands (see [Arms]): a greatsword, great axe or maul
+in both, or a second weapon, a torch that lights the way, or the shield in the left. The parts are made by tools/build_people.gd, into
 art/models/people.
 Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and

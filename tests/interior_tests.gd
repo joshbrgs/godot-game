@@ -66,7 +66,7 @@ func test_rooms_are_furnished() -> void:
 	var room := game.interiors.room_at(captain.global_position)
 	var shown := room.get_children().filter(func(n: Node) -> bool:
 		return n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).mesh.resource_path.contains("/props/"))
-	_check(shown.size() == Interior.FURNISHINGS[Interior.INN].size(), "everything is there (%d)" % shown.size())
+	_check(shown.size() == Interior.FURNISHINGS[Interior.INN].size() + room.decor().size(), "everything is there (%d)" % shown.size())
 	_check(shown.all(func(n: MeshInstance3D) -> bool: return n.material_override != null), "in the owner's colours")
 	var hearth: Array = room.blocked().filter(func(b: Array) -> bool: return is_equal_approx(b[0], 5.11) and is_equal_approx(b[1], -2.45))
 	_check(hearth.size() == 1, "and nobody walks into the fire")

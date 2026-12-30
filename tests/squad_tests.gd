@@ -303,6 +303,45 @@ func test_everyone_with_bones_has_a_face_of_their_own() -> void:
 	_check(parts.filter(func(path: String) -> bool: return path.ends_with("scar.res")).size() == look.scars.size(), "and their scars")
 
 
+func test_a_captain_with_bones_holds_what_the_player_gave_them() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(load("res://data/units/soldier.tres") as UnitData, 0, Vector3.ZERO)
+	unit.stance = Unit.Stance.HOLD
+	unit.squad.rig().forced = true
+	await _frames(4)
+	_check(_carried(unit, RiggedSquad.RIGHT_HAND).ends_with("sword.res")
+			and _carried(unit, RiggedSquad.LEFT_FOREARM).ends_with("shield.res"), "a soldier's own sword and shield")
+	game.commands.submit(LeadCommand.new(0, unit.entity_id, true))
+	game.characters.of(0).pack.append_array([&"greatsword", &"sword"])
+	game.characters.hold(0, 0, false, &"greatsword")
+	await _frames(12)
+	_check(_carried(unit, RiggedSquad.RIGHT_HAND).ends_with("greatsword.res") and _carried(unit, RiggedSquad.LEFT_FOREARM) == "",
+			"the captain takes up a greatsword, which leaves no hand for the shield")
+	game.characters.hold(0, 0, false, &"sword")
+	game.characters.hold(0, 0, true, &"torch")
+	await _frames(12)
+	_check(_carried(unit, RiggedSquad.LEFT_HAND).ends_with("torch.res"), "a torch in the left")
+	game.commands.submit(LeadCommand.new(0, unit.entity_id, false))
+	await _frames(12)
+	_check(_carried(unit, RiggedSquad.LEFT_FOREARM).ends_with("shield.res") and _carried(unit, RiggedSquad.LEFT_HAND) == "",
+			"and their shield again when nobody plays them")
+
+
+func test_each_folk_has_a_helmet_of_its_own() -> void:
+	await _clear()
+	var at := 0.0
+	var helmets := {}
+	for id: StringName in [&"soldier", &"spearman", &"ironguard", &"hammerguard", &"shieldmaiden"]:
+		var unit := game.entities.spawn_unit(load("res://data/units/%s.tres" % id) as UnitData, 0, Vector3(at, 0, 0))
+		unit.squad.rig().forced = true
+		at += 6.0
+		await _frames(2)
+		helmets[id] = _carried(unit, RiggedSquad.HEAD).get_file()
+	_check(helmets[&"soldier"] == "helmet.res" and helmets[&"spearman"] == "helmet_kettle.res"
+			and helmets[&"ironguard"] == "helmet_great.res" and helmets[&"hammerguard"] == "helmet_dwarf.res"
+			and helmets[&"shieldmaiden"] == "helmet_spectacle.res", "helmets by kind and folk: %s" % helmets)
+
+
 func _first_body(unit: Unit) -> Node3D:
 	return unit.squad.rig().get_children().filter(func(child: Node) -> bool: return child is Node3D)[0]
 

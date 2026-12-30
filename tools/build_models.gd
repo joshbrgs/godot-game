@@ -121,7 +121,9 @@ func _initialize() -> void:
 		_save("gear/%s" % id, call("_worn_" + id))
 	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell"]:
 		_save("hands/%s" % id, call("_held_" + id))
-	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet"]:
+	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet",
+			"dagger", "torch", "greatsword", "great_axe", "maul", "helmet_kettle", "helmet_great", "helmet_spectacle",
+			"helmet_dwarf", "helmet_orc", "helmet_goblin", "helmet_elf"]:
 		_save("weapons/%s" % id, call("_weapon_" + id))
 	quit()
 
@@ -780,7 +782,10 @@ func _held_spell() -> Kit:
 
 
 func _held_dagger() -> Kit:
-	var kit := _hand(Kit.new())
+	return _dagger(_hand(Kit.new()))
+
+
+func _dagger(kit: Kit) -> Kit:
 	kit.cylinder(0.016, 0.016, 0.13, Vector3(0, -0.07, 0), LEATHER, Vector3.ZERO, 6)
 	kit.ball(0.022, Vector3(0, -0.09, 0), IRON)
 	kit.box(Vector3(0.04, 0.02, 0.12), Vector3(0, 0.055, 0), IRON)
@@ -789,7 +794,10 @@ func _held_dagger() -> Kit:
 
 
 func _held_torch() -> Kit:
-	var kit := _hand(Kit.new())
+	return _hand_torch(_hand(Kit.new()))
+
+
+func _hand_torch(kit: Kit) -> Kit:
 	kit.cylinder(0.022, 0.016, 0.5, Vector3(0, -0.14, 0), WOOD, Vector3.ZERO, 6)
 	kit.cylinder(0.04, 0.034, 0.12, Vector3(0, 0.32, 0), DARK_WOOD, Vector3.ZERO, 7)
 	kit.ball(0.05, Vector3(0, 0.46, 0), EMBER, 1.3)
@@ -798,7 +806,10 @@ func _held_torch() -> Kit:
 
 
 func _held_greatsword() -> Kit:
-	var kit := _both_hands(0.17)
+	return _greatsword(_both_hands(0.17))
+
+
+func _greatsword(kit: Kit) -> Kit:
 	kit.cylinder(0.019, 0.019, 0.36, Vector3(0, -0.27, 0), LEATHER, Vector3.ZERO, 6)
 	kit.ball(0.034, Vector3(0, -0.3, 0), GOLD)
 	kit.box(Vector3(0.05, 0.03, 0.3), Vector3(0, 0.08, 0), DARK_IRON)
@@ -811,7 +822,10 @@ func _held_greatsword() -> Kit:
 
 
 func _held_great_axe() -> Kit:
-	var kit := _both_hands(0.24)
+	return _great_axe(_both_hands(0.24))
+
+
+func _great_axe(kit: Kit) -> Kit:
 	kit.cylinder(0.019, 0.022, 1.2, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
 	kit.cylinder(0.026, 0.026, 0.05, Vector3(0, -0.38, 0), IRON, Vector3.ZERO, 6)
 	kit.box(Vector3(0.056, 0.16, 0.09), Vector3(0, 0.66, 0), DARK_IRON)
@@ -823,7 +837,10 @@ func _held_great_axe() -> Kit:
 
 
 func _held_maul() -> Kit:
-	var kit := _both_hands(0.24)
+	return _maul(_both_hands(0.24))
+
+
+func _maul(kit: Kit) -> Kit:
 	kit.cylinder(0.021, 0.025, 1.12, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
 	kit.box(Vector3(0.17, 0.18, 0.34), Vector3(0, 0.64, 0), IRON)
 	for side: float in [-1.0, 1.0]:
@@ -958,6 +975,26 @@ func _weapon_bow() -> Kit:
 	return _bow(Kit.new())
 
 
+func _weapon_dagger() -> Kit:
+	return _dagger(Kit.new())
+
+
+func _weapon_torch() -> Kit:
+	return _hand_torch(Kit.new())
+
+
+func _weapon_greatsword() -> Kit:
+	return _greatsword(Kit.new())
+
+
+func _weapon_great_axe() -> Kit:
+	return _great_axe(Kit.new())
+
+
+func _weapon_maul() -> Kit:
+	return _maul(Kit.new())
+
+
 func _weapon_staff() -> Kit:
 	return _staff(Kit.new())
 
@@ -1001,12 +1038,113 @@ func _weapon_oathwall() -> Kit:
 	return _long(Kit.new(), DARK_IRON, GOLD)
 
 
+# Helmets sit on the head's bone with the face towards -z. They are a little wider than the head, so that a mail coif
+# (art/blender/outfits.py) fits under them; narrower from side to side than from front to back, like a head.
+
+## The middle of the head, from where helmets are measured, and how much narrower a head is across.
+const CROWN := Vector3(0, 0, 0.006)
+const NARROW := 0.84
+
+
+## A round cap from [param bottom] up, in rings, as high as [param height] at most: half a ball when it is as high as
+## it is wide.
+func _dome(kit: Kit, radius: float, bottom: float, height: float, color: Color, segments := 12) -> Kit:
+	var rings := 5
+	for i in rings:
+		var a := float(i) / rings
+		var b := float(i + 1) / rings
+		var low := radius * sqrt(1.0 - a * a)
+		var high := radius * sqrt(1.0 - b * b)
+		kit.cylinder(high, low, height / rings, CROWN + Vector3(0, bottom + height * a, 0), color, Vector3.ZERO, segments)
+	return kit
+
+
+func _helmet_frame(kit: Kit) -> Kit:
+	return kit.within(Transform3D(Basis.from_scale(Vector3(NARROW, 1, 1)), Vector3.ZERO))
+
+
 ## A pointed steel cap with a band and a nose guard, like the soldier's.
 func _weapon_helmet() -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(0.118, 0.122, 0.06, Vector3(0, 0.1, 0.01), IRON, Vector3.ZERO, 10)
-	kit.cylinder(0.025, 0.115, 0.17, Vector3(0, 0.155, 0.01), STEEL, Vector3.ZERO, 10)
-	return kit.box(Vector3(0.026, 0.1, 0.02), Vector3(0, 0.03, -0.112), STEEL)
+	var kit := _helmet_frame(Kit.new())
+	kit.cylinder(0.156, 0.158, 0.06, CROWN + Vector3(0, 0.09, 0), IRON, Vector3.ZERO, 12)
+	kit.cylinder(0.022, 0.154, 0.23, CROWN + Vector3(0, 0.14, 0), STEEL, Vector3.ZERO, 12)
+	return kit.box(Vector3(0.028, 0.11, 0.02), CROWN + Vector3(0, 0.02, -0.162), STEEL)
+
+
+## Round with a broad brim all round, for those who stand under arrows.
+func _weapon_helmet_kettle() -> Kit:
+	var kit := _helmet_frame(Kit.new())
+	_dome(kit, 0.148, 0.1, 0.215, IRON)
+	kit.cylinder(0.146, 0.146, 0.03, CROWN + Vector3(0, 0.095, 0), DARK_IRON, Vector3.ZERO, 12)
+	kit.within(Transform3D.IDENTITY)
+	return kit.cylinder(0.215, 0.225, 0.014, CROWN + Vector3(0, 0.1, 0), STEEL, Vector3.ZERO, 14)
+
+
+## Shut all round, with a slit to see out of and a cross on the face; a crest in the team colour.
+func _weapon_helmet_great() -> Kit:
+	var kit := _helmet_frame(Kit.new())
+	kit.cylinder(0.15, 0.152, 0.3, CROWN + Vector3(0, -0.06, 0), DARK_IRON, Vector3.ZERO, 12)
+	kit.cylinder(0.11, 0.15, 0.05, CROWN + Vector3(0, 0.24, 0), DARK_IRON, Vector3.ZERO, 12)
+	kit.box(Vector3(0.21, 0.022, 0.03), CROWN + Vector3(0, 0.105, -0.15), HOLLOW)
+	kit.box(Vector3(0.03, 0.2, 0.02), CROWN + Vector3(0, -0.05, -0.158), GOLD)
+	kit.box(Vector3(0.17, 0.028, 0.02), CROWN + Vector3(0, 0.135, -0.155), GOLD)
+	kit.within(Transform3D.IDENTITY)
+	return kit.box(Vector3(0.025, 0.07, 0.24), CROWN + Vector3(0, 0.285, 0.0), Kit.team(1.1))
+
+
+## A round helm with guards around the eyes and down the nose, for the vikingr.
+func _weapon_helmet_spectacle() -> Kit:
+	var kit := _helmet_frame(Kit.new())
+	_dome(kit, 0.149, 0.1, 0.215, IRON)
+	kit.cylinder(0.147, 0.147, 0.03, CROWN + Vector3(0, 0.095, 0), DARK_IRON, Vector3.ZERO, 12)
+	kit.box(Vector3(0.022, 0.03, 0.26), CROWN + Vector3(0, 0.28, 0), DARK_IRON)
+	kit.box(Vector3(0.026, 0.1, 0.02), CROWN + Vector3(0, 0.02, -0.152), DARK_IRON)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.07, 0.022, 0.02), CROWN + Vector3(0.05 * side, 0.03, -0.146), DARK_IRON, Vector3(0, 0, -12.0 * side))
+		kit.box(Vector3(0.02, 0.07, 0.02), CROWN + Vector3(0.09 * side, 0.035, -0.13), DARK_IRON, Vector3(0, 30.0 * side, 0))
+	return kit
+
+
+## Broad and heavy, with plates down the cheeks and a gilded ridge.
+func _weapon_helmet_dwarf() -> Kit:
+	var kit := _helmet_frame(Kit.new())
+	_dome(kit, 0.16, 0.1, 0.22, STEEL)
+	kit.cylinder(0.157, 0.159, 0.055, CROWN + Vector3(0, 0.08, 0), GOLD, Vector3.ZERO, 12)
+	kit.box(Vector3(0.03, 0.045, 0.27), CROWN + Vector3(0, 0.285, 0.0), GOLD)
+	kit.box(Vector3(0.03, 0.12, 0.022), CROWN + Vector3(0, -0.01, -0.158), STEEL)
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.025, 0.15, 0.1), CROWN + Vector3(0.15 * side, -0.06, -0.04), STEEL, Vector3(0, 0, 4.0 * side))
+	return kit
+
+
+## Rough black iron, low on the brow, with spikes.
+func _weapon_helmet_orc() -> Kit:
+	var kit := _helmet_frame(Kit.new())
+	_dome(kit, 0.16, 0.085, 0.215, DARK_IRON, 9)
+	kit.cylinder(0.16, 0.163, 0.045, CROWN + Vector3(0, 0.07, 0), IRON, Vector3.ZERO, 9)
+	kit.within(Transform3D.IDENTITY)
+	for spike: Array in [[Vector3(0, 0.285, 0.0), Vector3.ZERO], [Vector3(0.085, 0.24, 0.03), Vector3(0, 0, -35)],
+			[Vector3(-0.085, 0.24, 0.03), Vector3(0, 0, 35)], [Vector3(0, 0.23, 0.1), Vector3(40, 0, 0)]]:
+		kit.cone(0.025, 0.11, CROWN + spike[0], IRON, spike[1], 5)
+	return kit
+
+
+## A small leather cap with an iron band, pulled down to the ears.
+func _weapon_helmet_goblin() -> Kit:
+	var kit := _helmet_frame(Kit.new())
+	kit.cylinder(0.04, 0.152, 0.24, CROWN + Vector3(0, 0.1, 0.01), LEATHER, Vector3(-8, 0, 0), 8)
+	return kit.cylinder(0.147, 0.15, 0.035, CROWN + Vector3(0, 0.09, 0), IRON, Vector3.ZERO, 8)
+
+
+## Smooth and gilded, with a tall swept crest and pointed cheek guards.
+func _weapon_helmet_elf() -> Kit:
+	var kit := _helmet_frame(Kit.new())
+	_dome(kit, 0.148, 0.1, 0.21, PALE)
+	kit.cylinder(0.146, 0.146, 0.025, CROWN + Vector3(0, 0.1, 0), GOLD, Vector3.ZERO, 12)
+	kit.box(Vector3(0.016, 0.13, 0.2), CROWN + Vector3(0, 0.25, 0.06), GOLD, Vector3(-28, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.03, 0.14, CROWN + Vector3(0.135 * side, 0.1, -0.05), GOLD, Vector3(180, 0, -8.0 * side), 4)
+	return kit
 
 
 # Armour and shields, worn over somebody of ordinary size -------------------------------------------

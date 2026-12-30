@@ -18,12 +18,15 @@ const RUBY := Color("a8333a")
 const BLACK := Color("1d1a18")
 const LEATHER := Color("3b2a1e")
 const BONE := Color("e6dcc4")
+const EYES := Color("2a1e18")
+const WHITES := Color("e8e2d6")
+const LIPS := Color("5a3430")
 
 
 func _init() -> void:
 	DirAccess.make_dir_recursive_absolute("res://art/models/people")
 	for id: String in ["hair_short", "hair_long", "hair_tail", "hair_braid", "hair_topknot", "hair_mohawk",
-			"beard_short", "beard_full", "beard_long", "moustache", "scar", "circlet", "eyepatch", "ears", "tusks"]:
+			"beard_short", "beard_full", "beard_long", "moustache", "scar", "circlet", "eyepatch", "ears", "tusks", "face", "brows", "nose"]:
 		var kit: Kit = call("_" + id)
 		assert(ResourceSaver.save(kit.build(), "res://art/models/people/%s.res" % id, ResourceSaver.FLAG_COMPRESS) == OK)
 		print("people/%s: %d triangles" % [id, kit.triangles()])
@@ -37,6 +40,8 @@ class Kit:
 	var _colors := PackedColorArray()
 	var _indices := PackedInt32Array()
 	var _frame := Transform3D.IDENTITY
+	## Coarser balls, for small parts.
+	var coarse := false
 
 	func within(frame: Transform3D) -> Kit:
 		_frame = frame
@@ -47,8 +52,8 @@ class Kit:
 		var mesh := SphereMesh.new()
 		mesh.radius = radius
 		mesh.height = radius * 2.0 * stretch
-		mesh.radial_segments = SEGMENTS
-		mesh.rings = RINGS
+		mesh.radial_segments = 8 if coarse else SEGMENTS
+		mesh.rings = 3 if coarse else RINGS
 		return _add(mesh, Transform3D(Basis(), at + Vector3(0, radius * stretch, 0)), color)
 
 	func box(size: Vector3, at: Vector3, color: Color, turn := Vector3.ZERO) -> Kit:
@@ -222,5 +227,41 @@ func _tusks() -> Kit:
 	var kit := Kit.new()
 	for side: float in [-1.0, 1.0]:
 		kit.cylinder(0.0, 0.012, 0.05, Vector3(0.03 * side, 0.015, -0.098), BONE, Vector3(-18, 0, -10 * side), 8)
+	return kit
+
+
+## Where the face is at [param x] across and [param y] up, a little way out from it.
+func _on_face(x: float, y: float, out := 0.0) -> Vector3:
+	var share := 1.0 - pow(x / HEAD.x, 2.0) - pow((y - MIDDLE.y) / HEAD.y, 2.0)
+	return Vector3(x, y, MIDDLE.z - HEAD.z * sqrt(maxf(share, 0.0)) - out)
+
+
+## Eyes and a mouth, in their own colours.
+func _face() -> Kit:
+	var kit := Kit.new()
+	kit.coarse = true
+	for side: float in [-1.0, 1.0]:
+		var eye := _on_face(0.031 * side, 0.1, -0.004)
+		_egg(kit, eye, Vector3(0.015, 0.009, 0.006), WHITES)
+		_egg(kit, eye + Vector3(0, 0, -0.004), Vector3(0.008, 0.008, 0.004), EYES)
+	return _egg(kit, _on_face(0.0, 0.05, 0.012), Vector3(0.019, 0.005, 0.006), LIPS)
+
+
+## Above the eyes, in the colour of the hair.
+func _brows() -> Kit:
+	var kit := Kit.new()
+	for side: float in [-1.0, 1.0]:
+		var at := _on_face(0.032 * side, 0.122, -0.003)
+		kit.box(Vector3(0.032, 0.007, 0.008), at, HAIR, Vector3(0, 0, -8.0 * side))
+	return kit
+
+
+## In the colour of the skin, a little darker.
+func _nose() -> Kit:
+	var kit := Kit.new()
+	var tip := _on_face(0.0, 0.07, 0.0)
+	kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), tip + Vector3(0, 0, 0.004)))
+	kit.box(Vector3(0.022, 0.042, 0.022), Vector3.ZERO, HAIR)
+	kit.within(Transform3D.IDENTITY)
 	return kit
 

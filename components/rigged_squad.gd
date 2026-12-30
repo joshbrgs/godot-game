@@ -63,6 +63,12 @@ const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1,
 ## Helmets face -z, and heads +z.
 const CAP := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 const PERSON := preload("res://shaders/person.gdshader")
+const TORCHLIGHT := Color(1.0, 0.72, 0.42)
+## Seconds between looks at what the captain holds.
+const CAPTAIN_CHECK := 0.25
+## Helmets of art/models/weapons by whose cut they wear; see [member UnitData.rig_helmet] for kinds of their own.
+const FOLK_HELMETS: Dictionary[StringName, String] = {&"dwarf": "helmet_dwarf", &"orc": "helmet_orc",
+	&"goblin": "helmet_goblin", &"elf": "helmet_elf", &"vikingr": "helmet_spectacle"}
 ## The part of the body in the team colour, and the joints that are it.
 const SASH := 5
 const WAIST: Array[String] = ["pelvis", "spine_01"]
@@ -102,6 +108,9 @@ var _outfit := &""
 ## A tool of [HandTools] in the right hand instead of the weapon, or empty.
 var _tool := &""
 var _bodies: Array[Node3D] = []
+## What the captain held when last looked at, and how long until the next look; see [method _check_captain].
+var _captain_arms: Array[StringName] = []
+var _captain_check := 0.0
 ## How each of them looks, by their place in the squad.
 var _faces: Dictionary[int, Features] = {}
 var _players: Array[AnimationPlayer] = []
@@ -223,6 +232,19 @@ func _process(delta: float) -> void:
 		_set_shown(wanted)
 	if _shown:
 		_follow(delta)
+		_check_captain(delta)
+
+
+## Dresses the captain again when the player changes what is in their hands, or stops playing them.
+func _check_captain(delta: float) -> void:
+	_captain_check -= delta
+	if _captain_check > 0.0 or _bodies.is_empty():
+		return
+	_captain_check = CAPTAIN_CHECK
+	var arms := _captains_arms()
+	if arms != _captain_arms:
+		_captain_arms = arms
+		_equip(_bodies[0])
 
 
 ## Where the squad is. Its own node stays at the origin while everyone goes their own way.
@@ -279,6 +301,7 @@ func _make_body(index: int) -> Node3D:
 	var body := _data.rig.instantiate() as Node3D
 	var look := _look_of(index)
 	body.set_meta(&"look", look)
+	body.set_meta(&"index", index)
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mesh.mesh = _regioned_of(mesh.mesh, mesh.skin)
 		for surface in mesh.mesh.get_surface_count():
@@ -308,20 +331,54 @@ func _equip(body: Node3D) -> void:
 			old.queue_free()
 	if body.has_meta(&"held"):
 		body.remove_meta(&"held")
-	var weapon := String(_data.weapon)
+	var arms: Array[StringName] = []
+	if body.get_meta(&"index", -1) == 0:
+		arms = _captains_arms()
+	var weapon: StringName = arms[0] if arms else _data.weapon
+	body.set_meta(&"weapon", weapon)
 	if _tool:
 		_attach_node(skeleton, RIGHT_HAND, HandTools.FILES[_tool].instantiate(), RIGHT_GRIP)
 	elif ResourceLoader.exists(WEAPONS % weapon):
-		var left := _data.weapon in LEFT_HANDED
-		body.set_meta(&"held", _attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, _carried()))
-	if _shield and _data.weapon not in LEFT_HANDED:
-		_attach(skeleton, LEFT_FOREARM, _shield, STRAP)
+		var left := weapon in LEFT_HANDED
+		body.set_meta(&"held", _attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, _carried(weapon)))
+	var off_hand: StringName = arms[1] if arms else &""
+	if arms and off_hand != Arms.SHIELD:
+		if off_hand != Arms.NOTHING and not _tool and ResourceLoader.exists(WEAPONS % off_hand):
+			var part := _attach(skeleton, LEFT_HAND, String(off_hand), LEFT_GRIP)
+			var arm := Arms.find(off_hand)
+			if arm and arm.gives_light:
+				var flame := OmniLight3D.new()
+				flame.light_color = TORCHLIGHT
+				flame.omni_range = 7.0
+				flame.light_energy = 1.4
+				flame.position = Vector3(0, 0.5, 0)
+				part.add_child(flame)
+	elif (_shield or arms) and weapon not in LEFT_HANDED:
+		_attach(skeleton, LEFT_FOREARM, _shield if _shield else "shield", STRAP)
 	elif _data.rig_off_hand and not _tool and ResourceLoader.exists(WEAPONS % _data.rig_off_hand):
 		_attach(skeleton, LEFT_HAND, String(_data.rig_off_hand), LEFT_GRIP)
 	if _wears_helmet():
-		_attach(skeleton, HEAD, "helmet", CAP)
+		_attach(skeleton, HEAD, _helmet_model(), CAP)
 	if body.has_meta(&"look"):
 		_dress_head(skeleton, body.get_meta(&"look") as Features)
+
+
+## What the captain has in the right hand (or both) and in the left while somebody plays them, as [LedState] says;
+## empty otherwise, when they carry what the rest do.
+func _captains_arms() -> Array[StringName]:
+	var unit := _squad.get_parent() as Unit if _squad else null
+	var led := unit.led() if unit and unit.is_inside_tree() else null
+	var arms: Array[StringName] = []
+	if led:
+		arms.assign([led.weapon(), led.off_hand()])
+	return arms
+
+
+## Their own kind's, or their folk's, or the pointed one with a nose guard.
+func _helmet_model() -> String:
+	if _data.rig_helmet:
+		return String(_data.rig_helmet)
+	return FOLK_HELMETS.get(_style(), "helmet")
 
 
 ## Lords go bareheaded, in their circlet.
@@ -343,6 +400,10 @@ func _look_of(index: int) -> Features:
 
 ## Hair, beard, scars and the rest of their face; see [Features]. Hair that hangs down behind shows below a helmet.
 func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
+	if _helmet_model() != "helmet_great" or not _wears_helmet():
+		_attach_part(skeleton, &"face", _tint(Color.WHITE), CAP)
+		_attach_part(skeleton, &"brows", _tint(look.hair_color), CAP)
+		_attach_part(skeleton, &"nose", _tint(look.skin.darkened(0.06)), CAP)
 	if look.hair and (not _head_covered() or look.hair == &"hair_braid"):
 		_attach_part(skeleton, look.hair, _tint(look.hair_color), CAP)
 	if look.beard:
@@ -600,18 +661,19 @@ func _play_strike(index: int) -> void:
 ## Holds the weapon for a thrust, or as it is carried.
 func _grip(body: Node3D, thrusting: bool) -> void:
 	var held := (body.get_meta(&"held") if body.has_meta(&"held") else null) as Node3D
-	if held == null or not THRUSTS.has(_data.weapon):
+	var weapon: StringName = body.get_meta(&"weapon", _data.weapon)
+	if held == null or not THRUSTS.has(weapon):
 		return
-	var where: Transform3D = THRUSTS[_data.weapon] if thrusting else _carried()
+	var where: Transform3D = THRUSTS[weapon] if thrusting else _carried(weapon)
 	if not held.transform.is_equal_approx(where):
 		held.transform = where
 
 
 ## How the weapon sits in the hand when nobody thrusts with it.
-func _carried() -> Transform3D:
-	if _data.weapon == &"bow":
+func _carried(weapon := _data.weapon) -> Transform3D:
+	if weapon == &"bow":
 		return BOW_GRIP
-	return LEFT_GRIP if _data.weapon in LEFT_HANDED else RIGHT_GRIP
+	return LEFT_GRIP if weapon in LEFT_HANDED else RIGHT_GRIP
 
 
 func _play_once(index: int, animation: StringName) -> void:
