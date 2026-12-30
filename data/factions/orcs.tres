@@ -37,6 +37,32 @@
 [ext_resource type="Texture2D" path="res://art/icons/buildings/orcs_house_2.png" id="e22"]
 [ext_resource type="Script" path="res://progression/tech_effect.gd" id="e24"]
 [ext_resource type="Script" path="res://progression/faction.gd" id="e25"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/watchtower_1.res" id="ob_watchtower_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_watchtower_1.res" id="of_watchtower_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/watchtower_2.res" id="ob_watchtower_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_watchtower_2.res" id="of_watchtower_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mine_1.res" id="ob_mine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_mine_1.res" id="of_mine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mine_2.res" id="ob_mine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_mine_2.res" id="of_mine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/shrine_1.res" id="ob_shrine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_shrine_1.res" id="of_shrine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/shrine_2.res" id="ob_shrine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_shrine_2.res" id="of_shrine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/lumber_yard_1.res" id="ob_lumber_yard_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_lumber_yard_1.res" id="of_lumber_yard_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/lodge_1.res" id="ob_lodge_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_lodge_1.res" id="of_lodge_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/camp_1.res" id="ob_camp_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_camp_1.res" id="of_camp_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/village_1.res" id="ob_village_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_village_1.res" id="of_village_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/village_2.res" id="ob_village_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_village_2.res" id="of_village_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/boathouse_1.res" id="ob_boathouse_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_boathouse_1.res" id="of_boathouse_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/boathouse_2.res" id="ob_boathouse_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/orcs_boathouse_2.res" id="of_boathouse_2"]
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("e24")
@@ -84,7 +110,7 @@ display_name = "The Orcs"
 description = "Clans who settle everything by hand. Ravagers replace Ironguards, War Trolls replace Siege Rams. Their skin is so thick that blades and arrows hurt them 12% less, and whoever fights up close does 8% more damage. Nobody has better smiths: weapons gain half as much again from them, and armour comes a tier earlier and a quarter cheaper. But magic hurts the army 10% more, it takes 10% longer to train, and markets earn 15% less. They respect effigies and whoever is feared."
 units = Dictionary[StringName, ExtResource("e2")]({&"ironguard": ExtResource("e0"), &"ram": ExtResource("e1")})
 effects = Array[ExtResource("e24")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6")])
-models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
+models = Dictionary[Mesh, Mesh]({ExtResource("e3"): ExtResource("e4"), ExtResource("e7"): ExtResource("e8"), ExtResource("e11"): ExtResource("e12"), ExtResource("e15"): ExtResource("e16"), ExtResource("e19"): ExtResource("e20"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23"), ExtResource("ob_watchtower_1"): ExtResource("of_watchtower_1"), ExtResource("ob_watchtower_2"): ExtResource("of_watchtower_2"), ExtResource("ob_mine_1"): ExtResource("of_mine_1"), ExtResource("ob_mine_2"): ExtResource("of_mine_2"), ExtResource("ob_shrine_1"): ExtResource("of_shrine_1"), ExtResource("ob_shrine_2"): ExtResource("of_shrine_2"), ExtResource("ob_lumber_yard_1"): ExtResource("of_lumber_yard_1"), ExtResource("ob_lodge_1"): ExtResource("of_lodge_1"), ExtResource("ob_camp_1"): ExtResource("of_camp_1"), ExtResource("ob_village_1"): ExtResource("of_village_1"), ExtResource("ob_village_2"): ExtResource("of_village_2"), ExtResource("ob_boathouse_1"): ExtResource("of_boathouse_1"), ExtResource("ob_boathouse_2"): ExtResource("of_boathouse_2")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("e5"): ExtResource("e6"), ExtResource("e9"): ExtResource("e10"), ExtResource("e13"): ExtResource("e14"), ExtResource("e17"): ExtResource("e18"), ExtResource("e21"): ExtResource("e22")})
 wood = Color(0.78, 0.66, 0.58, 1)
 stone = Color(0.88, 0.78, 0.7, 1)

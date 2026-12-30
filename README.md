@@ -1087,7 +1087,8 @@ from `art/blender/siege_works.py`; the gates (timber, stone and fortified, alone
 `art/blender/house.py`; the Keep, Tavern, Market, Smithy, Barracks, Stable and Mill, from `art/blender/town_buildings.py`; the
 Village, Mine, Shrine, Watchtower and Boathouse, the Lumber Yard, the hunters' Lodge and an outlaw's Camp, from
 `art/blender/outbuildings.py`; the other peoples'
-houses and keeps, from `art/blender/peoples.py`; the pieces of delves, from `art/blender/dungeons.py`; and the boats (fishing
+houses and keeps, from `art/blender/peoples.py`, and their own country buildings (the same, of turf, leaves, crag, hides or
+clay, with their marks on roofs, walls and the ground), from `art/blender/peoples_outbuildings.py`; the pieces of delves, from `art/blender/dungeons.py`; and the boats (fishing
 skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
 whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.
 

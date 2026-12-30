@@ -37,6 +37,32 @@
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_house_2.res" id="mb4"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/house_2.png" id="ia4"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/elves_house_2.png" id="ib4"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/watchtower_1.res" id="ob_watchtower_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_watchtower_1.res" id="of_watchtower_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/watchtower_2.res" id="ob_watchtower_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_watchtower_2.res" id="of_watchtower_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mine_1.res" id="ob_mine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_mine_1.res" id="of_mine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mine_2.res" id="ob_mine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_mine_2.res" id="of_mine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/shrine_1.res" id="ob_shrine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_shrine_1.res" id="of_shrine_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/shrine_2.res" id="ob_shrine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_shrine_2.res" id="of_shrine_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/lumber_yard_1.res" id="ob_lumber_yard_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_lumber_yard_1.res" id="of_lumber_yard_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/lodge_1.res" id="ob_lodge_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_lodge_1.res" id="of_lodge_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/camp_1.res" id="ob_camp_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_camp_1.res" id="of_camp_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/village_1.res" id="ob_village_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_village_1.res" id="of_village_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/village_2.res" id="ob_village_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_village_2.res" id="of_village_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/boathouse_1.res" id="ob_boathouse_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_boathouse_1.res" id="of_boathouse_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/boathouse_2.res" id="ob_boathouse_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/elves_boathouse_2.res" id="of_boathouse_2"]
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")
@@ -79,7 +105,7 @@ display_name = "The Elves"
 description = "The finest archers, at home where it is quiet. Glade Wardens replace Archers, Stag Riders replace Riders. Archers do 12% more damage and reach 8% further, and magic hurts the army 15% less. Wounds close by themselves, fastest among trees. They are hard to see in hiding, and masters of traps. Where they found a keep, an Elder Tree grows, and the woods close in around it. But buildings have 15% less health, and Swordsmen and Ironguards 8% less."
 units = Dictionary[StringName, ExtResource("3")]({&"archer": ExtResource("u0"), &"rider": ExtResource("u1")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3"), SubResource("effect_4")])
-models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23")})
+models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23"), ExtResource("ob_watchtower_1"): ExtResource("of_watchtower_1"), ExtResource("ob_watchtower_2"): ExtResource("of_watchtower_2"), ExtResource("ob_mine_1"): ExtResource("of_mine_1"), ExtResource("ob_mine_2"): ExtResource("of_mine_2"), ExtResource("ob_shrine_1"): ExtResource("of_shrine_1"), ExtResource("ob_shrine_2"): ExtResource("of_shrine_2"), ExtResource("ob_lumber_yard_1"): ExtResource("of_lumber_yard_1"), ExtResource("ob_lodge_1"): ExtResource("of_lodge_1"), ExtResource("ob_camp_1"): ExtResource("of_camp_1"), ExtResource("ob_village_1"): ExtResource("of_village_1"), ExtResource("ob_village_2"): ExtResource("of_village_2"), ExtResource("ob_boathouse_1"): ExtResource("of_boathouse_1"), ExtResource("ob_boathouse_2"): ExtResource("of_boathouse_2")})
 icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4")})
 wood = Color(1.2, 1.22, 1.15, 1)
 stone = Color(1.1, 1.18, 1.08, 1)
