@@ -93,8 +93,10 @@ func test_unfinished_buildings_earn_nothing() -> void:
 
 func test_building_costs_and_refunds() -> void:
 	var account := _account()
-	account.gold = 85
-	account.wood = 85
+	var price := game.get_building_data(&"market").cost
+	# Enough for one market, not two.
+	account.gold = price.gold + 10
+	account.wood = price.wood + 10
 	var workers := _ids(&"worker")
 	game.commands.submit(BuildCommand.new(0, workers, &"market", Vector2i(3, -2)))
 	game.commands.submit(BuildCommand.new(0, workers, &"market", Vector2i(-6, -2)))
@@ -104,12 +106,12 @@ func test_building_costs_and_refunds() -> void:
 	_check(site.cells.position == Vector2i(3, -2), "only the affordable one is placed")
 	game.commands.submit(DemolishCommand.new(0, site.entity_id))
 	await _ticks(2)
-	_check(absf(account.gold - 85.0) < 0.5, "unstarted site refunds in full (%s)" % account.gold)
+	_check(absf(account.gold - price.gold - 10.0) < 0.5, "unstarted site refunds in full (%s)" % account.gold)
 	var finished := _market(Vector3(8, 0, 0))
 	game.commands.submit(DemolishCommand.new(0, finished.entity_id))
 	account.gold = 0
 	await _ticks(2)
-	_check(absf(account.gold - 37.5) < 0.5, "finished building refunds half (%s)" % account.gold)
+	_check(absf(account.gold - price.gold * 0.5) < 0.5, "finished building refunds half (%s)" % account.gold)
 
 
 func test_training_spawns_at_rally_point() -> void:

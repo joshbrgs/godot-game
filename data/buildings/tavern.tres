@@ -13,8 +13,8 @@
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
-gold = 80
-wood = 110
+gold = 120
+wood = 150
 
 [sub_resource type="Resource" id="cost_2"]
 script = ExtResource("20")
