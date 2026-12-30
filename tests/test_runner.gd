@@ -65,6 +65,9 @@ func _ready() -> void:
 			if not test_name.begins_with("test_") or (only and test_name not in only):
 				continue
 			MatchSettings.settled = suite.settled
+			# Suites that start their own map (isles, a seed, a size) set this, and every test after them would
+			# otherwise inherit it: the AI economy test failed on isles left over from the boat tests.
+			MatchSettings.current = MatchSettings.new()
 			await suite.start_match()
 			var before := suite.failures
 			await suite.call(test_name)
