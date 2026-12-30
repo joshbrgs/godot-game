@@ -290,6 +290,31 @@ func test_everyone_with_bones_has_a_face_of_their_own() -> void:
 	for i in 20:
 		bearded += int(Features.roll(dwarves, 9, i).beard != &"")
 	_check(bearded == 20, "every dwarf has a beard")
+	var faces := {}
+	for look in looks:
+		faces[look.face] = true
+		_check(ResourceLoader.exists(Features.PARTS % ("visage_" + look.face)), "a face sculpted for %s" % look.face)
+	_check(faces.size() >= 3, "faces of more than one build: %s" % [faces.keys()])
+	var old := 0
+	for i in 40:
+		old += int(Features.roll(lord, 3, i).face == &"old")
+	_check(old > 3, "some lords have lived long, and it shows: %d of 40" % old)
+	var troll := data.duplicate() as UnitData
+	troll.rig_folk = &"troll"
+	_check(Features.roll(troll, 1, 0).face == &"", "trolls keep their own faces")
+	var unit := game.entities.spawn_unit(data, 0, Vector3.ZERO)
+	unit.squad.rig().forced = true
+	await _frames(2)
+	var names: Array[String] = []
+	for attached: BoneAttachment3D in _first_body(unit).find_children("*", "BoneAttachment3D", true, false):
+		var shown := attached.get_child(0) as MeshInstance3D
+		if shown and shown.mesh:
+			names.append(shown.mesh.resource_path.get_file().get_basename())
+			if shown.mesh.resource_path.get_file().begins_with("visage_"):
+				_check((shown.material_override as ShaderMaterial).shader.resource_path.ends_with("skin_part.gdshader"),
+						"a face is lit as skin is")
+	_check(names.any(func(name: String) -> bool: return name.begins_with("visage_"))
+			and names.any(func(name: String) -> bool: return name.begins_with("brows_")), "a face from Blender on: %s" % [names])
 
 	var squad := game.entities.spawn_unit(soldier, 0, Vector3.ZERO)
 	squad.squad.rig().forced = true
@@ -385,7 +410,8 @@ func test_monsters_look_like_what_they_are() -> void:
 				names.append(shown.mesh.resource_path.get_file().get_basename())
 		parts[id] = names
 		held[id] = _carried(unit, RiggedSquad.RIGHT_HAND).get_file()
-	_check(&"fangs" in parts[&"vampire"] and &"cape" in parts[&"vampire"] and &"glow_eyes" in parts[&"vampire"], "a vampire: %s" % [parts[&"vampire"]])
+	_check(&"fangs" in parts[&"vampire"] and &"cape" in parts[&"vampire"]
+			and (parts[&"vampire"] as Array).any(func(name: String) -> bool: return name.begins_with("eyes_")), "a vampire: %s" % [parts[&"vampire"]])
 	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == ""
 			and &"mane" in parts[&"werewolf"] and &"tail" in parts[&"werewolf"] and parts[&"werewolf"].count(&"claw") == 8,
 			"a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])

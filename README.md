@@ -281,8 +281,9 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 
 ### How a fight feels
 
-- **Squads fight man to man.** When two squads meet, the front ones step out of their places to a foe of their own, face him and
-  strike in their own time, while the rest wait behind, facing the enemy. It is only for the eye: the squad still deals one blow and
+- **Squads fight man to man.** When two squads meet they stand in two ranks facing each other. The front rank steps out to a foe
+  each, faces him and strikes in its own time, shields up between blows, while the rear rank waits behind. A shield wall stays
+  shoulder to shoulder with shields raised instead of stepping out. It is only for the eye: the squad still deals one blow and
   shares one pool of health.
 - **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.6 seconds first, and an arc around the aim
   shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.
@@ -1054,10 +1055,15 @@ Villagers carry pouches, knives and satchels, soldiers now and then a pouch or a
 good cloth. The wolf's head and the troll's face are shaped in Blender (art/blender/people_parts.py, baked by
 tools/bake_people_parts.gd); the rest are put together by tools/build_people.gd, some of them hung from bones other than
 the head, and then rounded off in Blender: art/blender/smooth_parts.py welds each piece, bevels its edges and subdivides
-it, so noses, brows, hats, beards and pouches have soft edges rather than blocky ones. Hair sits on a cap fitted to the
+it, so noses, brows, hats, beards and pouches have soft edges rather than blocky ones. Faces are sculpted in Blender too (art/blender/faces.py): a brow
+ridge, deep sockets with lids and eyes set in them, a nose with a bridge and nostrils, cheekbones, lips and a chin, in
+four builds (plain, sharp, broad and the old face with lines and hollow cheeks) that each folk picks among
+(Features.face), lit as the skin of the body is (shaders/skin_part.gdshader) so that they meet it without a seam.
+Trolls and werewolves keep heads of their own, and the dead their hollow eyes. Hair sits on a cap fitted to the
 mannequin's head (art/blender/hair.py), combed into faint ridges and cut along a smooth hairline. After changing a part:
 build_people.gd, then tools/export_people_parts.gd -- <folder>, then
-`blender -b -P art/blender/smooth_parts.py -- <folder> <glb folder>`, then bake_people_parts.gd -- <glb folder>.
+`blender -b -P art/blender/smooth_parts.py -- <folder> <glb folder>`, then bake_people_parts.gd -- <glb folder>. For the faces:
+`blender -b -P art/blender/faces.py -- <folder>/head.json <glb folder>` and bake that folder.
 In first person one's hands are fists with fingers, knuckles and nails round the grip, an open hand for spells, a
 leather bracer with straps and a buckle, and a sleeve in one's colour, all in the skin of the one led (Captain.own_skin);
 beasts have shaggy paws with hooked claws.
