@@ -122,3 +122,20 @@ func test_blood_from_flesh_and_sparks_from_steel() -> void:
 	enemy.attacker.warder = 0
 	await _blow(unit, 0.0, 0.5)
 	_check(game.impacts._pools.get(Impacts.Kind.SPARKS, []).size() == 1, "sparks off a weapon held up against it")
+
+
+func test_running_blows_land_harder() -> void:
+	var unit := await _captain()
+	var enemy := _unit(&"soldier", 1, unit.global_position + Vector3(0, 0, -14.0), 1)
+	await _ticks(10)
+	_check(is_equal_approx(unit.led().pace_harm(enemy), 1.0), "standing still, as usual: %.2f" % unit.led().pace_harm(enemy))
+	var at := func(way: Vector3) -> float:
+		for i in 40:
+			var towards := (enemy.global_position - unit.global_position).normalized()
+			game.commands.submit(SteerCommand.new(0, unit.entity_id, towards if way == Vector3.FORWARD else -towards, 0.0, true, false))
+			await _ticks(1)
+		return unit.led().pace_harm(enemy)
+	var running: float = await at.call(Vector3.FORWARD)
+	_check(running > 1.2 and running <= LedState.MOST_PACE_HARM, "running at him lands harder: %.2f" % running)
+	var backing: float = await at.call(Vector3.BACK)
+	_check(backing < 1.0, "backing away, softer: %.2f" % backing)

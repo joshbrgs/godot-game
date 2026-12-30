@@ -126,3 +126,23 @@ func test_shields_go_up_in_a_wall() -> void:
 	await _ticks(20)
 	lift = ours.squad.rig().shield_lift(1)
 	_check(lift > 0.95, "and go up in a shield wall, %.2f" % lift)
+
+
+func test_the_struck_give_ground() -> void:
+	var both := _two_squads()
+	var ours := both[0]
+	for i in 90:
+		ours.health.heal(1000.0)
+		both[1].health.heal(1000.0)
+		await _ticks(1)
+	var before := ours.squad.member(0).origin
+	var toward := ours.to_local(both[1].global_position).normalized()
+	ours.squad.show_flinch(0, 1.0, -toward)
+	await _ticks(2)
+	var after := ours.squad.member(0).origin
+	_check((after - before).dot(-toward) > 0.2, "the one struck steps back, %.2f" % (after - before).dot(-toward))
+	both[1].health.take_damage(100000.0, 0) # No more blows to give ground to.
+	for i in 90:
+		ours.squad.show_flinch(0, 0.0, -toward)
+		await _ticks(1)
+	_check(ours.squad.member(0).origin.distance_to(ours.squad.place_of(0)) < 0.1, "and wins it back")

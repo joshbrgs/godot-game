@@ -283,7 +283,10 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 
 - **Squads fight man to man.** When two squads meet they stand in two ranks facing each other. The front rank steps out to a foe
   each, faces him and strikes in its own time, shields up between blows, while the rear rank waits behind. A shield wall stays
-  shoulder to shoulder with shields raised instead of stepping out. It is only for the eye: the squad still deals one blow and
+  shoulder to shoulder with shields raised instead of stepping out. Whoever is struck gives ground, a shield wall less, and wins it
+  back slowly, so the line bends where the blows fall.
+- **Running blows land harder.** On foot, every metre a second that you close on whoever you hit adds 8% to the blow, up to 40%;
+  backing away takes up to 15% off. On horseback the gallop counts instead. It is only for the eye: the squad still deals one blow and
   shares one pool of health.
 - **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.6 seconds first, and an arc around the aim
   shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.

@@ -292,7 +292,7 @@ func _draw_clash(delta: float) -> void:
 	_clashing = on
 	for i in alive:
 		var one := _clash.of(i)
-		_set_place(i, _homes[i] + one.drift, one.turn)
+		_set_place(i, _homes[i] + one.drift + one.given, one.turn)
 		for layer in _layers():
 			if layer.multimesh.use_custom_data:
 				layer.multimesh.set_instance_custom_data(i, Color(1.0 if _walking else clampf(one.pace * 1.3, 0.0, 1.0), 0.0, _clash.raised(i), 1.0) if on else Color(0, 0, 0, 0))
@@ -484,7 +484,7 @@ func _put(index: int, at: Vector3) -> void:
 	if _company == null: # They are where they are.
 		_homes[index] = at
 		var one := _clash.of(index) if _clashing else null
-		_set_place(index, at + (one.drift if one else Vector3.ZERO), one.turn if one else 0.0)
+		_set_place(index, at + (one.drift + one.given if one else Vector3.ZERO), one.turn if one else 0.0)
 
 
 func _set_place(index: int, at: Vector3, turn: float) -> void:
@@ -575,6 +575,8 @@ func show_flinch(index: int, strength: float, way: Vector3) -> void:
 			layer.set_instance_shader_parameter(&"struck", Vector4(index, strength, way.x, way.z))
 	if _rig:
 		_rig.flinch(index, strength)
+	if _clashing:
+		_clash.shove(index, strength, way)
 
 
 ## Whoever of them stands closest to that point in the world.

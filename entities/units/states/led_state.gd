@@ -88,6 +88,11 @@ const TURN := 4.5
 const GALLOP_TURN := 1.7
 ## How much harder a blow at a full gallop hits.
 const RIDE_HARM := 1.0
+## On foot, a blow hits this much harder for every metre a second that one closes on whoever it hits, and softer while
+## backing away, within these bounds: a running blow lands about a third harder, as in Mount & Blade.
+const PACE_HARM := 0.08
+const MOST_PACE_HARM := 1.4
+const LEAST_PACE_HARM := 0.85
 ## From this share of its full speed on, a horse runs people over, the same ones only after a while. It is slower then.
 const TRAMPLING := 0.6
 ## This is all that is left when something stops it.
@@ -139,6 +144,9 @@ var _company: Companions
 ## Where a horse or an engine is headed, and how fast the horse is, as a share of its full speed.
 var _heading := 0.0
 var _gallop := 0.0
+## Where the captain was a tick ago, and how fast he goes, in metres a second.
+var _stood_at := Vector3.INF
+var _moving := Vector3.ZERO
 var _was_at := Vector3.ZERO
 ## When whom was run over, in seconds since taking over.
 var _trampled: Dictionary[int, float] = {}
@@ -370,6 +378,9 @@ func is_fighting() -> bool:
 
 
 func physics_update(delta: float) -> void:
+	var at := unit.global_position
+	_moving = (at - _stood_at) * Vector3(1, 0, 1) / delta if _stood_at.is_finite() and delta > 0.0 else Vector3.ZERO
+	_stood_at = at
 	_guarding += delta
 	_age += delta
 	_left_cooldown = maxf(_left_cooldown - delta, 0.0)
@@ -573,7 +584,7 @@ func _touch(swing: Swing, met: Array) -> void:
 	if swing.has_hit:
 		harm *= Swing.SPENT if swing.arm.passes > 1 else CharacterSystem.CLEFT
 	else:
-		harm *= (1.0 + RIDE_HARM * _gallop) * unit.take_impact(other.health) * unit.take_surprise(other.health)
+		harm *= (1.0 + RIDE_HARM * _gallop) * pace_harm(other) * unit.take_impact(other.health) * unit.take_surprise(other.health)
 	swing.has_hit = true
 	combat.contact.emit(unit, met[3], part)
 	if other.attacker.wards(met[1], swing.side) and not (swing.arm.breaks_guards() and swing.power >= 0.95):
@@ -589,6 +600,17 @@ func _touch(swing: Swing, met: Array) -> void:
 
 
 ## What a strong blow with the weapon in that hand costs: the heavier, the more.
+## How much harder a blow on foot lands for closing on [param other]; 1 on horseback, where the gallop counts instead.
+func pace_harm(other: Unit) -> float:
+	if _gallop > 0.0 or unit.is_riding():
+		return 1.0
+	var towards := (other.global_position - unit.global_position) * Vector3(1, 0, 1)
+	if towards.length() < 0.05:
+		return 1.0
+	var closing := _moving.dot(towards.normalized())
+	return clampf(1.0 + PACE_HARM * closing, LEAST_PACE_HARM, MOST_PACE_HARM)
+
+
 func power_cost(left := false) -> float:
 	var swung := (Arms.find(off_hand()) if left and strikes_left() else arm()).swing
 	return minf(POWER_COST * maxf(swung / STEADY, 0.7), MOST_POWER_COST)

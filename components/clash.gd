@@ -26,6 +26,12 @@ const TIGHT := 0.75
 const TAKEN := 1.6
 ## Closer than this to where they want to be, they are there.
 const THERE := 0.25
+## How far somebody gives ground when struck, in metres, a shield wall less; and metres a second to win it back.
+const GIVE := 0.45
+const WALL_GIVES := 0.4
+const REGAIN := 0.6
+## A flinch this much harder than the last one is a new blow.
+const NEW_BLOW := 0.3
 
 
 class One:
@@ -40,6 +46,9 @@ class One:
 	var foe := -1
 	var wanted := Vector3.ZERO
 	var looks := 0.0
+	## Ground given to blows, seen from the middle of the unit, which they win back slowly.
+	var given := Vector3.ZERO
+	var flinch := 0.0
 
 
 var _squad: Squad
@@ -83,11 +92,12 @@ func update(delta: float) -> bool:
 		one.drift = one.drift.move_toward(one.wanted, PACE * delta)
 		one.pace = was.distance_to(one.drift) / maxf(delta, 0.0001)
 		one.turn = rotate_toward(one.turn, one.looks, TURN * delta)
+		one.given = one.given.move_toward(Vector3.ZERO, REGAIN * delta)
 		if one.foe >= 0 and one.drift.distance_to(one.wanted) < THERE:
 			_strike(one, delta)
 		elif one.blow >= 0.0:
 			_strike(one, delta) # A blow once begun goes on.
-		anybody = anybody or one.drift.length() > 0.02 or absf(one.turn) > 0.02 or one.blow >= 0.0
+		anybody = anybody or one.given.length() > 0.02 or one.drift.length() > 0.02 or absf(one.turn) > 0.02 or one.blow >= 0.0
 	_on = anybody or _enemy != null
 	return _on
 
@@ -102,6 +112,18 @@ func _strike(one: One, delta: float) -> void:
 	one.pause -= delta
 	if one.pause <= 0.0:
 		one.blow = 0.0
+
+
+## That one is struck and gives ground, [param way] as he bends, seen from the middle of the unit; see
+## [method Squad.show_flinch].
+func shove(index: int, strength: float, way: Vector3) -> void:
+	var one := of(index)
+	if one == null:
+		return
+	if strength > one.flinch + NEW_BLOW and way.length() > 0.01:
+		var back := Vector3(way.x, 0, way.z).normalized()
+		one.given = (one.given + back * GIVE * (WALL_GIVES if _squad.braces() else 1.0)).limit_length(GIVE * 1.5)
+	one.flinch = strength
 
 
 ## How far the weapon is up for a blow, from 0 to 1, and below zero as it comes down, as [Squad] draws it.
