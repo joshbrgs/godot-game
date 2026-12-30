@@ -80,7 +80,7 @@ func test_units_man_the_wall() -> void:
 func test_wall_keeps_blades_away() -> void:
 	var parts := await _build()
 	var above := parts[1].global_position
-	above.y += 2.4
+	above.y += 3.6
 	var archer := game.entities.spawn_unit(game.archer, 0, above)
 	_check(_is_up(archer), "on top")
 	_check(archer.attacker.full_reach() == archer.attacker.reach + Attacker.HIGH_GROUND, "further reach")
@@ -100,7 +100,7 @@ func test_wall_keeps_blades_away() -> void:
 func test_attackers_break_what_they_cannot_climb() -> void:
 	var parts := await _build()
 	var above := parts[1].global_position
-	above.y += 2.4
+	above.y += 3.6
 	var guard := game.entities.spawn_unit(game.soldier, 0, above)
 	# Without stairs there is no other way up.
 	for building in game.entities.all_buildings():
@@ -122,7 +122,7 @@ func test_siege_tower_leads_onto_the_wall() -> void:
 	_check(game.navigation.has_passage(tower.entity_id), "docked")
 	await _navmesh_settled()
 	var ids := game._spawn_row(game.soldier, 1, Vector3(-3, 0, -14), 3)
-	game.commands.submit(MoveCommand.new(1, ids, parts[2].global_position + Vector3.UP * 2.4))
+	game.commands.submit(MoveCommand.new(1, ids, parts[2].global_position + Vector3.UP * 3.6))
 	await _ticks(3)
 	await _until(func() -> bool: return _all_idle(ids), 40.0)
 	for id in ids:
@@ -132,7 +132,7 @@ func test_siege_tower_leads_onto_the_wall() -> void:
 func test_falls_with_the_wall() -> void:
 	var parts := await _build()
 	var above := parts[2].global_position
-	above.y += 2.4
+	above.y += 3.6
 	var unit := game.entities.spawn_unit(game.soldier, 0, above)
 	parts[2].health.take_damage(100000.0, 0)
 	await _navmesh_settled()
@@ -151,7 +151,7 @@ func _fit(rampart: Building, id: StringName) -> void:
 func test_gate_leads_below_the_walkway() -> void:
 	var parts := await _build(6)
 	var gate := parts[4]
-	var above := gate.global_position + Vector3.UP * 2.4
+	var above := gate.global_position + Vector3.UP * 3.6
 	var guard := game.entities.spawn_unit(game.archer, 0, above)
 	guard.stance = Unit.Stance.HOLD
 	_fit(gate, &"rampart_gate")
@@ -181,7 +181,7 @@ func test_gate_leads_below_the_walkway() -> void:
 	for id in ids:
 		_check(game.entities.get_unit(id).global_position.z < -6.0, "on the other side")
 	_check(_is_up(guard) and _flat_distance(guard.global_position, above) < 0.6, "the guard above is not disturbed")
-	game.commands.submit(MoveCommand.new(0, PackedInt32Array([guard.entity_id]), parts[1].global_position + Vector3.UP * 2.4))
+	game.commands.submit(MoveCommand.new(0, PackedInt32Array([guard.entity_id]), parts[1].global_position + Vector3.UP * 3.6))
 	await _ticks(3)
 	await _until(guard.is_idle, 15.0)
 	_check(_is_up(guard) and guard.global_position.x < parts[2].global_position.x, "and can walk along the wall")
@@ -189,7 +189,7 @@ func test_gate_leads_below_the_walkway() -> void:
 
 func test_archer_post_reaches_further_and_covers() -> void:
 	var parts := await _build()
-	var archer := game.entities.spawn_unit(game.archer, 0, parts[1].global_position + Vector3.UP * 2.4)
+	var archer := game.entities.spawn_unit(game.archer, 0, parts[1].global_position + Vector3.UP * 3.6)
 	_fit(parts[1], &"archer_post")
 	_check(is_equal_approx(archer.attacker.full_reach(), archer.attacker.reach + Attacker.HIGH_GROUND + 2.0), "further than from a bare wall")
 	var before := archer.health.current
@@ -203,7 +203,7 @@ func test_cauldron_pours_on_those_below() -> void:
 	var parts := await _build()
 	_fit(parts[1], &"cauldron")
 	var at := parts[1].global_position
-	var climber := game.entities.spawn_unit(game.soldier, 1, at + Vector3.UP * 2.4)
+	var climber := game.entities.spawn_unit(game.soldier, 1, at + Vector3.UP * 3.6)
 	var far := game.entities.spawn_unit(game.soldier, 1, at + Vector3(0, 0, -11))
 	for unit in [climber, far]:
 		unit.stance = Unit.Stance.HOLD
@@ -233,7 +233,7 @@ func test_wall_catapult_needs_a_crew() -> void:
 	target.stance = Unit.Stance.HOLD
 	await _ticks(90)
 	_check(not parts[1].is_manned() and target.health.fraction() == 1.0, "silent without a crew")
-	var crew := game.entities.spawn_unit(game.soldier, 0, parts[1].global_position + Vector3.UP * 2.4)
+	var crew := game.entities.spawn_unit(game.soldier, 0, parts[1].global_position + Vector3.UP * 3.6)
 	crew.stance = Unit.Stance.HOLD
 	await _ticks(120)
 	_check(parts[1].is_manned() and (not is_instance_valid(target) or target.health.fraction() < 1.0), "with one, it fires")
@@ -242,7 +242,7 @@ func test_wall_catapult_needs_a_crew() -> void:
 func test_captains_use_what_stands_there() -> void:
 	var parts := await _build()
 	_fit(parts[1], &"cauldron")
-	var crew := game.entities.spawn_unit(game.soldier, 0, parts[1].global_position + Vector3.UP * 2.4)
+	var crew := game.entities.spawn_unit(game.soldier, 0, parts[1].global_position + Vector3.UP * 3.6)
 	await _ticks(5)
 	game.commands.submit(LeadCommand.new(0, crew.entity_id, true))
 	await _ticks(2)
@@ -265,13 +265,14 @@ func test_captains_use_what_stands_there() -> void:
 	await _ticks(2)
 	_check(crew.led().post() == parts[2], "over to the catapult")
 	var from := crew.led().muzzle()
-	var speed := crew.led().velocity_of(0.0, 0.0, 0.3)
+	# Not far: the valley isn't flat for long, and the stone comes from high up.
+	var speed := crew.led().velocity_of(0.0, 0.0, 0.2)
 	var time := (speed.y + sqrt(speed.y * speed.y + 2.0 * CombatSystem.GRAVITY * from.y)) / CombatSystem.GRAVITY
 	var target := game.entities.spawn_unit(game.soldier, 1, game.navigation.closest_point(from + speed * time))
 	target.stance = Unit.Stance.HOLD
 	target.process_mode = Node.PROCESS_MODE_DISABLED
 	await _ticks(20)
-	game.commands.submit(BlowCommand.new(0, crew.entity_id, 0.0, 0.0, 0.3))
+	game.commands.submit(BlowCommand.new(0, crew.entity_id, 0.0, 0.0, 0.2))
 	await _ticks(90)
 	_check(not is_instance_valid(target) or target.health.fraction() < 1.0, "and a stone right where it was aimed")
 	_check(crew.global_position.distance_to(parts[2].global_position) < 6.0 and _is_up(crew), "nobody left the wall")

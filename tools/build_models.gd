@@ -97,7 +97,7 @@ func _initialize() -> void:
 	for goes_on in [1, 2, 3]:
 		_save("buildings/joined/rampart_gate_%d" % goes_on, _rampart_gate(goes_on))
 		_save("buildings/joined/archer_post_%d" % goes_on, _archer_gallery(goes_on))
-	_save("buildings/doors/rampart_gate", _gate_leaf(3.0, true))
+	_save("buildings/doors/rampart_gate", _gate_leaf(RAMPART_TOP + 0.6, true))
 	_save("buildings/stairs_1", _stairs())
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower", "archer_post", "cauldron", "wall_catapult", "rampart_gate"]:
 		_save("buildings/%s" % id, call("_" + id))
@@ -125,8 +125,58 @@ func _initialize() -> void:
 	quit()
 
 
+## Buildings are made at the size of the people, who are smaller than real ones. Seen in first person they should tower
+## over one, so they are stretched this much upwards, and as wide as their footprint allows, by at most [constant WIDER].
+## The heights in data/buildings go along. Whatever people walk on top of is made at its height instead; see
+## [constant RAMPART_TOP].
+const TALLER: Dictionary[String, float] = {
+	"house": 1.6, "keep": 1.7, "barracks": 1.5, "boathouse": 1.4, "village": 1.5, "market": 1.4, "mine": 1.4, "mill": 1.4,
+	"tavern": 1.6, "shrine": 1.5, "watchtower": 1.6, "stable": 1.4, "lodge": 1.5, "lumber_yard": 1.3, "old_mine": 1.4,
+	"forgotten_shrine": 1.5, "smithy": 1.5, "wall": 1.8, "gate": 1.6,
+}
+## Footprints in build-grid cells, as in data/buildings.
+const FOOTPRINTS: Dictionary[String, Vector2i] = {
+	"house": Vector2i(2, 2), "keep": Vector2i(4, 4), "barracks": Vector2i(3, 2), "boathouse": Vector2i(3, 3),
+	"village": Vector2i(3, 3), "market": Vector2i(2, 2), "mine": Vector2i(2, 2), "mill": Vector2i(2, 2), "tavern": Vector2i(3, 3),
+	"shrine": Vector2i(2, 2), "watchtower": Vector2i(1, 1), "stable": Vector2i(3, 2), "lodge": Vector2i(2, 2),
+	"lumber_yard": Vector2i(2, 1), "old_mine": Vector2i(3, 2), "forgotten_shrine": Vector2i(2, 2), "smithy": Vector2i(2, 2), "wall": Vector2i(1, 1),
+	"gate": Vector2i(1, 1),
+}
+const WIDER := 1.3
+## Metres to a cell of the build grid, as in [PlacementSystem].
+const GRID := 2.0
+## Left free at each side of a footprint.
+const GAP := 0.2
+
+
+## Stretches a building by what it is: "orcs_keep_2" is a keep, "joined/house_1_3" part of a row of houses and
+## "doors/gate_2" what closes a gate. What joins up with its neighbours only gets taller, so that it still lines up.
+func _grand(path: String, kit: Kit) -> void:
+	var parts := path.get_file().split("_")
+	var numbers := 0
+	while parts.size() > 1 and parts[-1].is_valid_int():
+		parts.remove_at(parts.size() - 1)
+		numbers += 1
+	if numbers == 0:
+		return
+	var name := "_".join(parts)
+	for faction: String in ["vikingr_", "elves_", "dwarves_", "orcs_", "goblins_"]:
+		name = name.trim_prefix(faction)
+	if not TALLER.has(name):
+		return
+	var wider := 1.0
+	if numbers == 1 and not path.contains("/joined/") and not path.contains("/doors/"):
+		var box := kit.bounds()
+		var reach := Vector2(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z)) * 2.0
+		var room := Vector2(FOOTPRINTS[name]) * GRID - Vector2.ONE * GAP * 2.0
+		wider = clampf(minf(room.x / reach.x, room.y / reach.y), 1.0, WIDER)
+	kit.stretch(Vector3(wider, TALLER[name], wider))
+
+
 func _save(path: String, kit: Kit) -> void:
 	var file := "res://art/models/%s.res" % path
+	if path.begins_with("buildings/"):
+		_grand(path, kit)
 	if path.begins_with("buildings/") or path.begins_with("interiors/") or path.get_file() in ["caravan", "barrow", "ruins", "standing_stones", "dig_pit", "mine_door", "temple_door"]:
 		kit.cover(SURFACES)
 	assert(ResourceSaver.save(kit.build(), file, ResourceSaver.FLAG_COMPRESS) == OK)
@@ -1608,30 +1658,37 @@ func _steam_cannon() -> Kit:
 	return kit.cylinder(0.17, 0.17, 0.04, Vector3(0, 1.49, -1.5), HOLLOW, Vector3(-78, 0, 0), 8)
 
 
+## Where those who cross from a siege tower stand: a little above the top of a wall. See data/buildings/wall.tres.
+const SIEGE_DECK := 5.0
+
+
 func _siege_tower() -> Kit:
 	var kit := Kit.new()
 	_wheels(kit, 1.6, 1.4, 0.36)
 	kit.box(Vector3(1.7, 0.2, 1.9), Vector3(0, 0.4, 0), DARK_WOOD)
-	kit.box(Vector3(1.45, 2.9, 1.6), Vector3(0, 0.55, 0), WOOD)
-	for i in 3:
-		kit.box(Vector3(1.55, 0.12, 1.7), Vector3(0, 1.1 + i * 0.8, 0), DARK_WOOD)
-	kit.box(Vector3(1.0, 1.5, 0.06), Vector3(0, 1.4, -0.84), Kit.team(1.0))
+	var deck := SIEGE_DECK
+	kit.box(Vector3(1.45, deck - 0.5, 1.6), Vector3(0, 0.55, 0), WOOD)
+	for i in 5:
+		kit.box(Vector3(1.55, 0.12, 1.7), Vector3(0, 1.1 + i * (deck - 1.6) / 4.0, 0), DARK_WOOD)
+	kit.box(Vector3(1.0, 2.2, 0.06), Vector3(0, 1.6, -0.84), Kit.team(1.0))
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.1, 0.5, 1.8), Vector3(0.78 * side, 3.4, 0), LIGHT_WOOD)
-	kit.box(Vector3(1.5, 0.5, 0.1), Vector3(0, 3.4, 0.85), LIGHT_WOOD)
-	return kit.box(Vector3(1.3, 0.1, 1.1), Vector3(0, 3.35, -0.9), LIGHT_WOOD, Vector3(-62, 0, 0))
+		kit.box(Vector3(0.1, 0.5, 1.8), Vector3(0.78 * side, deck, 0), LIGHT_WOOD)
+	kit.box(Vector3(1.5, 0.5, 0.1), Vector3(0, deck, 0.85), LIGHT_WOOD)
+	return kit.box(Vector3(1.3, 0.1, 1.1), Vector3(0, deck - 0.05, -0.9), LIGHT_WOOD, Vector3(-62, 0, 0))
 
 
 ## Leans forward, onto a wall that begins three quarters of a metre ahead.
 func _ladder() -> Kit:
 	var kit := Kit.new()
-	var lean := -17.0
+	var lean := -10.0
+	var length := 5.0
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.1, 3.1, 0.1), Vector3(0.34 * side, 0, 0.12), LIGHT_WOOD, Vector3(lean, 0, 0))
-	for i in 9:
+		kit.box(Vector3(0.1, length, 0.1), Vector3(0.34 * side, 0, 0.12), LIGHT_WOOD, Vector3(lean, 0, 0))
+	for i in 15:
 		var up := 0.3 + i * 0.32
 		kit.box(Vector3(0.7, 0.07, 0.07), Vector3(0, up * cos(deg_to_rad(lean)), 0.12 + up * sin(deg_to_rad(lean))), WOOD)
-	return kit.box(Vector3(0.5, 0.2, 0.04), Vector3(0, 2.62, -0.62), Kit.team(1.0), Vector3(lean, 0, 0))
+	var banner := length - 0.6
+	return kit.box(Vector3(0.5, 0.2, 0.04), Vector3(0, banner * cos(deg_to_rad(lean)), 0.12 + banner * sin(deg_to_rad(lean))), Kit.team(1.0), Vector3(lean, 0, 0))
 
 
 # Boats -------------------------------------------------------------------------------------------
@@ -2990,11 +3047,17 @@ func _wall(tier: int) -> Kit:
 	return kit
 
 
+## How high the walkway on a rampart is, as in data/buildings/rampart.tres and stairs.tres: high enough to look up at
+## in first person. Parapets and steps stay the size of the people who use them. The stairs rise this much over 6 m,
+## which has to stay well below the steepest slope of the navmesh (35 degrees), even on sloping ground.
+const RAMPART_TOP := 3.6
+
+
 ## A section of thick wall with a walkway. It has a parapet on each side where it doesn't go on; see
 ## [member BuildingData.joined_models].
 func _rampart(joined: int) -> Kit:
 	var kit := Kit.new()
-	var top := 2.4
+	var top := RAMPART_TOP
 	kit.box(Vector3(4.0, top - 0.12, 4.0), Vector3.ZERO, STONE)
 	kit.box(Vector3(4.0, 0.12, 4.0), Vector3.UP * (top - 0.12), PALE_STONE.darkened(0.12))
 	for i in 4:
@@ -3008,26 +3071,29 @@ func _rampart(joined: int) -> Kit:
 		for j in 3:
 			kit.box(along * 0.7 + thick * 0.34 + Vector3.UP * 0.45, out * 1.85 + along * (1.34 * (j - 1)) + Vector3.UP * (top + 0.45), PALE_STONE)
 			if j != 1:
-				kit.box(along * 0.5 + thick * 0.06 + Vector3.UP * 0.22, out * 2.0 + along * (0.67 * (j - 1)) + Vector3.UP * (1.1 + 0.3 * j), STONE.darkened(0.12))
-		kit.box(along * 0.7 + thick * 0.08 + Vector3.UP * 1.2, out * 2.0 + Vector3.UP * 0.85, Kit.team(0.95))
+				kit.box(along * 0.5 + thick * 0.06 + Vector3.UP * 0.22, out * 2.0 + along * (0.67 * (j - 1)) + Vector3.UP * (top - 1.3 + 0.3 * j), STONE.darkened(0.12))
+		kit.box(along * 0.7 + thick * 0.08 + Vector3.UP * 1.2, out * 2.0 + Vector3.UP * (top - 1.55), Kit.team(0.95))
+		# A course of stones halfway up, so that a face this tall isn't bare.
+		kit.box(along * 4.0 + thick * 0.1 + Vector3.UP * 0.2, out * 2.0 + Vector3.UP * (top * 0.55), PALE_STONE.darkened(0.2))
 	return kit
 
 
 ## Up along a rampart, which is at +x, towards -z. The last quarter is level, and open to the wall.
 func _stairs() -> Kit:
 	var kit := Kit.new()
-	var steps := 10
+	var top := RAMPART_TOP
+	var steps := 16
 	for i in steps:
-		var high := 2.4 * (i + 1) / steps
+		var high := top * (i + 1) / steps
 		kit.box(Vector3(1.8, high, 6.0 / steps), Vector3(0.1, 0, 4.0 - 6.0 * (i + 0.5) / steps), STONE if i % 2 == 0 else STONE.lightened(0.07))
-	kit.box(Vector3(1.8, 2.28, 2.0), Vector3(0.1, 0, -3.0), STONE)
-	kit.box(Vector3(1.8, 0.12, 2.0), Vector3(0.1, 2.28, -3.0), PALE_STONE.darkened(0.12))
+	kit.box(Vector3(1.8, top - 0.12, 2.0), Vector3(0.1, 0, -3.0), STONE)
+	kit.box(Vector3(1.8, 0.12, 2.0), Vector3(0.1, top - 0.12, -3.0), PALE_STONE.darkened(0.12))
 	# A parapet on the open side and around the landing.
 	for i in 5:
-		kit.box(Vector3(0.25, 0.48 * (i + 1) + 0.4, 1.2), Vector3(-0.87, 0, 3.4 - 1.2 * i), DARK_STONE.lightened(0.05 * (i % 2)))
-	kit.box(Vector3(0.25, 2.95, 2.0), Vector3(-0.87, 0, -3.0), DARK_STONE)
-	kit.box(Vector3(1.9, 2.95, 0.25), Vector3(0.05, 0, -3.87), DARK_STONE)
-	for at: Vector3 in [Vector3(-0.87, 2.95, -2.3), Vector3(-0.87, 2.95, -3.8), Vector3(0.6, 2.95, -3.87)]:
+		kit.box(Vector3(0.25, top * 0.2 * (i + 1) + 0.4, 1.2), Vector3(-0.87, 0, 3.4 - 1.2 * i), DARK_STONE.lightened(0.05 * (i % 2)))
+	kit.box(Vector3(0.25, top + 0.55, 2.0), Vector3(-0.87, 0, -3.0), DARK_STONE)
+	kit.box(Vector3(1.9, top + 0.55, 0.25), Vector3(0.05, 0, -3.87), DARK_STONE)
+	for at: Vector3 in [Vector3(-0.87, top + 0.55, -2.3), Vector3(-0.87, top + 0.55, -3.8), Vector3(0.6, top + 0.55, -3.87)]:
 		kit.box(Vector3(0.32, 0.35, 0.32) + Vector3(0, 0, 0.3 if at.z > -3.0 else 0.0), at, PALE_STONE)
 	return kit
 
@@ -3036,7 +3102,7 @@ func _stairs() -> Kit:
 ## the way through is part of a wider one: bit by bit towards -x and +x.
 func _gateway(goes_on: int) -> Kit:
 	var kit := Kit.new()
-	var top := 2.4
+	var top := RAMPART_TOP
 	kit.box(Vector3(4.0, 0.16, 4.0), Vector3.UP * (top - 0.16), PALE_STONE.darkened(0.12))
 	for i in 5:
 		kit.box(Vector3(4.0, 0.16, 0.22), Vector3(0, top - 0.3, -1.6 + 0.8 * i), DARK_WOOD)
@@ -3212,8 +3278,8 @@ func _rampart_gate(goes_on := 0) -> Kit:
 			if goes_on & 1 << side:
 				continue
 			var way := side * 2 - 1
-			var at := Vector3(1.72 * way, -2.4, 1.98 * z)
-			kit.box(Vector3(0.95, 2.4 + up, 0.75), at, STONE)
+			var at := Vector3(1.72 * way, -RAMPART_TOP, 1.98 * z)
+			kit.box(Vector3(0.95, RAMPART_TOP + up, 0.75), at, STONE)
 			kit.box(Vector3(1.15, 0.8, 0.95), at, DARK_STONE)
 			kit.box(Vector3(1.1, 0.22, 0.9), Vector3(at.x, up, at.z), PALE_STONE)
 			for i in 2:

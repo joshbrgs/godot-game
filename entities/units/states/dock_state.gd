@@ -6,6 +6,8 @@ const REACH := 1.5
 ## The bowmen aboard a tower, as a share of a squad of archers, and seconds between their shots.
 const BOWMEN := 0.7
 const RELOAD := 1.6
+## Where they shoot from: the top of the tower.
+const BOWMEN_HEIGHT := 5.2
 ## How close to the top of a ladder defenders have to be to push it, and seconds that takes. One of our own up there keeps
 ## them from it.
 const PUSH_REACH := 3.4
@@ -58,7 +60,7 @@ func _shoot(delta: float) -> void:
 	var bows := unit.game.archer.attack
 	var target := unit.game.combat.find_target(unit.owner_id, unit.global_position, bows.reach)
 	if target and target.entity is Unit and unit.game.fog.is_known(unit.owner_id, target):
-		unit.game.combat.launch(bows, unit.entity_id, unit.owner_id, unit.global_position + Vector3.UP * 3.6, target, BOWMEN)
+		unit.game.combat.launch(bows, unit.entity_id, unit.owner_id, unit.global_position + Vector3.UP * BOWMEN_HEIGHT, target, BOWMEN)
 
 
 ## By enemies on the wall, for as long as nobody of ours is up there with them.

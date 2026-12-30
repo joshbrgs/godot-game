@@ -734,6 +734,12 @@ weapons on the graphics card, and darkens what is in the fog of war. To use a mo
 instead, set it as the `body_mesh` of a unit or in the `models` of a building; vertex colours with an
 alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
 
+People are smaller than real ones, so buildings are made to their size and then stretched upwards, and out to their
+footprint, so that they tower over one in first person: see `TALLER` in `build_models.gd`, which the heights in
+`data/buildings` follow. Walls rise about five metres and gatehouses up to seven. What people climb is made at its height
+instead: a rampart's walkway is 3.6 m up (`RAMPART_TOP`), as high as its stairs can climb within the slope that the
+navmesh allows; ladders reach the walls, and a siege tower stands a little above them.
+
 Buildings have pictures of planks, stone, thatch, shingles and plaster over their colours. Which one goes by the colour:
 see `SURFACES` in `build_models.gd`. Wood has its grain along the piece, and roofs in the team's colour get shingles.
 
