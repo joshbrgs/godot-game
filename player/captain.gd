@@ -99,6 +99,11 @@ const POSES: Dictionary[StringName, Array] = {
 	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
 		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
 }
+## Where one stands at the helm: how far aft, as a share of half the hull, how high one's eyes are above what is
+## underfoot there, and what that is when the hull says nothing.
+const AFT := 0.7
+const EYES := 1.6
+const DECK := 0.3
 ## Where one looks from behind an engine: how far back and up.
 const ENGINE_VIEW := Vector3(0, 2.7, 3.2)
 ## Seconds to get an engine ready.
@@ -146,6 +151,10 @@ var _weapon := &"sword"
 var _worn_shield := &""
 ## The siege engine being used in place of one's own squad, or zero.
 var _engine_id := 0
+## The boat at whose helm one stands, with one's squad aboard as its crew, or zero. One is the boat then.
+var _helm_id := 0
+## Frames left to wait for the squad to come ashore again, after leaving the helm.
+var _landing := 0
 var _steed: MeshInstance3D
 var _mark_on_ground: MeshInstance3D
 var _vista: Vista
@@ -261,7 +270,7 @@ func own() -> Unit:
 
 ## Null unless the player is somebody right now.
 func unit() -> Unit:
-	return _game.entities.get_unit(unit_id) if mode == Mode.LEADING else null
+	return _game.entities.get_unit(_helm_id if _helm_id else unit_id) if mode == Mode.LEADING else null
 
 
 ## The siege engine one is at, or null.
@@ -355,6 +364,8 @@ func let_go() -> void:
 	if left:
 		if _engine_id:
 			_game.commands.submit(ManCommand.new(Match.LOCAL_PLAYER, unit_id, 0))
+		if _helm_id:
+			_game.commands.submit(HelmCommand.new(Match.LOCAL_PLAYER, unit_id, 0, true))
 		if _room:
 			_place = _game.interiors.outside(_place)
 			_game.commands.submit(EnterCommand.new(Match.LOCAL_PLAYER, unit_id, 0))
@@ -445,6 +456,8 @@ func at_hand() -> Array:
 	if _room:
 		var spot := _room.at_hand(own_unit)
 		return [] if spot.is_empty() else [spot[0], _leave_room if spot[1] == InteriorSystem.LEAVE else _visit.bind(spot[1])]
+	if _helm_id:
+		return ["go ashore", _helm.bind(0)]
 	if led().is_serving():
 		return ["leave it", func() -> void: _man(0)]
 	match RideCommand.way_for(_game, own_unit):
@@ -466,6 +479,9 @@ func at_hand() -> Array:
 			nearest = other
 	if nearest:
 		return ["use the %s" % nearest.data.display_name, _man.bind(nearest.entity_id)]
+	for boat in _game.combat.units_near(_place, HelmCommand.REACH + 3.0):
+		if HelmCommand.can_take(own_unit, boat):
+			return ["take the helm of the %s" % boat.data.display_name, _helm.bind(boat.entity_id)]
 	for building in _game.placement.buildings_around(_place, ManCommand.REACH):
 		if ManCommand.can_serve(_game, own_unit, building):
 			var fitting := building.upgrader.fitting()
@@ -486,10 +502,12 @@ func at_hand() -> Array:
 	var chore := _game.outlaw.at_leisure(own_unit)
 	if chore:
 		return [chore[0], _be_an_outlaw.bind(chore[1])]
+	if _game.tradesfolk.keeper_near(Match.LOCAL_PLAYER, _place, &"smithy"):
+		return ["talk to the smith about armour and shields", _controller.army_requested.emit]
 	match RideCommand.way_for(_game, own_unit):
 		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
-		RideCommand.Way.BUY: return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
+		RideCommand.Way.BUY: return ["buy horses from the stable master (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
 	if heap and _game.spoils.can_carry(own_unit) and not own_unit.data.is_caravan:
 		return ["search %s" % heap.describe(), searching.emit] # Nothing they could take, but room can be made.
 	return []
@@ -596,6 +614,19 @@ func _man(id: int) -> void:
 	unit().squad.hide_first(_engine_id == 0)
 
 
+## Takes the helm of a boat, or leaves it for zero.
+func _helm(id: int) -> void:
+	_game.commands.submit(HelmCommand.new(Match.LOCAL_PLAYER, unit_id, id))
+	_settling = 5
+	drawn = 0.0
+	if id:
+		_helm_id = id
+		yaw = _game.entities.get_unit(id).rotation.y
+		pitch = 0.0
+	else:
+		_landing = 10 # One stays the boat until the squad is ashore.
+
+
 ## Opens it to everybody, or bars it to all.
 func _use_gate() -> void:
 	var found := gate_at_hand()
@@ -626,10 +657,28 @@ func _physics_process(_delta: float) -> void:
 	if mode != Mode.LEADING:
 		return
 	_settling -= 1
+	if _landing > 0:
+		_landing -= 1
+		var squad := _game.entities.get_unit(unit_id)
+		if squad:
+			_helm_id = 0
+			_landing = 0
+			squad.squad.hide_first(true)
+			_settling = 5
+			return
 	if unit() == null:
 		_fall()
 		return
 	if led() == null and _settling <= 0:
+		if _helm_id: # Let go of somehow; the squad is ashore, or still aboard.
+			_helm_id = 0
+			if unit():
+				unit().squad.hide_first(true)
+				_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
+				_settling = 5
+			else:
+				let_go()
+			return
 		if _engine_id: # It broke, or the crew was called away.
 			_engine_id = 0
 			unit().squad.hide_first(true)
@@ -660,7 +709,7 @@ func _walk_along() -> void:
 
 
 func _steered_id() -> int:
-	return _engine_id if _engine_id else unit_id
+	return _engine_id if _engine_id else _helm_id if _helm_id else unit_id
 
 
 func _process(delta: float) -> void:
@@ -719,7 +768,7 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 		_waiting = -1.0
 	if _waiting >= 0.0 and ready_in <= 0.0:
 		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _waiting))
-		if body.led().attack_in_hand().projectile_speed <= 0.0 and not body.led().is_serving():
+		if not body.led().is_serving() and body.led().attack_in_hand().projectile_speed <= 0.0:
 			Audio.play(&"swing", lerpf(-14.0, -7.0, _waiting))
 		_waiting = -1.0
 		_swing = 0.0
@@ -739,6 +788,9 @@ func _follow(delta: float) -> void:
 	global_position = at + Vector3.UP * (_height + bob)
 	if _engine_id:
 		global_position = at + ENGINE_VIEW.rotated(Vector3.UP, yaw)
+	elif _helm_id:
+		_stand_at_helm(body, at)
+		return
 	elif led() and led().post():
 		global_position = led().muzzle() + Vector3.UP * 0.7
 	_follow_steed(at)
@@ -747,6 +799,48 @@ func _follow(delta: float) -> void:
 	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.0, 1.0, drawn)) if _is_bow() else VIEW
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
+
+
+## On deck, aft, rising and rolling with the hull (see [BoatMotion]).
+func _stand_at_helm(boat: Unit, at: Vector3) -> void:
+	var hull := boat.get_global_transform_interpolated()
+	hull.origin = at
+	var sway := boat.squad.transform
+	var helm := _helm_of(boat.data.body_mesh) * boat.data.soldier_scale
+	global_position = hull * sway * (helm + Vector3.UP * EYES)
+	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * get_process_delta_time()))
+	var tilt := hull.basis * sway.basis * hull.basis.inverse()
+	camera.global_basis = tilt * Basis.from_euler(Vector3(pitch, yaw, 0) + _jolt)
+	camera.fov = VIEW
+	_controller.rig.position = at
+
+
+## Where on a hull one stands to steer: aft, on the highest floor there, such as a castle at the stern.
+static func _helm_of(mesh: Mesh) -> Vector3:
+	if mesh == null:
+		return Vector3(0, DECK, 1.0)
+	if _helms.has(mesh):
+		return _helms[mesh]
+	var aft := mesh.get_aabb().end.z * AFT
+	var floor_y := -INF
+	var faces := mesh.get_faces()
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		var up := (b - a).cross(c - a).normalized()
+		if absf(up.y) < 0.8:
+			continue
+		var weights := Geometry3D.get_triangle_barycentric_coords(Vector3(0, 0, aft), Vector3(a.x, 0, a.z), Vector3(b.x, 0, b.z), Vector3(c.x, 0, c.z))
+		if weights.x >= 0.0 and weights.y >= 0.0 and weights.z >= 0.0 and weights != Vector3.ZERO:
+			var y := a.y * weights.x + b.y * weights.y + c.y * weights.z
+			if y < mesh.get_aabb().end.y * 0.5:
+				floor_y = maxf(floor_y, y)
+	_helms[mesh] = Vector3(0, floor_y if floor_y > -INF else DECK, aft)
+	return _helms[mesh]
+
+
+static var _helms: Dictionary[Mesh, Vector3] = {}
 
 
 ## The one below oneself, which isn't drawn with the others.
@@ -937,6 +1031,8 @@ func _mark(body: Unit, layer: int) -> void:
 
 func _leave_body() -> void:
 	_engine_id = 0
+	_helm_id = 0
+	_landing = 0
 	_room = null
 	_torch.hide()
 	_passing = false

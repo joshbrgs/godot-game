@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
-[ext_resource type="Texture2D" path="res://art/icons/buildings/gate_1.png" id="icon"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/palisade_gate_1.png" id="icon"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 

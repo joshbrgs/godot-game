@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/trebuchet.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/trebuchet.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 180.0
+kind = 3
+cooldown = 9.0
+reach = 34.0
+projectile_speed = 20.0
+projectile_scale = 4.0
+splash = 3.5
+siege = true
+multipliers = Dictionary[int, float]({0: 0.5, 1: 0.5, 2: 0.5, 4: 0.5})
+launch_sound = &"catapult"
+hit_sound = &"crash"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 180
+wood = 300
+ore = 120
+
+[resource]
+script = ExtResource("1")
+id = &"trebuchet"
+display_name = "Trebuchet"
+description = "A falling weight hurls great stones further than anything else, and breaks walls and keeps. Slow to move and to throw, and ignores units."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+armor = 4
+averts = Dictionary[int, float]({1: 0.25})
+body_mesh = ExtResource("model")
+cost = SubResource("cost")
+speed = 1.6
+max_health = 280.0
+radius = 1.4
+train_time = 34.0
+population = 4
+attack = SubResource("attack")
+is_crewed = true

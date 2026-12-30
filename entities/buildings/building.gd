@@ -103,6 +103,7 @@ var _faction: Faction
 @onready var _health_bar: Node3D = $HealthBar
 @onready var _foundation: MeshInstance3D = $Foundation
 @onready var _fitting: MeshInstance3D = $Fitting
+var _fitting_effects := FittingEffects.new()
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 
 
@@ -135,6 +136,7 @@ func setup(game: Match, p_data: BuildingData, p_entity_id: int, p_owner_id: int,
 	_foundation.mesh = base
 	_foundation.visible = not (data.is_road or data.is_earthwork or data.is_bridge or data.is_stairs or data.is_for_soldiers() or data.is_cemetery)
 	_fitting.material_override = _body.material_override
+	_fitting.add_child(_fitting_effects)
 	_foundation.position.y = 0.1 - FOUNDATION_DEPTH / 2
 	var box := BoxShape3D.new()
 	box.size = size
@@ -177,6 +179,7 @@ func _physics_process(delta: float) -> void:
 			_target_id = 0
 			return
 		attacker.strike(target)
+		_fitting_effects.strike()
 		if attacker.attack.pours:
 			_target_id = 0 # Whoever is closest next time.
 	elif attacker.may_search():
@@ -206,6 +209,16 @@ func _turn_of_body() -> float:
 	if data.is_shore:
 		return shore_turn(_placement.way_to_water(cells))
 	return PI / 2.0 * turns
+
+
+## The way its door faces: models are made with it on +z.
+func front() -> Vector3:
+	return Vector3.BACK.rotated(Vector3.UP, _turn_of_body())
+
+
+## Just outside its door, [param gap] from the walls.
+func door(gap: float) -> Vector3:
+	return approach_point(global_position + front() * 20.0, gap)
 
 
 ## Only for those that take up as much room either way.
@@ -843,6 +856,7 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	_fitting.visible = technology != null and technology.model != null
 	if _fitting.visible:
 		_fitting.mesh = technology.row_models[_goes_on() - 1] if row_length > 1 and technology.row_models else technology.model
+	_fitting_effects.show_for(_fitting, technology if _fitting.visible else null)
 	if data.is_rampart():
 		top = _body.position.y + data.walkway * amount
 		_fitting.basis = _slant() * (_wall_turn() if technology and technology.row_models else Basis.IDENTITY)

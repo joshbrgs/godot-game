@@ -48,6 +48,8 @@ instance uniform vec2 raised = vec2(0.0);
 instance uniform vec4 struck = vec4(0.0);
 // How little blood is left in them: pale skin, and darker colours.
 instance uniform float cursed = 0.0;
+// How far a fitting's arm is wound back, or its pot tipped, from 0 to 1 (FittingEffects).
+instance uniform float thrown = 0.0;
 
 varying vec2 world;
 // Windows, fires and eyes: whatever has the colour of embers shines in the dark.
@@ -107,7 +109,7 @@ void vertex() {
 	} else if (part == 3) {
 		// Raise slowly, strike fast.
 		float stroke = fract(beat / 9.0);
-		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fights * UV2.y + blow * 1.3 * UV2.y);
+		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fights * UV2.y + blow * 1.3 * UV2.y + thrown * UV2.y);
 	}
 	// A step ahead, leaning back, and then into it.
 	VERTEX.z += blow * VERTEX.y * 0.14 - abs(blow) * 0.4;

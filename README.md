@@ -157,6 +157,11 @@ build or manage anything from there.
   down, which can be twice as far as the engine shoots by itself. It works the same with a **watchtower** and with **what stands on a wall**, once
   you are up there: ballistas, catapults, cauldrons. They stop shooting by themselves while you aim them. If the engine
   breaks, you go on with your squad.
+- **Boats** (E on the shore next to one of yours): take the helm, and your squad goes aboard as its crew. Forward and back pull
+  on the oars and run goes faster; left and right put the rudder over, the more the faster it goes, and it carries way for a while.
+  You stand aft on deck and rise and roll with the swell. A War Galley's ballista shoots where you aim it. E again near a shore
+  brings everybody ashore; going back above the map leaves the squad aboard. If the boat sinks, they go down with it.
+  `HelmCommand` and `LedState` do it.
 - **Call out** to the squads around you to follow, hold or charge.
 - When your squad falls, you choose which soldier to be next, or go back above the map.
 
@@ -264,6 +269,10 @@ mends boats that rest nearby. As a Shipyard it builds War Galleys too.
 Boats don't use the navmesh. `WaterSystem` keeps a grid of 4 m cells over all water that is deep enough and
 finds the way with `AStarGrid2D`; it also knows which water and which land hangs together. Units aboard are plain
 data, as in a garrison (`Unit.passengers`). `AiNavy` runs the computer's boats.
+
+Boats ride the swell (`BoatMotion`): they rise and fall, roll and pitch, small ones more than large, heel into their
+turns and lift the bow when they get going. Under way they leave foam behind them and at the bow. Only the hull's
+looks move; the unit itself stays level.
 
 ## Day and night
 
@@ -604,11 +613,16 @@ everything connected to it, and upgrade it all at once. One section can hold one
 - **Arrow, Crossbow or Ballista Tower**, for infantry, armour and riders, and siege units. The last
   two need a Stone and a Fortified Wall. Building another one replaces it.
 
+Siege engines come from the **Siege Works** (3x3), which can only be put up once the keep is a Stronghold
+(`BuildingData.base_tier`). It trains **Rams** and **Mantlets** at once, Catapults and Siege Towers as an Engine Yard, and
+**Trebuchets** as a Trebuchet Yard, which needs a Citadel. Siegecraft, Bigger Kegs and Black Powder are researched there.
+
 Units ignore walls unless one is in their way. Against stone, everything but siege weapons does
 about a third of its damage. **Rams** hit hard from close by, **Catapults** outrange every tower and
 hurt whatever is near the target, and a **Siege Tower** sent to an enemy wall lets its owner's units
 climb over that section for as long as it stays there. Bowmen inside it shoot at defenders, and whoever stays within
-4.5 m of it takes less than half the damage from arrows.
+4.5 m of it takes less than half the damage from arrows. A **Mantlet**, a great shield on wheels, does the same
+(`UnitData.shelters`) but cannot fight. A **Trebuchet** throws further than anything (34 m) and harder than a catapult, slowly.
 
 **Siege ladders** need no building: any squad on foot raises one for 30 wood (J, the button that appears near an enemy wall, or E in
 person). It takes three seconds, then everyone on your side can climb it. Defenders on top of the wall push it over after four
@@ -629,8 +643,10 @@ A section of rampart has room for one of these:
 
 - **Gate**: the owner's units pass below the walkway while others stand on it.
 - **Archer Post**: a roof under which archers and casters reach 2 m further still, and take 70% less damage from missiles. Posts in a row join into a gallery, which does a little more of both.
-- **Cauldron**: hangs over the outer edge, and pours boiling oil on enemies at the foot of the wall, for 5 wood each time.
-- **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew.
+- **Cauldron**: hangs over the outer edge, and pours boiling oil on enemies at the foot of the wall, for 5 wood each time. Its fire
+  burns and smokes and the oil steams; the pot tips over as it pours.
+- **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew. Its
+  mangonel's arm swings over when it throws and is wound back down for the next (`FittingEffects`).
 
 **Gates** open by themselves for their owner's units and close behind them. Select one, or several, and use the Gate button (V, or D-pad
 up) to leave it open to everybody, enemies included, or to bar it, which shuts your own people out as well. In person, walk up to it
@@ -713,7 +729,8 @@ Buildings are upgraded with gold and ore, one tier at a time; training there pau
 | Building | Tier 2 | Tier 3 |
 |---|---|---|
 | Keep | Stronghold: +2 workers, +10 population | Citadel: the same again |
-| Barracks | War Hall: Ironguard | Siege Works: Siege Ram, Catapult, Siege Tower (needs a Stronghold) |
+| Barracks | War Hall: Ironguard, Bear Shirts, Blood Oath | |
+| Siege Works | Engine Yard: Catapult, Siege Tower (needs a Stronghold) | Trebuchet Yard: Trebuchet (needs a Citadel) |
 | Archery Range | Bowyers' Yard: Longbows, Volley Drill | Marksmen's Hall (needs a Stronghold) |
 | Smithy | Armoury: mail, kite shields | Master Forge: plate (needs a Stronghold) |
 | Market | Trading Hall: +50% income | |
@@ -820,6 +837,16 @@ one, and so does the Worker: the mannequin of Quaternius's Universal Animation L
 on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite, or the
 legionary's tower, instead of the round shield), `rig_off_hand` (a second weapon, struck with by turns in a mirrored
 blow), and `rig_build` and `rig_head`: orcs are tall and broad, dwarves short and broad, goblins small with big heads.
+
+Everyone with bones also has a face of their own, rolled once from their unit and their place in it
+(components/features.gd), so they look the same every time they are drawn and when they fall: skin, shirt, sleeves or
+bare forearms, trousers and boots (shaders/person.gdshader colours the body by the bone each point moves with), hair,
+beard, scars, now and then an eyepatch, and a circlet for lords. Villagers are seldom scarred and wear homespun,
+soldiers have seen a fight or two, lords most of them, and are greyer, in good cloth. `rig_folk` gives each folk its
+own skins, hair and beards (green orcs with tusks, goblins with pointed ears, dwarves always bearded, fair elves), and
+`rig_hair`, `rig_beardless` and `rig_bare` set them for a whole kind: shieldmaidens in braids, berserkers bare-chested.
+A helmet hides the hair but not the beard or a braid. The parts are made by tools/build_people.gd, into
+art/models/people.
 Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
 archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from
@@ -833,7 +860,10 @@ instead: a rampart's walkway is 3.6 m up (`RAMPART_TOP`), as high as its stairs 
 navmesh allows; ladders reach the walls, and a siege tower stands a little above them.
 
 Some models are made in Blender instead, at full size: the Siege Ram and Catapult; the caravan, siege ladder, siege tower,
-steam cannon, cauldron of boiling oil and ballista tower, from `art/blender/siege.py`; the plain House and its rows, from
+steam cannon, mantlet, trebuchet, cauldron of boiling oil, and the wall fittings (arrow, crossbow and ballista towers, the
+wall catapult's mangonel and the archer posts' hoardings, with their rows), from `art/blender/siege.py`; the Siege Works,
+from `art/blender/siege_works.py`; the gates (timber, stone and fortified, alone or in rows, with their leaves) and the rampart gatehouse, from
+`art/blender/gates.py`; the traps (the pit, the line and the hanging log), from `art/blender/traps.py`; the plain House and its rows, from
 `art/blender/house.py`; the Keep, Tavern, Market, Smithy, Barracks, Stable and Mill, from `art/blender/town_buildings.py`; and the boats (fishing
 skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
 whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.

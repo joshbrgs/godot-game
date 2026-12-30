@@ -394,7 +394,7 @@ func _secede(keep: Building, seat: int) -> void:
 		var share := account.stock(kind) * part
 		account.add(kind, -share)
 		_game.economy.account(seat).add(kind, maxf(share, DOWRY))
-	var door := _game.navigation.closest_point(keep.approach_point(keep.global_position + Vector3.BACK * 20.0, 2.0))
+	var door := _game.navigation.closest_point(keep.door(2.0))
 	for data: UnitData in [_game.worker, _game.worker, _game.soldier, _game.soldier]:
 		_game.entities.spawn_unit(_game.own_unit(data, seat), seat, _game.navigation.closest_point(door + Vector3(randf_range(-4, 4), 0, randf_range(0, 4))))
 	for building in land:

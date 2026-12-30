@@ -1,11 +1,9 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 
-[ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_3.png" id="icon_3"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_2.png" id="icon_2"]
 [ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_1.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_1.res" id="barracks_0"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_2.res" id="barracks_1"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_3.res" id="barracks_2"]
 [ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
@@ -13,9 +11,6 @@
 [ext_resource type="Resource" path="res://data/units/soldier.tres" id="31"]
 [ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
 [ext_resource type="Resource" path="res://data/units/ironguard.tres" id="51"]
-[ext_resource type="Resource" path="res://data/units/ram.tres" id="52"]
-[ext_resource type="Resource" path="res://data/units/catapult.tres" id="53"]
-[ext_resource type="Resource" path="res://data/units/siege_tower.tres" id="54"]
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
@@ -36,26 +31,11 @@ time = 20.0
 health_bonus = 0.25
 trains = Array[ExtResource("30")]([ExtResource("51")])
 
-[sub_resource type="Resource" id="tier_cost_3"]
-script = ExtResource("20")
-gold = 350
-wood = 0
-
-[sub_resource type="Resource" id="tier_3"]
-script = ExtResource("40")
-cost = SubResource("tier_cost_3")
-display_name = "Siege Works"
-icon = ExtResource("icon_3")
-time = 30.0
-base_tier = 2
-health_bonus = 0.25
-trains = Array[ExtResource("30")]([ExtResource("52"), ExtResource("53"), ExtResource("54")])
-
 [resource]
 script = ExtResource("1")
 id = &"barracks"
 display_name = "Barracks"
-description = "Trains those who fight hand to hand, and builds siege engines later on."
+description = "Trains those who fight hand to hand. Siege engines come from a Siege Works."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 2)
@@ -66,5 +46,5 @@ max_unevenness = 1.0
 garrison = 4
 cost = SubResource("cost")
 trains = Array[ExtResource("30")]([ExtResource("31")])
-upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
-models = Array[Mesh]([ExtResource("barracks_0"), ExtResource("barracks_1"), ExtResource("barracks_2")])
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("barracks_0"), ExtResource("barracks_1")])

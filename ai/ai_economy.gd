@@ -203,7 +203,8 @@ func _add_upgrades(options: Array[Option]) -> void:
 		var score := 0.0
 		match building.data.id:
 			&"keep": score = 0.6 if second else 0.52
-			&"barracks": score = 0.66 if second else 0.56
+			&"barracks": score = 0.66
+			&"siege_works": score = 0.55 if second else 0.5
 			&"market": score = 0.54
 			&"archery_range": score = 0.55 if second else 0.5
 			&"smithy": score = (0.52 if second else 0.47) + (0.1 if _are_smiths() else 0.0)
@@ -363,6 +364,10 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.7 if _are_smiths() else 0.58, &"smithy", _place_in_base)
 	if _count(&"stable") < 1 and barracks >= 1 and markets >= 2:
 		_add_building(options, 0.57, &"stable", _place_in_base)
+	# Engines to break walls with, once a Stronghold allows them.
+	var works := _ai.game.get_building_data(&"siege_works")
+	if works and _count(&"siege_works") < 1 and barracks >= 1 and markets >= 2 and economy.base_tier(_ai.player_id) >= works.base_tier:
+		_add_building(options, 0.56, &"siege_works", _place_in_base)
 	var trees: Variant = _nearest_trees()
 	if trees != null and _walk_from(trees) > LONG_WALK:
 		_add_building(options, 0.86, &"lumber_yard", _place_near_trees)

@@ -14,15 +14,15 @@ ore = 50
 script = ExtResource("2")
 stat = 0
 amount = 0.25
-applies_to = Array[StringName]([&"ram", &"catapult"])
+applies_to = Array[StringName]([&"ram", &"catapult", &"trebuchet"])
 
 [resource]
 script = ExtResource("1")
 id = &"siegecraft"
 display_name = "Siegecraft"
 description = "Siege damage +25%"
-building = &"barracks"
-tier = 3
+building = &"siege_works"
+tier = 1
 shared = true
 cost = SubResource("cost")
 time = 35.0

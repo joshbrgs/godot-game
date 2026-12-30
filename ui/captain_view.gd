@@ -133,11 +133,12 @@ func _process(delta: float) -> void:
 		var parts := PackedStringArray(["%s, %s" % [unit.squad.rank_name(), unit.data.display_name], "%d of %d" % [unit.squad.alive, unit.squad.size]])
 		var led := captain.led()
 		if led:
-			var kind := led.attack_in_hand().kind if led.attack_in_hand() else unit.data.attack.kind
+			var kind := led.attack_in_hand().kind if led.attack_in_hand() else unit.data.attack.kind if unit.data.attack else AttackData.Kind.BLADE
 			if led.is_serving():
-				var engine := captain.engine()
+				var engine := captain.engine() if captain.engine() else unit if unit.data.is_boat else null
 				parts = PackedStringArray([engine.data.display_name if engine else led.post().title()])
-				parts.append("Loading" if led.ready_in() > 0.0 else "Ready")
+				if engine == null or engine.data.attack:
+					parts.append("Loading" if led.ready_in() > 0.0 else "Ready")
 				if engine:
 					parts.append("%d%%" % roundi(engine.health.fraction() * 100))
 			elif unit.relic and unit.relic.kind == kind:

@@ -31,20 +31,33 @@ func test_upgrade_unlocks_units() -> void:
 
 
 func test_keep_tier_gates_and_rewards() -> void:
-	var barracks := _finished(&"barracks", Vector3(8, 0, -4))
-	barracks.upgrader.finish_tier()
-	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
+	var data := game.get_building_data(&"siege_works")
+	var cell := game.placement.cells_at(data, Vector3(10, 0, -6), 0).position
+	game.commands.submit(BuildCommand.new(0, _ids(&"worker"), data.id, cell))
 	await _ticks(2)
-	_check(not barracks.upgrader.is_upgrading(), "Siege Works needs a Stronghold")
+	_check(not _any(&"siege_works"), "a Siege Works needs a Stronghold")
 	var keep := game.economy.nearest_drop_off(0, Vector3.ZERO)
 	var workers := game.economy.worker_limit(0)
 	var housing := game.economy.population_cap(0)
 	keep.upgrader.finish_tier()
 	_check(game.economy.worker_limit(0) == workers + 2, "room for more workers")
 	_check(game.economy.population_cap(0) == housing + 10, "and more population")
-	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
+	game.commands.submit(BuildCommand.new(0, _ids(&"worker"), data.id, cell))
 	await _ticks(2)
-	_check(barracks.upgrader.is_upgrading(), "Siege Works can start")
+	_check(_any(&"siege_works"), "now one can be put up")
+	var works := _finished(&"siege_works", Vector3(-10, 0, 8))
+	_check(works.producer != null and works.data.trains.any(func(u: UnitData) -> bool: return u.id == &"ram"), "it trains rams")
+	game.commands.submit(TrainCommand.new(0, works.entity_id, &"trebuchet"))
+	await _ticks(2)
+	_check(works.producer.queue().is_empty(), "but no trebuchets yet")
+	works.upgrader.finish_tier()
+	game.commands.submit(UpgradeCommand.new(0, works.entity_id))
+	await _ticks(2)
+	_check(not works.upgrader.is_upgrading(), "the Trebuchet Yard needs a Citadel")
+	keep.upgrader.finish_tier()
+	game.commands.submit(UpgradeCommand.new(0, works.entity_id))
+	await _ticks(2)
+	_check(works.upgrader.is_upgrading(), "and can start once there is one")
 
 
 func test_upgrade_pauses_training_and_can_be_cancelled() -> void:
@@ -141,7 +154,7 @@ func test_a_keep_can_learn_to_shoot() -> void:
 
 
 func test_technologies_are_sound() -> void:
-	var ids: Array[StringName] = [&"worker", &"soldier", &"archer", &"rider", &"ironguard", &"ram", &"stormcaller", &"sellsword", &"catapult", &"siege_tower", &"mender", &"militia"]
+	var ids: Array[StringName] = [&"worker", &"soldier", &"archer", &"rider", &"ironguard", &"ram", &"stormcaller", &"sellsword", &"catapult", &"siege_tower", &"mender", &"militia", &"mantlet", &"trebuchet"]
 	var kinds: Dictionary[StringName, BuildingData] = {}
 	for data in game.get("_all_building_data").call():
 		kinds[data.id] = data
@@ -240,3 +253,7 @@ func test_spears_have_to_be_learned() -> void:
 	game.research.complete(0, game.research.get_technology(&"spears"))
 	_check(spearman in barracks.trainable() and spearman in other.trainable(), "then spears too, everywhere")
 	_check(other.producer.can_train(spearman), "ready to train")
+
+
+func _any(id: StringName) -> bool:
+	return game.entities.all_buildings().any(func(b: Building) -> bool: return b.data.id == id and b.owner_id == 0)

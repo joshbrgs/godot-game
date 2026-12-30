@@ -60,6 +60,7 @@ const THRUSTS: Dictionary[StringName, Transform3D] = {&"spear": Transform3D(Basi
 const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-0.09, 0.14, 0.0))
 ## Helmets face -z, and heads +z.
 const CAP := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+const PERSON := preload("res://shaders/person.gdshader")
 ## Weapons alone, made by tools/build_models.gd, by [member UnitData.weapon] and by the shield's gear id.
 const WEAPONS := "res://art/models/weapons/%s.res"
 const SHIELDS: Dictionary[StringName, String] = {&"round_shield": "shield", &"kite_shield": "kite", &"oathwall": "oathwall"}
@@ -68,6 +69,13 @@ const LEFT_HANDED: Array[StringName] = [&"bow"]
 
 ## Materials by team colour and cloth: the body, then the joints, in the team colour. Shared by all squads alike.
 static var _materials: Dictionary[String, Array] = {}
+## The body, in the colours of each person; see [Features] and shaders/person.gdshader.
+static var _person: ShaderMaterial
+## The rig's meshes, with the part of the body each point belongs to in its colour.
+static var _regioned: Dictionary[Mesh, Mesh] = {}
+## For hair, beards and scars, by colour, and for parts in their own colours (white).
+static var _tints: Dictionary[Color, StandardMaterial3D] = {}
+static var _parts: Dictionary[StringName, Mesh] = {}
 static var _prepared: Dictionary[PackedScene, bool] = {}
 ## Only for looks, so that the bodies don't draw from the global numbers the match itself uses.
 static var _looks := RandomNumberGenerator.new()
@@ -89,6 +97,8 @@ var _outfit := &""
 ## A tool of [HandTools] in the right hand instead of the weapon, or empty.
 var _tool := &""
 var _bodies: Array[Node3D] = []
+## How each of them looks, by their place in the squad.
+var _faces: Dictionary[int, Features] = {}
 var _players: Array[AnimationPlayer] = []
 var _meshes: Array[MeshInstance3D] = []
 ## Seconds until each one's single animation is over, or zero while it does what the others do.
@@ -155,7 +165,7 @@ func is_shown() -> bool:
 func corpse(index: int) -> Node3D:
 	if not _shown or index >= _bodies.size():
 		return null
-	var body := _make_body()
+	var body := _make_body(index)
 	_equip(body)
 	body.scale = _bodies[index].scale
 	body.rotation.y = PI
@@ -227,7 +237,7 @@ func _set_shown(value: bool) -> void:
 func _make_bodies() -> void:
 	var tallest := 0.0
 	for i in _squad.size:
-		var body := _make_body()
+		var body := _make_body(i)
 		_equip(body)
 		add_child(body)
 		_bodies.append(body)
@@ -249,12 +259,21 @@ func _make_bodies() -> void:
 	show_hidden(_hidden)
 
 
-func _make_body() -> Node3D:
+## The one at [param index], in their own looks.
+func _make_body(index: int) -> Node3D:
 	var body := _data.rig.instantiate() as Node3D
 	var materials := _materials_for(_team, _data.rig_cloth)
+	var look := _look_of(index)
+	body.set_meta(&"look", look)
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		mesh.mesh = _regioned_of(mesh.mesh, mesh.skin)
 		for surface in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(surface, materials[mini(surface, materials.size() - 1)])
+		mesh.set_instance_shader_parameter(&"skin", look.skin)
+		mesh.set_instance_shader_parameter(&"forearms", look.forearms)
+		mesh.set_instance_shader_parameter(&"shirt", look.shirt)
+		mesh.set_instance_shader_parameter(&"trousers", look.trousers)
+		mesh.set_instance_shader_parameter(&"boots", look.boots)
 	if not is_equal_approx(_data.rig_head, 1.0):
 		var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 		var head := skeleton.find_bone(HEAD)
@@ -284,8 +303,105 @@ func _equip(body: Node3D) -> void:
 		_attach(skeleton, LEFT_FOREARM, _shield, STRAP)
 	elif _data.rig_off_hand and not _tool and ResourceLoader.exists(WEAPONS % _data.rig_off_hand):
 		_attach(skeleton, LEFT_HAND, String(_data.rig_off_hand), LEFT_GRIP)
-	if _helmet:
+	if _wears_helmet():
 		_attach(skeleton, HEAD, "helmet", CAP)
+	if body.has_meta(&"look"):
+		_dress_head(skeleton, body.get_meta(&"look") as Features)
+
+
+## Lords go bareheaded, in their circlet.
+func _wears_helmet() -> bool:
+	return _helmet and not _data.is_lord
+
+
+## Whether something covers the hair: a helmet, or a hood or helm of their outfit.
+func _head_covered() -> bool:
+	return _wears_helmet() or Outfits.covers_head(_outfit, _data.rig_style)
+
+
+func _look_of(index: int) -> Features:
+	if not _faces.has(index):
+		var unit := _squad.get_parent() as Unit
+		_faces[index] = Features.roll(_data, unit.entity_id if unit else get_instance_id(), index)
+	return _faces[index]
+
+
+## Hair, beard, scars and the rest of their face; see [Features]. Hair that hangs down behind shows below a helmet.
+func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
+	if look.hair and (not _head_covered() or look.hair == &"hair_braid"):
+		_attach_part(skeleton, look.hair, _tint(look.hair_color), CAP)
+	if look.beard:
+		_attach_part(skeleton, look.beard, _tint(look.hair_color), CAP)
+	for part in look.folk_parts:
+		_attach_part(skeleton, part, _tint(look.skin if part == &"ears" else Color.WHITE), CAP)
+	for scar in look.scars:
+		_attach_part(skeleton, &"scar", _tint(look.scar_color), scar)
+	if look.eyepatch:
+		_attach_part(skeleton, &"eyepatch", _tint(Color.WHITE), CAP)
+	if look.circlet and not _head_covered():
+		_attach_part(skeleton, &"circlet", _tint(Color.WHITE), CAP)
+
+
+func _attach_part(skeleton: Skeleton3D, part: StringName, material: Material, where: Transform3D) -> void:
+	if not _parts.has(part):
+		_parts[part] = load(Features.PARTS % part) as Mesh
+	var shown := MeshInstance3D.new()
+	shown.mesh = _parts[part]
+	shown.material_override = material
+	_attach_node(skeleton, HEAD, shown, where)
+
+
+## Vertex colours times [param color]: white parts take it, coloured ones keep their own under white.
+static func _tint(color: Color) -> StandardMaterial3D:
+	if not _tints.has(color):
+		var tint := StandardMaterial3D.new()
+		tint.vertex_color_use_as_albedo = true
+		tint.albedo_color = color
+		tint.roughness = 0.85
+		_tints[color] = tint
+	return _tints[color]
+
+
+## A copy of the rig's mesh whose first surface, the body, says in its colour which part of the body each point is:
+## skin, forearms, shirt, trousers or boots, by the bone it moves with most. See shaders/person.gdshader.
+static func _regioned_of(mesh: Mesh, skin: Skin) -> Mesh:
+	if _regioned.has(mesh):
+		return _regioned[mesh]
+	var made := ArrayMesh.new()
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		if surface == 0 and skin:
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var per := bones.size() / maxi(points.size(), 1)
+			var colors := PackedColorArray()
+			colors.resize(points.size())
+			for i in points.size():
+				var most := 0
+				for k in per:
+					if weights[i * per + k] > weights[i * per + most]:
+						most = k
+				colors[i] = Color(_region_of(skin.get_bind_name(bones[i * per + most])) / 4.0, 0, 0)
+			arrays[Mesh.ARRAY_COLOR] = colors
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+				mesh.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		made.surface_set_name(surface, mesh.surface_get_name(surface))
+	_regioned[mesh] = made
+	return made
+
+
+## Skin (0), forearms, shirt, trousers or boots (4), by the name of a bone of the mannequin.
+static func _region_of(bone: String) -> int:
+	if bone.begins_with("lowerarm"):
+		return 1
+	if bone.begins_with("spine") or bone.begins_with("clavicle") or bone.begins_with("upperarm"):
+		return 2
+	if bone == "pelvis" or bone.begins_with("thigh") or bone.begins_with("calf"):
+		return 3
+	if bone.begins_with("foot") or bone.begins_with("ball"):
+		return 4
+	return 0
 
 
 func _attach(skeleton: Skeleton3D, bone: StringName, model: String, where: Transform3D) -> Node3D:
@@ -510,12 +626,14 @@ static func _mirrored(source: Animation, skeleton: Skeleton3D) -> Animation:
 	return mirrored
 
 
-static func _materials_for(team: Color, clothes: Color) -> Array:
-	var key := "%s %s" % [team.to_html(), clothes.to_html()]
+## The body, the same for everyone as their colours are their own, and the joints in the team colour.
+static func _materials_for(team: Color, _clothes: Color) -> Array:
+	var key := team.to_html()
 	if not _materials.has(key):
-		var cloth := StandardMaterial3D.new()
-		cloth.albedo_color = clothes
-		cloth.roughness = 0.9
+		if _person == null:
+			_person = ShaderMaterial.new()
+			_person.shader = PERSON
+		var cloth := _person
 		var joints := StandardMaterial3D.new()
 		joints.albedo_color = team
 		joints.roughness = 0.7

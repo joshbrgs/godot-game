@@ -200,6 +200,7 @@ func _start(settings: MatchSettings) -> void:
 	MatchSettings.current = settings
 	game = preload("res://maps/realm.tscn").instantiate()
 	add_child(game)
+	controller = game.get_node("PlayerController")
 	for ai in game.ai_players():
 		ai.set_physics_process(false)
 	await _navmesh_settled()
@@ -208,6 +209,61 @@ func _start(settings: MatchSettings) -> void:
 	for id in _ids(&"soldier"):
 		game.entities.remove(id)
 	await _ticks(2)
+
+
+
+func test_boats_ride_the_swell_and_leave_a_wake() -> void:
+	var from := _off(game.plan.starts[0])
+	var ship := _spawn(&"warship", from)
+	var motion: BoatMotion = ship.get_node(^"BoatMotion")
+	var wake: GPUParticles3D = motion.get_child(0)
+	var heights := PackedFloat32Array()
+	for i in 30:
+		await get_tree().process_frame
+		heights.append(ship.squad.position.y)
+	_check(Array(heights).max() - Array(heights).min() > 0.01, "it rises and falls lying still")
+	_check(not wake.emitting, "and leaves no wake")
+	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ship.entity_id]), game.plan.starts[1]))
+	await _until(func() -> bool: return wake.emitting, 20.0)
+	_check(wake.emitting, "but it does once under way (it went %.1f m)" % _flat_distance(ship.global_position, from))
+	_check(is_zero_approx(ship.rotation.x) and is_zero_approx(ship.rotation.z), "only its looks rock, not the unit")
+
+func test_captain_takes_the_helm() -> void:
+	var start := game.plan.starts[0]
+	var ship := _spawn(&"warship", _off(start))
+	var shore := game.navigation.closest_point(ship.global_position)
+	ship.global_position = game.water.closest(shore, game.water.main_body())
+	var squad := _spawn(&"soldier", game.navigation.closest_point(ship.global_position))
+	var squad_id := squad.entity_id
+	var captain := controller.captain
+	captain.take_over(squad)
+	await _ticks(8)
+	var hand := captain.at_hand()
+	_check(not hand.is_empty() and "helm" in hand[0], "the ship is at hand from the shore")
+	hand[1].call()
+	await _ticks(8)
+	_check(game.entities.get_unit(squad_id) == null and ship.passengers.size() == 1, "the squad goes aboard")
+	_check(captain.unit() == ship and ship.led() != null and captain.weapon() == &"", "and one steers the ship")
+	var from := ship.global_position
+	var heading := ship.rotation.y
+	Input.action_press(&"cam_up")
+	Input.action_press(&"cam_right")
+	await _ticks(90)
+	Input.action_release(&"cam_up")
+	Input.action_release(&"cam_right")
+	_check(((ship.global_position - from) * Vector3(1, 0, 1)).length() > 1.0, "it gets under way")
+	_check(absf(angle_difference(heading, ship.rotation.y)) > 0.2, "and turns to starboard")
+	_check(captain.global_position.y > ship.global_position.y + 1.0, "one stands on deck")
+	# Back to the shore, and off.
+	ship.global_position = game.water.closest(shore, game.water.main_body())
+	await _ticks(5)
+	hand = captain.at_hand()
+	_check(hand[0] == "go ashore", "the shore is near")
+	hand[1].call()
+	await _ticks(12)
+	_check(game.entities.get_unit(squad_id) != null and captain.unit().entity_id == squad_id and ship.led() == null, "the squad lands, and one is with them")
+	await _ticks(10)
+	_check(captain.unit() != null and captain.led() != null, "still leading them")
 
 
 func _spawn(id: StringName, at: Variant, owner_id := 0) -> Unit:

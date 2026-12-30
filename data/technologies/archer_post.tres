@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_post_1.res" id="r1"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_post_2.res" id="r2"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_post_3.res" id="r3"]
-[ext_resource type="Texture2D" path="res://art/icons/buildings/archer_post.png" id="icon"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/archer_post.res" id="model"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_hoarding_1.res" id="r1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_hoarding_2.res" id="r2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/joined/archer_hoarding_3.res" id="r3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archer_hoarding.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archer_hoarding.res" id="model"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 

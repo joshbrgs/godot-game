@@ -37,8 +37,10 @@ func test_turning_does_not_turn_the_squad() -> void:
 	for i in 15:
 		_steer(unit, Vector3.ZERO, i * 0.4)
 		await _ticks(1)
-	var moved: float = range(5).map(func(i: int) -> float: return (before[i] as Vector3).distance_to(_company(unit).mates[i].at)).max()
-	_check(moved < 0.6, "they stay where they are, %.2f" % moved)
+	var moved := range(5).map(func(i: int) -> float: return (before[i] as Vector3).distance_to(_company(unit).mates[i].at))
+	moved.sort()
+	# One or two may be stretching their legs just then. Turning along would move them all.
+	_check(moved[2] < 0.6 and moved[4] < 2.0, "they stay where they are, %s" % [moved])
 
 
 func test_they_keep_up_but_not_in_step() -> void:

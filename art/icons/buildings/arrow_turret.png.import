@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cecha3d70uaux"
-path="res://.godot/imported/barracks_3.png-1cf2f8c39c8986854488a36024fd4c2a.ctex"
+uid="uid://cdr04vsd5x0od"
+path="res://.godot/imported/arrow_turret.png-96c0a94fe4c1ff1d582abf8d58950f4c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/buildings/barracks_3.png"
-dest_files=["res://.godot/imported/barracks_3.png-1cf2f8c39c8986854488a36024fd4c2a.ctex"]
+source_file="res://art/icons/buildings/arrow_turret.png"
+dest_files=["res://.godot/imported/arrow_turret.png-96c0a94fe4c1ff1d582abf8d58950f4c.ctex"]
 
 [params]
 

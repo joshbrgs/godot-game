@@ -30,17 +30,17 @@ PALETTE = {
     "pale_stone": ("a5a6a3", "STONE", False, 0.9, 0.0),
     "dark_stone": ("5d6066", "STONE", False, 0.9, 0.0),
     "canvas": ("d6ccb0", "CANVAS", False, 0.9, 0.0),
-    "cloth": ("b9ad92", "PLAIN", False, 0.9, 0.0),
-    "rope": ("a8996e", "PLAIN", False, 0.9, 0.0),
-    "hide": ("7a5238", "PLAIN", False, 0.8, 0.0),
-    "dark_hide": ("55392a", "PLAIN", False, 0.8, 0.0),
-    "leather": ("6b4a33", "PLAIN", False, 0.7, 0.0),
+    "cloth": ("b9ad92", "CLOTH", False, 0.9, 0.0),
+    "rope": ("a8996e", "ROPE", False, 0.9, 0.0),
+    "hide": ("7a5238", "LEATHER", False, 0.8, 0.0),
+    "dark_hide": ("55392a", "LEATHER", False, 0.8, 0.0),
+    "leather": ("6b4a33", "LEATHER", False, 0.7, 0.0),
     "horn": ("dcd8cc", "PLAIN", False, 0.6, 0.0),
     "skin": ("c99a78", "PLAIN", False, 0.8, 0.0),
-    "thatch": ("9c8350", "PLAIN", False, 0.9, 0.0),
-    "iron": ("7d858c", "PLAIN", False, 0.45, 0.8),
-    "dark_iron": ("4b5157", "PLAIN", False, 0.5, 0.8),
-    "steel": ("a7b0b8", "PLAIN", False, 0.35, 0.9),
+    "thatch": ("9c8350", "THATCH", False, 0.9, 0.0),
+    "iron": ("7d858c", "IRON", False, 0.45, 0.8),
+    "dark_iron": ("4b5157", "IRON", False, 0.5, 0.8),
+    "steel": ("a7b0b8", "IRON", False, 0.35, 0.9),
     "bronze": ("a9793f", "PLAIN", False, 0.4, 0.85),
     "pale_bronze": ("c7975a", "PLAIN", False, 0.35, 0.85),
     "gold": ("d6a53c", "PLAIN", False, 0.35, 0.9),
@@ -49,6 +49,8 @@ PALETTE = {
     "hollow": ("1d1a18", "PLAIN", False, 0.9, 0.0),
     "team": ("e0e0e0", "PLAIN", True, 0.9, 0.0),
     "team_dark": ("bdbdbd", "PLAIN", True, 0.9, 0.0),
+    "shingles": ("5e4c3b", "SHINGLES", False, 0.9, 0.0),
+    "team_shingles": ("c4c4c4", "SHINGLES", True, 0.9, 0.0),
 }
 
 
@@ -71,6 +73,8 @@ def materials():
             m["skarnhold_team"] = True
         if surface != "PLAIN":
             m["skarnhold_surface"] = surface
+        elif "skarnhold_surface" in m:
+            del m["skarnhold_surface"]
         made[name] = m
     return made
 
@@ -146,6 +150,15 @@ def wheel(name, centre, r, width, M, spokes=8, tyre=True):
     rod(f"{name}_hub", c - Vector((width * 0.75, 0, 0)), c + Vector((width * 0.75, 0, 0)), r * 0.2, M["dark_wood"], 8)
     rod(f"{name}_cap", c + Vector((width * 0.7 * (1 if c.x > 0 else -1), 0, 0)), c + Vector((width * 0.9 * (1 if c.x > 0 else -1), 0, 0)),
         r * 0.13, M["dark_iron"], 8)
+
+
+def pyramid(name, base, half, height, material):
+    """A four-sided roof standing on base (its middle), square to the axes."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=half * math.sqrt(2), radius2=0.0, depth=height)
+    bmesh.ops.rotate(bm, matrix=Euler((0, 0, math.pi / 4)).to_matrix(), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=Vector(base) + Vector((0, 0, height / 2)), verts=bm.verts)
+    return _from_bm(name, bm, material)
 
 
 def parted(obj, part, pivot_y, pivot_z, swing):
@@ -454,7 +467,8 @@ def cauldron(M):
         box(f"arm_strut_{s}", (0.08, 0.08, 0.9), (0.95 * s, 1.6, 1.3), M["dark_iron"], rot=(-40, 0, 0))
     box("cross_beam", (2.1, 0.14, 0.14), (0, 2.6, 1.7), M["dark_iron"])
     box("back_beam", (2.0, 0.14, 0.14), (0, 1.35, 1.7), M["dark_wood"])
-    # The pot, tipped outwards, brimming with oil.
+    # The pot, tipped outwards, brimming with oil. It tips over its lugs when it pours (ARM).
+    before = {o.name for o in bpy.data.objects}
     tip = math.radians(16)
     centre = Vector((0, 2.25, 0.85))
     up = Vector((0, math.sin(tip), math.cos(tip)))
@@ -465,8 +479,13 @@ def cauldron(M):
     for s in (-1, 1):
         lug = centre + up * 0.1 + Vector((0.62 * s, 0, 0))
         rod(f"lug_{s}", lug, lug + Vector((0.12 * s, 0, 0)), 0.06, M["dark_iron"], 6)
-        rod(f"chain_{s}", lug + Vector((0.08 * s, 0, 0)), (0.95 * s - 0.1 * s, 2.25, 1.62), 0.025, M["iron"], 4)
     rod("pour_lip", centre + up * 0.33 + Vector((0, 0.55, 0)), centre + up * 0.25 + Vector((0, 0.78, -0.05)), 0.08, M["dark_iron"], 5, r2=0.04)
+    hinge = centre + up * 0.1
+    # Blender's y is the game's -z; a negative swing turns the top outwards.
+    parted(join(made_since(before), "pot"), "ARM", hinge.z, -hinge.y, -0.9)
+    for s in (-1, 1):
+        lug = centre + up * 0.1 + Vector((0.62 * s, 0, 0))
+        rod(f"chain_{s}", lug + Vector((0.08 * s, 0, 0)), (0.95 * s - 0.1 * s, 2.25, 1.62), 0.025, M["iron"], 4)
     rod("tip_chain", centre - up * 0.3 + Vector((0, -0.4, 0)), (0, 1.35, 1.62), 0.02, M["iron"], 4)
     # The winch that tips it.
     rod("winch", (-0.6, 1.35, 1.05), (0.6, 1.35, 1.05), 0.09, M["wood"], 8)
@@ -535,6 +554,269 @@ def ballista_tower(M):
         rod(f"spare_head_{k}", (0.32 + k * 0.12, -0.72, 1.1), (0.32 + k * 0.12, -0.71, 1.24), 0.045, M["steel"], 4, r2=0.0)
 
 
+
+def mantlet(M):
+    """A great wheeled shield of planks and hides that bowmen and the like push before them: those close behind it are
+    safe from most arrows. It leans back a little, so that what is shot at it glances off."""
+    lean = math.radians(12)
+    up = Vector((0, -math.sin(lean), math.cos(lean)))
+    foot = Vector((0, 0.25, 0.15))
+    width, height = 2.3, 1.95
+    planks = 7
+    for i in range(planks):
+        x = -width / 2 + (i + 0.5) * width / planks
+        centre = foot + up * (height / 2) + Vector((x, 0, 0))
+        box(f"plank_{i}", (width / planks - 0.02, 0.08, height + 0.08 * (i % 2)), centre, M["wood"] if i % 2 else M["light_wood"], rot=(math.degrees(lean), 0, 0))
+    for t in (0.2, 0.55, 0.9):
+        box(f"band_{t}", (width + 0.04, 0.04, 0.07), foot + up * (height * t) + Vector((0, 0.05, 0)), M["dark_iron"], rot=(math.degrees(lean), 0, 0))
+    # Hides over the middle in the owner's colour, and slits to look through.
+    for k, x in enumerate((-0.62, 0.62)):
+        sheet(f"hide_{k}", lambda u, v, x=x: foot + up * (0.25 + 1.1 * v) + Vector((x + (u - 0.5) * 0.75, 0.07 + 0.02 * math.sin(math.pi * u), 0)), 3, 4, M["team"])
+    for k, x in enumerate((-0.35, 0.35)):
+        box(f"slit_{k}", (0.24, 0.1, 0.06), foot + up * 1.55 + Vector((x, 0.01, 0)), M["hollow"], rot=(math.degrees(lean), 0, 0))
+    # Iron spikes along the top, and arrows stuck in the face.
+    for k in range(7):
+        tip = foot + up * (height + 0.05) + Vector((-0.96 + 0.32 * k, 0, 0))
+        rod(f"spike_{k}", tip, tip + up * 0.16, 0.03, M["dark_iron"], 4, r2=0.0)
+    for k, (x, t) in enumerate(((-0.9, 0.7), (0.1, 0.45), (0.8, 0.85), (0.4, 1.2))):
+        at = foot + up * t + Vector((x, 0.06, 0))
+        rod(f"stuck_{k}", at, at + Vector((0.05 * (k - 1.5), 0.45, -0.1)), 0.012, M["light_wood"], 3)
+        box(f"stuck_fletch_{k}", (0.005, 0.09, 0.05), at + Vector((0.05 * (k - 1.5), 0.42, -0.1)), M["white"] if "white" in M else M["cloth"])
+    # Wheels at the foot, a prop behind, and handles to push it by.
+    for s in (-1, 1):
+        wheel(f"wheel_{'L' if s < 0 else 'R'}", (s * 1.05, 0.0, 0.32), 0.32, 0.1, M, spokes=6)
+        rod(f"prop_{s}", foot + up * 1.2 + Vector((s * 0.8, -0.05, 0)), (s * 0.8, -0.9, 0.0), 0.05, M["dark_wood"], 4)
+        rod(f"handle_{s}", foot + up * 0.95 + Vector((s * 0.45, -0.06, 0)), (s * 0.45, -0.75, 0.95), 0.035, M["dark_wood"], 4)
+    rod("axle", (-1.1, 0.0, 0.32), (1.1, 0.0, 0.32), 0.05, M["dark_iron"], 6)
+    box("sill", (width + 0.1, 0.18, 0.14), foot + Vector((0, 0, -0.02)), M["dark_wood"])
+
+
+def trebuchet(M):
+    """A counterweight trebuchet on a long wheeled bed: two towers carry the axle three metres up; the long arm lies
+    cocked back with its sling in the trough, the weight box high at the front. The arm swings over when it throws."""
+    axle_z = 3.0
+    for s in (-1, 1):
+        box(f"bed_{s}", (0.22, 4.6, 0.24), (s * 0.62, -0.2, 0.42), M["dark_wood"])
+        for y in (-2.0, -0.2, 1.6):
+            wheel(f"wheel_{s}_{y}", (s * 0.85, y, 0.32), 0.3, 0.1, M, spokes=6)
+        box(f"tower_{s}", (0.2, 0.22, axle_z - 0.4), (s * 0.6, 0.0, 0.42 + (axle_z - 0.4) / 2), M["wood"])
+        for t in (-1, 1):
+            rod(f"strut_{s}_{t}", (s * 0.6, t * 1.55, 0.5), (s * 0.6, 0.0, axle_z - 0.1), 0.08, M["dark_wood"], 4)
+        rod(f"brace_{s}", (s * 0.6, -1.0, 1.15), (s * 0.6, 1.0, 1.15), 0.06, M["dark_wood"], 4)
+        box(f"bearing_{s}", (0.26, 0.3, 0.24), (s * 0.6, 0.0, axle_z), M["dark_iron"])
+        # Pennants on the towers.
+        rod(f"pole_{s}", (s * 0.6, 0.0, axle_z + 0.12), (s * 0.6, 0.0, axle_z + 1.2), 0.025, M["dark_wood"], 4)
+        sheet(f"pennant_{s}", lambda u, v, s=s: Vector((s * 0.6 + 0.02 * math.sin(v * 5), -0.05 - 0.55 * u, axle_z + 1.15 - 0.35 * v * (1 - 0.5 * u))), 3, 2, M["team"])
+    for y in (-2.3, 1.9):
+        box(f"bed_end_{y}", (1.46, 0.22, 0.2), (0, y, 0.42), M["dark_wood"])
+    for z in (1.15, 2.2):
+        box(f"tie_{z}", (1.4, 0.14, 0.14), (0, 0.45, z), M["dark_wood"])
+    # The trough the sling lies in, and the windlass that hauls the arm down.
+    box("trough", (0.4, 1.6, 0.12), (0, -1.6, 0.6), M["light_wood"])
+    for s in (-1, 1):
+        box(f"trough_side_{s}", (0.05, 1.6, 0.14), (s * 0.2, -1.6, 0.68), M["wood"])
+    rod("windlass", (-0.5, -1.2, 0.75), (0.5, -1.2, 0.75), 0.1, M["wood"], 8)
+    for s in (-1, 1):
+        rod(f"windlass_spoke_{s}", (s * 0.52, -1.2, 0.45), (s * 0.52, -1.2, 1.05), 0.03, M["dark_wood"], 4)
+    rod("axle", (-0.75, 0.0, axle_z), (0.75, 0.0, axle_z), 0.09, M["dark_iron"], 8)
+    # The arm and all that swings with it.
+    before = {o.name for o in bpy.data.objects}
+    rest = math.radians(36)
+    back = Vector((0, -math.cos(rest), -math.sin(rest)))
+    pivot = Vector((0, 0, axle_z))
+    tip = pivot + back * 3.4
+    rod("arm", pivot - back * 1.25, tip, 0.13, M["light_wood"], 6, r2=0.07)
+    for k in range(4):
+        at = pivot + back * (0.5 + 0.7 * k)
+        rod(f"arm_band_{k}", at - back * 0.04, at + back * 0.04, 0.15 - 0.012 * k, M["dark_iron"], 6)
+    hang = pivot - back * 1.25
+    rod("hanger", hang, hang + Vector((0, 0, -0.35)), 0.06, M["dark_iron"], 4)
+    box("weight", (0.9, 0.85, 0.8), hang + Vector((0, 0, -0.78)), M["wood"])
+    for s in (-1, 1):
+        box(f"weight_strap_{s}", (0.94, 0.08, 0.84), hang + Vector((0, s * 0.25, -0.78)), M["dark_iron"])
+        box(f"weight_face_{s}", (0.04, 0.4, 0.5), hang + Vector((s * 0.46, 0, -0.78)), M["team"])
+    ball("stones", 0.35, hang + Vector((0, 0, -0.36)), M["stone"], 1, scale=(1.2, 1.1, 0.4))
+    stone_at = Vector((0, -1.95, 0.85))
+    rod("sling_a", tip, stone_at + Vector((0.12, 0, 0.1)), 0.015, M["rope"], 3)
+    rod("sling_b", tip, stone_at + Vector((-0.12, 0, 0.1)), 0.015, M["rope"], 3)
+    ball("pouch", 0.2, stone_at, M["leather"], 1, scale=(1.1, 1.3, 0.6))
+    ball("stone", 0.2, stone_at + Vector((0, 0, 0.08)), M["stone"], 1)
+    parted(join(made_since(before), "arm"), "ARM", axle_z, 0.0, -2.4)
+
+
+# Wall fittings: zero is the top of a wall (a 2 m cell) or a rampart's walkway (a 4 m section) --------------------
+
+
+def _stone_platform(M, mat="pale_stone"):
+    box("platform", (2.1, 2.1, 0.2), (0, 0, 0.1), M["dark_stone"])
+    for s in (-1, 1):
+        box(f"parapet_x_{s}", (2.1, 0.14, 0.5), (0, 0.98 * s, 0.45), M[mat])
+        box(f"parapet_y_{s}", (0.14, 2.1, 0.5), (0.98 * s, 0, 0.45), M[mat])
+
+
+def arrow_turret(M):
+    """A timber hoarding on the wall for archers: posts on a parapet, a gallery rail with shutters, and a steep roof in
+    the owner's colour. Quivers of arrows wait inside."""
+    _stone_platform(M, "stone")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(f"post_{sx}{sy}", (0.14, 0.14, 1.75), (sx * 0.9, sy * 0.9, 0.2 + 0.875), M["dark_wood"])
+            rod(f"knee_{sx}{sy}", (sx * 0.9, sy * 0.9, 1.5), (sx * 1.05, sy * 1.05, 1.95), 0.04, M["dark_wood"], 4)
+    for s in (-1, 1):
+        for axis in ("x", "y"):
+            size = (1.95, 0.08, 0.12) if axis == "x" else (0.08, 1.95, 0.12)
+            at = (0, s * 0.9, 1.0) if axis == "x" else (s * 0.9, 0, 1.0)
+            box(f"rail_{axis}_{s}", size, at, M["wood"])
+            # Shutters hinged at the top, propped half open.
+            for k in (-1, 1):
+                offset = (k * 0.45, s * 0.98, 1.6) if axis == "x" else (s * 0.98, k * 0.45, 1.6)
+                rot = (s * -25, 0, 0) if axis == "x" else (0, s * 25, 0)
+                box(f"shutter_{axis}_{s}_{k}", (0.6, 0.05, 0.4) if axis == "x" else (0.05, 0.6, 0.4), offset, M["light_wood"], rot=rot)
+    box("eaves", (2.2, 2.2, 0.12), (0, 0, 1.98), M["dark_wood"])
+    pyramid("roof", (0, 0, 2.02), 1.2, 1.15, M["team_shingles"])
+    rod("finial", (0, 0, 3.15), (0, 0, 3.5), 0.04, M["dark_iron"], 4)
+    sheet("flag", lambda u, v: Vector((0.02 * math.sin(u * 5), 0.04 + 0.45 * u, 3.47 - 0.22 * v * (1 - 0.4 * u))), 3, 2, M["team"])
+    for k, (x, y) in enumerate(((-0.5, -0.5), (0.55, -0.45))):
+        rod(f"quiver_{k}", (x, y, 0.2), (x, y, 0.7), 0.12, M["leather"], 8)
+        for i in range(4):
+            a = i * 1.6
+            rod(f"arrows_{k}_{i}", (x + 0.05 * math.cos(a), y + 0.05 * math.sin(a), 0.6), (x + 0.08 * math.cos(a), y + 0.08 * math.sin(a), 0.95), 0.012, M["light_wood"], 3)
+
+
+def crossbow_turret(M):
+    """A stone turret with slits on every side, a great crossbow on a swivel looking out of the front, and a timber
+    roof in the owner's colour."""
+    _stone_platform(M, "stone")
+    for s in (-1, 1):
+        for axis in ("x", "y"):
+            for k in (-1, 1):
+                size = (0.7, 0.3, 1.0) if axis == "x" else (0.3, 0.7, 1.0)
+                at = (k * 0.62, s * 0.82, 0.9) if axis == "x" else (s * 0.82, k * 0.62, 0.9)
+                box(f"wall_{axis}_{s}_{k}", size, at, M["stone"])
+            size = (0.5, 0.3, 0.35) if axis == "x" else (0.3, 0.5, 0.35)
+            box(f"sill_{axis}_{s}", size, (0, s * 0.82, 0.58) if axis == "x" else (s * 0.82, 0, 0.58), M["pale_stone"])
+            box(f"lintel_{axis}_{s}", size, (0, s * 0.82, 1.28) if axis == "x" else (s * 0.82, 0, 1.28), M["pale_stone"])
+    box("cornice", (1.9, 1.9, 0.14), (0, 0, 1.47), M["pale_stone"])
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(f"corbel_{sx}{sy}", (0.2, 0.2, 0.2), (sx * 0.95, sy * 0.95, 1.4), M["pale_stone"])
+    pyramid("roof", (0, 0, 1.54), 1.12, 1.0, M["team_shingles"])
+    rod("finial", (0, 0, 2.5), (0, 0, 2.85), 0.04, M["dark_iron"], 4)
+    # The crossbow, on a post, its bow showing through the front slit.
+    rod("swivel", (0, 0.1, 0.2), (0, 0.1, 0.8), 0.1, M["dark_wood"], 6)
+    box("stock", (0.14, 1.2, 0.12), (0, 0.35, 0.86), M["wood"])
+    rod("prod", (-0.55, 0.9, 0.9), (0.55, 0.9, 0.9), 0.04, M["steel"], 5)
+    for s in (-1, 1):
+        rod(f"string_{s}", (0.55 * s, 0.9, 0.9), (0, 0.0, 0.9), 0.01, M["rope"], 3)
+    rod("crank", (-0.15, -0.2, 0.84), (0.15, -0.2, 0.84), 0.04, M["dark_iron"], 4)
+    rod("quarrel", (0, 0.0, 0.94), (0, 1.0, 0.94), 0.018, M["light_wood"], 4)
+    rod("quarrel_head", (0, 1.0, 0.94), (0, 1.1, 0.94), 0.035, M["steel"], 4, r2=0.0)
+    for s in (-1, 1):
+        box(f"shield_{s}", (0.05, 0.45, 0.55), (s * 1.02, 0.0, 0.5), M["team"])
+
+
+def wall_mangonel(M):
+    """A raised floor over a rampart's walkway with a mangonel on it, its arm cocked and a stone in the cup; people walk
+    through below, between the posts. Banners in the owner's colour hang from the floor's edges."""
+    floor_z = 2.1
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(f"post_{sx}{sy}", (0.2, 0.2, floor_z), (sx * 1.72, sy * 1.72, floor_z / 2), M["dark_wood"])
+        rod(f"brace_{sx}", (sx * 1.72, -1.6, 0.9), (sx * 1.72, 1.6, 1.9), 0.06, M["dark_wood"], 4)
+        rod(f"brace_b_{sx}", (sx * 1.72, 1.6, 0.9), (sx * 1.72, -1.6, 1.9), 0.06, M["dark_wood"], 4)
+    for i in range(10):
+        y = -2.0 + (i + 0.5) * 0.4
+        box(f"floor_{i}", (4.1, 0.38, 0.12), (0, y, floor_z + 0.06), M["wood"] if i % 2 else M["light_wood"])
+    for s in (-1, 1):
+        box(f"joist_{s}", (4.2, 0.18, 0.2), (0, s * 1.72, floor_z - 0.08), M["dark_wood"])
+        box(f"rail_{s}", (4.1, 0.1, 0.4), (0, s * 2.0, floor_z + 0.32), M["light_wood"])
+        sheet(f"banner_{s}", lambda u, v, s=s: Vector(((u - 0.5) * 0.8, s * (2.08 + 0.02 * math.sin(v * 4)), floor_z - 0.1 - 0.95 * v * (1 - 0.3 * abs(u - 0.5) * 2))), 3, 4, M["team"])
+    # The mangonel: a frame, its skein of rope, the arm and the cup with a stone.
+    top = floor_z + 0.12
+    for s in (-1, 1):
+        box(f"frame_{s}", (0.18, 2.6, 0.22), (s * 0.55, 0.0, top + 0.11), M["dark_wood"])
+        rod(f"upright_{s}", (s * 0.55, 0.7, top + 0.2), (s * 0.55, 0.55, top + 1.6), 0.08, M["dark_wood"], 4)
+        rod(f"upright_back_{s}", (s * 0.55, -0.2, top + 0.2), (s * 0.55, 0.55, top + 1.6), 0.06, M["dark_wood"], 4)
+    box("stop_beam", (1.3, 0.18, 0.18), (0, 0.55, top + 1.6), M["dark_wood"])
+    box("stop_pad", (0.5, 0.14, 0.22), (0, 0.45, top + 1.57), M["leather"])
+    # The skein under the stop beam at the front. The arm rests up against the stop, as it is after a throw; it is
+    # hauled down to the back before each one (ARM, see Building), and the stone in its cup goes with it.
+    rod("skein", (-0.45, 0.35, top + 0.45), (0.45, 0.35, top + 0.45), 0.16, M["rope"], 8)
+    for side in (-1, 1):
+        rod(f"skein_cap_{side}", (side * 0.45, 0.35, top + 0.45), (side * 0.5, 0.35, top + 0.45), 0.2, M["dark_iron"], 8)
+    before = {o.name for o in bpy.data.objects}
+    arm_base = Vector((0, 0.35, top + 0.45))
+    cup = arm_base + Vector((0, 0.05, 1.08))
+    rod("arm", arm_base, cup, 0.07, M["light_wood"], 6)
+    rod("cup", cup + Vector((0, -0.05, 0.0)), cup + Vector((0, -0.2, 0.0)), 0.24, M["dark_wood"], 8, r2=0.3)
+    ball("stone", 0.2, cup + Vector((0, -0.26, 0.0)), M["stone"], 1)
+    # Down to the back, where it is loaded, is a turn of about 85 degrees about the skein.
+    parted(join(made_since(before), "arm"), "ARM", arm_base.z, -arm_base.y, 1.45)
+    rod("windlass", (-0.6, -1.45, top + 0.35), (0.6, -1.45, top + 0.35), 0.1, M["wood"], 8)
+    for side in (-1, 1):
+        rod(f"windlass_post_{side}", (side * 0.6, -1.45, top), (side * 0.6, -1.45, top + 0.45), 0.06, M["dark_wood"], 4)
+        rod(f"windlass_bar_{side}", (side * 0.66, -1.45, top + 0.1), (side * 0.66, -1.45, top + 0.6), 0.025, M["dark_iron"], 4)
+    rod("haul", (0, -1.45, top + 0.42), (0, -1.0, top + 0.2), 0.02, M["rope"], 3)
+    for k in range(3):
+        ball(f"spare_{k}", 0.2, (1.3 - 0.2 * k, -1.3 + 0.35 * k, top + 0.2), M["stone"], 1)
+
+
+def _hoarding_bay(M, x0, x1, tag):
+    """One bay of an archer hoarding along x, from x0 to x1: posts, a breastwork with gaps to shoot through, shields."""
+    tall = 2.5
+    for z in (-1, 1):
+        box(f"{tag}_beam_{z}", (x1 - x0 + 0.1, 0.2, 0.2), ((x0 + x1) / 2, 1.8 * z, tall), M["dark_wood"])
+        box(f"{tag}_breast_{z}", (x1 - x0, 0.12, 0.95), ((x0 + x1) / 2, 2.06 * z, 0.48), M["light_wood"])
+        n = max(int(round((x1 - x0) / 1.0)), 1)
+        for i in range(n):
+            x = x0 + (i + 0.5) * (x1 - x0) / n
+            box(f"{tag}_merlon_{z}_{i}", (0.5, 0.12, 0.55), (x, 2.06 * z, 1.23), M["wood"] if i % 2 else M["light_wood"])
+        for i in range(max(n // 2, 1)):
+            x = x0 + (i + 0.5) * (x1 - x0) / max(n // 2, 1)
+            rod(f"{tag}_shield_{z}_{i}", (x, 2.12 * z, 0.75), (x, 2.17 * z, 0.75), 0.34, M["team"] if i % 2 == 0 else M["team_dark"], 10)
+            ball(f"{tag}_boss_{z}_{i}", 0.07, (x, 2.19 * z, 0.75), M["iron"], 1)
+
+
+def archer_hoarding(M, goes_on=0):
+    """A roof for archers on a rampart section: a breastwork on both sides, a shingle roof in the owner's colour. Where
+    the row goes on (1: towards -x, 2: towards +x, 3: both) the roof runs to the edge and the end is left open."""
+    tall = 2.5
+    edge = 2.0
+    for z in (-1, 1):
+        for x in (-1.9, 0.0, 1.9):
+            box(f"post_{z}_{x}", (0.18, 0.18, tall), (x, 1.8 * z, tall / 2), M["dark_wood"])
+            rod(f"knee_{z}_{x}", (x, 1.8 * z, tall - 0.6), (x, 1.5 * z, tall - 0.05), 0.05, M["dark_wood"], 4)
+    _hoarding_bay(M, -edge, edge, "bay")
+    # A gabled roof across the walkway, its ridge along x.
+    x0 = -edge if goes_on & 1 else -edge - 0.25
+    x1 = edge if goes_on & 2 else edge + 0.25
+    rise = 1.35
+    for z in (-1, 1):
+        bm = bmesh.new()
+        a = bm.verts.new((x0, 0.0, tall + 0.18 + rise))
+        b = bm.verts.new((x1, 0.0, tall + 0.18 + rise))
+        c = bm.verts.new((x1, z * 2.35, tall + 0.1))
+        d = bm.verts.new((x0, z * 2.35, tall + 0.1))
+        bm.faces.new([a, b, c, d] if z > 0 else [d, c, b, a])
+        o = _from_bm(f"roof_{z}", bm, M["team_shingles"])
+        o.modifiers.new("Solidify", "SOLIDIFY").thickness = 0.12
+    box("ridge", (x1 - x0, 0.24, 0.14), ((x0 + x1) / 2, 0, tall + 0.18 + rise + 0.08), M["dark_wood"])
+    for side in (0, 1):
+        if goes_on & (1 << side):
+            continue
+        x = edge * (side * 2 - 1) * 0.99
+        for z in (-1, 1):
+            box(f"end_{side}_{z}", (0.12, 0.95, tall), (x, 1.4 * z, tall / 2), M["wood"])
+        box(f"end_beam_{side}", (0.16, 3.9, 0.24), (x, 0, tall), M["dark_wood"])
+        bm = bmesh.new()
+        tri = [bm.verts.new((x, -2.3, tall + 0.12)), bm.verts.new((x, 2.3, tall + 0.12)), bm.verts.new((x, 0, tall + 0.18 + rise))]
+        bm.faces.new(tri)
+        o = _from_bm(f"gable_{side}", bm, M["wood"])
+        o.modifiers.new("Solidify", "SOLIDIFY").thickness = 0.06
+        rod(f"pole_{side}", (x, 0, tall + rise + 0.2), (x, 0, tall + rise + 1.4), 0.04, M["dark_wood"], 4)
+        sheet(f"flag_{side}", lambda u, v, x=x: Vector((x + 0.02 * math.sin(u * 5), 0.04 + 0.55 * u, tall + rise + 1.35 - 0.3 * v * (1 - 0.4 * u))), 3, 2, M["team"])
+
+
 MODELS = {
     # Named apart from what tools/build_models.gd writes, so that running it again leaves these alone.
     "ox_wagon": ("units", caravan),
@@ -543,6 +825,16 @@ MODELS = {
     "steam_gun": ("units", steam_cannon),
     "oil_cauldron": ("buildings", cauldron),
     "wall_ballista": ("buildings", ballista_tower),
+    "mantlet": ("units", mantlet),
+    "trebuchet": ("units", trebuchet),
+    "arrow_turret": ("buildings", arrow_turret),
+    "crossbow_turret": ("buildings", crossbow_turret),
+    "wall_mangonel": ("buildings", wall_mangonel),
+    "archer_hoarding": ("buildings", archer_hoarding),
+    # Rows of archer hoardings, by where the row goes on (see Technology.row_models).
+    "joined/archer_hoarding_1": ("buildings", lambda M: archer_hoarding(M, 1)),
+    "joined/archer_hoarding_2": ("buildings", lambda M: archer_hoarding(M, 2)),
+    "joined/archer_hoarding_3": ("buildings", lambda M: archer_hoarding(M, 3)),
 }
 
 
@@ -559,7 +851,7 @@ def build(name, project=None):
     folder, make = MODELS[name]
     make(materials())
     if project:
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(project, "art", "blender", f"{name}.blend"))
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(project, "art", "blender", f"{name.replace('/', '_')}.blend"))
         bpy.ops.export_scene.gltf(filepath=os.path.join(project, "art", "models", folder, f"{name}.glb"), export_format="GLB",
                                   export_apply=True, export_yup=True, export_extras=True)
     return len(bpy.data.objects)

@@ -35,6 +35,7 @@ rig = ExtResource("rig")
 rig_cloth = Color(0.365, 0.376, 0.400, 1)
 rig_outfit = &"mail"
 rig_style = &"dwarf"
+rig_folk = &"dwarf"
 rig_build = Vector3(1.05, 0.68, 1.0)
 rig_head = 1.2
 weapon = &"hammer"

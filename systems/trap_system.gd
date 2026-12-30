@@ -27,12 +27,12 @@ const CAPTAINS_LUCK := 0.7
 ## For wagons and engines, of all they can take.
 const BREAKS := 0.45
 const HOLDS := 4.0
-const MODEL := preload("res://art/models/nature/trap.res")
+const MODEL := preload("res://art/models/nature/pit_trap.res")
 ## A log sweeps away more of them than a pit, but holds nobody for long.
 const SWEPT := 3
 const STAGGERS := 1.5
-const LINE := preload("res://art/models/nature/tripwire.res")
-const LOG := preload("res://art/models/nature/spiked_log.res")
+const LINE := preload("res://art/models/nature/trip_line.res")
+const LOG := preload("res://art/models/nature/hanging_log.res")
 ## The line goes from one tree to another that is so far away, and there have to be so many around.
 const GAP := Vector2(1.9, 4.6)
 const WOODS := 4

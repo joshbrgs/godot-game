@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/siege_works_1.png" id="icon"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/siege_works_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/siege_works_3.png" id="icon_3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/siege_works_1.res" id="model_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/siege_works_2.res" id="model_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/siege_works_3.res" id="model_3"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="30"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+[ext_resource type="Resource" path="res://data/units/ram.tres" id="ram"]
+[ext_resource type="Resource" path="res://data/units/mantlet.tres" id="mantlet"]
+[ext_resource type="Resource" path="res://data/units/catapult.tres" id="catapult"]
+[ext_resource type="Resource" path="res://data/units/siege_tower.tres" id="siege_tower"]
+[ext_resource type="Resource" path="res://data/units/trebuchet.tres" id="trebuchet"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 150
+wood = 250
+
+[sub_resource type="Resource" id="tier_cost_2"]
+script = ExtResource("20")
+gold = 200
+wood = 100
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_2")
+display_name = "Engine Yard"
+icon = ExtResource("icon_2")
+time = 25.0
+base_tier = 2
+health_bonus = 0.25
+trains = Array[ExtResource("30")]([ExtResource("catapult"), ExtResource("siege_tower")])
+
+[sub_resource type="Resource" id="tier_cost_3"]
+script = ExtResource("20")
+gold = 350
+wood = 150
+ore = 60
+
+[sub_resource type="Resource" id="tier_3"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_3")
+display_name = "Trebuchet Yard"
+icon = ExtResource("icon_3")
+time = 35.0
+base_tier = 3
+health_bonus = 0.25
+trains = Array[ExtResource("30")]([ExtResource("trebuchet")])
+
+[resource]
+script = ExtResource("1")
+id = &"siege_works"
+display_name = "Siege Works"
+description = "Wrights build rams and mantlets here, then catapults and siege towers, and at last trebuchets. Needs a Stronghold."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(3, 3)
+height = 5.5
+max_health = 1200.0
+build_time = 20.0
+max_unevenness = 1.0
+cost = SubResource("cost")
+base_tier = 2
+trains = Array[ExtResource("30")]([ExtResource("ram"), ExtResource("mantlet")])
+upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])
+models = Array[Mesh]([ExtResource("model_1"), ExtResource("model_2"), ExtResource("model_3")])

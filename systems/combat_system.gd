@@ -268,10 +268,10 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
 
 
-## Whether a siege tower of theirs is close enough to hide behind.
+## Whether a siege tower or mantlet of theirs is close enough to hide behind.
 func _is_behind_tower(unit: Unit) -> bool:
 	return units_near(unit.global_position, TOWER_SHELTERS).any(func(u: Unit) -> bool:
-		return u != unit and u.owner_id == unit.owner_id and u.data.scales_walls and not u.data.is_ladder())
+		return u != unit and u.owner_id == unit.owner_id and u.data.shelters)
 
 
 ## Whoever leads them learns from it, too.

@@ -88,7 +88,7 @@ func outside(point: Vector3) -> Vector3:
 
 
 func door_of(building: Building) -> Vector3:
-	return _game.navigation.closest_point(building.approach_point(building.global_position + Vector3.BACK * 20.0, 1.2))
+	return _game.navigation.closest_point(building.door(1.2))
 
 
 ## Whether there is no rock between two points in a mine or a temple. Everything is clear elsewhere.
