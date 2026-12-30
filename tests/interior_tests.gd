@@ -56,6 +56,22 @@ func test_nobody_walks_through_the_walls() -> void:
 		_check(absf(at.x) < 5.3 and absf(at.z) < 4.6, "inside after going %s (%s)" % [way, at])
 
 
+func test_rooms_are_furnished() -> void:
+	await _clear()
+	var inn := _build(&"tavern", 0, Vector3.ZERO)
+	await _navmesh_settled()
+	var captain := await _lead(&"soldier", 0, game.interiors.door_of(inn))
+	game.commands.submit(EnterCommand.new(0, captain.entity_id, inn.entity_id))
+	await _until(func() -> bool: return game.interiors.room_at(captain.global_position) != null, 2.0)
+	var room := game.interiors.room_at(captain.global_position)
+	var shown := room.get_children().filter(func(n: Node) -> bool:
+		return n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).mesh.resource_path.contains("/props/"))
+	_check(shown.size() == Interior.FURNISHINGS[Interior.INN].size(), "everything is there (%d)" % shown.size())
+	_check(shown.all(func(n: MeshInstance3D) -> bool: return n.material_override != null), "in the owner's colours")
+	var hearth: Array = room.blocked().filter(func(b: Array) -> bool: return is_equal_approx(b[0], 5.11) and is_equal_approx(b[1], -2.45))
+	_check(hearth.size() == 1, "and nobody walks into the fire")
+
+
 func test_doors_are_barred_to_enemies() -> void:
 	await _clear()
 	var keep := _build(&"keep", 1, Vector3.ZERO)

@@ -649,7 +649,10 @@ the valley and 80 to 120 on generated maps, by size.
 market, tables by the tavern, training dummies by the barracks and paddocks by the stable, more of them the bigger the
 town around a keep or village is. Past five buildings a town digs a well, past six it puts up signposts where roads
 meet, past nine torches along its roads, and past twelve banners around the keep. They are only for looks, and give
-way to whatever is built where they stand. The props are made in Blender, from `art/blender/props.py`.
+way to whatever is built where they stand. Smithies get a forge, an anvil and a grindstone, and barracks and keeps armour
+stands, sword racks and barrels of arrows. Inside, the great hall has fireplaces either side of the door, chandeliers
+over the tables and armour between the pillars, and the taproom a stone fireplace, a keg rack, a shelf of goods and hams
+hung over the counter (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
 
 Any building but keeps, walls and the like can be **turned and moved** (`MoveBuildingCommand`). Turning on the spot is free. Moving costs 30% of its wood, and
 workers have to do half of the work again; its upgrades stay.
@@ -764,10 +767,12 @@ alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
 
 Up close, soldiers are people with bones instead: `components/rigged_squad.gd` draws them within about 32 m of the camera,
 and the blocks come back further out, on horseback and in another shape. A unit gets them from the `rig` in its data, a
-glTF scene with a skeleton and animations. For now only the Swordsman has one: the mannequin of Quaternius's Universal
-Animation Library (CC0, in `art/people/animations/ual`). It carries the weapons of `art/models/weapons`, made by
-`build_models.gd`: the weapon of its kind in the right hand, a shield on the left forearm and a helmet. Armour that is
-found doesn't show on it yet. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
+glTF scene with a skeleton and animations. For now the Swordsman, the Spearman and the Archer have one: the mannequin of
+Quaternius's Universal Animation Library (CC0, in `art/people/animations/ual`). It carries the weapons of
+`art/models/weapons`, made by `build_models.gd`: the weapon of its kind in the right hand (a bow in the left), a shield
+on the left forearm and a helmet. Each weapon is fought with its own animations (`STANCES` in `rigged_squad.gd`):
+spearmen thrust with a punch, holding the spear along the arm while they do, and archers draw as if holding a pistol in
+both hands, as the library has no bow. Armour that is found doesn't show on it yet. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
 
 People are smaller than real ones, so buildings are made to their size and then stretched upwards, and out to their
 footprint, so that they tower over one in first person: see `TALLER` in `build_models.gd`, which the heights in

@@ -31,6 +31,16 @@ house.PALETTE.update({
 	"cabbage": ("7e9a4e", "PLAIN", False),
 	"water": ("3e5866", "PLAIN", False),
 	"earth": ("5d4a36", "PLAIN", False),
+	"steel": ("a7b0b8", "PLAIN", False),
+	"leather": ("6b4a33", "PLAIN", False),
+	"gold": ("d6a53c", "PLAIN", False),
+	"soot": ("1d1a18", "PLAIN", False),
+	"glass": ("4f6b4a", "PLAIN", False),
+	"cheese": ("e0b84a", "PLAIN", False),
+	"ham": ("9c5a44", "PLAIN", False),
+	"herbs": ("6f7f3e", "PLAIN", False),
+	"candle": ("efe6c8", "PLAIN", False),
+	"parchment": ("d9c9a0", "PLAIN", False),
 })
 
 
@@ -287,11 +297,259 @@ def washing_line(p):
 	p.cylinder(0.26, 0.2, (0.5, -0.45, 0.0), "light_wood", segments=10, top=0.3, tag="basket")
 
 
+# Weapons and armour, for show ----------------------------------------------------------------------------------------------
+# Wall pieces have their back on y = 0 and stand out towards -y, at the height they hang.
+
+def _sword(p, base, length=0.95, turn=0.0, axis="Y"):
+	"""A sword standing on its point at base, leaning by turn degrees about axis."""
+	frame = Matrix.Translation(Vector(base)) @ Matrix.Rotation(math.radians(turn), 4, axis)
+	tip = frame @ Vector((0, 0, 0))
+	guard = frame @ Vector((0, 0, length * 0.72))
+	pommel = frame @ Vector((0, 0, length))
+	p.beam(tip, guard, 0.06, "steel", 0.015)
+	p.beam(guard, pommel, 0.04, "leather")
+	p.box((0.22, 0.04, 0.04), tuple(guard), "iron", (axis, turn), tag="guard")
+	p.lump((0.06, 0.06, 0.06), tuple(pommel), "gold", tag="pommel")
+
+
+def armour_stand(p):
+	"""Mail, a surcoat in the owner's colours, a helmet and a shield, on a wooden frame."""
+	p.box((0.5, 0.5, 0.08), (0.0, 0.0, 0.04), "wood", tag="foot")
+	p.box((0.08, 0.08, 1.35), (0.0, 0.0, 0.7), "timber", tag="post")
+	p.box((0.56, 0.08, 0.08), (0.0, 0.0, 1.2), "timber", tag="shoulders")
+	p.cylinder(0.2, 0.62, (0.0, 0.0, 0.62), "iron", segments=10, top=0.22, tag="mail")
+	p.cylinder(0.205, 0.5, (0.0, 0.0, 0.66), "team", segments=10, top=0.215, tag="surcoat")
+	p.box((0.44, 0.06, 0.06), (0.0, -0.21, 1.0), "dark_team", tag="cross")
+	p.box((0.06, 0.06, 0.4), (0.0, -0.215, 0.92), "dark_team", tag="cross")
+	for s in (-1.0, 1.0):
+		p.lump((0.2, 0.22, 0.16), (s * 0.27, 0.0, 1.16), "steel", tag="pauldron")
+		p.cylinder(0.065, 0.42, (s * 0.3, 0.0, 0.72), "iron", segments=8, tag="sleeve")
+	p.box((0.36, 0.26, 0.06), (0.0, 0.0, 0.66), "leather", tag="belt")
+	p.cylinder(0.13, 0.2, (0.0, 0.0, 1.24), "steel", segments=10, top=0.11, tag="helmet")
+	p.cylinder(0.02, 0.1, (0.0, 0.0, 1.43), "steel", segments=6, top=0.0, tag="spike")
+	p.box((0.04, 0.03, 0.14), (0.0, -0.125, 1.28), "iron", tag="nasal")
+	p.cylinder(0.27, 0.05, (0.3, -0.28, 0.32), "team", "Y", 12, tag="shield")
+	p.cylinder(0.07, 0.07, (0.3, -0.31, 0.32), "iron", "Y", 8, tag="boss")
+	_sword(p, (-0.34, -0.22, 0.0), 0.85, -10.0)
+
+
+def weapon_wall(p):
+	"""A shield in the owner's colours over two crossed swords, hung on a wall about two metres up."""
+	_sword(p, (-0.45, -0.05, 1.45), 1.0, 40.0, "Y")
+	_sword(p, (0.45, -0.05, 1.45), 1.0, -40.0, "Y")
+	p.box((0.05, 0.03, 0.05), (0.0, -0.02, 2.05), "iron", tag="hook")
+	p.box((0.56, 0.06, 0.66), (0.0, -0.1, 2.0), "team", tag="shield")
+	p.box((0.4, 0.07, 0.32), (0.0, -0.1, 1.6), "team", ("Y", 0.0), tag="shieldfoot")
+	p.box((0.12, 0.08, 0.84), (0.0, -0.11, 1.86), "dark_team", tag="stripe")
+	p.box((0.58, 0.07, 0.05), (0.0, -0.105, 2.32), "iron", tag="rim")
+
+
+def sword_rack(p):
+	for s in (-1.0, 1.0):
+		p.box((0.08, 0.36, 1.0), (s * 0.6, 0.0, 0.5), "timber", tag="end")
+	p.box((1.3, 0.36, 0.06), (0.0, 0.0, 0.06), "wood", tag="base")
+	p.box((1.3, 0.1, 0.06), (0.0, 0.0, 0.62), "wood", tag="rail")
+	for i in range(4):
+		_sword(p, (-0.42 + i * 0.28, 0.0, 0.08), 0.9)
+	for x in (-0.15, 0.3):
+		p.beam((x, 0.12, 0.08), (x, 0.12, 0.85), 0.05, "light_wood")
+		p.box((0.05, 0.22, 0.18), (x, 0.06, 0.8), "steel", tag="axehead")
+
+
+def arrow_barrel(p):
+	_barrel(p, 0.0, 0.0, radius=0.24, height=0.6)
+	for i in range(14):
+		a = i * 2.39996
+		r = 0.17 * math.sqrt((i + 0.5) / 14)
+		x, y = math.cos(a) * r, math.sin(a) * r
+		p.beam((x, y, 0.4), (x * 1.3, y * 1.3, 1.05), 0.018, "light_wood")
+		p.box((0.025, 0.07, 0.1), (x * 1.3, y * 1.3, 1.0), "linen" if i % 3 else "team", tag="fletching")
+
+
+def anvil(p):
+	p.cylinder(0.24, 0.5, (0.0, 0.0, 0.0), "wood", segments=8, tag="stump")
+	p.box((0.22, 0.2, 0.16), (0.0, 0.0, 0.58), "dark_iron", tag="waist")
+	p.box((0.52, 0.24, 0.12), (0.03, 0.0, 0.72), "dark_iron", tag="face")
+	p.cylinder(0.11, 0.22, (-0.33, 0.0, 0.72), "dark_iron", "X", 8, top=0.02, tag="horn")
+	p.beam((0.15, -0.1, 0.78), (0.35, -0.3, 0.8), 0.04, "light_wood")
+	p.box((0.12, 0.07, 0.07), (0.35, -0.3, 0.8), "iron", tag="hammer")
+	p.cylinder(0.24, 0.5, (0.55, 0.35, 0.0), "wood", segments=10, tag="quench")
+	p.cylinder(0.2, 0.02, (0.55, 0.35, 0.47), "water", segments=10, tag="water")
+	p.beam((0.4, 0.35, 0.3), (0.6, 0.38, 0.75), 0.03, "dark_iron")
+
+
+def forge(p):
+	"""A smith's hearth of stone with glowing coals, a hood and a bellows."""
+	p.box((1.3, 1.0, 0.75), (0.0, 0.1, 0.375), "stone", tag="hearth")
+	p.box((1.1, 0.8, 0.06), (0.0, 0.1, 0.76), "soot", tag="bed")
+	for k in range(6):
+		p.lump((0.18, 0.18, 0.1), (-0.3 + (k % 3) * 0.3, -0.05 + (k // 3) * 0.3, 0.8), "ember", tag="coal")
+	p.lump((0.36, 0.36, 0.3), (0.0, 0.1, 0.88), "ember", tag="glow")
+	for s in (-1.0, 1.0):
+		p.box((0.14, 0.14, 1.2), (s * 0.58, 0.52, 1.35), "stone", tag="pillar")
+	p.cylinder(0.7, 0.55, (0.0, 0.25, 1.9), "dark_stone", segments=4, top=0.25, tag="hood")
+	p.box((0.36, 0.36, 0.9), (0.0, 0.25, 2.8), "dark_stone", tag="flue")
+	p.box((0.5, 0.36, 0.2), (0.85, 0.2, 0.55), "leather", ("Y", 12.0), tag="bellows")
+	p.box((0.06, 0.06, 0.4), (1.1, 0.2, 0.62), "timber", ("Y", 70.0), tag="handle")
+	p.beam((-0.4, -0.3, 0.8), (-0.75, -0.6, 0.85), 0.03, "dark_iron")
+
+
+def grindstone(p):
+	for s in (-1.0, 1.0):
+		p.box((0.08, 0.5, 0.08), (s * 0.18, 0.0, 0.5), "timber", ("X", 0.0), tag="rail")
+		for t in (-1.0, 1.0):
+			p.beam((s * 0.18, t * 0.22, 0.0), (s * 0.18, t * 0.12, 0.5), 0.06, "timber")
+	p.cylinder(0.32, 0.12, (0.0, 0.0, 0.72), "pale_stone", "X", 14, tag="wheel")
+	p.cylinder(0.03, 0.5, (0.0, 0.0, 0.72), "dark_iron", "X", 6, tag="axle")
+	p.box((0.04, 0.04, 0.2), (0.27, 0.0, 0.62), "dark_iron", tag="crank")
+	p.box((0.36, 0.3, 0.2), (0.0, -0.05, 0.3), "wood", tag="trough")
+
+
+# Taverns, inns and keeps ---------------------------------------------------------------------------------------------------
+
+def fireplace(p):
+	"""A stone fireplace with its back on y = 0: a fire on a hearth, a pot on a crane, and a mantel."""
+	w, depth = 1.9, 0.8
+	p.box((w, depth, 0.15), (0.0, -depth / 2, 0.075), "pale_stone", tag="hearthstone")
+	p.box((w + 0.4, 0.5, 0.12), (0.0, -depth - 0.2, 0.06), "pale_stone", tag="apron")
+	for s in (-1.0, 1.0):
+		p.box((0.42, depth, 1.25), (s * (w / 2 - 0.21), -depth / 2, 0.75), "stone", tag="jamb")
+	p.box((w - 0.84, 0.1, 1.1), (0.0, -0.05, 0.7), "soot", tag="back")
+	p.box((w, depth, 0.32), (0.0, -depth / 2, 1.5), "stone", tag="lintel")
+	p.box((w + 0.24, depth + 0.14, 0.1), (0.0, -depth / 2 - 0.05, 1.7), "timber", tag="mantel")
+	p.cylinder(0.9, 0.7, (0.0, -0.35, 1.75), "stone", segments=4, top=0.4, tag="hood")
+	p.box((0.8, 0.55, 0.6), (0.0, -0.28, 2.6), "stone", tag="breast")
+	for k, x in enumerate((-0.25, 0.0, 0.25)):
+		p.cylinder(0.07, 0.6, (x, -0.35, 0.22), "wood", "Y" if k == 1 else "X", 8, tag="log")
+	p.lump((0.42, 0.34, 0.5), (0.0, -0.38, 0.42), "ember", tag="flame")
+	p.lump((0.26, 0.22, 0.34), (-0.18, -0.32, 0.36), "ember", tag="flame")
+	p.lump((0.24, 0.2, 0.3), (0.2, -0.42, 0.34), "ember", tag="flame")
+	p.beam((-0.45, -0.15, 0.3), (-0.45, -0.15, 1.25), 0.04, "dark_iron")
+	p.beam((-0.45, -0.15, 1.2), (0.0, -0.4, 1.2), 0.04, "dark_iron")
+	p.beam((0.0, -0.4, 1.2), (0.0, -0.4, 0.95), 0.015, "dark_iron")
+	p.cylinder(0.18, 0.22, (0.0, -0.4, 0.72), "dark_iron", segments=10, top=0.14, tag="pot")
+	for x, mat in ((-0.7, "candle"), (-0.45, "glass"), (0.5, "candle"), (0.72, "glass")):
+		p.cylinder(0.05, 0.18, (x, -0.45, 1.75), mat, segments=6, tag="mantelthing")
+	p.lump((0.06, 0.06, 0.08), (-0.7, -0.45, 1.97), "ember", tag="flame")
+	p.lump((0.06, 0.06, 0.08), (0.5, -0.45, 1.97), "ember", tag="flame")
+	p.box((0.4, 0.3, 0.32), (0.85, -1.0, 0.16), "wood", tag="logbox")
+	for k in range(3):
+		p.cylinder(0.06, 0.38, (0.75 + k * 0.1, -1.0, 0.36), "light_wood", "Y", 6, tag="firewood")
+
+
+def keg_rack(p):
+	"""Kegs on their sides in a rack against a wall, with taps."""
+	for s in (-1.0, 1.0):
+		for z in (0.0, 0.62):
+			p.box((1.6, 0.08, 0.08), (0.0, s * 0.22, z + 0.12), "timber", tag="rail")
+	for x in (-0.75, 0.0, 0.75):
+		p.box((0.08, 0.52, 1.3), (x, 0.0, 0.65), "timber", tag="upright")
+	for x in (-0.38, 0.38):
+		for z in (0.0, 0.62):
+			p.cylinder(0.26, 0.6, (x, 0.0, z + 0.4), "wood", "Y", 10, tag="keg")
+			for t in (-0.2, 0.2):
+				p.cylinder(0.27, 0.04, (x, t, z + 0.4), "dark_iron", "Y", 10, tag="hoop")
+			p.cylinder(0.03, 0.12, (x, -0.36, z + 0.3), "iron", "Y", 6, tag="tap")
+	p.cylinder(0.08, 0.16, (0.0, -0.3, 0.0), "wood", segments=8, tag="drip")
+
+
+def shelf(p):
+	"""A shelf of jugs, bottles, cheeses and sacks against a wall."""
+	for s in (-1.0, 1.0):
+		p.box((0.06, 0.36, 1.8), (s * 0.6, -0.18, 0.9), "timber", tag="side")
+	for z in (0.1, 0.65, 1.2, 1.75):
+		p.box((1.26, 0.36, 0.05), (0.0, -0.18, z), "wood", tag="board")
+	goods = [
+		(0.1, [("glass", -0.45), ("glass", -0.35), ("cheese", 0.0), ("cheese", 0.25), ("glass", 0.45)]),
+		(0.65, [("leather", -0.4), ("candle", -0.1), ("glass", 0.15), ("glass", 0.25), ("glass", 0.35)]),
+		(1.2, [("cheese", -0.35), ("parchment", 0.05), ("glass", 0.3), ("glass", 0.42)]),
+	]
+	for z, row in goods:
+		for mat, x in row:
+			if mat == "cheese":
+				p.cylinder(0.12, 0.1, (x, -0.18, z + 0.03), mat, segments=10, tag="cheese")
+			elif mat == "parchment":
+				p.box((0.3, 0.22, 0.1), (x, -0.18, z + 0.08), mat, tag="ledger")
+			else:
+				p.cylinder(0.05 if mat == "glass" else 0.08, 0.24 if mat == "glass" else 0.2, (x, -0.18, z + 0.03), mat,
+					segments=6, top=0.03 if mat == "glass" else None, tag="bottle")
+	p.lump((0.36, 0.3, 0.4), (-0.25, -0.2, 1.97), "cloth", tag="sack")
+
+
+def chandelier(p):
+	"""A wheel of candles hanging from chains; its top is at z = 0, so put it under a ceiling."""
+	for k in range(3):
+		a = k * 2 * math.pi / 3
+		p.beam((0.0, 0.0, 0.0), (math.cos(a) * 0.5, math.sin(a) * 0.5, -0.9), 0.02, "dark_iron")
+	p.cylinder(0.55, 0.06, (0.0, 0.0, -0.95), "wood", segments=12, tag="wheel")
+	p.cylinder(0.45, 0.07, (0.0, 0.0, -0.955), "soot", segments=12, tag="hole")
+	for k in range(8):
+		a = k * math.pi / 4
+		x, y = math.cos(a) * 0.5, math.sin(a) * 0.5
+		p.cylinder(0.03, 0.12, (x, y, -0.89), "candle", segments=6, tag="candle")
+		p.lump((0.05, 0.05, 0.08), (x, y, -0.73), "ember", tag="flame")
+
+
+def round_table(p):
+	p.cylinder(0.55, 0.06, (0.0, 0.0, 0.66), "light_wood", segments=12, tag="top")
+	p.cylinder(0.08, 0.66, (0.0, 0.0, 0.0), "wood", segments=8, tag="leg")
+	p.box((0.7, 0.1, 0.06), (0.0, 0.0, 0.04), "wood", tag="foot")
+	p.box((0.1, 0.7, 0.06), (0.0, 0.0, 0.04), "wood", tag="foot")
+	for k in range(4):
+		a = k * math.pi / 2 + 0.4
+		x, y = math.cos(a) * 0.82, math.sin(a) * 0.82
+		p.cylinder(0.17, 0.05, (x, y, 0.42), "light_wood", segments=8, tag="stool")
+		for t in range(3):
+			b = t * 2 * math.pi / 3
+			p.beam((x + math.cos(b) * 0.14, y + math.sin(b) * 0.14, 0.0), (x + math.cos(b) * 0.08, y + math.sin(b) * 0.08, 0.42),
+				0.035, "wood")
+	p.cylinder(0.06, 0.14, (0.15, 0.1, 0.69), "wood", segments=8, tag="tankard")
+	p.cylinder(0.06, 0.14, (-0.2, -0.05, 0.69), "wood", segments=8, tag="tankard")
+	p.lump((0.08, 0.08, 0.06), (0.0, -0.25, 0.72), "gold", tag="dice")
+
+
+def hanging_goods(p):
+	"""Hams, herbs and garlic hung from a beam; the beam is at z = 0, under a ceiling."""
+	p.box((1.4, 0.1, 0.1), (0.0, 0.0, -0.05), "timber", tag="pole")
+	for x, mat, size in ((-0.55, "ham", (0.18, 0.16, 0.36)), (-0.2, "herbs", (0.16, 0.12, 0.3)), (0.12, "ham", (0.2, 0.18, 0.4)),
+			(0.42, "herbs", (0.14, 0.12, 0.26)), (0.6, "candle", (0.12, 0.12, 0.16))):
+		p.box((0.01, 0.01, 0.3), (x, 0.0, -0.25), "rope", tag="string")
+		p.lump(size, (x, 0.0, -0.4 - size[2] / 2), mat, tag="goods")
+
+
+def tapestry(p):
+	"""A long wall hanging in the owner's colours, with its rod at z = 3, back on y = 0."""
+	p.cylinder(0.04, 1.5, (0.0, -0.08, 3.0), "dark_iron", "X", 6, tag="rod")
+	p.box((1.2, 0.03, 2.2), (0.0, -0.06, 1.88), "team", tag="cloth")
+	p.box((1.2, 0.035, 0.14), (0.0, -0.065, 2.8), "dark_team", tag="band")
+	p.box((1.2, 0.035, 0.14), (0.0, -0.065, 0.92), "dark_team", tag="band")
+	p.box((0.5, 0.04, 0.5), (0.0, -0.075, 1.95), "gold", ("Y", 45.0), tag="device")
+	for k in range(5):
+		p.box((0.12, 0.03, 0.2), (-0.48 + k * 0.24, -0.06, 0.7), "team", tag="tail")
+
+
+def bed(p):
+	"""A plain bed with a straw mattress and a blanket, its head against a wall at y = 0."""
+	p.box((0.95, 1.9, 0.3), (0.0, -0.95, 0.25), "wood", tag="frame")
+	for s in (-1.0, 1.0):
+		for t in (-0.05, -1.85):
+			p.box((0.1, 0.1, 0.45), (s * 0.43, t, 0.22), "timber", tag="leg")
+	p.box((0.1 + 0.85, 0.08, 0.8), (0.0, -0.04, 0.6), "timber", tag="headboard")
+	p.box((0.85, 1.8, 0.14), (0.0, -0.95, 0.47), "straw", tag="mattress")
+	p.box((0.9, 1.2, 0.08), (0.0, -1.25, 0.56), "red_cloth", tag="blanket")
+	p.lump((0.6, 0.3, 0.14), (0.0, -0.25, 0.6), "linen", tag="pillow")
+	p.box((0.6, 0.4, 0.4), (0.0, -2.15, 0.2), "wood", tag="chest")
+	p.box((0.62, 0.42, 0.05), (0.0, -2.15, 0.42), "dark_iron", tag="band")
+
+
 PROPS = {
 	"barrels": barrels, "crates": crates, "sacks": sacks, "cart": cart, "bench": bench, "tavern_table": tavern_table,
 	"torch_post": torch_post, "fire_bowl": fire_bowl, "signpost": signpost, "well": well, "stall": stall, "hay": hay,
 	"log_pile": log_pile, "banner_pole": banner_pole, "paddock": paddock, "training_dummy": training_dummy,
 	"weapon_rack": weapon_rack, "washing_line": washing_line,
+	"armour_stand": armour_stand, "weapon_wall": weapon_wall, "sword_rack": sword_rack, "arrow_barrel": arrow_barrel,
+	"anvil": anvil, "forge": forge, "grindstone": grindstone, "fireplace": fireplace, "keg_rack": keg_rack, "shelf": shelf,
+	"chandelier": chandelier, "round_table": round_table, "hanging_goods": hanging_goods, "tapestry": tapestry, "bed": bed,
 }
 
 

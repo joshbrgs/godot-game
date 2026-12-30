@@ -33,10 +33,30 @@ const BLOCKED: Dictionary[StringName, Array] = {
 		[-3.3, 1.15, 1.9, 2.5], [3.17, 1.73, 1.9, 2.5], [-4.54, 3.8, 1.1, 1.1], [5.1, 3.6, 1.2, 2.8],
 	],
 }
+## Props from art/blender/props.py: [what, where, turned about y, and where one can't walk as [width, depth] or empty].
+## They face +z unturned; wall pieces have their backs to the wall.
+const FURNISHINGS: Dictionary[StringName, Array] = {
+	HALL: [
+		[&"fireplace", Vector3(4.15, 0, 10.08), PI, [2.3, 1.3]], [&"fireplace", Vector3(-4.15, 0, 10.08), PI, [2.3, 1.3]],
+		[&"armour_stand", Vector3(5.85, 0, -4.32), -PI / 2, [0.6, 0.6]], [&"armour_stand", Vector3(-5.85, 0, -4.32), PI / 2, [0.6, 0.6]],
+		[&"armour_stand", Vector3(5.85, 0, 4.32), -PI / 2, [0.6, 0.6]], [&"armour_stand", Vector3(-5.85, 0, 4.32), PI / 2, [0.6, 0.6]],
+		[&"sword_rack", Vector3(6.2, 0, 7.4), -PI / 2, [0.45, 1.4]], [&"sword_rack", Vector3(-6.2, 0, 7.4), PI / 2, [0.45, 1.4]],
+		[&"chandelier", Vector3(2.52, 3.74, 6.48), 0.0, []], [&"chandelier", Vector3(-2.52, 3.74, 6.48), 0.0, []],
+	],
+	INN: [
+		[&"fireplace", Vector3(5.76, 0, -2.45), -PI / 2, [1.3, 2.3]],
+		[&"keg_rack", Vector3(-5.5, 0, -0.37), PI / 2, [0.6, 1.65]],
+		[&"shelf", Vector3(1.2, 0, -5.04), 0.0, [1.3, 0.4]],
+		[&"chandelier", Vector3(0.1, 2.66, 0.2), 0.0, []],
+		[&"hanging_goods", Vector3(-3.0, 2.66, -3.0), 0.0, []],
+		[&"weapon_wall", Vector3(-4.3, -0.4, 5.04), PI, []],
+	],
+}
 const LIGHTS: Dictionary[StringName, Array] = {
 	HALL: [
 		[Vector3(0, 1.7, -1.3), WARM, 3.2, 12.0], [Vector3(3.3, 2.4, 4.3), CANDLE, 1.7, 8.0], [Vector3(-3.3, 2.4, 4.3), CANDLE, 1.7, 8.0],
 		[Vector3(3.2, 1.9, -7.0), WARM, 1.8, 7.5], [Vector3(-3.2, 1.9, -7.0), WARM, 1.8, 7.5], [Vector3(0, 3.6, 8.2), CANDLE, 1.1, 7.0],
+		[Vector3(4.15, 0.8, 8.9), WARM, 1.6, 6.5], [Vector3(-4.15, 0.8, 8.9), WARM, 1.6, 6.5],
 	],
 	INN: [
 		[Vector3(4.3, 1.0, -2.4), WARM, 2.8, 8.5], [Vector3(-3.3, 1.35, 1.15), CANDLE, 1.3, 5.5], [Vector3(3.17, 1.35, 1.73), CANDLE, 1.3, 5.5],
@@ -72,6 +92,12 @@ func setup(game: Match, building: Building, in_slot: int) -> void:
 	var walls := MeshInstance3D.new()
 	walls.mesh = load("res://art/models/interiors/%s.res" % kind)
 	add_child(walls)
+	for each: Array in FURNISHINGS[kind]:
+		var thing := MeshInstance3D.new()
+		thing.mesh = load("res://art/models/props/%s.res" % each[0])
+		thing.position = each[1]
+		thing.rotation.y = each[2]
+		add_child(thing)
 	for each: Array in LIGHTS[kind]:
 		var light := OmniLight3D.new()
 		light.position = each[0]
@@ -113,7 +139,19 @@ func size() -> Vector2:
 
 ## Where one can't walk.
 func blocked() -> Array:
-	return BLOCKED[kind]
+	var all := BLOCKED[kind].duplicate()
+	for each: Array in FURNISHINGS[kind]:
+		var foot: Array = each[3]
+		if not foot.is_empty():
+			# From the wall into the room, to where the middle of what is in the way is.
+			var middle: Vector3 = each[1] + Basis(Vector3.UP, each[2]) * Vector3(0, 0, _depth(each[0]) / 2.0)
+			all.append([middle.x, middle.z, foot[0], foot[1]])
+	return all
+
+
+## How far something stands out from its wall, for props whose back is against one; others are centred.
+static func _depth(prop: StringName) -> float:
+	return {&"fireplace": 1.3, &"shelf": 0.4}.get(prop, 0.0)
 
 
 ## Where the one who comes in [param index]th stands, and that they look into the room.
