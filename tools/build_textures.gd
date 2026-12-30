@@ -207,6 +207,8 @@ func _wood() -> void:
 				color *= lerpf(0.55, 1.0, smoothstep(2.0, 5.0, from_knot))
 				var edge := minf(minf(down, tall - 1 - down), absf(_around(Vector2(x - end, 0)).x))
 				_colors[i] = Vector3(1.0, 0.99, 0.96) * color * lerpf(0.42, 1.0, smoothstep(-0.5, 2.0, edge))
+				# Each board stands out from the gaps, rounded off at its edges, with the grain a little raised and knots sunk.
+				_heights[i] = smoothstep(-0.5, 3.0, edge) * (0.72 + 0.1 * grain + 0.1 * streak) * lerpf(0.8, 1.0, smoothstep(2.0, 5.0, from_knot))
 
 
 func _stone() -> void:
@@ -230,9 +232,10 @@ func _thatch() -> void:
 			var lean := _random.randf_range(-0.1, 0.1)
 			var shade := _random.randf_range(0.8, 1.2)
 			var hue := Vector3(1.0, 0.97, 0.86).lerp(Vector3(1.05, 1.0, 0.95), _random.randf())
+			var thick := _random.randf_range(0.75, 1.0)
 			for step in int(length if turn < ROWS else length * 0.4):
-				# Darker up where the row above lies on it.
-				_dab(Vector2(x + lean * step, foot - step), hue * shade * lerpf(1.2, 0.55, step / length), 0.5, 0.8)
+				# Darker up where the row above lies on it, and lower: the ends stick out over the row below.
+				_dab(Vector2(x + lean * step, foot - step), hue * shade * lerpf(1.2, 0.55, step / length), thick * lerpf(1.0, 0.35, step / length), 0.8)
 
 
 ## Wooden or slate shingles, each row lapping over the one below.
@@ -253,9 +256,13 @@ func _shingles() -> void:
 					var i := (row * tall + down) * SIDE + x
 					var gap := minf(along, wide - 1 - along)
 					var light := lerpf(0.72, 1.12, down / float(tall)) * lerpf(0.5, 1.0, smoothstep(-0.5, 1.5, gap))
+					# Thicker towards the end that hangs over the row below, lower in the gaps between them.
+					var height := lerpf(0.3, 0.92, down / float(tall)) * smoothstep(-0.5, 2.0, gap) * (0.9 + 0.1 * fine[i])
 					if down > tall - 4 + hang:
 						light = 0.42
+						height = 0.08
 					_colors[i] = hue * shade * light * (0.86 + 0.28 * fine[i])
+					_heights[i] = height
 
 
 func _plaster() -> void:
@@ -263,14 +270,16 @@ func _plaster() -> void:
 	var fine := _cloud(48, 2)
 	for i in _colors.size():
 		_colors[i] = Vector3(1.0, 0.99, 0.96).lerp(Vector3.ONE, broad[i]) * (0.8 + 0.3 * broad[i] + 0.12 * fine[i])
-	# Cracks.
+		# Smoothed on by hand: gentle swells, and the grain of the sand in it.
+		_heights[i] = 0.62 + 0.3 * (broad[i] - 0.5) + 0.2 * (fine[i] - 0.5)
+	# Cracks, which go in.
 	for n in 7:
 		var at := Vector2(_random.randf(), _random.randf()) * SIDE
 		var angle := _random.randf() * TAU
 		for step in _random.randi_range(18, 50):
 			angle += _random.randf_range(-0.5, 0.5)
 			at += Vector2.from_angle(angle)
-			_dab(at, Vector3.ONE * 0.7, 0.5, 0.6)
+			_dab(at, Vector3.ONE * 0.7, 0.2, 0.6)
 
 
 ## Coarse linen: threads both ways, a seam where two lengths are sewn together, folds and old rain.
@@ -292,6 +301,11 @@ func _canvas() -> void:
 				light *= 0.7 # Stitches.
 		var stain := smoothstep(0.58, 0.75, broad[posmod(i * 7 + 91, SIDE * SIDE)] * 0.2 + broad[i] * 0.8)
 		_colors[i] = Vector3.ONE.lerp(Vector3(0.93, 0.86, 0.74), stain) * light
+		# The weave, the folds, and the seam where two lengths lie on top of each other.
+		var height := 0.5 + 2.0 * (weave - 1.0) + 0.35 * (fold - 0.5)
+		if off < 6:
+			height += 0.25 if off > 1 else -0.2
+		_heights[i] = height
 
 
 ## Paints a soft dot, a little over one pixel wide. Goes round the edges, so that the picture repeats.

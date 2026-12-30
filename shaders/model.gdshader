@@ -9,6 +9,15 @@ global uniform sampler2DArray surfaces : filter_linear_mipmap_anisotropic, repea
 global uniform bool surfaces_shown;
 // Metres that each picture covers.
 const float TILE[6] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8};
+// For wood, stone, thatch, shingles, plaster and canvas: how deep the relief in each picture is, in metres, and how rough
+// it is in the hollows and on top. Its height is in the alpha of the picture.
+const float RELIEF[6] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012};
+const float ROUGH_LOW[6] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95};
+const float ROUGH_HIGH[6] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88};
+// Texels over which the slope of the relief is measured.
+const float RELIEF_STEP = 2.5;
+// The steepest the relief may tilt the light, so that it never looks like a crease from afar.
+const float STEEPEST = 2.5;
 const int WOOD = 1;
 
 uniform vec3 team_color : source_color = vec3(0.6);
@@ -70,6 +79,9 @@ void vertex() {
 			along = length(grain) > 0.3 ? normalize(grain) : along;
 		}
 		spot = vec2(dot(VERTEX, along), dot(VERTEX, cross(along, NORMAL))) / TILE[surface - 1];
+		// So that the relief knows which way is which on the picture.
+		TANGENT = along;
+		BINORMAL = cross(along, NORMAL);
 	}
 	float blow = alone ? INSTANCE_CUSTOM.z : abs(float(INSTANCE_ID) - raised.y) < 0.5 ? raised.x : 0.0;
 	vec2 pivot = vec2(UV.y, UV2.x);
@@ -112,11 +124,27 @@ void fragment() {
 	}
 	vec2 across = dFdx(spot);
 	vec2 down = dFdy(spot);
+	float rough = 0.9;
+	float shine = 0.3;
 	if (surfaces_shown && layer > -0.5) {
-		color *= pow(mix(vec3(1.0), textureGrad(surfaces, vec3(spot, layer), across, down).rgb * 2.0, 0.85), vec3(linear));
+		vec4 found = textureGrad(surfaces, vec3(spot, layer), across, down);
+		color *= pow(mix(vec3(1.0), found.rgb * 2.0, 0.85), vec3(linear));
+		// How the height changes one step to the side and one step up: a few texels, so that it follows the shapes
+		// rather than the grain in them, or what one pixel covers further away, where the relief fades with the picture.
+		int i = int(layer + 0.5);
+		float step_size = max(RELIEF_STEP / float(textureSize(surfaces, 0).x), 0.5 * max(length(across), length(down)));
+		float aside = textureGrad(surfaces, vec3(spot + vec2(step_size, 0.0), layer), across, down).a;
+		float above = textureGrad(surfaces, vec3(spot + vec2(0.0, step_size), layer), across, down).a;
+		vec2 slope = vec2(aside - found.a, above - found.a) * RELIEF[i] / (step_size * TILE[i]);
+		slope *= min(1.0, STEEPEST / max(length(slope), 0.0001));
+		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
+		rough = mix(ROUGH_LOW[i], ROUGH_HIGH[i], found.a);
+		// Less light reaches into the hollows.
+		shine *= mix(0.35, 1.0, found.a);
+		color *= mix(0.82, 1.0, smoothstep(0.0, 0.45, found.a));
 	}
 	ALBEDO = color * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
 	EMISSION = (COLOR.rgb * glow * 1.6 + vec3(0.55, 0.42, 0.34) * flash) * light;
-	ROUGHNESS = 0.9;
-	SPECULAR = 0.3 * light;
+	ROUGHNESS = rough;
+	SPECULAR = shine * light;
 }
