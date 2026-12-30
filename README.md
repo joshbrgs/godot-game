@@ -9,7 +9,7 @@ Open the project in Godot and press F5, then choose a map size, opponents and di
 all of the others' finished keeps to win.
 
 `maps/sandbox.tscn` (open it and press F6) has ready-made armies and a passive enemy camp for
-trying things out; F2 sends an enemy wave.
+trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same with siege engines added.
 
 ## Controls
 
@@ -82,7 +82,7 @@ while there is still time to step aside. Workers who fell trees know how, and ar
     player/      camera, input, selection, placement ghost
     data/        unit, building and upgrade stats (.tres)
     art/         models, icons, fonts (each with its licence)
-    tools/       scripts that make the models and icons
+    tools/       scripts that make the models and icons; blender_mcp/ makes them in Blender with Claude ([README](tools/blender_mcp/README.md))
     ui/          HUD, menus, settings, and theme.tres, which styles all of it
     maps/  tests/
 

@@ -41,7 +41,8 @@ func _initialize() -> void:
 	var only := OS.get_cmdline_user_args()
 	for folder: String in ["units", "buildings"]:
 		for file in ResourceLoader.list_directory("res://art/models/%s" % folder):
-			if file.ends_with("/") or (only and file.get_basename() not in only):
+			# Only meshes: a .glb from Blender beside them is a scene, and is baked into a .res of its own.
+			if not file.ends_with(".res") or (only and file.get_basename() not in only):
 				continue
 			model.mesh = load("res://art/models/%s/%s" % [folder, file])
 			model.rotation_degrees.y = 215.0 if folder == "units" else -28.0
