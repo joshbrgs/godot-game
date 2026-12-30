@@ -87,6 +87,8 @@
 [ext_resource type="Resource" path="res://data/camps/tavern_camp.tres" id="93"]
 [ext_resource type="Resource" path="res://data/camps/shrine_camp.tres" id="94"]
 [ext_resource type="Script" path="res://systems/autosave.gd" id="85"]
+[ext_resource type="Script" path="res://systems/reactions.gd" id="reactions"]
+[ext_resource type="Script" path="res://systems/play_log.gd" id="play_log"]
 [ext_resource type="Resource" path="res://data/buildings/dig_camp.tres" id="b_dig"]
 [ext_resource type="Resource" path="res://data/buildings/cemetery.tres" id="b_cemetery"]
 [ext_resource type="Resource" path="res://data/buildings/effigy.tres" id="b_effigy"]
@@ -357,6 +359,12 @@ script = ExtResource("recovery")
 
 [node name="Autosave" type="Node" parent="."]
 script = ExtResource("85")
+
+[node name="Reactions" type="Node3D" parent="."]
+script = ExtResource("reactions")
+
+[node name="PlayLog" type="Node" parent="."]
+script = ExtResource("play_log")
 
 [node name="Alarm" type="Node" parent="."]
 script = ExtResource("alarm")

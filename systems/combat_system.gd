@@ -9,6 +9,14 @@ signal landed(attack: AttackData, target: Health, at: Vector3)
 ## A captain struck somebody, and how. See [LedState].
 signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
 signal parried(captain: Unit)
+## Somebody raises a weapon against a captain, and strikes after so many seconds.
+signal winding_up(attacker: Unit, captain: Unit, seconds: float)
+## A captain was hurt: by whom, or null, for which share of all health, and whether a raised weapon took part of it.
+signal captain_struck(captain: Unit, attacker: Unit, share: float, warded: bool)
+## A captain killed somebody by hand.
+signal captain_felled(captain: Unit, target: Unit)
+## After every blow: by whom, or null, and how many soldiers fell.
+signal harmed(attacker: Unit, target: Health, felled: int)
 signal ability_used(unit: Unit, ability: Ability)
 signal spell_cast(ability: Ability, at: Vector3)
 
@@ -173,19 +181,30 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	var squad := (target.entity as Unit).squad if target.entity is Unit else null
 	var before := squad.alive if squad else 0
 	var stood := not target.is_dead()
+	var health_before := target.current
+	var led: LedState = null
 	if squad and attack.projectile_speed > 0.0 and is_on_wall(target.entity.global_position):
 		multiplier *= 1.0 - cover_at(target.entity.global_position)
 	if squad:
 		var struck := target.entity as Unit
 		multiplier *= 1.0 - struck.averted(attack.kind)
 		var striker := _game.entities.get_unit(attacker_id)
+		squad.struck_from = striker.global_position if striker else Vector3.INF
+		led = struck.led()
 		if striker:
 			multiplier *= DigSystem.bane(striker, struck, attack.kind)
-		if struck.led():
-			multiplier *= struck.led().let_through(attack.kind, _game.entities.get_unit(attacker_id))
+		if led:
+			multiplier *= led.let_through(attack.kind, _game.entities.get_unit(attacker_id))
 	landed.emit(attack, target, target.aim_point())
 	target.take_damage(attack.damage_against(target.armor) * multiplier, attacker_id)
 	var attacker := _game.entities.get_unit(attacker_id)
+	if led and target.current < health_before:
+		captain_struck.emit(target.entity as Unit, attacker, (health_before - target.current) / target.maximum, led.warded)
+	if squad:
+		if attacker and squad.struck >= 0 and squad.alive < before:
+			captain_felled.emit(attacker, target.entity as Unit)
+		squad.struck = -1
+	harmed.emit(attacker, target, before - squad.alive if squad else 0)
 	if stood and target.is_dead() and target.entity is Building:
 		_plunder(target.entity as Building, attacker)
 	if attacker == null:
@@ -298,6 +317,7 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float, 
 	var forward := (direction * Vector3(1, 0, 1)).normalized()
 	var best: Health = null
 	var best_distance := reach
+	var who := -1
 	for unit in units_near(eyes, reach + 2.0):
 		if not are_enemies(unit.owner_id, captain.owner_id) or unit.data.is_boat or unit.health == passed:
 			continue
@@ -309,6 +329,7 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float, 
 			if (offset * Vector3(1, 0, 1)).length() < 0.3 or forward.dot((offset * Vector3(1, 0, 1)).normalized()) >= SWING:
 				best = unit.health
 				best_distance = level
+				who = i
 	if best == null and passed == null:
 		for step in 4:
 			var at := eyes + forward * reach * (step + 1) / 4.0
@@ -316,6 +337,7 @@ func find_ahead(captain: Unit, eyes: Vector3, direction: Vector3, reach: float, 
 				if are_enemies(building.owner_id, captain.owner_id) and building.distance_to(at) <= 0.1:
 					return building.health
 	if best:
+		(best.entity as Unit).squad.struck = who
 		captain_hit.emit(captain, best, false)
 	return best
 
@@ -327,6 +349,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 	var after := projectile.position_at(projectile.time)
 	var path := after - before
 	var hits: Unit = null
+	var who := -1
 	var first := 2.0
 	var height := 0.0
 	for unit in units_near((before + after) / 2.0, path.length() / 2.0 + 3.0):
@@ -343,11 +366,13 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 			if along < first and above > -0.1 and above < 1.05 and ((at - feet) * Vector3(1, 0, 1)).length() < girth:
 				first = along
 				hits = unit
+				who = i
 				height = above
 	projectile.to = after
 	if hits:
 		projectile.to = before + path * first
 		projectile.target_id = hits.entity_id
+		hits.squad.struck = who
 		var to_the_head := height > NECK
 		var captain := _game.entities.get_unit(projectile.attacker_id)
 		if captain:

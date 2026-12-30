@@ -79,6 +79,8 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var commands: CommandQueue = $CommandQueue
 @onready var alarm: Alarm = $Alarm
 @onready var autosave: Autosave = $Autosave
+@onready var reactions: Reactions = $Reactions
+@onready var play_log: PlayLog = $PlayLog
 
 
 func _ready() -> void:
@@ -140,6 +142,8 @@ func _ready() -> void:
 	commands.setup(self)
 	autosave.setup(self)
 	alarm.setup(self, $CameraRig)
+	reactions.setup(self)
+	play_log.setup(self)
 	($Soundscape as Soundscape).setup(self, $CameraRig)
 
 

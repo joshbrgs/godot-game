@@ -6,6 +6,8 @@ instance uniform float fill = 1.0;
 void vertex() {
 	// Always face the camera, whichever way the unit is turned.
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	// Smaller right in front of somebody who is there in person.
+	VERTEX *= clamp(length(MODELVIEW_MATRIX[3].xyz) / 12.0, 0.25, 1.0);
 }
 
 void fragment() {

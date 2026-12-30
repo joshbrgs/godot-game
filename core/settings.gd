@@ -25,6 +25,10 @@ var music := 3
 var effects_volume := 4
 var camera_speed := 1
 var edge_scroll := 1
+## Whether the view jolts in a fight, and the gamepad rumbles.
+var shake := 1
+## See [PlayLog].
+var play_log := 1
 ## Whether a new match explains the basics. Turns itself off after the last lesson.
 var lessons := 1
 
@@ -34,6 +38,7 @@ func _ready() -> void:
 	# In a browser, the mouse is often at the edge only because it is outside of the page.
 	edge_scroll = 0 if OS.has_feature("web") else 1
 	woods = 1 if OS.has_feature("web") else 2
+	play_log = 0 if OS.has_feature("web") else 1
 	var file := ConfigFile.new()
 	if file.load(FILE) == OK:
 		for key in _keys():
@@ -82,4 +87,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll", "lessons"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll", "shake", "play_log", "lessons"]

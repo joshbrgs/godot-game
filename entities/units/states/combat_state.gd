@@ -56,6 +56,10 @@ func fight(target: Health, delta: float) -> bool:
 	var other := target.entity as Unit
 	if other and other.data.is_boat and not unit.attacker.reaches_boats():
 		return false
+	if unit.attacker.is_raising(): # Nobody can change his mind halfway.
+		mover.stop()
+		mover.face(target.entity.global_position, delta)
+		return true
 	if unit.attacker.in_range(target):
 		mover.stop()
 		mover.face(target.entity.global_position, delta)

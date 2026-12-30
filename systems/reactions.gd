@@ -1,0 +1,123 @@
+class_name Reactions
+extends Node3D
+## What a blow does to those it lands on, for the eye: soldiers flinch and flash, and the dead fall over rather than
+## vanish. Follows [CombatSystem], and changes nothing about the match.
+
+## Seconds that somebody flinches, and that he is held in it first when a captain struck him.
+const FLINCH := 0.24
+const CAUGHT := 0.07
+const MOST_FLINCHES := 24
+## Bodies on the ground at the same time. When there are more, the oldest goes.
+const MOST_BODIES := 40
+const FALLING := 0.5
+const LYING := 14.0
+const SINKING := 2.5
+## How far somebody is thrown, and how high he then lies.
+const THROWN := 0.45
+const THICKNESS := 0.12
+## Seconds in which another soldier steps into the gap.
+const STEP := 0.35
+
+
+class Flinch:
+	var squad: Squad
+	var index: int
+	var way: Vector3
+	var left := FLINCH
+	var held := 0.0
+
+
+var bodies: Array[Node3D] = []
+
+var _game: Match
+var _flinches: Array[Flinch] = []
+
+
+func setup(game: Match) -> void:
+	_game = game
+	game.combat.landed.connect(_on_landed)
+	game.entities.unit_added.connect(func(unit: Unit) -> void: unit.squad.fell.connect(_on_fell.bind(unit)))
+
+
+func _on_landed(_attack: AttackData, target: Health, _at: Vector3) -> void:
+	var unit := target.entity as Unit
+	if unit == null or unit.data.is_machine() or _flinches.size() >= MOST_FLINCHES or not _is_seen(unit):
+		return
+	var squad := unit.squad
+	var flinch := Flinch.new()
+	flinch.squad = squad
+	flinch.held = CAUGHT if squad.struck >= 0 else 0.0
+	flinch.index = squad.struck if squad.struck >= 0 else randi_range(0, squad.alive - 1)
+	flinch.way = _away(unit) * unit.global_basis # Seen from the unit.
+	# Nobody flinches twice at once.
+	for other in _flinches.duplicate():
+		if other.squad == squad:
+			_flinches.erase(other)
+	_flinches.append(flinch)
+
+
+func _process(delta: float) -> void:
+	for flinch in _flinches.duplicate():
+		if not is_instance_valid(flinch.squad):
+			_flinches.erase(flinch)
+			continue
+		if flinch.held > 0.0:
+			flinch.held -= delta
+		else:
+			flinch.left -= delta
+		var strength := clampf(flinch.left / FLINCH, 0.0, 1.0)
+		flinch.squad.show_flinch(flinch.index, strength * strength, flinch.way)
+		if flinch.left <= 0.0:
+			_flinches.erase(flinch)
+
+
+func _on_fell(count: int, unit: Unit) -> void:
+	var squad := unit.squad
+	if unit.data.is_machine() or not _is_seen(unit):
+		return
+	var before := squad.alive + count
+	for i in count:
+		var last := before - 1 - i
+		var index := squad.struck if i == 0 and squad.struck >= 0 and squad.struck < before else last
+		_lay_down(unit, index)
+		# Those at the end of the list go, so whoever stood there takes the place of the one who was struck.
+		if index < squad.alive:
+			squad.step_into(index, last, STEP)
+
+
+func _lay_down(unit: Unit, index: int) -> void:
+	var body := unit.squad.figure()
+	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(body)
+	bodies.append(body)
+	if bodies.size() > MOST_BODIES:
+		bodies.pop_front().queue_free()
+	var way := _away(unit)
+	var from := unit.global_transform * (unit.squad.place_of(index) + unit.squad.lift())
+	var to := from + way * THROWN - unit.squad.lift()
+	if not _game.terrain.is_indoors(to.x) and not _game.combat.is_on_wall(unit.global_position):
+		to.y = _game.terrain.height_at(to.x, to.z)
+	var upright := unit.global_basis.orthonormalized()
+	var axis := Vector3.UP.cross(way).normalized()
+	var angle := PI / 2.0 * randf_range(0.92, 1.0)
+	body.global_transform = Transform3D(upright, from)
+	var fall := body.create_tween()
+	# Slowly at first, like anything that tips over.
+	fall.tween_method(func(t: float) -> void:
+		body.global_transform = Transform3D(Basis(axis, angle * t * t) * upright, from.lerp(to, t) + Vector3.UP * THICKNESS * t), 0.0, 1.0, FALLING)
+	fall.tween_interval(LYING)
+	fall.tween_property(body, ^"position:y", to.y - 1.0, SINKING)
+	fall.tween_callback(func() -> void:
+		bodies.erase(body)
+		body.queue_free())
+
+
+## Which way the blow pushed. Backwards, if it isn't known where it came from.
+func _away(unit: Unit) -> Vector3:
+	var from := unit.squad.struck_from
+	var way := (unit.global_position - from) * Vector3(1, 0, 1) if from.is_finite() else Vector3.ZERO
+	return way.normalized() if way.length() > 0.1 else unit.global_basis.z.normalized()
+
+
+func _is_seen(unit: Unit) -> bool:
+	return unit.is_inside_tree() and unit.visible and _game.fog.can_see(Match.LOCAL_PLAYER, unit.global_position)

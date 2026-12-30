@@ -16,9 +16,13 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 
 ## Next
 
-1. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
-2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-3. **Moats**: see below.
+New things wait until what is there has been played: an hour by whoever makes it, then a few friends without any help. The
+[play log](README.md#play-log) shows where it drags or confuses.
+
+1. **What the play logs show**: the first half hour above all, then pace and prices.
+2. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
+3. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
+4. **Moats**: see below.
 
 ## Loot, what is left
 
@@ -222,7 +226,8 @@ Any squad can be led in person, on foot or on horseback, with aimed blows, block
 - **Blows from the left, right and above**, which have to be blocked the same way.
 - Ranks that show in person: a captain can rise further, or start lower and earn it.
 - Named weapons and armour that a captain keeps, from digs, markets and fallen lords.
-- **From close by**: faces and cloth, enemies that show whom they are about to hit, footsteps, and a hall inside the keep.
+- **From close by**: faces and cloth, and footsteps.
+- **More weight in fights**: archers that one sees draw, single soldiers who strike rather than the whole squad at once, dust and sparks.
 - **A name that stays with you**: what each soldier did, who they beat, and a rank of their own rather than a share of the squad's.
 - Helmets that can be knocked off, and found.
 - Choosing another soldier of the same squad after a fall, rather than only another squad.

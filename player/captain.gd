@@ -33,6 +33,16 @@ const AIMED_VIEW := 52.0
 const DRAW_BLADE := 0.55
 const DRAW_BOW := 0.85
 const SWING_TIME := 0.32
+## One can draw, or let go, this many seconds before the weapon is ready again. The blow then comes as soon as it is.
+const EARLY := 0.3
+## The weapon stops for so many seconds in whatever it hits, at this point of the swing.
+const CAUGHT := 0.07
+const CONTACT := 0.35
+## How far the view jolts, in radians: when hitting, for each tenth of all health that is lost, and at most. It settles again.
+const JOLT_HITTING := 0.014
+const JOLT_HURT := 0.03
+const JOLT_MOST := 0.09
+const SETTLING := 11.0
 ## For the health bars and such of one's own unit, which would hang in front of one's eyes.
 const UNSEEN_LAYER := 1 << 10
 ## Land that isn't known yet is never darker than this from here, and lost in mist instead.
@@ -106,6 +116,10 @@ var _height := 1.0
 var _stride := 0.0
 var _swing := 1.0
 var _was_drawing := false
+## How far the blow that waits for the weapon was drawn, or below zero for none.
+var _waiting := -1.0
+var _caught := 0.0
+var _jolt := Vector3.ZERO
 var _surroundings: Environment
 ## The room one is in, or null outdoors.
 var _room: Interior
@@ -143,12 +157,53 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_torch.light_specular = 0.1
 	_torch.hide()
 	camera.add_child(_torch)
+	# The systems aren't there yet when this is part of the match's scene.
+	if game.is_node_ready():
+		_listen()
+	else:
+		game.ready.connect(_listen, CONNECT_ONE_SHOT)
 	EventBus.match_ended.connect(func(_winner: int) -> void: let_go())
 
 
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
 	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
+
+
+func _listen() -> void:
+	_game.combat.captain_hit.connect(func(captain: Unit, _target: Health, to_the_head: bool) -> void:
+		if captain == unit() and not _is_bow():
+			_caught = CAUGHT
+			_shake(Vector3(-JOLT_HITTING, 0, JOLT_HITTING * 0.5), 0.25, 0.1)
+		elif captain == unit() and to_the_head:
+			Audio.play(&"club", -10.0))
+	_game.combat.captain_felled.connect(func(captain: Unit, _target: Unit) -> void:
+		if captain == unit():
+			_shake(Vector3(-JOLT_HITTING, 0, 0), 0.5, 0.14))
+	_game.combat.parried.connect(func(captain: Unit) -> void:
+		if captain == unit():
+			Audio.play(&"parry", -4.0)
+			_shake(Vector3(JOLT_HITTING, 0, -JOLT_HITTING), 0.6, 0.12))
+	_game.combat.captain_struck.connect(_on_struck)
+
+
+func _on_struck(captain: Unit, attacker: Unit, share: float, warded: bool) -> void:
+	if captain != unit():
+		return
+	Audio.play(&"block" if warded else &"hurt", -6.0)
+	var strength := minf(JOLT_HURT * (0.4 + share * 10.0), JOLT_MOST) * (0.5 if warded else 1.0)
+	# Away from where it came from.
+	var from := (attacker.global_position - captain.global_position).rotated(Vector3.UP, -yaw).normalized() if attacker else Vector3.FORWARD
+	_shake(Vector3(-from.z * strength, 0, from.x * strength), clampf(share * 6.0, 0.3, 1.0), 0.18)
+
+
+## Jolts the view, never the aim.
+func _shake(jolt: Vector3, rumble: float, seconds: float) -> void:
+	if Settings.shake == 0:
+		return
+	_jolt = (_jolt + jolt).limit_length(JOLT_MOST)
+	if _controller.using_gamepad:
+		Input.start_joy_vibration(0, rumble * 0.6, rumble, seconds)
 
 
 func is_active() -> bool:
@@ -527,6 +582,7 @@ func _process(delta: float) -> void:
 		_arm(unit(), led().weapon())
 		_swing = 0.0
 		drawn = 0.0
+		_waiting = -1.0
 	if not _controller.menu_open:
 		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
 				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
@@ -561,14 +617,21 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	var time := DRAW_ENGINE if body.led().is_serving() else DRAW_BOW if body.led().attack_in_hand().projectile_speed > 0.0 else DRAW_BLADE
 	if not body.led().is_serving():
 		time /= _game.characters.draw_speed(Match.LOCAL_PLAYER, body.led().attack_in_hand().projectile_speed > 0.0)
-	if drawing and body.led().ready_in() <= 0.0 and not empty:
+	var ready_in := body.led().ready_in()
+	if drawing and ready_in <= EARLY and not empty:
 		drawn = minf(drawn + delta / time, 1.0)
-	elif not drawing and _was_drawing and (drawn > 0.0 or empty):
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, drawn))
-		_swing = 0.0
+	elif not drawing and _was_drawing and (drawn > 0.0 or empty or ready_in <= EARLY):
+		_waiting = drawn
 		drawn = 0.0
 	if _is_pressed(&"captain_guard"):
 		drawn = 0.0 # Changed one's mind.
+		_waiting = -1.0
+	if _waiting >= 0.0 and ready_in <= 0.0:
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _waiting))
+		if body.led().attack_in_hand().projectile_speed <= 0.0 and not body.led().is_serving():
+			Audio.play(&"swing", lerpf(-14.0, -7.0, _waiting))
+		_waiting = -1.0
+		_swing = 0.0
 	_was_drawing = drawing
 
 
@@ -588,7 +651,8 @@ func _follow(delta: float) -> void:
 	elif led() and led().post():
 		global_position = led().muzzle() + Vector3.UP * 0.7
 	_follow_steed(at)
-	camera.rotation = Vector3(pitch, yaw, 0)
+	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * delta))
+	camera.rotation = Vector3(pitch, yaw, 0) + _jolt
 	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.0, 1.0, drawn)) if _is_bow() else VIEW
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
@@ -646,7 +710,12 @@ func _show_mark() -> void:
 
 
 func _pose(body: Unit, delta: float) -> void:
-	_swing = minf(_swing + delta / SWING_TIME, 1.0)
+	if _caught > 0.0 and _swing >= CONTACT:
+		_caught -= delta
+	else:
+		_swing = minf(_swing + delta / SWING_TIME, 1.0)
+		if _swing >= 1.0:
+			_caught = 0.0
 	_hand.visible = weapon() != &"" and guide == null
 	_shield.visible = _hand.visible and body.has_shield() and not _is_bow()
 	var poses: Array = POSES[_weapon]

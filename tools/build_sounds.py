@@ -97,6 +97,31 @@ def club():
     return tone(glide(some(130, 170), 55, 0.45, 0.03), 0.45) * decay(0.45, 0.06) + 1.1 * band(noise(0.45), 200, 2200) * decay(0.45, 0.025)
 
 
+def swing():
+    """A blade through the air."""
+    seconds = 0.26
+    air = band(noise(seconds), 500, 2600) * swell(seconds, 0.09, 0.15)
+    return air + 0.4 * band(noise(seconds), 2600, 7000) * swell(seconds, 0.11, 0.1)
+
+
+def parry():
+    """Steel stopped by steel, brighter and longer than a hit."""
+    base = some(2300, 2900)
+    return ring([base * k for k in (1, 1.34, 1.93, 2.71, 3.3)], 0.9, 0.13) + 0.6 * band(noise(0.9), 3000, 11000) * decay(0.9, 0.01)
+
+
+def block():
+    """Into a shield."""
+    wood = tone(glide(some(210, 260), 110, 0.35, 0.02), 0.35) * decay(0.35, 0.035)
+    return wood + 0.8 * band(noise(0.35), 300, 1800) * decay(0.35, 0.018) + 0.15 * ring([1700, 2500, 3900], 0.35, 0.03)
+
+
+def hurt():
+    """Something heavy into mail and what is under it."""
+    thud = tone(glide(some(105, 130), 48, 0.4, 0.03), 0.4) * decay(0.4, 0.07)
+    return thud + 0.5 * band(noise(0.4), 250, 1500) * decay(0.4, 0.03) + 0.2 * band(noise(0.4), 3000, 7000) * decay(0.4, 0.015)
+
+
 def bite():
     snap = band(noise(0.3), 700, 3500) * decay(0.3, 0.015)
     return snap + 0.5 * growl_voice(0.3, some(95, 130)) * decay(0.3, 0.07)
@@ -598,7 +623,7 @@ def fire():
 
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
-    blade: (4, 0.6), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
+    blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6),
     catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55),
     pick: (3, 0.45), growl: (3, 0.7), howl: (2, 0.6), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),

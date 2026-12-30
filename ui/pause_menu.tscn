@@ -63,6 +63,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Save"
 
+[node name="Mark" type="Button" parent="Center/Panel/Pages/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Mark this moment"
+
 [node name="Settings" type="Button" parent="Center/Panel/Pages/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 46)

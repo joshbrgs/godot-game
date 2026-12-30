@@ -8,6 +8,12 @@ const SEARCH_INTERVAL := 8
 const ARMS_LENGTH := 1.6
 ## Those on a rampart shoot further.
 const HIGH_GROUND := 3.0
+## Whoever strikes at a captain raises the weapon for so many seconds first, or half the time between two blows if that is
+## less, so that one sees it coming. It counts towards the time between blows.
+const WIND_UP := 0.45
+## A captain who has got further out of reach than this by then isn't hit. The next blow comes in half the time.
+const STRETCH := 0.5
+const FOLLOW_THROUGH := 0.25
 
 var attack: AttackData
 ## Includes upgrades, unlike the values in [member attack].
@@ -18,6 +24,14 @@ var rate := 1.0
 var splash := 0.0
 ## Seconds until the next strike.
 var cooldown_left := 0.0
+
+## Whether it announces its blows, because it strikes at a captain.
+var warns := false
+
+var _prey: Health
+var _raising := 0.0
+var _takes := 0.0
+var _following := 0.0
 
 var _combat: CombatSystem
 var _entity: Node3D
@@ -46,11 +60,26 @@ func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
 
 func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
+	_following = maxf(_following - delta, 0.0)
+	if _raising > 0.0:
+		_raising -= delta
+		if _raising <= 0.0:
+			_come_down()
 
 
 ## Whether it struck recently enough to be in the middle of a fight.
 func is_striking() -> bool:
-	return cooldown_left > 0.0
+	return cooldown_left > 0.0 or is_raising()
+
+
+## Whether a blow is about to come.
+func is_raising() -> bool:
+	return _raising > 0.0
+
+
+## How far the weapon is raised, from 0 to 1, and below zero right after a blow.
+func raised() -> float:
+	return 1.0 - _raising / _takes if is_raising() else -0.4 * _following / FOLLOW_THROUGH
 
 
 ## Whether this tick is this entity's turn to look for targets.
@@ -97,9 +126,32 @@ func can_touch(target: Health) -> bool:
 
 ## Attacks if ready. Assumes the target is in range.
 func strike(target: Health) -> void:
-	if cooldown_left > 0.0:
+	if cooldown_left > 0.0 or is_raising():
+		return
+	var captain := target.entity as Unit
+	warns = _entity is Unit and attack.projectile_speed <= 0.0 and captain != null and captain.led() != null
+	if warns:
+		_prey = target
+		_takes = minf(WIND_UP, attack.cooldown / rate / 2.0)
+		_raising = _takes
+		_combat.winding_up.emit(_entity, captain, _takes)
 		return
 	cooldown_left = attack.cooldown / rate
+	_deliver(target)
+
+
+## The end of a blow that was announced.
+func _come_down() -> void:
+	_following = FOLLOW_THROUGH
+	cooldown_left = maxf(attack.cooldown / rate - _takes, 0.0)
+	if (is_instance_valid(_prey) and not _prey.is_dead() and not _prey.sealed and can_touch(_prey)
+			and _prey.distance_to(_entity.global_position) - _radius <= full_reach() + STRETCH):
+		_deliver(_prey)
+	else:
+		cooldown_left /= 2.0
+
+
+func _deliver(target: Health) -> void:
 	var unit := _entity as Unit
 	var multiplier := damage_multiplier * (unit.take_impact(target) * unit.take_surprise(target) if unit else 1.0)
 	if attack.projectile_speed > 0.0:

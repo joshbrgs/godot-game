@@ -30,6 +30,7 @@ func _ready() -> void:
 	_add("Shadows", OFF_ON, &"shadows")
 	_add("Glow", OFF_ON, &"effects")
 	_add("Textures", OFF_ON, &"textures")
+	_add("Shake and rumble", OFF_ON, &"shake")
 	_side = VBoxContainer.new()
 	sides.add_child(_side)
 	_add("Plants and stones", OFF_ON, &"scenery")
@@ -40,6 +41,16 @@ func _ready() -> void:
 	_add("Camera speed", ["Slow", "Normal", "Fast", "Very fast"], &"camera_speed")
 	_add("Scroll at the screen's edge", OFF_ON, &"edge_scroll")
 	_add("Lessons in a new match", OFF_ON, &"lessons")
+	if not OS.has_feature("web"):
+		_add("Play log", OFF_ON, &"play_log")
+		var logs := Button.new()
+		logs.text = "Open the folder with the play logs"
+		logs.custom_minimum_size.y = 36
+		logs.pressed.connect(func() -> void:
+			DirAccess.make_dir_recursive_absolute(PlayLog.FOLDER)
+			OS.shell_open(PlayLog.folder()))
+		add_child(logs)
+		_rows.append(logs)
 	var back := Button.new()
 	back.text = "Back"
 	back.custom_minimum_size.y = 42

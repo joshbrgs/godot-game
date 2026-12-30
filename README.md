@@ -148,6 +148,19 @@ and browsers, and Simple, which keeps the trees as they are from above. `Forest`
 along with the player, and `terrain.gdshader` puts needles under the trees. The pictures come from `tools/build_foliage.gd` and the models from
 `tools/build_woods.gd`.
 
+### How a fight feels
+
+- **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.45 seconds first, and an arc around the aim
+  shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.
+- **Hits show.** Whoever is struck flinches and flashes, your weapon stops in him for a moment, and the view jolts. A red mark
+  means that he is dead. A red arc shows who hurt you.
+- **The dead fall over** and lie there for a while, seen from above as well.
+- You can draw, or let go, up to 0.3 seconds before the weapon is ready. The blow then comes as soon as it is.
+- "Shake and rumble" in the settings turns off the jolts and the gamepad's rumble.
+
+Units that fight each other from above strike as they always did. `Attacker` winds up, `Reactions` draws flinches and bodies, and `Captain`
+does the rest.
+
 ## Sneaking
 
 Squads on foot can sneak (C). They are slower, but others only see them from 10 m away, or 4.5 m among trees, and from closer still
@@ -674,6 +687,16 @@ To use a recording instead, replace a file and keep its name; `blade_1.wav`, `bl
 - `Alarm` blows a horn, says what is under attack and marks it on the minimap, unless one is looking at it already.
 - What a weapon sounds like is part of its `AttackData`.
 
+## Play log
+
+Each match writes down what happened and when: first buildings and units, fights and what they cost, keeps won and lost, when and to
+whom the captain fell, what the game told you again and again, and when nothing was pressed for a while. A table next to it has gold,
+soldiers, frames per second and more for each minute. **F9**, or "Mark this moment" in the pause menu, leaves a mark: use it whenever
+something is annoying, confusing or great.
+
+The files stay on your computer, and nothing is sent anywhere. "Open the folder with the play logs" in the settings leads to them,
+and "Play log" turns them off. It is off in a browser. `PlayLog` does all of this.
+
 ## Tests
 
     godot --headless --path . --import      # once after cloning
@@ -729,6 +752,7 @@ Add `-- test_name` to run just some of them.
 - [x] Mines and temples in the mountains
 - [x] Vampirism and lycanthropy
 - [x] Loot from battles, buildings and keeps
+- [x] Fights in person that you can read and feel, and a play log
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

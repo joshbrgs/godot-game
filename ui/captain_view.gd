@@ -13,6 +13,12 @@ const EXPERIENCE := Color("c9a2ff")
 const GAIN_TIME := 2.0
 const MARK_TIME := 0.25
 const FLASH_TIME := 0.35
+const FELLED := Color("ff5a48")
+const WARNING := Color("ffb347")
+## Around the aim: from where one is about to be struck, and was.
+const BEARING := 84.0
+const BEARING_WIDTH := 0.32
+const HURT_TIME := 0.9
 
 var game: Match
 var captain: Captain
@@ -21,6 +27,9 @@ var controller: PlayerController
 var _mark_left := 0.0
 var _mark_color := Color.WHITE
 var _flash_left := 0.0
+var _mark_length := 8.0
+## Of those who strike or struck: where they are, how long that is still shown, for how long in all, and in which colour.
+var _bearings: Array[Array] = []
 var _last_health := 0.0
 ## What was earned lately, and how long it is still shown.
 var _gain := 0.0
@@ -48,7 +57,20 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	game.combat.captain_hit.connect(func(unit: Unit, _target: Health, to_the_head: bool) -> void:
 		if unit == captain.unit() or unit == captain.engine():
 			_mark_left = MARK_TIME
+			_mark_length = 8.0
 			_mark_color = Color("ffcf5a") if to_the_head else Color.WHITE)
+	game.combat.captain_felled.connect(func(unit: Unit, _target: Unit) -> void:
+		if unit == captain.unit() or unit == captain.engine():
+			_mark_left = MARK_TIME * 1.8
+			_mark_length = 13.0
+			if _mark_color == Color.WHITE:
+				_mark_color = FELLED)
+	game.combat.winding_up.connect(func(attacker: Unit, unit: Unit, seconds: float) -> void:
+		if unit == captain.unit():
+			_bearings.append([attacker.global_position, seconds, seconds, WARNING]))
+	game.combat.captain_struck.connect(func(unit: Unit, attacker: Unit, _share: float, warded: bool) -> void:
+		if unit == captain.unit() and attacker and not warded:
+			_bearings.append([attacker.global_position, HURT_TIME, HURT_TIME, HURT]))
 	game.combat.parried.connect(func(unit: Unit) -> void:
 		if unit == captain.unit():
 			_mark_left = MARK_TIME
@@ -71,6 +93,10 @@ func _process(delta: float) -> void:
 	_mark_left -= delta
 	_flash_left -= delta
 	_gain_left -= delta
+	for bearing in _bearings.duplicate():
+		bearing[1] -= delta
+		if bearing[1] <= 0.0:
+			_bearings.erase(bearing)
 	var earned := _earned()
 	if earned > _last_earned + 0.5:
 		_gain = earned - _last_earned + (_gain if _gain_left > 0.0 else 0.0)
@@ -167,7 +193,14 @@ func _draw() -> void:
 		draw_arc(center, 22.0, -PI / 2, -PI / 2 + TAU * captain.drawn, 32, TINT, 3.0, true)
 	if _mark_left > 0.0:
 		for way: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			draw_line(center + way * 9.0, center + way * 17.0, _mark_color, 3.0)
+			draw_line(center + way * 9.0, center + way * (9.0 + _mark_length), _mark_color, 3.0)
+	for bearing in _bearings:
+		var way := ((bearing[0] as Vector3) - unit.global_position).rotated(Vector3.UP, -captain.yaw)
+		var share: float = bearing[1] / bearing[2]
+		# A warning grows until the blow comes, and what is over fades.
+		var strength := 1.0 - share * 0.7 if bearing[3] == WARNING else share
+		var angle := atan2(way.z, way.x)
+		draw_arc(center, BEARING, angle - BEARING_WIDTH, angle + BEARING_WIDTH, 12, Color(bearing[3], strength * 0.85), 3.0 + 4.0 * strength, true)
 	var bar := Rect2(center.x - 150.0, size.y - 98.0, 300.0, 10.0)
 	draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * unit.health.fraction(), bar.size.y)),

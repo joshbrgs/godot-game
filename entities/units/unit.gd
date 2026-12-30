@@ -157,7 +157,8 @@ func _physics_process(delta: float) -> void:
 		if ability_left <= 0.0:
 			_end_ability()
 	if visible:
-		squad.animate(mover.is_moving(), is_working() or attacker.is_striking() or (led() != null and led().is_fighting()))
+		squad.animate(mover.is_moving(), is_working() or (attacker.is_striking() and not attacker.warns) or (led() != null and led().is_fighting()))
+		squad.raise_weapons(attacker.raised())
 
 
 ## Building or gathering, rather than on the way there.

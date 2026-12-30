@@ -5,6 +5,8 @@ extends MultiMeshInstance3D
 ## They share one health pool, order and path, which keeps armies cheap. As it empties,
 ## soldiers fall one by one. They never come back: the squad's health and damage stay lower.
 
+## So many of them, just now. The rest are already counted.
+signal fell(count: int)
 signal soldiers_lost
 signal promoted
 signal improved
@@ -44,11 +46,16 @@ var names := PackedStringArray()
 ## How much of the squad's experience is theirs. The leader has all of it.
 var merits := PackedFloat32Array()
 
+## Who of them is being hit, if that is known, and from where. Only while it happens; see [method CombatSystem.hit].
+var struck := -1
+var struck_from := Vector3.INF
+
 var _data: UnitData
 var _health: Health
 var _walking := false
 var _fighting := false
 var _hidden := false
+var _raised := 0.0
 var _crouching := false
 ## Health of one soldier.
 var _toughness := 1.0
@@ -241,6 +248,51 @@ func animate(walking: bool, fighting: bool) -> void:
 		set_instance_shader_parameter(&"fighting", float(fighting))
 
 
+## Lifts everyone's weapon for a blow that is about to come, from 0 to 1. Below zero it follows through.
+func raise_weapons(value: float) -> void:
+	if value != _raised:
+		_raised = value
+		for layer in _layers():
+			layer.set_instance_shader_parameter(&"raised", value)
+
+
+## One of them bends that way and flashes, as strongly as [param strength], from 0 to 1.
+func show_flinch(index: int, strength: float, way: Vector3) -> void:
+	for layer in _layers():
+		if layer != _horses:
+			layer.set_instance_shader_parameter(&"struck", Vector4(index, strength, way.x, way.z))
+
+
+## A likeness of one of them, with what he wears, for lying around.
+func figure() -> Node3D:
+	var body := Node3D.new()
+	for layer in _layers():
+		if layer == _horses or not layer.visible and layer != self:
+			continue
+		var part := MeshInstance3D.new()
+		part.mesh = layer.multimesh.mesh
+		part.material_override = layer.material_override
+		part.scale = Vector3.ONE * _data.soldier_scale * _growth
+		if layer != self:
+			part.scale *= Vector3(_data.gear_bulk, 1.0, _data.gear_bulk)
+			part.position.y = _data.gear_lift * _data.soldier_scale * _growth
+		part.set_instance_shader_parameter(&"cursed", layer.get_instance_shader_parameter(&"cursed") if layer.get_instance_shader_parameter(&"cursed") != null else 0.0)
+		body.add_child(part)
+	return body
+
+
+## One of them walks over from the place of another.
+func step_into(index: int, from: int, seconds: float) -> void:
+	if _forming and _forming.is_running():
+		return
+	var start := place_of(from) + lift()
+	_put(index, start)
+	var step := create_tween()
+	step.tween_method(func(t: float) -> void:
+		if not (_forming and _forming.is_running()):
+			_put(index, start.lerp(place_of(index) + lift(), t)), 0.0, 1.0, seconds)
+
+
 ## See-through while in hiding, for their owner.
 func show_hidden(hidden: bool) -> void:
 	if hidden != _hidden:
@@ -347,7 +399,9 @@ func _rank_for(points: float) -> int:
 func _count_soldiers() -> void:
 	var standing := clampi(ceili(_health.current / _toughness - 0.001), 0, alive)
 	if standing < alive:
+		var count := alive - standing
 		alive = standing
+		fell.emit(count)
 		for layer in _layers():
 			layer.multimesh.visible_instance_count = alive
 		if alive > 0:

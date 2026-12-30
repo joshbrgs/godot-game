@@ -6,6 +6,8 @@ extends UnitState
 ## Share of its speed for those who don't run, and for those behind a raised weapon.
 const WALK := 0.68
 const GUARDED := 0.45
+## The same for going backwards, or else one could always just back away from a fight.
+const BACKWARDS := 0.65
 ## How many soldiers' worth of harm a full blow of the captain does, and the least and most that the swing makes of it.
 const WORTH := 3
 const WEAKEST := 0.5
@@ -61,6 +63,9 @@ var second := false
 var post_id := 0
 ## For engines: the squad that pushes it.
 var crew_id := 0
+
+## Whether the last blow was taken with a raised weapon.
+var warded := false
 
 var _direction := Vector3.ZERO
 var _yaw := 0.0
@@ -210,6 +215,8 @@ func physics_update(delta: float) -> void:
 		_gallop = 0.0
 		unit.rotation.y = _yaw
 		var pace := GUARDED if _guards else 1.0 if _runs else WALK
+		if _direction.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < -0.5 * _direction.length():
+			pace *= BACKWARDS
 		unit.mover.steering = _around_obstacles(_direction) * pace
 	_rest = maxf(_rest - delta, 0.0)
 	if not unit.sneaking and _rest <= 0.0 and unit.squad.alive > 1:
@@ -372,6 +379,7 @@ func _hits_a_trunk(ahead: Vector3) -> bool:
 ## Share of such harm that gets through, coming from [param from]. Throws off whoever strikes too early.
 func let_through(kind: AttackData.Kind, from: Unit) -> float:
 	var frailty := _mind().frailty(unit.owner_id)
+	warded = false
 	if not _guards or from == null:
 		return frailty
 	var towards := ((from.global_position - unit.global_position) * Vector3(1, 0, 1)).normalized()
@@ -382,6 +390,7 @@ func let_through(kind: AttackData.Kind, from: Unit) -> float:
 		from.attacker.cooldown_left += THROWN_OFF
 		unit.game.combat.parried.emit(unit)
 		return 0.0
+	warded = true
 	var shield := SHIELD if unit.has_shield() and weapon() != &"bow" else 0.0
 	if shield and unit.worn(GearData.Slot.SHIELD):
 		shield += unit.worn(GearData.Slot.SHIELD).guard

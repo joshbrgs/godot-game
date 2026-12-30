@@ -23,6 +23,10 @@ instance uniform float fighting = 0.0;
 // See-through, for those of our own whom nobody else can see.
 instance uniform float hidden = 0.0;
 instance uniform float crouching = 0.0;
+// How far a weapon is raised for a blow, from 0 to 1, and below zero when following through. See Attacker.
+instance uniform float raised = 0.0;
+// Which one was just hit, how badly, and which way that pushes. See Reactions.
+instance uniform vec4 struck = vec4(0.0);
 // How little blood is left in them: pale skin, and darker colours.
 instance uniform float cursed = 0.0;
 
@@ -34,6 +38,7 @@ varying flat float layer;
 // The pictures are made to be multiplied with colours the way they look. Only browsers do that; elsewhere light is linear.
 varying flat float linear;
 varying vec2 spot;
+varying flat float flash;
 
 vec3 swing(vec3 point, vec2 pivot, float angle) {
 	vec2 arm = point.yz - pivot;
@@ -69,8 +74,12 @@ void vertex() {
 	} else if (part == 3) {
 		// Raise slowly, strike fast.
 		float stroke = fract(beat / 9.0);
-		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fighting * UV2.y);
+		VERTEX = swing(VERTEX, pivot, (smoothstep(0.0, 0.7, stroke) - smoothstep(0.75, 0.9, stroke)) * fighting * UV2.y + raised * UV2.y);
 	}
+	// Leaning back, and into it.
+	VERTEX.z += raised * VERTEX.y * 0.14;
+	flash = abs(float(INSTANCE_ID) - struck.x) < 0.5 ? struck.y : 0.0;
+	VERTEX.xz += struck.zw * flash * VERTEX.y * 0.32;
 	VERTEX.y += abs(cos(beat)) * 0.06 * walking;
 	VERTEX = mix(VERTEX, vec3(VERTEX.x, VERTEX.y * 0.68, VERTEX.z - VERTEX.y * 0.16), crouching);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -101,7 +110,7 @@ void fragment() {
 		color *= pow(mix(vec3(1.0), textureGrad(surfaces, vec3(spot, layer), across, down).rgb * 2.0, 0.85), vec3(linear));
 	}
 	ALBEDO = color * tint * mix(team_color, vec3(1.0), COLOR.a) * light;
-	EMISSION = COLOR.rgb * glow * 1.6 * light;
+	EMISSION = (COLOR.rgb * glow * 1.6 + vec3(0.55, 0.42, 0.34) * flash) * light;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.3 * light;
 }

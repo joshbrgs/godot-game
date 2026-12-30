@@ -16,6 +16,10 @@ var _opener: Button
 func _ready() -> void:
 	_resume.pressed.connect(close)
 	_save.pressed.connect(_on_save)
+	%Mark.tooltip_text = "Leaves a mark in the play log, so that you find this moment again. F9 does it without a break"
+	%Mark.pressed.connect(func() -> void:
+		controller.game.play_log.mark()
+		%Mark.text = "Marked")
 	%Settings.pressed.connect(func() -> void: _open_page(%SettingsPage, %Settings))
 	%Controls.pressed.connect(func() -> void: _open_page(%ControlsPage, %Controls))
 	%SettingsPage.closed.connect(_close_page)
@@ -33,6 +37,8 @@ func open() -> void:
 	show()
 	_save.disabled = not controller.game.autosave.is_possible()
 	_save.text = "Save"
+	%Mark.visible = controller.game.play_log.is_on()
+	%Mark.text = "Mark this moment"
 	%Match.text = "%s, %s played" % [controller.game.describe(), Describe.duration(controller.game.time_played)]
 	controller.menu_open = true
 	get_tree().paused = true
