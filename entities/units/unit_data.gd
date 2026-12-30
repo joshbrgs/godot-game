@@ -69,6 +69,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var is_elder := false
 ## Can stand against an enemy wall and let others climb over it.
 @export var scales_walls := false
+## Those of its side close by take less from arrows: see [constant CombatSystem.BEHIND_TOWER].
+@export var shelters := false
 ## Stays on the water; see [WaterSystem].
 @export var is_boat := false
 ## Units it can take aboard.
@@ -103,7 +105,7 @@ func is_ladder() -> bool:
 
 
 func is_machine() -> bool:
-	return is_boat or is_caravan or scales_walls or (attack != null and attack.siege)
+	return is_boat or is_caravan or scales_walls or shelters or (attack != null and attack.siege)
 
 
 ## Made for sieges, and too large to be mended in passing. Not ladders.

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/mantlet.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/mantlet.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 20
+wood = 90
+
+[resource]
+script = ExtResource("1")
+id = &"mantlet"
+display_name = "Mantlet"
+description = "A great shield on wheels. Whoever stays close behind it is safe from most arrows, as behind a siege tower. It cannot fight."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+armor = 4
+averts = Dictionary[int, float]({1: 0.7})
+body_mesh = ExtResource("model")
+cost = SubResource("cost")
+speed = 3.0
+max_health = 420.0
+radius = 1.0
+train_time = 10.0
+population = 1
+shelters = true

@@ -4,12 +4,12 @@ extends MatchTest
 
 func test_everything_has_a_look() -> void:
 	for id: StringName in [&"worker", &"soldier", &"spearman", &"archer", &"rider", &"ironguard", &"sellsword", &"stormcaller",
-			&"mender", &"ram", &"catapult", &"siege_tower", &"bandit", &"wight", &"wolf", &"troll",
+			&"mender", &"ram", &"catapult", &"siege_tower", &"mantlet", &"trebuchet", &"bandit", &"wight", &"wolf", &"troll",
 			&"werewolf", &"vampire", &"militia"]:
 		var unit := game.get_unit_data(id)
 		_check(unit != null and unit.body_mesh != null and unit.icon != null and unit.description != "", "%s has a look" % id)
 	for id: StringName in [&"keep", &"barracks", &"watchtower", &"market", &"shrine", &"lumber_yard", &"road", &"wall", &"house", &"village",
-			&"tavern", &"wayside_tavern", &"mine", &"mill", &"lodge", &"bridge", &"rampart", &"stairs", &"old_mine", &"forgotten_shrine"]:
+			&"tavern", &"siege_works", &"wayside_tavern", &"mine", &"mill", &"lodge", &"bridge", &"rampart", &"stairs", &"old_mine", &"forgotten_shrine"]:
 		var building := game.get_building_data(id)
 		_check(building.models.size() == building.upgrades.size() + 1, "%s has a model for each tier" % id)
 		_check(building.icon != null and building.description != "", "%s has an icon" % id)

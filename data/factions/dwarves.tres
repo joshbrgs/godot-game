@@ -48,7 +48,7 @@ applies_to = Array[StringName]([&"wall", &"rampart", &"watchtower"])
 script = ExtResource("e24")
 stat = 0
 amount = 0.12
-applies_to = Array[StringName]([&"catapult", &"ram", &"siege_tower"])
+applies_to = Array[StringName]([&"catapult", &"ram", &"siege_tower", &"trebuchet"])
 
 [sub_resource type="Resource" id="s3"]
 script = ExtResource("e24")

@@ -558,11 +558,16 @@ everything connected to it, and upgrade it all at once. One section can hold one
 - **Arrow, Crossbow or Ballista Tower**, for infantry, armour and riders, and siege units. The last
   two need a Stone and a Fortified Wall. Building another one replaces it.
 
+Siege engines come from the **Siege Works** (3x3), which can only be put up once the keep is a Stronghold
+(`BuildingData.base_tier`). It trains **Rams** and **Mantlets** at once, Catapults and Siege Towers as an Engine Yard, and
+**Trebuchets** as a Trebuchet Yard, which needs a Citadel. Siegecraft, Bigger Kegs and Black Powder are researched there.
+
 Units ignore walls unless one is in their way. Against stone, everything but siege weapons does
 about a third of its damage. **Rams** hit hard from close by, **Catapults** outrange every tower and
 hurt whatever is near the target, and a **Siege Tower** sent to an enemy wall lets its owner's units
 climb over that section for as long as it stays there. Bowmen inside it shoot at defenders, and whoever stays within
-4.5 m of it takes less than half the damage from arrows.
+4.5 m of it takes less than half the damage from arrows. A **Mantlet**, a great shield on wheels, does the same
+(`UnitData.shelters`) but cannot fight. A **Trebuchet** throws further than anything (34 m) and harder than a catapult, slowly.
 
 **Siege ladders** need no building: any squad on foot raises one for 30 wood (J, the button that appears near an enemy wall, or E in
 person). It takes three seconds, then everyone on your side can climb it. Defenders on top of the wall push it over after four
@@ -667,7 +672,8 @@ Buildings are upgraded with gold and ore, one tier at a time; training there pau
 | Building | Tier 2 | Tier 3 |
 |---|---|---|
 | Keep | Stronghold: +2 workers, +10 population | Citadel: the same again |
-| Barracks | War Hall: Ironguard | Siege Works: Siege Ram, Catapult, Siege Tower (needs a Stronghold) |
+| Barracks | War Hall: Ironguard, Bear Shirts, Blood Oath | |
+| Siege Works | Engine Yard: Catapult, Siege Tower (needs a Stronghold) | Trebuchet Yard: Trebuchet (needs a Citadel) |
 | Archery Range | Bowyers' Yard: Longbows, Volley Drill | Marksmen's Hall (needs a Stronghold) |
 | Smithy | Armoury: mail, kite shields | Master Forge: plate (needs a Stronghold) |
 | Market | Trading Hall: +50% income | |
@@ -781,7 +787,9 @@ instead: a rampart's walkway is 3.6 m up (`RAMPART_TOP`), as high as its stairs 
 navmesh allows; ladders reach the walls, and a siege tower stands a little above them.
 
 Some models are made in Blender instead, at full size: the Siege Ram and Catapult; the caravan, siege ladder, siege tower,
-steam cannon, cauldron of boiling oil and ballista tower, from `art/blender/siege.py`; the plain House and its rows, from
+steam cannon, mantlet, trebuchet, cauldron of boiling oil, and the wall fittings (arrow, crossbow and ballista towers, the
+wall catapult's mangonel and the archer posts' hoardings, with their rows), from `art/blender/siege.py`; the Siege Works,
+from `art/blender/siege_works.py`; the plain House and its rows, from
 `art/blender/house.py`; the Tavern, Market and Smithy, from `art/blender/town_buildings.py`; and the boats (fishing
 skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
 whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.

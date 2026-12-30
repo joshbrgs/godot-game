@@ -120,6 +120,32 @@ func test_catapults_outrange_towers_and_splash() -> void:
 		_check(technology.attack == null or technology.attack.reach < reach, "outranges the %s" % technology.display_name)
 
 
+
+func test_mantlets_shelter_but_cannot_fight() -> void:
+	var mantlet := _spawn(&"mantlet", 0, Vector3(0, 0, 10))
+	var behind := _spawn(&"archer", 0, Vector3(0, 0, 12))
+	var apart := _spawn(&"archer", 0, Vector3(20, 0, 20))
+	for unit: Unit in [behind, apart]:
+		unit.stance = Unit.Stance.HOLD
+	await _ticks(4)
+	_check(game.combat._is_behind_tower(behind) and not game.combat._is_behind_tower(apart), "shelters those close to it")
+	_check(mantlet.data.attack == null and mantlet.data.is_machine(), "a machine that does not fight")
+	_check(mantlet.averted(AttackData.Kind.ARROW) > 0.5, "and arrows hardly hurt it")
+
+
+func test_trebuchets_outrange_catapults() -> void:
+	var trebuchet: UnitData = load("res://data/units/trebuchet.tres")
+	var catapult: UnitData = load("res://data/units/catapult.tres")
+	_check(trebuchet.attack.reach > catapult.attack.reach + 8.0, "throws much further")
+	_check(trebuchet.attack.damage > catapult.attack.damage and trebuchet.speed < catapult.speed, "harder, and slower")
+	var mesh := trebuchet.body_mesh as ArrayMesh
+	var arm := false
+	for surface in mesh.get_surface_count():
+		var uvs: PackedVector2Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV]
+		for uv in uvs:
+			arm = arm or (int(uv.x) & 3) == 3
+	_check(arm, "its arm swings")
+
 func test_siege_tower_carries_an_army_over() -> void:
 	var ring := _ring(1)
 	var wall: Building = ring[Vector2i(0, HALF)]

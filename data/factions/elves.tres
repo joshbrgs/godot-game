@@ -54,7 +54,7 @@ applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &
 script = ExtResource("2")
 stat = 2
 amount = -0.1
-applies_to = Array[StringName]([&"keep", &"barracks", &"archery_range", &"smithy", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
+applies_to = Array[StringName]([&"keep", &"barracks", &"siege_works", &"archery_range", &"smithy", &"stable", &"market", &"shrine", &"watchtower", &"lumber_yard", &"wall", &"rampart", &"house", &"village", &"tavern", &"mill", &"mine", &"lodge"])
 
 [resource]
 script = ExtResource("1")

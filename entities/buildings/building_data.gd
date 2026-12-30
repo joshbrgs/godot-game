@@ -23,6 +23,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var cost: Cost
 ## Units that can be trained here.
 @export var trains: Array[UnitData] = []
+## Tier of keep that its owner needs before it can be put up, or 0: see [method EconomySystem.base_tier].
+@export var base_tier := 0
 ## A player who has none of these left loses.
 @export var is_base := false
 ## Other buildings may be placed this close to it once it is finished, in metres. Only

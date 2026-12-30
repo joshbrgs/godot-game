@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="Technology" format=3]
 
-[ext_resource type="Texture2D" path="res://art/icons/buildings/wall_catapult.png" id="icon"]
-[ext_resource type="ArrayMesh" path="res://art/models/buildings/wall_catapult.res" id="model"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/wall_mangonel.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/wall_mangonel.res" id="model"]
 [ext_resource type="Script" path="res://progression/technology.gd" id="1"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="20"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="4"]

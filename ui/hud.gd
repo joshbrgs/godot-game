@@ -168,6 +168,8 @@ func _update_bar() -> void:
 		tile.disabled = not account.can_afford(tile.cost) if tile.cost else (for_keeps if is_keep else caravans) < tile.caravans
 		if tile.cost and tile.caravans > 0 and caravans >= tile.caravans:
 			tile.disabled = false
+		if tile.option is BuildingData and game.economy.base_tier(Match.LOCAL_PLAYER) < (tile.option as BuildingData).base_tier:
+			tile.disabled = true # Says so when it is tried.
 		tile.highlighted = tile.option == highlighted and (controller.using_gamepad or controller.ghost.is_active() or controller.uses_keys)
 
 
