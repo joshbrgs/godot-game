@@ -40,8 +40,6 @@ const STANCES: Dictionary[StringName, Array] = {
 }
 ## A flinch this much harder than the last one is a new blow.
 const NEW_BLOW := 0.2
-## What the joints of the mannequin are tinted with, besides the team colour: muted cloth for the rest.
-const CLOTH := Color(0.42, 0.37, 0.3)
 ## Bones that carry things, by the names of the rig (the Unreal mannequin's).
 const RIGHT_HAND := &"hand_r"
 const LEFT_HAND := &"hand_l"
@@ -66,8 +64,8 @@ const SHIELDS: Dictionary[StringName, String] = {&"round_shield": "shield", &"ki
 ## Held in the left hand rather than the right.
 const LEFT_HANDED: Array[StringName] = [&"bow"]
 
-## Materials by team colour: the body, then the joints. Shared by all squads of a player.
-static var _materials: Dictionary[Color, Array] = {}
+## Materials by team colour and cloth: the body, then the joints, in the team colour. Shared by all squads alike.
+static var _materials: Dictionary[String, Array] = {}
 static var _prepared: Dictionary[PackedScene, bool] = {}
 ## Only for looks, so that the bodies don't draw from the global numbers the match itself uses.
 static var _looks := RandomNumberGenerator.new()
@@ -109,7 +107,7 @@ func setup(squad: Squad, data: UnitData, material: Material) -> void:
 	_gear_material = material
 	var team: Variant = material.get_shader_parameter(&"team_color") if material is ShaderMaterial else null
 	_team = team if team is Color else Color.GRAY
-	_shield = "shield" if data.has_shield else ""
+	_shield = _own_shield()
 	_helmet = data.has_helmet
 	_prepare(data.rig)
 
@@ -118,7 +116,7 @@ func setup(squad: Squad, data: UnitData, material: Material) -> void:
 ## helmets show for now: armour isn't made to fit the rig.
 func show_gear(slot: GearData.Slot, piece: GearData) -> void:
 	if slot == GearData.Slot.SHIELD:
-		_shield = SHIELDS.get(piece.id, "shield") if piece else ("shield" if _data.has_shield else "")
+		_shield = SHIELDS.get(piece.id, "shield") if piece else _own_shield()
 	elif slot == GearData.Slot.ARMOR:
 		_helmet = _data.has_helmet or (piece != null and piece.has_helmet)
 	for body in _bodies:
@@ -132,6 +130,13 @@ func hold(tool: StringName) -> void:
 	_tool = tool
 	for body in _bodies:
 		_equip(body)
+
+
+## The shield of their kind, or "" for none.
+func _own_shield() -> String:
+	if _data.rig_shield:
+		return String(_data.rig_shield)
+	return "shield" if _data.has_shield else ""
 
 
 func is_shown() -> bool:
@@ -236,7 +241,7 @@ func _make_bodies() -> void:
 
 func _make_body() -> Node3D:
 	var body := _data.rig.instantiate() as Node3D
-	var materials := _materials_for(_team)
+	var materials := _materials_for(_team, _data.rig_cloth)
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		for surface in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(surface, materials[mini(surface, materials.size() - 1)])
@@ -260,6 +265,8 @@ func _equip(body: Node3D) -> void:
 		body.set_meta(&"held", _attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, _carried()))
 	if _shield and _data.weapon not in LEFT_HANDED:
 		_attach(skeleton, LEFT_FOREARM, _shield, STRAP)
+	elif _data.rig_off_hand and not _tool and ResourceLoader.exists(WEAPONS % _data.rig_off_hand):
+		_attach(skeleton, LEFT_HAND, String(_data.rig_off_hand), LEFT_GRIP)
 	if _helmet:
 		_attach(skeleton, HEAD, "helmet", CAP)
 
@@ -412,13 +419,14 @@ static func _prepare(rig: PackedScene) -> void:
 	body.free()
 
 
-static func _materials_for(team: Color) -> Array:
-	if not _materials.has(team):
+static func _materials_for(team: Color, clothes: Color) -> Array:
+	var key := "%s %s" % [team.to_html(), clothes.to_html()]
+	if not _materials.has(key):
 		var cloth := StandardMaterial3D.new()
-		cloth.albedo_color = CLOTH
+		cloth.albedo_color = clothes
 		cloth.roughness = 0.9
 		var joints := StandardMaterial3D.new()
 		joints.albedo_color = team
 		joints.roughness = 0.7
-		_materials[team] = [cloth, joints]
-	return _materials[team]
+		_materials[key] = [cloth, joints]
+	return _materials[key]

@@ -5,6 +5,7 @@
 [ext_resource type="ArrayMesh" path="res://art/models/units/runt.res" id="e2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
 
 [sub_resource type="Resource" id="s1"]
@@ -26,6 +27,8 @@ description = "Friends, as long as it pays."
 icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
+rig = ExtResource("rig")
+rig_cloth = Color(0.576, 0.659, 0.290, 1)
 attack = SubResource("s1")
 cost = SubResource("s2")
 speed = 6.6

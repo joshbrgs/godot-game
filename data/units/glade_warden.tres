@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://art/icons/units/glade_warden.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/glade_warden.res" id="model"]
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
@@ -38,6 +39,8 @@ radius = 0.8
 soldiers = 5
 soldier_scale = 0.68
 body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.373, 0.490, 0.290, 1)
 weapon = &"bow"
 attack = SubResource("attack")
 cost = SubResource("cost")
