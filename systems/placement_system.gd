@@ -106,7 +106,7 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 		return Result.DUG_ALREADY
 	if data.is_dig and is_in_reach(cells_to_world(cells).get_center(), player_id):
 		return Result.NEAR_KEEP
-	if data.is_camp and not _game.rest.is_evening():
+	if data.is_camp and not _game.rest.is_evening() and not _game.outlaw.is_active_for(player_id):
 		return Result.DAYLIGHT
 	if data.is_effigy and _game.burials.enemy_near(_middle(cells), player_id, BurialSystem.NEXT_TO_IT) == null:
 		return Result.NOBODY_FELL

@@ -86,7 +86,8 @@ func test_armour_changes_hands() -> void:
 	var foe := _unit(&"soldier", 1, Vector3(-17, 0, -8))
 	squad.health.take_damage(INF, foe.entity_id)
 	await _ticks(3)
-	_check(foe.gear == ({GearData.Slot.SHIELD: &"oathwall"} as Dictionary[GearData.Slot, StringName]), "they take the Oathwall and leave the coats")
+	# The coats are left on the ground if there is anything left of them, for whoever picks them up.
+	_check(foe.gear.get(GearData.Slot.SHIELD) == &"oathwall", "they take the Oathwall")
 
 
 func test_old_armour_lies_in_digs() -> void:

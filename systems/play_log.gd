@@ -108,6 +108,9 @@ func _connect_signals() -> void:
 	_game.tomes.read.connect(func(player_id: int, spell: Ability) -> void:
 		if is_own.call(player_id):
 			note("Read a tome: %s" % spell.display_name))
+	_game.outlaw.began.connect(note.bind("THE LAST ONE OUT: no keep left, alone and hunted"))
+	_game.outlaw.returned.connect(func(_keep: Building) -> void: note("Back in a keep after %.1f days alone" % _game.outlaw.days_lasted))
+	_game.outlaw.died.connect(func() -> void: note("Died alone after %.1f days, last struck by %s" % [_game.outlaw.days_lasted, _last_foe if _last_foe else "nobody"]))
 	_game.day_night.night_fell.connect(note.bind("Night falls"))
 	_game.day_night.day_broke.connect(note.bind("Morning"))
 	EventBus.notice.connect(_on_notice)

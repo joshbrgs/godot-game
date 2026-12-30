@@ -46,6 +46,8 @@ func _ready() -> void:
 	game.ready.connect(%Minimap.setup.bind(game, controller))
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
+	add_child(OutlawView.new(game, controller))
+	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
 	var loading := LoadingScreen.new()
 	add_child(loading)
 	loading.setup(controller)
@@ -184,13 +186,24 @@ func _update_card(delta: float) -> void:
 		%CardText.text = Describe.option(wanted.option, game.faction_of(Match.LOCAL_PLAYER))
 
 
+func _on_last_stand() -> void:
+	if get_tree().current_scene != game: # Such as tests, which wait for nobody.
+		return
+	var words := LastStand.new()
+	add_child(words)
+	words.setup(controller)
+
+
 func _on_match_ended(winner: int) -> void:
 	%Result.show()
 	match winner:
 		Match.LOCAL_PLAYER: %Outcome.text = "Victory"
 		VictorySystem.DRAW: %Outcome.text = "Draw"
 		_: %Outcome.text = "Defeat"
-	%OutcomeText.text = "After %s.  Press %s for the menu." % [
+	var alone := ""
+	if game.outlaw.days_lasted > 0.0 and winner != Match.LOCAL_PLAYER:
+		alone = "Alone, you lasted %s%s.  " % [DiplomacySystem.describe_days(game.outlaw.days_lasted), ", longer than ever" if game.outlaw.is_record else ""]
+	%OutcomeText.text = alone + "After %s.  Press %s for the menu." % [
 		Describe.duration(game.time_played), "Start" if controller.using_gamepad else "Esc"]
 
 

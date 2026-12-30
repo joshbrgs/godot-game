@@ -59,6 +59,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var burns_in_daylight := false
 ## Animals: nothing to take from them. See [SpoilsSystem].
 @export var has_nothing := false
+## Food that somebody finds on it once it is dead.
+@export var meat := 0
 ## What its bite may pass on, and whether its death lifts that from others; see [CurseSystem].
 @export var carries_curse := Curse.Kind.NONE
 @export var is_elder := false

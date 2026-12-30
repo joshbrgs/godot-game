@@ -60,6 +60,8 @@ func creatures_out() -> Array[Unit]:
 
 ## What a whole night's packs against a player amount to, in gold.
 func strength_against(player_id: int) -> float:
+	if _game.outlaw.is_active_for(player_id):
+		return 0.0 # There are enough others after one.
 	var built := 0
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id and _is_prey(building):

@@ -72,6 +72,8 @@ var _cargo_materials: Dictionary[Account.Kind, StandardMaterial3D] = {}
 @onready var interiors: InteriorSystem = $InteriorSystem
 @onready var burials: BurialSystem = $BurialSystem
 @onready var fog: FogSystem = $FogSystem
+@onready var outlaw: OutlawSystem = $OutlawSystem
+@onready var wildlife: Wildlife = $Wildlife
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
 @onready var lords: LordSystem = $LordSystem
@@ -133,6 +135,8 @@ func _ready() -> void:
 	($SpellEffects as SpellEffects).setup(self)
 	forest.setup(self)
 	fog.setup(self, player_count + 1)
+	outlaw.setup(self)
+	wildlife.setup(self)
 	victory.setup(self)
 	capture.setup(self)
 	lords.setup(self)
@@ -264,6 +268,8 @@ func save_state() -> Dictionary:
 		entities = entities.save_state(),
 		lords = lords.save_state(),
 		interiors = interiors.save_state(),
+		outlaw = outlaw.save_state(),
+		wildlife = wildlife.save_state(),
 		ais = ais,
 		camera = ($CameraRig as CameraRig).save_state(),
 	}
@@ -296,10 +302,12 @@ func _load_pending() -> bool:
 	forest.load_state(state.forest)
 	fog.load_state(state.fog)
 	roads.load_state(state.roads)
+	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)
 	lords.load_state(state.get("lords", {}))
 	interiors.load_state(state.get("interiors", {}))
 	night_raids.load_state(state.night_raids)
+	wildlife.load_state(state.get("wildlife", []))
 	fog.update_all()
 	entities.resume_orders(state.entities) # Needs everything else to be in place.
 	for player_id in range(founder_count(), player_count):
@@ -309,6 +317,7 @@ func _load_pending() -> bool:
 		if state.ais.has(ai.player_id):
 			ai.load_state(state.ais[ai.player_id])
 	($CameraRig as CameraRig).load_state(state.camera)
+	outlaw.resume()
 	return true
 
 
@@ -333,6 +342,8 @@ func get_unit_data(id: StringName) -> UnitData:
 		for data: UnitData in camp.guards + [camp.leader]:
 			if data and data.id == id:
 				return data
+	if wildlife.get_unit_data(id):
+		return wildlife.get_unit_data(id)
 	if digs.get_unit_data(id):
 		return digs.get_unit_data(id)
 	if delves.get_unit_data(id):

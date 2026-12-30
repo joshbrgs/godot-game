@@ -652,7 +652,7 @@ func averted(kind: AttackData.Kind) -> float:
 ## Call when the owner's research or the squad changes.
 func refresh_stats() -> void:
 	var vigour := RestSystem.VIGOUR[RestSystem.fatigue_of(weariness)]
-	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0))
+	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0) * game.outlaw.toughness_of(self))
 	if data.attack:
 		attacker.reach = attacker.attack.reach * _multiplier(TechEffect.Stat.REACH)
 		attacker.damage_multiplier = _multiplier(TechEffect.Stat.DAMAGE) * squad.damage_multiplier() * vigour * MOOD_DAMAGE[mood] * (1.0 + DigSystem.WEAPON_BONUS if relic and not is_changed() else 1.0) * (curse.damage() if curse else 1.0)

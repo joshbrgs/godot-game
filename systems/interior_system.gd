@@ -115,6 +115,8 @@ func trouble(player_id: int, building: Building) -> String:
 		return "There is nothing to see in there"
 	if building.breached or building.owner_id == player_id or not _game.diplomacy.are_enemies(player_id, building.owner_id):
 		return ""
+	if building.data.is_inn and _game.outlaw.is_active_for(player_id):
+		return "" # Innkeepers don't ask. Not at once.
 	return "The doors are barred. Breach the walls first" if building.data.is_base else "They won't let you in"
 
 
@@ -249,6 +251,11 @@ func _treat(unit: Unit, inn: Building) -> void:
 
 
 func _tell(player_id: int, inn: Building) -> void:
+	if _game.outlaw.is_active_for(player_id) and _game.outlaw.friends.any(func(f: OldFriend) -> bool: return f.state == OldFriend.State.UNHEARD):
+		if _pay(player_id, NEWS):
+			_told[inn.entity_id] = _game.time_played
+			_game.outlaw.hear_of_another()
+		return
 	var secrets := _secrets(player_id)
 	if secrets.is_empty():
 		EventBus.notice.emit(player_id, "Keep your gold. You know more than I do")

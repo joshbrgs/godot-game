@@ -29,7 +29,8 @@ func _physics_process(delta: float) -> void:
 			if patient:
 				patient.health.heal(unit.data.heal_power * unit.squad.alive / unit.squad.size * seconds)
 		if _is_hurt(unit) and _is_resting(unit):
-			unit.health.heal(unit.health.maximum * REST_RATE * seconds)
+			if not _game.outlaw.is_outlaw(unit) or _game.outlaw.eat(REST_RATE * seconds):
+				unit.health.heal(unit.health.maximum * REST_RATE * seconds)
 
 
 ## Whoever of the same side near [param healer] is worst off, or null. Nobody tends those who have turned.

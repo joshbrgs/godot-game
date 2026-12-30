@@ -308,9 +308,19 @@ func take_over(next: Unit) -> void:
 	_follow(0.0)
 
 
-## Back above the map, and the squad is on its own again.
+## Leaves the body without a word, before it is somewhere else, or somebody else's.
+func step_out() -> void:
+	if mode == Mode.LEADING:
+		_leave_body()
+	mode = Mode.AWAY
+
+
+## Back above the map, and the squad is on its own again. Outlaws have nobody to look after from there.
 func let_go() -> void:
 	if mode == Mode.AWAY:
+		return
+	if _game.outlaw.is_active_for(Match.LOCAL_PLAYER) and _game.outlaw.unit():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "There is nobody left to command")
 		return
 	var left := unit()
 	if left:
@@ -413,6 +423,9 @@ func at_hand() -> Array:
 	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
 	if heap and _game.spoils.has_use(own_unit, heap):
 		return ["take %s" % heap.describe(), func() -> void: _game.commands.submit(LootCommand.new(Match.LOCAL_PLAYER, unit_id))]
+	var spot := _game.outlaw.at_hand(own_unit, pitch)
+	if spot:
+		return [spot[0], _be_an_outlaw.bind(spot[1])]
 	var nearest: Unit = null
 	for other in _game.combat.units_near(_place, ManCommand.REACH + 1.5):
 		if ManCommand.can_push(own_unit, other) and (nearest == null
@@ -437,11 +450,28 @@ func at_hand() -> Array:
 	var delve := _game.delves.door_near(_place, HAND_REACH)
 	if delve:
 		return ["enter %s (%s)" % [delve.title(), Delve.HARDNESS[delve.level - 1] if delve.emptied == INF else "empty"], go_below.bind(delve)]
+	var chore := _game.outlaw.at_leisure(own_unit)
+	if chore:
+		return [chore[0], _be_an_outlaw.bind(chore[1])]
 	match RideCommand.way_for(_game, own_unit):
 		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
 		RideCommand.Way.BUY: return ["buy horses (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
 	return []
+
+
+## Whether that is what the button does here.
+func is_chopping() -> bool:
+	var hand := at_hand()
+	return not hand.is_empty() and hand[0] == "chop wood"
+
+
+func _be_an_outlaw(what: StringName) -> void:
+	if what == OutlawSystem.CHOP:
+		if not _game.outlaw.can_swing():
+			return
+		_swing = 0.0
+	_game.commands.submit(OutlawCommand.new(Match.LOCAL_PLAYER, unit_id, what))
 
 
 ## Through the door, with whoever follows.
@@ -570,8 +600,14 @@ func _physics_process(_delta: float) -> void:
 			_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
 			_settling = 5
 			return
+		if _game.outlaw.is_outlaw(unit()):
+			_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
+			_settling = 5
+			return
 		let_go() # Something else became of it.
 		return
+	if _game.outlaw.active and _is_pressed(&"captain_use") and is_chopping():
+		_be_an_outlaw(OutlawSystem.CHOP) # Swings as long as one holds it.
 	var wish := Vector2.ZERO if _controller.menu_open or _passing else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
 	if guide:
 		_walk_along()
@@ -837,6 +873,10 @@ func _leave_body() -> void:
 
 func _fall() -> void:
 	_leave_body()
+	if _game.outlaw.active: # That was the last one.
+		mode = Mode.AWAY
+		_controller.captain_changed()
+		return
 	_game.commands.submit(FallCommand.new(Match.LOCAL_PLAYER))
 	mode = Mode.FALLEN
 	heir = 0

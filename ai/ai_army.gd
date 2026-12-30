@@ -42,6 +42,9 @@ const CHARGE_TO := 15.0
 const WEARY := 0.35
 const FRESH := 0.05
 const CAMP_SITE := 13.0
+## So many go after an outlaw, if that many others stay, and this far from home at most.
+const HUNTERS := 2
+const HUNT_RADIUS := 260.0
 
 var under_attack := false
 
@@ -65,6 +68,8 @@ var _tome := Vector3.INF
 var _camping := false
 
 
+## Those who look for an outlaw; see [OutlawSystem].
+var _hunters: Dictionary[int, bool] = {}
 ## The one they are climbing, and when they may put up the next ladder.
 var _wall_id := 0
 var _next_ladder := 0.0
@@ -103,7 +108,7 @@ func think() -> void:
 	_guard_walls(reserve, posts)
 	reserve = reserve.filter(func(u: Unit) -> bool: return not _guards.has(u.entity_id))
 
-	reserve = _ai.undertaker.think(_ai.digger.think(reserve))
+	reserve = _ai.undertaker.think(_ai.digger.think(_hunt(reserve)))
 
 	var threat: Variant = _find_threat()
 	under_attack = threat != null
@@ -543,6 +548,25 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 			best = building
 			best_score = score
 	return best
+
+
+## Sends the fastest after somebody on the run, as long as there is a trail. Returns the others.
+func _hunt(reserve: Array[Unit]) -> Array[Unit]:
+	var outlaw := _ai.game.outlaw
+	if not outlaw.is_wanted_by(_ai.player_id) or AiPlayer.flat_distance(outlaw.trail, _ai.home().global_position) > HUNT_RADIUS:
+		_hunters.clear()
+		return reserve
+	for id: int in _hunters.keys():
+		if _ai.game.entities.get_unit(id) == null:
+			_hunters.erase(id)
+	var able := reserve.filter(func(u: Unit) -> bool: return u.data.can_be_led() and not _hunters.has(u.entity_id))
+	able.sort_custom(func(a: Unit, b: Unit) -> bool: return a.mover.speed > b.mover.speed)
+	while _hunters.size() < HUNTERS and reserve.size() - _hunters.size() > HUNTERS and able:
+		_hunters[able.pop_front().entity_id] = true
+	var out := reserve.filter(func(u: Unit) -> bool: return _hunters.has(u.entity_id))
+	for unit in out:
+		_send([unit] as Array[Unit], outlaw.where_to_look(unit.entity_id, unit.global_position))
+	return reserve.filter(func(u: Unit) -> bool: return not _hunters.has(u.entity_id))
 
 
 ## Position of the enemies nearest to one of our buildings, or null.

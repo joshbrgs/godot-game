@@ -234,8 +234,8 @@ func release(cell: Vector2i, unit_id: int) -> void:
 		_claims.erase(cell)
 
 
-## Returns how much wood was cut. The tree is gone once nothing is left.
-func chop(cell: Vector2i, amount: float) -> float:
+## Returns how much wood was cut, by whoever claimed it or stands at [param from]. The tree is gone once nothing is left.
+func chop(cell: Vector2i, amount: float, from := Vector3.INF) -> float:
 	var cut := minf(amount, _wood.get(cell, 0.0))
 	if cut > 0.0:
 		_wood[cell] -= cut
@@ -243,7 +243,7 @@ func chop(cell: Vector2i, amount: float) -> float:
 			var by := _game.entities.get_unit(_claims.get(cell, 0))
 			_wood.erase(cell)
 			_claims.erase(cell)
-			_come_down(cell, position_of(cell) - by.global_position if by else Vector3.ZERO)
+			_come_down(cell, position_of(cell) - from if from != Vector3.INF else position_of(cell) - by.global_position if by else Vector3.ZERO)
 	return cut
 
 

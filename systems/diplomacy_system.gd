@@ -118,6 +118,8 @@ func offer_between(from: int, to: int) -> Offer:
 func trouble(from: int, to: int, gold: int) -> String:
 	if to < 0 or to >= _game.player_count or from == to or not has_met(from, to) or not is_alive(to):
 		return "Nobody to talk to"
+	if _game.outlaw.is_active_for(from) or _game.outlaw.is_active_for(to):
+		return "Nobody makes peace with an outlaw"
 	if not are_enemies(from, to):
 		return "There is a truce already"
 	if _game.time_played < _ended.get(_pair(from, to), -INF) + RESPITE:
@@ -185,6 +187,17 @@ func break_truce(player_id: int, other: int) -> void:
 		if each != player_id:
 			EventBus.notice.emit(each, at_start("%s broke their truce with %s" % [name_of(player_id), "you" if each == other else name_of(other)]))
 	EventBus.notice.emit(player_id, "The truce with %s is broken" % name_of(other))
+	changed.emit()
+
+
+## Nobody keeps their word to somebody without a keep.
+func end_truces(player_id: int) -> void:
+	for pair: Vector2i in _truces.keys():
+		if pair.x == player_id or pair.y == player_id:
+			_truces.erase(pair)
+			_warned.erase(pair)
+			_ended[pair] = _game.time_played
+	offers.assign(offers.filter(func(o: Offer) -> bool: return o.from != player_id and o.to != player_id))
 	changed.emit()
 
 

@@ -31,6 +31,8 @@ var shake := 1
 var play_log := 1
 ## Whether a new match explains the basics. Turns itself off after the last lesson.
 var lessons := 1
+## Not a choice, but worth remembering: the longest that anybody lasted alone, in tenths of a day. See [OutlawSystem].
+var longest_alone := 0
 
 
 func _ready() -> void:
@@ -87,4 +89,4 @@ func _apply_to_window() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll", "shake", "play_log", "lessons"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "camera_speed", "edge_scroll", "shake", "play_log", "lessons", "longest_alone"]

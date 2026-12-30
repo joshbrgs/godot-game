@@ -285,6 +285,9 @@ func _offer(heap: Spoils) -> void:
 
 
 func _on_unit_lost(unit: Unit) -> void:
+	if unit.data.meat > 0:
+		drop(unit.global_position, {food = float(unit.data.meat)})
+		return
 	if unit.haul and not unit.data.is_caravan:
 		drop(unit.global_position, unit.haul)
 		unit.haul = {}

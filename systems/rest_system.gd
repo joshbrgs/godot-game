@@ -182,7 +182,7 @@ func _tend_camps() -> void:
 			_camps.get_or_add(building.owner_id, []).append(building)
 		if not building.data.is_camp:
 			continue
-		if hour >= BURNT_DOWN and hour < EVENING:
+		if hour >= BURNT_DOWN and hour < EVENING and not _game.outlaw.keeps_burning(building.entity_id):
 			_game.entities.remove(building.entity_id)
 		elif building.is_complete():
 			_camps.get_or_add(building.owner_id, []).append(building)

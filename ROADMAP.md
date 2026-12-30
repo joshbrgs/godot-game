@@ -20,9 +20,8 @@ New things wait until what is there has been played: an hour by whoever makes it
 [play log](README.md#play-log) shows where it drags or confuses.
 
 1. **What the play logs show**: the first half hour above all, then pace and prices.
-2. **The last one out**: when your last keep falls, you go on alone; see [below](#the-last-one-out).
-3. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
-4. **Moats**: see below.
+2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
+3. **Moats**: see below.
 
 ## Loot, what is left
 
@@ -33,24 +32,15 @@ Battles, buildings and keeps leave something behind; see the [README](README.md#
 - Prisoners: lords who can be ransomed, or won over.
 - Trophies in the great hall.
 
-## The last one out
+## The last one out, what is left
 
-When your last keep is taken, the match is not over. Only you get away.
+When your last keep falls, you go on alone; see the [README](README.md#the-last-one-out). Still missing:
 
-- **In first person only.** No army, no view from above, no building. Your banner is gone and everyone hunts you: patrols, riders, and
-  whoever wants the price on your head.
-- **Living off the land.** Chop wood with your own hands, and kill deer and boar for meat.
-- **Camps** are the only way to heal. They need wood and meat, and their smoke brings enemies: rest is a gamble each time.
-- Sneaking, woods, night and weather matter more than your sword.
-- **There is a way back**, and it is hard. You need old friends, a wagon and a place for a new keep. Each step is a risk:
-  - **Old friends**: lords who served you, taverns, other rulers. How they thought of you when you still had a court decides what they do.
-    Some help. Some want something first. Some smile, send for your hunters, and try to kill you in your sleep. You get hints (what is
-    said in taverns, who won't look at you), never certainty.
-  - **A wagon**: bought, stolen or taken in a fight. It is slow, keeps to open ground, and everyone sees it.
-  - **A place**: far from whoever took your keep. Founding it takes a while, and the smoke tells them where you are.
-  - Then you have a small keep, few people and the view from above again, and everyone knows that you are alive.
-- It ends for good when you die. How many days you lasted is remembered.
-- Needs first: trees that somebody in first person can fell, meat that one can carry, and an AI that searches for one person.
+- Numbers that somebody has played with. How often hunters come, what old friends ask for and how many of them lie are first guesses.
+- Old friends who really are your former lords, with their names, and other rulers who take you in for a price.
+- Weather that hides tracks, and tracks to hide.
+- Fishing, berries, and animals that live on the land for everybody.
+- Other players who lose their last keep, and then live in your woods.
 
 ## Mines and temples, what is left
 

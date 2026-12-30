@@ -148,6 +148,9 @@ func _process(delta: float) -> void:
 				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability   Enter: let go")
 		if unit.is_changed():
 			_keys.text = _keys.text.replace("other weapon", "change back").replace("ability", "howl")
+		if game.outlaw.active:
+			_keys.text = ("X: use, hold to chop   Look down: camp   Right: other weapon   B: sneak   Y: ability" if controller.using_gamepad
+					else "E: use, hold to chop   Look down: camp   Q other weapon   C sneak   G ability")
 		if led and led.is_serving():
 			_keys.text = "Hold and let go: loose   Move: push it   Back: let go" if controller.using_gamepad else "Hold and let go: loose   W and S: push it   Enter: let go"
 			if captain.engine() == null:

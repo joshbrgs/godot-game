@@ -49,7 +49,7 @@ const SURFACES: Dictionary[Color, Kit.Surface] = {
 func _initialize() -> void:
 	for id: String in ["worker", "soldier", "spearman", "archer", "rider", "caravan", "ironguard", "sellsword", "stormcaller", "mender",
 			"legionary", "battlemage", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
-			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "spirit_wolf", "stone_guardian",
+			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "spirit_wolf", "stone_guardian", "deer", "boar",
 			"fishing_boat", "ferry", "warship", "longship",
 			"ram", "catapult", "siege_tower", "ladder", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager",
 			"barrow_king", "ancient_vampire", "cave_spiders", "brood_mother"]:
@@ -1371,6 +1371,38 @@ func _wolf_in(coat: Color, eyes := HOLLOW) -> Kit:
 		kit.cone(0.07, 0.18, Vector3(0.09 * side, 0.92, -0.58), coat.darkened(0.3), Vector3.ZERO, 4)
 		kit.box(Vector3(0.05, 0.04, 0.02), Vector3(0.08 * side, 0.73, -0.8), eyes)
 	return kit.box(Vector3(0.12, 0.12, 0.5), Vector3(0, 0.55, 0.72), coat.darkened(0.15), Vector3(25, 0, 0))
+
+
+func _deer() -> Kit:
+	var kit := Kit.new()
+	var coat := Color("94704a")
+	_legs(kit, 0.72, 0.22, 0.85, 0.08, coat.darkened(0.25))
+	kit.box(Vector3(0.34, 0.4, 1.05), Vector3(0, 0.86, 0.02), coat)
+	kit.box(Vector3(0.36, 0.14, 0.9), Vector3(0, 0.68, 0.04), coat.lightened(0.35))
+	kit.box(Vector3(0.17, 0.6, 0.21), Vector3(0, 1.2, -0.56), coat, Vector3(-24, 0, 0))
+	kit.box(Vector3(0.17, 0.19, 0.38), Vector3(0, 1.5, -0.78), coat, Vector3(-12, 0, 0))
+	kit.box(Vector3(0.1, 0.09, 0.06), Vector3(0, 1.45, -0.97), Color("2b2320"))
+	kit.box(Vector3(0.12, 0.18, 0.1), Vector3(0, 1.0, 0.58), Color("e8e0d0"))
+	for side: float in [-1.0, 1.0]:
+		kit.box(Vector3(0.16, 0.08, 0.04), Vector3(0.15 * side, 1.6, -0.64), coat.darkened(0.15), Vector3(0, 0, 20 * side))
+		kit.box(Vector3(0.035, 0.46, 0.035), Vector3(0.13 * side, 1.8, -0.68), WHITE, Vector3(12, 0, -28 * side))
+		kit.box(Vector3(0.03, 0.24, 0.03), Vector3(0.24 * side, 1.98, -0.72), WHITE, Vector3(-30, 0, 8 * side))
+	return kit
+
+
+func _boar() -> Kit:
+	var kit := Kit.new()
+	var hide := Color("4d3f35")
+	_legs(kit, 0.36, 0.24, 0.7, 0.11, hide.darkened(0.3))
+	kit.box(Vector3(0.46, 0.5, 0.95), Vector3(0, 0.55, 0.06), hide)
+	kit.box(Vector3(0.12, 0.14, 0.85), Vector3(0, 0.84, 0.0), hide.darkened(0.35))
+	kit.box(Vector3(0.38, 0.42, 0.42), Vector3(0, 0.55, -0.55), hide.lightened(0.06))
+	kit.box(Vector3(0.2, 0.2, 0.26), Vector3(0, 0.46, -0.84), hide.lightened(0.18))
+	for side: float in [-1.0, 1.0]:
+		kit.cone(0.035, 0.17, Vector3(0.12 * side, 0.5, -0.88), WHITE, Vector3(-20, 0, 0), 4)
+		kit.box(Vector3(0.09, 0.13, 0.04), Vector3(0.15 * side, 0.82, -0.5), hide.darkened(0.2), Vector3(0, 0, -18 * side))
+		kit.box(Vector3(0.03, 0.04, 0.03), Vector3(0.19 * side, 0.62, -0.74), HOLLOW)
+	return kit
 
 
 ## On its hind legs.

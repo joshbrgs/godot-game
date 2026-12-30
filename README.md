@@ -262,7 +262,7 @@ A match begins on the road, with a worker, a unit of soldiers and three **carava
 - **One caravan founds a village** out of reach of your keeps. Within reach, a worker builds it for gold and wood.
 - Keeps and villages train more. Caravans are slow and can't fight, so send someone along.
 - The first keep comes with its lord. For later ones, send a unit that earned a rank.
-- You lose when your last keep falls, unless you have three caravans left. Before your first keep, any caravan or village keeps you in.
+- When your last keep falls you are [on your own](#the-last-one-out), unless you have three caravans left. Before your first keep, any caravan or village keeps you in.
 
 `BuildingData.caravans` says how many it takes, `BuildCommand` sends them and `AiSettler` does it for the computer. Tests start
 with a keep instead: see `MatchSettings.settled`.
@@ -372,6 +372,26 @@ tomes, and words with your lords. Open your page with L, the crown at the top, o
 - The three branches are Blade, Bow and Banner, with four skills each. Each needs the one before it.
 - When you fall, the next soldier you become keeps your levels, but loses what you had gathered towards the next one.
 - All of it only counts for the squad that you lead in person. `CharacterSystem` has every number.
+
+## The last one out
+
+When your last keep falls, the match isn't over. One of your soldiers gets away: you, in first person only. The army is gone, whoever took
+the keep has the rest of your buildings, and everybody hunts you. It ends when you die. How long you lasted is remembered.
+
+- **Living off the land.** Hold use (E, X on a gamepad) beside a tree to chop wood. Deer run from you unless you sneak; boars don't. You can
+  carry 60 wood and 60 food.
+- **Camps** are the only place where wounds heal, and healing costs food. Look down at the ground to pitch one, at any hour, for 20 wood.
+  Its smoke gives you away, less so among trees and at night. At night you can sleep there.
+- **Hunters.** Whoever sees or hears you tells everybody. Bounty hunters come, more of them the longer you live and the more of them you
+  kill, and the other rulers send some of their own. They search where you were last seen, wider and wider, and lose the trail after a
+  while. The top left corner shows how much they know.
+- **Old friends** wait in the wilds; the compass shows those you have heard of. They bring you a wagon, know where to steal one, or join you
+  later. They want something first, and some of them sell you, or stab you while you sleep nearby. How your lords felt about you, your charm
+  and the truces you broke decide how many. What you notice about them is right about three times out of four.
+- **Inns** let you in, whoever owns them. A stranger there may know another friend, and the innkeeper may want the bounty.
+- **The way back.** Wagons of others can be taken, too, if nobody watches. Yours follows you, slowly, and is easy to see. Lead it far away
+  from their keeps, look down beside it, and found a keep for 40 wood. Only you build it, it takes a while, and they see the smoke. Once it
+  stands you have a few people, a little of everything, and the view from above again.
 
 ## Halls and taverns
 
