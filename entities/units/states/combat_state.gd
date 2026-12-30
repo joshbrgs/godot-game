@@ -13,6 +13,8 @@ const BREACH_RADIUS := 8.0
 const KEEP := 0.45
 const WARY_KEEP := 1.6
 const WARY := 0.3
+## How many times longer they bide their time between blows when badly hurt.
+const WARY_BIDING := 3.0
 const BACK_PACE := 0.55
 const BACK_TIME := 0.35
 const CIRCLE_PACE := 0.35
@@ -91,7 +93,7 @@ func fight(target: Health, delta: float) -> bool:
 	if _was_raising:
 		_was_raising = false
 		_backing = BACK_TIME
-		_biding = randf_range(LEAST_BIDING, MOST_BIDING) * (2.0 if unit.health.fraction() < WARY else 1.0)
+		_biding = randf_range(LEAST_BIDING, MOST_BIDING) * (WARY_BIDING if unit.health.fraction() < WARY else 1.0)
 	if other and _footwork(other, target, delta):
 		return true
 	if unit.attacker.in_range(target):
