@@ -39,6 +39,7 @@ train_time = 13.0
 population = 2
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
+rig_helmet = &"helmet_great"
 rig_cloth = Color(0.294, 0.318, 0.341, 1)
 rig_outfit = &"plate"
 rig_shield = &"kite"

@@ -232,7 +232,7 @@ func _physics_process(delta: float) -> void:
 		if data.can_gather():
 			squad.hold(HandTools.in_hand(_tool_at_hand()))
 		squad.animate(mover.is_moving(), is_working() or (attacker.is_striking() and not attacker.warns) or (led() != null and led().is_fighting()))
-		squad.raise_weapons(attacker.raised(), attacker.striker)
+		squad.raise_weapons(attacker.raised(), attacker.striker if attacker.is_raising() or attacker.ward == Swing.ANY else attacker.warder, attacker.leaning())
 
 
 ## The axe for wood, and on the way there and back. The pick for everything else.
@@ -633,8 +633,9 @@ func is_hidden() -> bool:
 	return active != null and active.hides
 
 
-## [param point] is for those that are aimed; the nearest enemy, if left out.
-func use_ability(ability: Ability, point := Vector3.INF) -> void:
+## [param point] is for those that are aimed; the nearest enemy, if left out. A captain who casts it by hand needs no rest
+## after it, but it only has [param by_hand] of its strength.
+func use_ability(ability: Ability, point := Vector3.INF, by_hand := 0.0) -> void:
 	if ability.changes:
 		if is_changed() and game.curses.is_forced(self):
 			EventBus.notice.emit(owner_id, "Not before dawn")
@@ -643,7 +644,8 @@ func use_ability(ability: Ability, point := Vector3.INF) -> void:
 		set_changed(not is_changed())
 		game.combat.ability_used.emit(self, ability)
 		return
-	_waits[ability.id] = ability.cooldown / _multiplier(TechEffect.Stat.HASTE)
+	if by_hand == 0.0:
+		_waits[ability.id] = ability.cooldown / _multiplier(TechEffect.Stat.HASTE)
 	if ability.duration > 0.0:
 		active = ability
 		ability_left = ability.duration
@@ -651,7 +653,7 @@ func use_ability(ability: Ability, point := Vector3.INF) -> void:
 		squad.form(ability.formation)
 		refresh_stats()
 	if ability.is_spell():
-		game.combat.cast(self, ability, aim(ability, point))
+		game.combat.cast(self, ability, aim(ability, point), by_hand if by_hand > 0.0 else 1.0)
 	game.combat.ability_used.emit(self, ability)
 
 
@@ -670,7 +672,8 @@ func aim(ability: Ability, point: Vector3) -> Vector3:
 
 ## Turns up somewhere else at once, and forgets what it was doing.
 func leap(to: Vector3) -> void:
-	clear_orders()
+	if led() == null:
+		clear_orders()
 	global_position = Vector3(to.x, game.terrain.height_at(to.x, to.z), to.z)
 	reset_physics_interpolation()
 

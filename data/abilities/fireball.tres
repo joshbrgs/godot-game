@@ -30,3 +30,5 @@ shots = 1
 reach = 14.0
 radius = 3.5
 units = Array[StringName]([&"stormcaller"])
+effort = 55.0
+gather = 0.9

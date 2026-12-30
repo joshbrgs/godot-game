@@ -18,3 +18,5 @@ reach = 12.0
 radius = 4.0
 color = Color(0.6, 0.88, 1, 1)
 hex = ExtResource("hex")
+effort = 50.0
+gather = 0.9

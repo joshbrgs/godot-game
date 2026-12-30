@@ -42,6 +42,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var rig_hair := &""
 @export var rig_beardless := false
 @export var rig_bare := false
+## A helmet of art/models/weapons by name instead of the one of their folk, for kinds with one of their own.
+@export var rig_helmet := &""
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
 @export var soldier_scale := 1.0

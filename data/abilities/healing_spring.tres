@@ -17,3 +17,5 @@ heal = 0.3
 radius = 9.0
 color = Color(0.561, 0.878, 0.541, 1)
 units = Array[StringName]([&"stormcaller", &"mender"])
+effort = 85.0
+gather = 1.4

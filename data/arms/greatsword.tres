@@ -32,4 +32,5 @@ passes = 3
 staggers = 0.0
 guard = 0.12
 cost = SubResource("cost")
+thrusts = true
 tier = 2

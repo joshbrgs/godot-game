@@ -40,6 +40,7 @@ soldiers = 6
 soldier_scale = 0.68
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
+rig_helmet = &"helmet_kettle"
 weapon = &"spear"
 has_shield = true
 attack = SubResource("attack")

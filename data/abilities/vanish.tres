@@ -17,3 +17,5 @@ speed = 1.2
 impact = 4.0
 hides = true
 units = Array[StringName]([&"stormcaller"])
+effort = 60.0
+gather = 0.8

@@ -106,9 +106,32 @@ const POSES: Dictionary[StringName, Array] = {
 		[Vector3(-0.28, -0.32, -0.6), Vector3(-80, 30, 56)], [Vector3(0.24, -0.18, -0.52), Vector3(-6, 0, 74)]],
 	&"maul": [[Vector3(0.21, -0.27, -0.62), Vector3(-22, 0, 12)], [Vector3(0.34, -0.08, -0.54), Vector3(44, 0, -16)],
 		[Vector3(0.0, -0.46, -0.66), Vector3(-98, 6, 10)], [Vector3(0.24, -0.18, -0.52), Vector3(-6, 0, 74)]],
+	&"spell": [[Vector3(0.32, -0.34, -0.6), Vector3(-38, 0, -6)], [Vector3(0.25, -0.2, -0.58), Vector3(-8, 0, -4)],
+		[Vector3(0.12, -0.13, -0.78), Vector3(-22, 0, 4)], [Vector3(0.32, -0.34, -0.6), Vector3(-38, 0, -6)]],
 	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
 		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
 }
+## The same for blows that don't come from where that weapon's come from by nature: drawn back, and at the end.
+const STROKES: Dictionary[Swing.Side, Array] = {
+	Swing.Side.RIGHT: [[Vector3(0.38, -0.08, -0.44), Vector3(22, 0, -36)], [Vector3(-0.18, -0.3, -0.58), Vector3(-80, 30, 44)]],
+	Swing.Side.LEFT: [[Vector3(-0.2, -0.12, -0.5), Vector3(14, 0, 52)], [Vector3(0.4, -0.28, -0.6), Vector3(-78, -34, -48)]],
+	Swing.Side.ABOVE: [[Vector3(0.17, 0.03, -0.46), Vector3(48, 0, -8)], [Vector3(0.03, -0.42, -0.66), Vector3(-96, 6, 12)]],
+	Swing.Side.THRUST: [[Vector3(0.28, -0.22, -0.22), Vector3(-80, 5, 0)], [Vector3(0.1, -0.18, -0.86), Vector3(-87, 5, 0)]],
+}
+## Held up against a blow from there.
+const WARDS: Dictionary[Swing.Side, Array] = {
+	Swing.Side.RIGHT: [Vector3(0.36, -0.24, -0.56), Vector3(-4, 0, -6)],
+	Swing.Side.LEFT: [Vector3(-0.24, -0.24, -0.56), Vector3(-4, 0, 10)],
+	Swing.Side.ABOVE: [Vector3(0.32, 0.05, -0.6), Vector3(-6, 0, 84)],
+	Swing.Side.THRUST: [Vector3(0.3, -0.3, -0.56), Vector3(-10, 0, 76)],
+}
+## A flick of the view chooses where a blow or a guard goes: so many radians, forgotten at this rate. Once a blow is drawn
+## this far, one can look around without changing it.
+const FLICK := 0.03
+const FLICK_FADES := 9.0
+const SETTLED := 0.6
+## The light in a hand that holds a spell.
+const ORB := Vector3(0.0, 0.1, -0.03)
 ## Where one stands at the helm: how far aft, as a share of half the hull, how high one's eyes are above what is
 ## underfoot there, and what that is when the hull says nothing.
 const AFT := 0.7
@@ -160,6 +183,13 @@ var _boxes := HitBoxView.new()
 ## How far the blow that waits for the weapon was drawn, or below zero for none.
 var _waiting := -1.0
 var _caught := 0.0
+## Where one just turned, in radians: left and up count as more than zero.
+var _flick := Vector2.ZERO
+## Where the blow in each hand comes from, and where the weapon is held up; each as one of [enum Swing.Side].
+var side := Swing.ANY
+var off_side := Swing.ANY
+var guard_side := Swing.Side.LEFT as int
+var _orbs: Array[MeshInstance3D] = []
 var _jolt := Vector3.ZERO
 var _surroundings: Environment
 ## The room one is in, or null outdoors.
@@ -202,6 +232,7 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_game = game
 	_controller = controller
 	camera.cull_mask &= ~UNSEEN_LAYER
+	Settings.changed.connect(_on_settings_changed)
 	_far = camera.far
 	_torch.position = Vector3(-0.35, 0.15, -0.2)
 	_torch.light_color = TORCH
@@ -214,6 +245,23 @@ func setup(game: Match, controller: PlayerController) -> void:
 	camera.add_child(_left_side)
 	_left_side.add_child(_left)
 	_left.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for holder: MeshInstance3D in [$Camera3D/Hand, _left]:
+		var orb := MeshInstance3D.new()
+		orb.mesh = SphereMesh.new()
+		orb.mesh.radius = 0.055
+		orb.mesh.height = 0.11
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		glow.rim_enabled = true
+		glow.disable_fog = true
+		orb.material_override = glow
+		orb.position = ORB
+		orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		orb.hide()
+		holder.add_child(orb)
+		_orbs.append(orb)
 	add_child(_boxes)
 	_boxes.setup(game, self)
 	# The systems aren't there yet when this is part of the match's scene.
@@ -233,7 +281,17 @@ func _trap_text(body: Unit) -> String:
 			roundi(_game.traps.cost_in_ore(body.owner_id, is_charge))]
 
 
+## Keeps the look in person up to what the player chose.
+func _on_settings_changed() -> void:
+	if _surroundings:
+		Settings.dress(_surroundings, true)
+	if visible:
+		_game.day_night.set_shadow_splits(true)
+
+
 func _exit_tree() -> void:
+	if Settings.changed.is_connected(_on_settings_changed):
+		Settings.changed.disconnect(_on_settings_changed)
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
 	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
 
@@ -252,6 +310,10 @@ func _listen() -> void:
 		if captain == unit():
 			Audio.play(&"parry", -4.0)
 			_shake(Vector3(JOLT_HITTING, 0, -JOLT_HITTING), 0.6, 0.12))
+	_game.combat.warded_off.connect(func(captain: Unit, _by: Unit) -> void:
+		if captain == unit():
+			Audio.play(&"block", -5.0)
+			_caught = CAUGHT * 2.0)
 	_game.combat.captain_struck.connect(_on_struck)
 	_game.combat.captain_fell.connect(func(captain: Unit) -> void:
 		if captain == unit():
@@ -360,6 +422,7 @@ func take_over(next: Unit) -> void:
 	_surroundings.fog_depth_curve = 0.75
 	_surroundings.fog_density = MIST
 	_surroundings.fog_light_energy = 1.0
+	Settings.dress(_surroundings, true)
 	camera.environment = _surroundings
 	RenderingServer.global_shader_parameter_set(&"fog_floor", DIMMEST)
 	RenderingServer.global_shader_parameter_set(&"tall", 1.0)
@@ -683,6 +746,7 @@ func _use_ability() -> void:
 
 
 func _look(turn: Vector2) -> void:
+	_flick += turn
 	yaw = wrapf(yaw + turn.x, -PI, PI)
 	pitch = clampf(pitch + turn.y, -STEEPEST, STEEPEST)
 
@@ -732,7 +796,8 @@ func _physics_process(_delta: float) -> void:
 		_walk_along()
 		return
 	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw,
-			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow()))
+			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow(),
+			guard_side if Settings.aimed_guard > 0 else Swing.ANY))
 
 
 ## Keeps up with the guide, on its right.
@@ -759,6 +824,9 @@ func _process(delta: float) -> void:
 		_waiting = -1.0
 		_off_drawn = 0.0
 		_off_waiting = -1.0
+		side = Swing.ANY
+		off_side = Swing.ANY
+	_flick *= exp(-FLICK_FADES * delta)
 	if not _controller.menu_open:
 		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
 				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
@@ -787,27 +855,75 @@ func _is_bow() -> bool:
 	return weapon() == &"bow"
 
 
+## Which way one just turned, as a side to strike or ward off from.
+func _flicked() -> int:
+	if _flick.length() < FLICK:
+		return Swing.ANY
+	if absf(_flick.x) > absf(_flick.y):
+		return Swing.Side.LEFT if _flick.x > 0.0 else Swing.Side.RIGHT
+	return Swing.Side.ABOVE if _flick.y > 0.0 else Swing.Side.THRUST
+
+
+## Where the next blow comes from: where one flicks, or else back from where the last one ended.
+func _choose_side(arm: ArmData, left: bool, last: int, starts: bool, how_far: float) -> int:
+	if arm.way in [ArmData.Way.SHOT, ArmData.Way.SPELL]:
+		return Swing.ANY
+	var wanted := _flicked()
+	if wanted != Swing.ANY and (starts or how_far < SETTLED):
+		return arm.pick(wanted, left)
+	if not starts:
+		return last if last != Swing.ANY else arm.natural(left)
+	if arm.way == ArmData.Way.CUT and last in [Swing.Side.LEFT, Swing.Side.RIGHT] and led().off_hand() in [Arms.NOTHING, Arms.SHIELD]:
+		return Swing.Side.LEFT if last == Swing.Side.RIGHT else Swing.Side.RIGHT
+	return arm.natural(left)
+
+
+## How long it takes to get ready with that, in seconds.
+func _time_to_draw(arm: ArmData, shoots: bool) -> float:
+	if arm.spell:
+		return arm.spell.gather / _game.characters.draw_speed(Match.LOCAL_PLAYER, true)
+	return (DRAW_BOW if shoots else DRAW_BLADE) / _game.characters.draw_speed(Match.LOCAL_PLAYER, shoots)
+
+
+## Whether there is enough magicka for it, if that is what it takes. Says so if not.
+func _can_afford(arm: ArmData, starts: bool) -> bool:
+	if arm.spell == null or _game.characters.magicka(Match.LOCAL_PLAYER) >= arm.spell.effort:
+		return true
+	if starts:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Not enough magicka for %s" % arm.display_name)
+	return false
+
+
 ## Holding draws it back, and letting go strikes.
 func _draw_weapon(body: Unit, delta: float) -> void:
 	var drawing := _is_pressed(&"captain_strike")
 	var empty := _is_bow() and body.arrows <= 0
 	if body.led() == null:
 		return
-	var time := DRAW_ENGINE if body.led().is_serving() else DRAW_BOW if body.led().attack_in_hand().projectile_speed > 0.0 else DRAW_BLADE
-	if not body.led().is_serving():
-		time /= _game.characters.draw_speed(Match.LOCAL_PLAYER, body.led().attack_in_hand().projectile_speed > 0.0)
+	var serves := body.led().is_serving()
+	var arm := body.led().arm()
+	var attack := body.led().attack_in_hand()
+	var time := DRAW_ENGINE if serves else _time_to_draw(arm, attack != null and attack.projectile_speed > 0.0)
+	if not serves and drawing and not _can_afford(arm, not _was_drawing):
+		empty = true
+	if not serves and drawing:
+		side = _choose_side(arm, false, side, not _was_drawing, drawn)
 	var ready_in := body.led().ready_in()
 	if drawing and ready_in <= EARLY and not empty:
 		drawn = minf(drawn + delta / time, 1.0)
 	elif not drawing and _was_drawing and (drawn > 0.0 or empty or ready_in <= EARLY):
 		_waiting = drawn
 		drawn = 0.0
+	if not serves and arm.spell and _waiting >= 0.0 and _waiting < LedState.GATHERED:
+		_waiting = -1.0 # Let go too early, and nothing comes of it.
 	if _is_pressed(&"captain_guard") and not body.led().strikes_left():
+		if _flicked() != Swing.ANY:
+			guard_side = _flicked()
 		drawn = 0.0 # Changed one's mind.
 		_waiting = -1.0
 	if _waiting >= 0.0 and ready_in <= 0.0:
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _waiting))
-		if not body.led().is_serving() and body.led().attack_in_hand().projectile_speed <= 0.0:
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _waiting, false, side))
+		if not serves and attack and attack.projectile_speed <= 0.0:
 			Audio.play(&"swing", lerpf(-14.0, -7.0, _waiting))
 		_waiting = -1.0
 		_swing = 0.0
@@ -820,14 +936,22 @@ func _draw_left(body: Unit, delta: float) -> void:
 		return
 	var drawing := _is_pressed(&"captain_guard")
 	var ready_in := body.led().ready_in(true)
-	if drawing and ready_in <= EARLY:
-		_off_drawn = minf(_off_drawn + delta * _game.characters.draw_speed(Match.LOCAL_PLAYER, false) / DRAW_BLADE, 1.0)
+	var arm := Arms.find(body.led().off_hand())
+	if drawing:
+		off_side = _choose_side(arm, true, off_side, not _off_was_drawing, _off_drawn)
+	if drawing and not _can_afford(arm, not _off_was_drawing):
+		_off_drawn = 0.0
+	elif drawing and ready_in <= EARLY:
+		_off_drawn = minf(_off_drawn + delta / _time_to_draw(arm, false), 1.0)
 	elif not drawing and _off_was_drawing and (_off_drawn > 0.0 or ready_in <= EARLY):
 		_off_waiting = _off_drawn
 		_off_drawn = 0.0
+	if arm.spell and _off_waiting >= 0.0 and _off_waiting < LedState.GATHERED:
+		_off_waiting = -1.0
 	if _off_waiting >= 0.0 and ready_in <= 0.0:
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _off_waiting, true))
-		Audio.play(&"swing", lerpf(-15.0, -8.0, _off_waiting))
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _off_waiting, true, off_side))
+		if arm.spell == null:
+			Audio.play(&"swing", lerpf(-15.0, -8.0, _off_waiting))
 		_off_waiting = -1.0
 		_off_swing = 0.0
 	_off_was_drawing = drawing
@@ -969,22 +1093,26 @@ func _pose(body: Unit, delta: float) -> void:
 		_stroke = &""
 	_hand.visible = weapon() != &"" and guide == null
 	_shield.visible = _hand.visible and _off == Arms.SHIELD and _tool == &""
-	var poses: Array = POSES[(&"woodaxe" if _tool == HandTools.AXE else _tool) if _tool else _weapon]
+	var poses: Array = POSES[(&"woodaxe" if _tool == HandTools.AXE else _tool) if _tool else _pose_name(_weapon)]
+	var stroke := [poses[1], poses[2]] if _tool else _stroke_of(_weapon, side, false)
 	var guarding := body.led() != null and body.led().is_guarding()
-	var from: Array = poses[3] if guarding else poses[0]
-	var place: Vector3 = (from[0] as Vector3).lerp(poses[1][0], smoothstep(0.0, 1.0, drawn))
-	var turn: Vector3 = (from[1] as Vector3).lerp(poses[1][1], smoothstep(0.0, 1.0, drawn))
+	var held_at := body.led().guard_side() if guarding else Swing.ANY
+	var from: Array = (WARDS[held_at] if held_at != Swing.ANY else poses[3]) if guarding else poses[0]
+	var place: Vector3 = (from[0] as Vector3).lerp(stroke[0][0], smoothstep(0.0, 1.0, drawn))
+	var turn: Vector3 = (from[1] as Vector3).lerp(stroke[0][1], smoothstep(0.0, 1.0, drawn))
 	if _swing < 1.0:
 		# Out quickly, back slowly.
 		var out := smoothstep(0.0, 0.35, _swing) * (1.0 - smoothstep(0.5, 1.0, _swing))
-		place = place.lerp(poses[2][0], out)
-		turn = turn.lerp(poses[2][1], out)
+		place = place.lerp(stroke[1][0], out)
+		turn = turn.lerp(stroke[1][1], out)
 	var sway := Vector3(sin(_stride * 2.1) * 0.012, absf(cos(_stride * 2.1)) * 0.014, 0)
 	var ease := 1.0 - exp(-22.0 * delta)
 	_hand.position = _hand.position.lerp(place + sway, ease)
 	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
 	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway, ease)
 	_pose_left(delta, sway, ease)
+	_glow(_orbs[0], _weapon if _tool == &"" else &"", drawn)
+	_glow(_orbs[1], _off, _off_drawn)
 	_arrow.visible = _is_bow() and _tool == &"" and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
 	_arrow.position = Vector3(0, 0.02, lerpf(0.145, 0.36, drawn))
 
@@ -994,15 +1122,43 @@ func _pose_left(delta: float, sway: Vector3, ease: float) -> void:
 	if not _left.visible:
 		return
 	_off_swing = minf(_off_swing + delta / _swing_time(_off), 1.0)
-	var poses: Array = POSES[_off]
-	var place: Vector3 = (poses[0][0] as Vector3).lerp(poses[1][0], smoothstep(0.0, 1.0, _off_drawn))
-	var turn: Vector3 = (poses[0][1] as Vector3).lerp(poses[1][1], smoothstep(0.0, 1.0, _off_drawn))
+	var poses: Array = POSES[_pose_name(_off)]
+	var stroke := _stroke_of(_off, off_side, true)
+	var place: Vector3 = (poses[0][0] as Vector3).lerp(stroke[0][0], smoothstep(0.0, 1.0, _off_drawn))
+	var turn: Vector3 = (poses[0][1] as Vector3).lerp(stroke[0][1], smoothstep(0.0, 1.0, _off_drawn))
 	if _off_swing < 1.0:
 		var out := smoothstep(0.0, 0.35, _off_swing) * (1.0 - smoothstep(0.5, 1.0, _off_swing))
-		place = place.lerp(poses[2][0], out)
-		turn = turn.lerp(poses[2][1], out)
+		place = place.lerp(stroke[1][0], out)
+		turn = turn.lerp(stroke[1][1], out)
 	_left.position = _left.position.lerp(place + sway, ease)
 	_left.quaternion = _left.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
+
+
+## How the hand moves for a blow from there: drawn back, and at the end. The left hand is drawn in a mirror.
+static func _stroke_of(kind: StringName, from: int, left: bool) -> Array:
+	var poses: Array = POSES[_pose_name(kind)]
+	var arm := Arms.find(kind)
+	if arm == null or from == Swing.ANY or from == arm.natural(left):
+		return [poses[1], poses[2]]
+	if left and from in [Swing.Side.LEFT, Swing.Side.RIGHT]:
+		from = Swing.Side.RIGHT if from == Swing.Side.LEFT else Swing.Side.LEFT
+	return STROKES[from]
+
+
+static func _pose_name(kind: StringName) -> StringName:
+	return &"spell" if Arms.is_spell(kind) else kind
+
+
+## A spell shines in the hand, the more the further it is gathered, and hardly at all without the magicka for it.
+func _glow(orb: MeshInstance3D, kind: StringName, gathered: float) -> void:
+	var spell := Arms.find(kind).spell if Arms.find(kind) else null
+	orb.visible = spell != null
+	if spell == null:
+		return
+	var enough := _game.characters.magicka(Match.LOCAL_PLAYER) >= spell.effort
+	var glow := orb.material_override as StandardMaterial3D
+	glow.albedo_color = Color(spell.color, 0.95 if enough else 0.2)
+	orb.scale = Vector3.ONE * (lerpf(0.55, 1.5, gathered) + sin(Time.get_ticks_msec() * 0.012) * 0.06) * (1.0 if enough else 0.6)
 
 
 static func _swing_time(kind: StringName) -> float:
@@ -1042,7 +1198,12 @@ func _put_tool_away() -> void:
 	_tools[_tool].hide()
 	_tool = &""
 	_hand.mesh = _mesh_of(_weapon)
-	_hand.position = POSES[_weapon][0][0] + Vector3.DOWN * 0.3 # Comes back up from the belt.
+	_hand.position = POSES[_pose_name(_weapon)][0][0] + Vector3.DOWN * 0.3 # Comes back up from the belt.
+
+
+## How far what is in the left hand is drawn or gathered, from 0 to 1.
+func off_drawn() -> float:
+	return _off_drawn
 
 
 ## What is in hand while one works: the axe, the pick, or empty.
@@ -1051,7 +1212,7 @@ func tool() -> StringName:
 
 
 static func _mesh_of(kind: StringName) -> Mesh:
-	return load("res://art/models/hands/%s.res" % kind)
+	return load("res://art/models/hands/%s.res" % _pose_name(kind))
 
 
 ## Puts the right things into one's hands.
@@ -1063,14 +1224,14 @@ func _arm(body: Unit, kind: StringName) -> void:
 	_off = led().off_hand() if led() else Arms.NOTHING
 	if Arms.find(_off):
 		_left.mesh = _mesh_of(_off)
-		_left.position = POSES[_off][0][0] + Vector3.DOWN * 0.3
+		_left.position = POSES[_pose_name(_off)][0][0] + Vector3.DOWN * 0.3
 	_off_was_drawing = false
 	var worn := body.worn(GearData.Slot.SHIELD)
 	_worn_shield = worn.id if worn else &""
 	_shield.mesh = worn.held_mesh if worn else SHIELD
 	for part: MeshInstance3D in [_hand, _shield, _arrow, _left]:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
-	_hand.position = POSES[_weapon][0][0]
+	_hand.position = POSES[_pose_name(_weapon)][0][0]
 	_shield.position = SHIELD_REST
 
 

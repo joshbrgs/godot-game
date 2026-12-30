@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://progression/ability.gd" id="e0"]
+
+[resource]
+script = ExtResource("e0")
+id = &"healing_hands"
+display_name = "Healing Hands"
+description = "You and everyone within 3 metres get 12% of their health back."
+sound = &"place"
+duration = 0.0
+cooldown = 10.0
+heal = 0.12
+radius = 3.0
+color = Color(0.561, 0.878, 0.541, 1)
+effort = 45.0
+gather = 1.0

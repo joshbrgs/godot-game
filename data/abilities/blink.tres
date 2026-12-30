@@ -18,3 +18,5 @@ reach = 16.0
 radius = 1.5
 leaps = true
 units = Array[StringName]([&"stormcaller"])
+effort = 40.0
+gather = 0.6

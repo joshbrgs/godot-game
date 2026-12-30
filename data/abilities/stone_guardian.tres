@@ -19,3 +19,5 @@ summons = ExtResource("e1")
 radius = 3.0
 summon_count = 1
 units = Array[StringName]([&"stormcaller"])
+effort = 100.0
+gather = 1.6

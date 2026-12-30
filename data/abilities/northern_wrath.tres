@@ -31,3 +31,5 @@ radius = 5.5
 color = Color(0.561, 0.839, 1, 1)
 strike = SubResource("s1")
 units = Array[StringName]([&"stormcaller"])
+effort = 95.0
+gather = 1.4

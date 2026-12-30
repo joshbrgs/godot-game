@@ -49,8 +49,9 @@ In first person:
 | | Mouse and keyboard | Gamepad (Xbox names) |
 |---|---|---|
 | Walk, look, run | WASD, mouse, Shift | Left stick, right stick, press left stick |
-| Strike, or draw a bow | Hold left and let go; the longer, the harder | RT |
-| Raise shield or weapon, or ease the bow | Right-click | LT |
+| Strike, draw a bow, or gather a spell | Hold left and let go; the longer, the harder | RT |
+| Raise shield or weapon, ease the bow, or use what is in the left hand | Right-click | LT |
+| Choose the side of a blow or block | Flick the mouse that way while you press | Flick the right stick |
 | Sneak / ability | C / G | B / Y |
 | The other weapon | Q | D-pad right |
 | Gate, horse, ladder, siege engine or wall weapon; hold it to chop a tree or dig at your mine | E | X |
@@ -190,6 +191,17 @@ under [Your squad](#your-squad). `PartySystem` takes squads apart and puts them 
 - Arrows you aim use the same boxes. And blows at you have to meet your body too: half way through raising a weapon they commit to a direction, so you can **step aside**.
 - "Show hit boxes" in the settings draws all of it, for trying out new weapons and models. Squads that fight each other don't use any of this.
 
+### Sides
+- **Blows** come from the right, the left, above, or straight ahead. Flick the view that way as you draw back; a gold mark around the aim shows
+  the side. Without a flick, a single weapon goes back and forth. Cuts sweep, a blow from above is 15% harder but narrow, a thrust
+  is a bit weaker and reaches further. Axes can't thrust, and spears hardly do anything else.
+- **Blocks** without a shield have a side as well: flick towards the orange mark of the blow that is coming. On the right side you stop most of it, and all of it just in time;
+  on the wrong one hardly anything. A shield covers every side. "Blocks without a shield: Every side a little" in the settings does without all this.
+- **They do the same.** Between two blows, whoever faces you holds a weapon up on one side, shown as a pale blue bar. Blows from there lose two thirds
+  of their force, unless they come from a maul or great axe drawn all the way. They tend to guard where you struck last, so change sides. While they raise a weapon they are open.
+
+`Swing.Side` is always as the captain sees it. `Attacker` chooses for soldiers, and `BlowCommand` and `SteerCommand` carry the captain's.
+
 ### Two hands
 Each hand holds something of its own, in **two sets** that Q (D-pad right) changes between. Choose them on the captain's page (L).
 
@@ -200,6 +212,7 @@ Each hand holds something of its own, in **two sets** that Q (D-pad right) chang
 | One-handed + torch | Lights your way at night, and shows you from almost twice as far away |
 | Two-handed: greatsword, great axe, maul | Slow, long and hard. Blocks better than a sword alone. The maul staggers a whole squad, the great axe a little |
 | Bow, staff | Both hands |
+| A spell in either hand, or one in each | Hold that hand's button until it is gathered, then let go |
 
 You start with whatever your soldier carries, a dagger and a torch. A smith makes the rest for you alone, the two-handed ones from the second tier on (Army page). They stay
 yours when a captain falls. Each one is a file in `data/arms` ([ArmData](economy/arm_data.gd)) with its model in `art/models/hands`: right hand on the grip at the origin, blade along +y.
@@ -224,9 +237,19 @@ Hold E (X on a gamepad) at a tree or in front of your own mine. You put the weap
 you strike, guard or stop working. Workers carry an axe when they are after wood, and a pick otherwise. Both tools are
 [made in Blender](#models-from-blender).
 
+### Spells by hand
+Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** everyone knows; the others come from [tomes](#tomes-and-practice), or from being a caster who knows them.
+
+- They cost **magicka**, the blue bar: 100, and 4 more with each level. 5 come back each second. There is no other rest between them.
+- Hold the button until the light in your hand has grown, or nothing happens. Bolts fly where you aim, and the rest lands where you look.
+- Those that hurt have about a third of the force a caster squad gives them. Might makes them stronger.
+- With a spell in the left hand you can't block. For the last one out, only rest by a fire heals, not spells.
+
+`effort` and `gather` of an `Ability` are its cost and how long it takes. `Arms.SPELLS` lists those that can be held.
+
 ### How a fight feels
 
-- **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.45 seconds first, and an arc around the aim
+- **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.6 seconds first, and an arc around the aim
   shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.
 - **Hits show.** Whoever is struck flinches and flashes, your weapon stops in him for a moment, and the view jolts. A red mark
   means that he is dead. A red arc shows who hurt you.
@@ -428,7 +451,7 @@ worse, exhausted ones 20%. They sleep it off in half a night, or slowly by day.
 ## Tomes and practice
 
 - **Spells** come from ancient tomes that the dead guard, in out-of-the-way places (gold dots on the map once you have found them). Bring a unit
-  there and beat the guards: from then on, all your casters know that spell. Everyone else can still find it elsewhere.
+  there and beat the guards: from then on, you and all your casters know that spell. Everyone else can still find it elsewhere.
   Fireball, Thunderbolt, Healing Spring, Blink, Vanish, Spirit Wolves, Stone Guardian and Wrath of the North are out there.
 - **Aimed spells** show where they will land: click there, or press A. Press G again for the next spell instead.
 - **Practice**: every hit makes a unit better with what it hits with: blades, archery or magic, from 0 to 100, for up to 30% more damage.
@@ -923,7 +946,12 @@ beard, scars, now and then an eyepatch, and a circlet for lords. Villagers are s
 soldiers have seen a fight or two, lords most of them, and are greyer, in good cloth. `rig_folk` gives each folk its
 own skins, hair and beards (green orcs with tusks, goblins with pointed ears, dwarves always bearded, fair elves), and
 `rig_hair`, `rig_beardless` and `rig_bare` set them for a whole kind: shieldmaidens in braids, berserkers bare-chested.
-A helmet hides the hair but not the beard or a braid. The parts are made by tools/build_people.gd, into
+Everyone has eyes, a mouth, brows in the colour of their hair and a nose. Helmets follow the folk's cut (a heavy
+gilded helm for dwarves, spiked black iron for orcs, a leather cap for goblins, a crested gilded one for elves, a helm
+with eye guards for the vikingr) unless the kind has its own in `rig_helmet` (a great helm for the ironguard, a kettle
+hat for spearmen); they are wide enough to go over a mail coif. A helmet hides the hair but not the beard or a braid.
+While somebody plays a captain, their body holds what is in their hands (see [Arms]): a greatsword, great axe or maul
+in both, or a second weapon, a torch that lights the way, or the shield in the left. The parts are made by tools/build_people.gd, into
 art/models/people.
 Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and

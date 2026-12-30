@@ -63,6 +63,25 @@ func test_buildings_are_remembered() -> void:
 	_check(game.fog.get_child_count() == 0, "then it disappears")
 
 
+func test_remembered_ruins_leave_nothing_twice() -> void:
+	var data := game.get_building_data(&"barracks")
+	var building := game.entities.spawn_building(data, 1, OUTPOST, 0)
+	building.add_work(data.build_time)
+	var id := building.entity_id
+	await _look_at(building.global_position + Vector3(0, 0, 8))
+	building.health.take_damage(100000.0, 0)
+	await _ticks(10)
+	_check(game.entities.get_building(id) == null and game.fog.recall_building(0, id) != null, "gone, but we don't know")
+	var found := game.spoils.heaps.size()
+	_check(found > 0, "it left something behind")
+	var state: Dictionary = bytes_to_var(var_to_bytes(game.fog.save_state()))
+	game.fog.load_state(state)
+	_check(game.spoils.heaps.size() == found and game.fog.recall_building(0, id) != null, "loading drops nothing again")
+	var gold: float = game.spoils.heaps[0].haul.get("gold", 0.0)
+	game.fog.load_state(state)
+	_check(game.spoils.heaps[0].haul.get("gold", 0.0) == gold, "nor adds to what lies there")
+
+
 func test_construction_out_of_sight_stays_secret() -> void:
 	var data := game.get_building_data(&"barracks")
 	var building := game.entities.spawn_building(data, 1, OUTPOST, 0)

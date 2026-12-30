@@ -8,14 +8,22 @@ const SECTION := "settings"
 const RENDER_SCALES: PackedFloat32Array = [0.5, 0.67, 0.8, 1.0]
 const VOLUMES: PackedFloat32Array = [0.0, 0.25, 0.5, 0.75, 1.0]
 const CAMERA_SPEEDS: PackedFloat32Array = [0.6, 1.0, 1.5, 2.0]
+## What [member effects] may be: from glow alone up to light that bounces off everything around, in person.
+const EFFECTS: PackedStringArray = ["Low", "Medium", "High", "Ultra"]
+## What [member smooth_edges] may be. Temporal is the smoothest, but smears what moves fast.
+const SMOOTHING: PackedStringArray = ["Off", "2x", "4x", "Temporal"]
+## By [member effects]: how big the map of the sun's shadows is, in texels.
+const SHADOW_SIZES: PackedInt32Array = [2048, 4096, 4096, 8192]
 
 ## Indices into the choices that the settings page offers.
 var fullscreen := 0
 var vsync := 1
 var render_scale := 3
+## Index into [constant SMOOTHING].
 var smooth_edges := 1
 var shadows := 1
-var effects := 1
+## Index into [constant EFFECTS].
+var effects := 2
 var scenery := 1
 ## In first person: the simple woods, or full ones with less or more of everything.
 var woods := 2
@@ -35,6 +43,8 @@ var shake := 1
 ## Whether one goes on without one's squad in person, and sees what blades and bodies are to the game.
 var alone := 1
 var hit_boxes := 0
+## Whether a weapon is held up on one side, where one flicks, rather than everywhere a little.
+var aimed_guard := 1
 ## See [PlayLog].
 var play_log := 1
 ## Whether a new match explains the basics. Turns itself off after the last lesson.
@@ -58,6 +68,8 @@ func _ready() -> void:
 	render_scale = clampi(render_scale, 0, RENDER_SCALES.size() - 1)
 	woods = clampi(woods, 0, 2)
 	camera_speed = clampi(camera_speed, 0, CAMERA_SPEEDS.size() - 1)
+	effects = clampi(effects, 0, EFFECTS.size() - 1)
+	smooth_edges = clampi(smooth_edges, 0, SMOOTHING.size() - 1)
 	for key: String in ["volume", "music", "effects_volume"]:
 		set(key, clampi(get(key), 0, VOLUMES.size() - 1))
 	_apply_to_window()
@@ -77,17 +89,61 @@ func change(key: StringName, value: int) -> void:
 func follow(sun: DirectionalLight3D, surroundings: WorldEnvironment) -> void:
 	var apply := func() -> void:
 		sun.shadow_enabled = shadows > 0
-		surroundings.environment.glow_enabled = effects > 0
+		dress(surroundings.environment, false)
 	apply.call()
 	changed.connect(apply)
 	sun.tree_exiting.connect(func() -> void: changed.disconnect(apply))
+
+
+## Turns on what [member effects] asks for in [param surroundings]. In person, one is close enough to things for
+## light that bounces, reflections and light falling through the mist to be worth what they cost.
+func dress(surroundings: Environment, in_person: bool) -> void:
+	surroundings.glow_enabled = effects > 0
+	surroundings.glow_intensity = 0.35 if effects < 2 else 0.45
+	surroundings.glow_bloom = 0.04
+	# Where things meet, and in the corners of rooms.
+	surroundings.ssao_enabled = effects >= 1
+	surroundings.ssao_radius = 1.1 if in_person else 3.5
+	surroundings.ssao_intensity = 1.8 if in_person else 2.4
+	surroundings.ssao_power = 1.4
+	surroundings.ssao_detail = 0.6
+	surroundings.ssao_light_affect = 0.15
+	surroundings.ssil_enabled = in_person and effects >= 2
+	surroundings.ssil_radius = 4.0
+	surroundings.ssil_intensity = 0.8
+	surroundings.ssr_enabled = in_person and effects >= 2
+	surroundings.ssr_max_steps = 48 if effects < 3 else 96
+	surroundings.ssr_fade_in = 0.15
+	surroundings.ssr_fade_out = 2.0
+	surroundings.ssr_depth_tolerance = 0.4
+	# Shafts of light through the mist, and haze around every flame.
+	surroundings.volumetric_fog_enabled = in_person and effects >= 2
+	surroundings.volumetric_fog_density = 0.006
+	surroundings.volumetric_fog_albedo = Color(0.9, 0.92, 0.96)
+	surroundings.volumetric_fog_anisotropy = 0.55
+	surroundings.volumetric_fog_length = 96.0
+	surroundings.volumetric_fog_detail_spread = 2.0
+	surroundings.volumetric_fog_ambient_inject = 0.3
+	surroundings.volumetric_fog_sky_affect = 0.0
+	surroundings.volumetric_fog_temporal_reprojection_enabled = true
+	# Light that bounces off the ground and walls onto everything else.
+	surroundings.sdfgi_enabled = in_person and effects >= 3
+	surroundings.sdfgi_use_occlusion = true
+	surroundings.sdfgi_cascades = 4
+	surroundings.sdfgi_min_cell_size = 0.25
+	surroundings.sdfgi_energy = 0.8
+	surroundings.sdfgi_bounce_feedback = 0.4
 
 
 func _apply_to_window() -> void:
 	RenderingServer.global_shader_parameter_set(&"surfaces_shown", textures > 0)
 	var window := get_window()
 	window.scaling_3d_scale = RENDER_SCALES[render_scale]
-	window.msaa_3d = Viewport.MSAA_2X if smooth_edges > 0 else Viewport.MSAA_DISABLED
+	window.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_DISABLED][smooth_edges]
+	window.use_taa = smooth_edges == 3
+	window.use_debanding = effects >= 1
+	window.mesh_lod_threshold = 2.0 if effects == 0 else 1.0
+	_apply_quality()
 	if DisplayServer.get_name() == "headless":
 		return
 	var wanted := Window.MODE_FULLSCREEN if fullscreen > 0 else Window.MODE_WINDOWED
@@ -96,5 +152,22 @@ func _apply_to_window() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync > 0 else DisplayServer.VSYNC_DISABLED)
 
 
+## How finely shadows, shade and mist are worked out.
+func _apply_quality() -> void:
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW_SIZES[effects], true)
+	var soft: Array[RenderingServer.ShadowQuality] = [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH]
+	RenderingServer.directional_soft_shadow_filter_set_quality(soft[effects])
+	RenderingServer.positional_soft_shadow_filter_set_quality(soft[effects])
+	var shade: Array[RenderingServer.EnvironmentSSAOQuality] = [RenderingServer.ENV_SSAO_QUALITY_VERY_LOW,
+			RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH]
+	RenderingServer.environment_set_ssao_quality(shade[effects], effects < 3, 0.5, 2, 50.0, 300.0)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_LOW if effects < 3
+			else RenderingServer.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 4, 50.0, 300.0)
+	RenderingServer.environment_set_volumetric_fog_volume_size(64 if effects < 3 else 128, 64 if effects < 3 else 128)
+	RenderingServer.environment_set_ssr_roughness_quality(RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_LOW if effects < 3
+			else RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_MEDIUM)
+
+
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "play_log", "lessons", "longest_alone"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "aimed_guard", "play_log", "lessons", "longest_alone"]

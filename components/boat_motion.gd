@@ -25,6 +25,7 @@ const FOAM := 64
 var _unit: Unit
 var _body: Node3D
 var _toss := 1.0
+var _time := 0.0
 var _phase := 0.0
 var _last := Vector3.INF
 var _last_yaw := 0.0
@@ -67,7 +68,8 @@ func _process(delta: float) -> void:
 	_surge = lerpf(_surge, clampf((speed - _speed) / maxf(delta, 0.001) * 0.5, -1.0, 1.0), ease)
 	_speed = lerpf(_speed, speed, ease)
 	_turn = lerpf(_turn, clampf(turned, -1.5, 1.5), ease)
-	var t := Time.get_ticks_msec() / 1000.0 + _phase * PERIOD
+	_time += delta
+	var t := _time + _phase * PERIOD
 	var swell := sin(TAU * t / PERIOD)
 	var chop := sin(TAU * t / CHOP + _phase * 2.3)
 	var heave := (swell * 0.7 + chop * 0.3) * HEAVE * _toss

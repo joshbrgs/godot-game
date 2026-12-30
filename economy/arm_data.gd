@@ -4,7 +4,7 @@ extends Resource
 
 enum Hands { ONE, BOTH }
 ## A cut from the side, a blow from above, a thrust, or a shot.
-enum Way { CUT, CHOP, THRUST, SHOT }
+enum Way { CUT, CHOP, THRUST, SHOT, SPELL }
 
 @export var id: StringName
 @export var display_name: String
@@ -24,20 +24,48 @@ enum Way { CUT, CHOP, THRUST, SHOT }
 ## What holding it up averts on top of what every weapon does.
 @export var guard := 0.0
 @export var gives_light := false
+## Whether one can also thrust with it.
+@export var thrusts := false
+## What a hand without a weapon casts; see [method Arms.find].
+@export var spell: Ability
 ## Left empty for what cannot be ordered from a smith.
 @export var cost: Cost
 @export var tier := 1
 
 
+## Where a blow comes from if that is up to the arm.
+func natural(left: bool) -> Swing.Side:
+	match way:
+		Way.CHOP: return Swing.Side.ABOVE
+		Way.THRUST: return Swing.Side.THRUST
+	return Swing.Side.LEFT if left else Swing.Side.RIGHT
+
+
+## The side one wants, or the natural one if it can't be done with this.
+func pick(side: int, left: bool) -> Swing.Side:
+	if side == Swing.ANY or (side == Swing.Side.THRUST and not thrusts and way != Way.THRUST) or (way == Way.THRUST and side != Swing.Side.ABOVE):
+		return natural(left)
+	return side as Swing.Side
+
+
+## Whether nothing that is held up stops a full blow with it.
+func breaks_guards() -> bool:
+	return staggers >= 0.5
+
+
 ## E.g. "Both hands. 21 damage every 1.6 s, goes through 3, staggers".
 func describe() -> String:
 	var parts := PackedStringArray()
+	if spell:
+		return "%d magicka" % roundi(spell.effort)
 	if attack:
 		parts.append("%d damage every %.1f s" % [roundi(attack.damage * LedState.WORTH), attack.cooldown * LedState.RECOVERY])
 	if passes > 1:
 		parts.append("goes through %d" % passes)
 	if staggers > 0.0:
 		parts.append("staggers")
+	if breaks_guards():
+		parts.append("breaks guards")
 	if guard > 0.0:
 		parts.append("blocks better")
 	if gives_light:

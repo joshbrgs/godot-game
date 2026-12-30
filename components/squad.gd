@@ -59,6 +59,7 @@ var _walking := false
 var _fighting := false
 var _hidden := false
 var _raised := 0.0
+var _leaning := 0.0
 var _crouching := false
 ## Health of one soldier.
 var _toughness := 1.0
@@ -501,13 +502,14 @@ func animate(walking: bool, fighting: bool) -> void:
 
 
 ## One of them steps out and lifts his weapon for a blow that is about to come, from 0 to 1. Below zero it follows through.
-func raise_weapons(value: float, index: int) -> void:
-	if value != _raised:
+func raise_weapons(value: float, index: int, leaning := 0.0) -> void:
+	if value != _raised or leaning != _leaning:
 		_raised = value
+		_leaning = leaning
 		for layer in _layers():
-			layer.set_instance_shader_parameter(&"raised", Vector2(value, index))
+			layer.set_instance_shader_parameter(&"raised", Vector3(value, index, leaning))
 		if _rig:
-			_rig.raise(value, index)
+			_rig.raise(value, index, leaning)
 
 
 ## One of them bends that way and flashes, as strongly as [param strength], from 0 to 1.
