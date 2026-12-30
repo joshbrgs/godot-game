@@ -15,13 +15,14 @@ trying things out; F2 sends an enemy wave.
 
 | | Mouse and keyboard | Gamepad (Xbox names) |
 |---|---|---|
-| Camera | WASD / arrows / screen edge, Q/E, wheel | Left stick, right stick |
-| Select | Click, drag, double-click for same type | A, hold A to paint, double-tap |
+| Camera | Drag the map (can be switched off), WASD / arrows / screen edge, Q/E, wheel | Left stick, right stick |
+| Select | Click, Shift and drag for an area, double-click for same type | A, hold A to paint, double-tap |
 | Move, attack, gather, help build | Right-click | X |
 | Attack-move (fight on the way) | F, or its button and then a click | RT |
 | Add to selection / queue orders | Shift | LT |
 | Build menu (with a worker or caravan, or soldiers for a camp) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
 | Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
+| Turn / move a building that stands | R / Shift+R, or its buttons | D-pad up / LT + D-pad up |
 | Rally point (with a building) | Right-click | X |
 | Cancel | Esc | B |
 | Look at a keep, or your caravans | H, or click the minimap | Press left stick |
@@ -52,10 +53,10 @@ In first person:
 | Raise shield or weapon, or ease the bow | Right-click | LT |
 | Sneak / ability | C / G | B / Y |
 | The other weapon | Q | D-pad right |
-| Gate, horse, ladder, siege engine or wall weapon | E | X |
+| Gate, horse, ladder, siege engine or wall weapon; hold it to chop a tree or dig at your mine | E | X |
 | Follow me / hold / charge | 1 / 2 / 3 | D-pad left / down / up |
 
-Hold and drag to draw a wall, road or bridge; double-click a section to select everything connected to it.
+Somebody sent where nobody can get goes as close as possible. Hold and drag to draw a wall, road or bridge; double-click a section to select everything connected to it.
 The same list is in the game, under Controls in the main menu and the pause menu.
 
 ### Things that break
@@ -136,9 +137,9 @@ Select a squad of soldiers and press Enter to go on in first person as its capta
 build or manage anything from there.
 
 - **Your squad** falls in behind you and fights whoever comes within reach.
-- **Blades** hit whoever is in front of you, up to three times as hard when drawn all the way back. **Arrows and spells** fly where you
+- **Blades** hit whoever is in front of you, nearly three times as hard when drawn all the way back. **Arrows and spells** fly where you
   aim them, arrows drop on the way. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
-  once, however weak the shot. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
+  once, however weak the shot. Part of every blow on your squad is meant for you: the bar with your name shows how you are. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
 - Your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above
@@ -253,12 +254,12 @@ Choose yours under New match; opponents get different ones as long as there are 
 
 | Faction | Own units | Good at | Pays for it with | Own upgrade |
 |---|---|---|---|---|
-| The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks trains 10% slower | Arcane Wards: Battlemages learn the Ward |
+| The Empire | Legionary for Ironguard, Battlemage for Stormcaller | Heavy infantry +10% health, markets +15% | Barracks and archery ranges train 10% slower | Arcane Wards: Battlemages learn the Ward |
 | The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Longship for Ferry | Army 8% faster, takes 30% of the price of buildings it destroys | Archers -10% damage | Bear Shirts: Berserkers learn to Rage |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +8% damage, 15% less from magic | Buildings -10% health | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +20% health, siege engines +12% damage, ore 15% faster | Army 6% slower | Black Powder: Steam Cannons and rams hit harder |
 | The Orcs | Ravager for Ironguard, War Troll for Siege Ram | Whoever fights up close +8% damage | 10% more from magic, markets -12% | Blood Oath: Ravagers learn the Blood Oath |
-| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks and stables train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
+| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks, archery ranges and stables train 20% faster, and most of it is cheap | Buildings -12% health | Bigger Kegs: Sappers hit harder and run faster |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
@@ -339,15 +340,15 @@ Loaded wagons set off for the nearest keep by themselves, or go where you send t
 
 ### Armour and shields
 
-A set is for a whole squad, and everyone in it is seen wearing it. The **smithy** in the army screen makes them near a keep; what isn't handed out waits in the armoury.
+A set is for a whole squad, and everyone in it is seen wearing it. The **smithy** in the army screen makes them once you have built one, as good as that building's tier. They are handed out near a keep or a smithy; what isn't handed out waits in the armoury.
 
 | | From | Averts | Also |
 |---|---|---|---|
-| Padded Coats | any keep | 10% blades, 10% arrows | |
-| Mail and Helmets | keep, tier 2 | 20% blades, 18% arrows, 5% crushing | helmets, 4% slower |
-| Plate Armour | keep, tier 3 | 32% blades, 32% arrows, 12% crushing | helmets, 12% slower |
-| Round Shields | any keep | 5% blades, 12% arrows | |
-| Kite Shields | keep, tier 2 | 9% blades, 20% arrows | 3% slower |
+| Padded Coats | any smithy | 10% blades, 10% arrows | |
+| Mail and Helmets | smithy, tier 2 | 20% blades, 18% arrows, 5% crushing | helmets, 4% slower |
+| Plate Armour | smithy, tier 3 | 32% blades, 32% arrows, 12% crushing | helmets, 12% slower |
+| Round Shields | any smithy | 5% blades, 12% arrows | |
+| Kite Shields | smithy, tier 2 | 9% blades, 20% arrows | 3% slower |
 | Barrow Mail | digs only | 28% blades, 24% arrows, 24% magic, 8% crushing | helmets |
 | The Oathwall | digs only | 12% blades, 26% arrows, 18% magic | |
 
@@ -531,7 +532,7 @@ Pick the Palisade with a worker, then hold and drag to draw a wall. Walls can st
 section is a building of its own, with its own health and upgrades; double-click one to select
 everything connected to it, and upgrade it all at once. One section can hold one of these:
 
-- **Gate**: only its owner's units can pass, unless told otherwise (see below). It has to be in a straight part of the wall.
+- **Gate**: only its owner's units can pass, unless told otherwise (see below). Two or three next to each other become one wide gate, which opens as one. It has to be in a straight part of the wall.
 - **Arrow, Crossbow or Ballista Tower**, for infantry, armour and riders, and siege units. The last
   two need a Stone and a Fortified Wall. Building another one replaces it.
 
@@ -559,7 +560,7 @@ and get hurt.
 A section of rampart has room for one of these:
 
 - **Gate**: the owner's units pass below the walkway while others stand on it.
-- **Archer Post**: a roof under which archers and casters reach 2 m further still, and take 70% less damage from missiles.
+- **Archer Post**: a roof under which archers and casters reach 2 m further still, and take 70% less damage from missiles. Posts in a row join into a gallery, which does a little more of both.
 - **Cauldron**: hangs over the outer edge, and pours boiling oil on enemies at the foot of the wall, for 5 wood each time.
 - **Catapult Platform**, on a Fortified Rampart: throws rocks far, but only with a unit on the walkway next to it as a crew.
 
@@ -596,20 +597,22 @@ the affected ones are re-baked, on a background thread. See `systems/navigation_
 
 | | From | For |
 |---|---|---|
-| Gold | Markets and taverns, by how many villagers live within 32 m | Everything, above all troops |
-| Wood | Workers chopping trees, faster near a lumber yard | Buildings, archers, siege engines |
-| Ore | Mines, by what lies under them | Armour, towers, better buildings |
-| Food | Mills (wheat, on open ground) and hunting lodges (meat, among trees), and fishing boats | Troops, and everyone who lives here |
+| Gold | Taverns most of all, and markets; more with every villager | Everything, above all troops |
+| Wood | Workers chopping trees, two and a half times as fast near a lumber yard | Buildings, archers, siege engines |
+| Ore | Mines with workers, by what lies under them | Armour, towers, better buildings |
+| Food | Mills with workers (wheat, on open ground), hunting lodges (meat, among trees), and fishing boats | Troops, and everyone who lives here |
 
 - Nothing on the map shows where the ore is. While you place a mine, mill or lodge, a number above it says what it
   would add there, and the panel says how good a spot that is.
 - **Packing them together doesn't pay.** Two mines or two mills side by side bring in no more than one. The
   further apart they are, the less they share, until at 26 m each has land of its own.
-- Workers can lend a hand at mines and mills, up to four at each. They carry loads to the nearest keep,
-  village, market or lumber yard, so build those close by.
+- **Mines and mills need workers**, up to three at each: right-click one to send them. Each brings in a third of what it can yield, for as long as they
+  are there. Right-click a lumber yard to have them chop around it. Whoever builds one of these stays to work there.
+- Workers **finish the building at hand** before the next one, then look for other sites nearby, then for work.
+- Wood has to be carried to the nearest keep, village, market or lumber yard, so build those close by.
 - Villagers, villages and taverns use up food and firewood all the time. When either runs out, taverns close
   and people move away. The top bar shows the balance.
-- Each player can have 8 workers (`EconomySystem.WORKER_LIMIT`).
+- Each player can have 14 workers (`EconomySystem.WORKER_LIMIT`).
 
 Trees are data in `Forest`, not nodes. They take up build cells but don't block movement. `MapPlan.woods` says how
 thick they grow, with clearings around everything that needs room; the small valley lists its groves on the Forest node.
@@ -617,6 +620,14 @@ thick they grow, with clearings around everything that needs room; the small val
 Costs are paid when ordering. Cancelled training and sites nobody has started on are refunded
 in full; demolishing returns up to half. Keeps and barracks raise the population cap, up to 60 in
 the valley and 80 to 120 on generated maps, by size.
+
+**Homes** in a row share one roof: two are a duplex and three a longhouse, with room for one or two more in each. They must be of the same tier.
+
+Any building but keeps, walls and the like can be **turned and moved** (`MoveBuildingCommand`). Turning on the spot is free. Moving costs 30% of its wood, and
+workers have to do half of the work again; its upgrades stay.
+
+**Move Earth** levels ground, or raises or lowers it (R picks how much, before you drag). Slopes around it follow, so that one can still walk there, and walls
+level what they stand on. `Earthworks` decides, `Terrain` remembers what was moved.
 
 ## Upgrades
 
@@ -626,6 +637,8 @@ Buildings are upgraded with gold and ore, one tier at a time; training there pau
 |---|---|---|
 | Keep | Stronghold: +2 workers, +10 population | Citadel: the same again |
 | Barracks | War Hall: Ironguard | Siege Works: Siege Ram, Catapult, Siege Tower (needs a Stronghold) |
+| Archery Range | Bowyers' Yard: Longbows, Volley Drill | Marksmen's Hall (needs a Stronghold) |
+| Smithy | Armoury: mail, kite shields | Master Forge: plate (needs a Stronghold) |
 | Market | Trading Hall: +50% income | |
 | Mine | Deep Mine: +50% ore | |
 | Mill | Great Mill: +50% wheat | |
@@ -666,11 +679,11 @@ Ironguards are sturdy all-rounders that Stormcallers melt. Siege Rams only attac
 
 Every attack does damage by blade, arrow, magic or by crushing (siege weapons, boiling oil), and
 armour averts a share of one kind: Ironguards and siege engines shrug off some arrows, wights fear
-only magic. Padded Coats, Riveted Rings and Tempered Plate at the barracks and Warding Sigils at the
+only magic. Padded Coats, Riveted Rings and Tempered Plate at the smithy and Warding Sigils at the
 shrine add to it for the whole army, never beyond 80%. Nothing averts crushing. It is `kind` in
 `AttackData` and `averts` in `UnitData`.
 
-Upgrades of the barracks also teach abilities, which need a rest afterwards:
+Upgrades of the barracks, archery range and stable also teach abilities, which need a rest afterwards:
 
 | Ability | Units | What it does |
 |---|---|---|
@@ -820,6 +833,8 @@ Add `-- test_name` to run just some of them.
 - [x] Vampirism and lycanthropy
 - [x] Loot from battles, buildings and keeps
 - [x] Fights in person that you can read and feel, and a play log
+- [x] Workers assigned to mines and mills, a smithy, an archery range, longhouses, wide gates
+- [x] Moving earth, and moving buildings
 - [x] Models, icons, a title screen, a new HUD, settings
 
 What comes next, and ideas for later, are in [ROADMAP.md](ROADMAP.md).

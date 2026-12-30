@@ -202,12 +202,14 @@ func movable() -> Building:
 	return chosen[0] if chosen.size() == 1 and chosen[0].data.can_move() and not chosen[0].breached else null
 
 
-## A quarter further on the spot. What is longer than wide needs room for that.
+## Turns it on the spot. What stands already and is longer than wide only turns around, since anything else means to
+## take it down; see [method move_building].
 func turn_building() -> void:
 	var building := movable()
 	if building:
-		var turns := (building.turns + 1) % 4
-		var cells := building.cells if building.data.size.x == building.data.size.y else game.placement.cells_at(building.data, building.global_position, turns)
+		var is_square := building.data.size.x == building.data.size.y
+		var turns := (building.turns + (2 if building.is_started() and not is_square else 1)) % 4
+		var cells := building.cells if is_square or building.is_started() else game.placement.cells_at(building.data, building.global_position, turns)
 		game.commands.submit(MoveBuildingCommand.new(Match.LOCAL_PLAYER, building.entity_id, cells.position, turns))
 
 
@@ -326,7 +328,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"attack_move") and not menu_open and not ghost.is_active():
 		_issue_move(true)
 	if ghost.is_active():
-		if builders_for(ghost.data).is_empty():
+		if game.entities.get_building(ghost.moves) == null if ghost.moves else builders_for(ghost.data).is_empty():
 			ghost.stop()
 		else:
 			var ground: Variant = _ground_under_pointer()

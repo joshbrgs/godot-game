@@ -54,6 +54,18 @@ func test_buildings_turn_and_move() -> void:
 	_check(game.entities.get_building(moved.entity_id) == moved, "not onto others, and not by others")
 
 
+func test_a_building_is_lifted_and_put_down() -> void:
+	var mill := _finished(&"mill", Vector2i(-8, 0))
+	var chosen: Array[Selectable] = [mill.get_node("Selectable")]
+	controller.selection.replace(chosen)
+	controller.move_building()
+	await _until(func() -> bool: return false, 0.2)
+	_check(controller.ghost.is_active() and controller.ghost.moves == mill.entity_id, "stays in hand without a worker")
+	game.entities.remove(mill.entity_id)
+	await _until(func() -> bool: return false, 0.2)
+	_check(not controller.ghost.is_active(), "until it is gone")
+
+
 func test_earth_is_moved_and_saved() -> void:
 	var worker := _unit(&"worker", 0, Vector3(-12, 0, 4))
 	var cell := Vector2i(-8, 2)

@@ -7,7 +7,7 @@ signal closed
 ## What it does, mouse and keyboard, gamepad.
 const CONTROLS: Array[Array] = [
 	["Select", "Click. Shift and drag for a box", "A, hold to paint"],
-	["Move, attack, gather, build, repair", "Right-click", "X"],
+	["Move, attack, gather, work, repair", "Right-click", "X"],
 	["Man a wall or building, make a lord", "Right-click it", "X on it"],
 	["Board a boat / land", "Right-click the boat / the shore", "X on it"],
 	["Attack-move: fight on the way", "F", "RT"],
@@ -20,8 +20,9 @@ const CONTROLS: Array[Array] = [
 	["Stop / cancel training / send garrison out", "X", "D-pad down"],
 	["Add to selection / queue orders", "Hold Shift", "Hold LT"],
 	["Build, train or upgrade", "The buttons, or B and [ ]", "Y, D-pad left and right"],
-	["Rotate a building", "R", "D-pad up"],
-	["Draw a wall or road", "Hold and drag", "Hold A and move"],
+	["Turn a building, before or after", "R", "D-pad up"],
+	["Move a building; it is put up again", "Shift+R or the button", "LT + D-pad up"],
+	["Draw a wall, road or earthwork; R for height", "Hold and drag", "Hold A and move"],
 	["All of one kind / a whole wall", "Double-click", "A twice"],
 	["Whole army / everyone on screen", "Tab / Space", "LB / RB"],
 	["Sleep until morning", "Z or the button", "LT + Back"],
@@ -40,7 +41,7 @@ const CONTROLS: Array[Array] = [
 	["In person: raise shield or weapon", "Right-click", "LT"],
 	["In person: run / sneak / ability", "Shift / C / G", "Press left stick / B / Y"],
 	["In person: other weapon, or a beast no more", "Q", "D-pad right"],
-	["In person: door, talk, gate, horse, engine", "E", "X"],
+	["In person: door, gate, horse; hold to chop, dig", "E", "X"],
 	["In person: follow / hold / charge", "1 / 2 / 3", "D-pad left / down / up"],
 ]
 

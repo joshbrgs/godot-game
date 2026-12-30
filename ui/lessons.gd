@@ -12,13 +12,14 @@ const STEPS: Array[Array] = [
 	["Walk with W A S D. Shift runs", "Walk with the left stick. Press it to run", &"_has_walked"],
 	["Hold the left button to draw back, let go to strike. Right raises your shield", "Hold RT to draw back, let go to strike. LT raises your shield", &"_has_struck"],
 	["Enter: rise above the map, and lead everyone", "Back: rise above the map, and lead everyone", &"_is_above"],
-	["Move with W A S D, zoom with the wheel, turn with Q and E", "Move and turn with the sticks", &"_has_moved"],
+	["Drag the map with the left button, or W A S D. Zoom with the wheel, turn with Q and E", "Move and turn with the sticks", &"_has_moved"],
 	["Click a wagon, then the Keep below", "Point at a wagon and press A. Then Y, and pick the Keep", &"_is_placing"],
 	["Click open ground. The three wagons drive there and become the keep: they are used up", "Press A on open ground. The three wagons drive there and become the keep: they are used up", &"_has_keep"],
 	["Meanwhile: click your worker, then right-click a tree for wood", "Meanwhile: A on your worker, then X on a tree for wood", &"_has_worked"],
 	["When the keep stands, click it and train another worker", "When the keep stands, A on it and train another worker", &"_has_trained"],
-	["Houses bring people and a barracks brings soldiers. Be home before dark.\nEnter leads a squad in person; every key is under Controls in the menu (Esc)",
-		"Houses bring people and a barracks brings soldiers. Be home before dark.\nLT + Y leads a squad in person; every button is under Controls in the menu (Start)", &"_has_read"],
+	["Click your worker and build a mill (B) near the keep. It only works while workers are there, so they stay; three at most", "A on your worker, Y, and build a mill near the keep. It only works while workers are there, so they stay; three at most", &"_has_staffed"],
+	["Houses bring people and a barracks brings soldiers. Be home before dark.\nThe buttons at the top right are your captain, army, court and upgrades. Enter leads a squad in person; every key is under Controls in the menu (Esc)",
+		"Houses bring people and a barracks brings soldiers. Be home before dark.\nPress the right stick for upgrades, with LT for your army. LT + Y leads a squad in person; every button is under Controls in the menu (Start)", &"_has_read"],
 ]
 
 var _game: Match
@@ -144,6 +145,11 @@ func _has_worked() -> bool:
 func _has_trained() -> bool:
 	return _game.entities.all_buildings().any(func(b: Building) -> bool:
 		return b.owner_id == Match.LOCAL_PLAYER and b.is_complete() and not b.producer.queue().is_empty())
+
+
+func _has_staffed() -> bool:
+	return _game.entities.all_buildings().any(func(b: Building) -> bool:
+		return b.owner_id == Match.LOCAL_PLAYER and b.data.takes_helpers and _game.economy.hands_at(b.entity_id) > 0.0)
 
 
 func _has_read() -> bool:

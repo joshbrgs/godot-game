@@ -23,6 +23,15 @@ New things wait until what is there has been played: an hour by whoever makes it
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
 3. **Moats**: see below.
 
+## Towns and earth, what is left
+
+Workers, longhouses, wide gates and moving earth are in; see the [README](README.md#economy). Still missing:
+
+- A pick and an axe in hand while a captain digs and chops, in place of the sword.
+- Computer opponents who move earth, and who put homes in rows on purpose.
+- Numbers that somebody has played with: how fast ranks, levels and upgrades come, and how much taverns earn.
+- Rows of other buildings: a market street, or a wall of towers.
+
 ## Loot, what is left
 
 Battles, buildings and keeps leave something behind; see the [README](README.md#spoils).
