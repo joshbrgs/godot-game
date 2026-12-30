@@ -355,13 +355,7 @@ func _room_inn() -> Kit:
 	for i in 3:
 		kit.cylinder(0.09, 0.08, 0.2, Vector3(-5.4 + 1.5 * i, 1.17, -4.1), IRON, Vector3.ZERO, 7)
 	_candles(kit, Vector3(-1.1, 1.17, -4.25))
-	# A hearth in the corner.
-	kit.box(Vector3(1.2, size.y, 3.0), Vector3(7.4, 0, -3.4), STONE)
-	kit.box(Vector3(1.3, 1.3, 1.9), Vector3(7.36, 0.15, -3.4), HOLLOW)
-	kit.box(Vector3(1.7, 0.22, 3.3), Vector3(7.2, 1.6, -3.4), DARK_WOOD)
-	for i in 3:
-		kit.cylinder(0.1, 0.11, 1.0, Vector3(6.72, 0.3, -3.9 + i * 0.3), DARK_WOOD, Vector3(86, 20 * i, 0), 6)
-		kit.cone(0.22, 0.6 + 0.15 * (i % 2), Vector3(6.75, 0.3, -3.8 + i * 0.38), EMBER, Vector3.ZERO, 5)
+	# A rug before the hearth; the fireplace itself is art/models/props/fireplace.res, put there by Interior.FURNISHINGS.
 	kit.box(Vector3(2.2, 0.03, 3.0), Vector3(5.0, 0, -3.4), Kit.team(0.7))
 	_table(kit, Vector3(-4.6, 0, 1.6), 3.4)
 	_table(kit, Vector3(4.4, 0, 2.4), 3.4)

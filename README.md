@@ -649,7 +649,10 @@ the valley and 80 to 120 on generated maps, by size.
 market, tables by the tavern, training dummies by the barracks and paddocks by the stable, more of them the bigger the
 town around a keep or village is. Past five buildings a town digs a well, past six it puts up signposts where roads
 meet, past nine torches along its roads, and past twelve banners around the keep. They are only for looks, and give
-way to whatever is built where they stand. The props are made in Blender, from `art/blender/props.py`.
+way to whatever is built where they stand. Smithies get a forge, an anvil and a grindstone, and barracks and keeps armour
+stands, sword racks and barrels of arrows. Inside, the great hall has fireplaces either side of the door, chandeliers
+over the tables and armour between the pillars, and the taproom a stone fireplace, a keg rack, a shelf of goods and hams
+hung over the counter (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
 
 Any building but keeps, walls and the like can be **turned and moved** (`MoveBuildingCommand`). Turning on the spot is free. Moving costs 30% of its wood, and
 workers have to do half of the work again; its upgrades stay.

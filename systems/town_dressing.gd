@@ -13,21 +13,21 @@ const INTERVAL := 30
 ## What stands beside each kind of building, in turn.
 const BESIDE: Dictionary[StringName, Array] = {
 	&"house": [&"washing_line", &"barrels", &"bench", &"crates", &"log_pile", &"sacks"],
-	&"tavern": [&"tavern_table", &"barrels", &"tavern_table", &"bench", &"crates"],
-	&"wayside_tavern": [&"tavern_table", &"barrels", &"bench"],
+	&"tavern": [&"tavern_table", &"barrels", &"round_table", &"bench", &"crates"],
+	&"wayside_tavern": [&"round_table", &"barrels", &"bench"],
 	&"market": [&"stall", &"stall", &"crates", &"sacks", &"stall", &"barrels", &"cart"],
 	&"mill": [&"sacks", &"cart", &"sacks", &"crates"],
 	&"lumber_yard": [&"log_pile", &"cart", &"log_pile"],
-	&"barracks": [&"training_dummy", &"weapon_rack", &"training_dummy", &"barrels"],
-	&"archery_range": [&"training_dummy", &"weapon_rack", &"training_dummy"],
-	&"smithy": [&"weapon_rack", &"barrels", &"crates", &"log_pile"],
+	&"barracks": [&"training_dummy", &"armour_stand", &"weapon_rack", &"arrow_barrel", &"training_dummy", &"sword_rack"],
+	&"archery_range": [&"training_dummy", &"arrow_barrel", &"training_dummy", &"arrow_barrel"],
+	&"smithy": [&"forge", &"anvil", &"grindstone", &"sword_rack", &"armour_stand", &"log_pile"],
 	&"stable": [&"paddock", &"hay", &"paddock", &"cart"],
 	&"village": [&"well", &"cart", &"hay", &"washing_line"],
 	&"lodge": [&"log_pile", &"hay", &"barrels"],
 	&"mine": [&"cart", &"crates", &"barrels"],
 	&"shrine": [&"bench", &"fire_bowl"],
 	&"boathouse": [&"barrels", &"crates", &"sacks"],
-	&"keep": [&"fire_bowl", &"banner_pole", &"fire_bowl", &"banner_pole", &"barrels", &"crates", &"cart", &"weapon_rack"],
+	&"keep": [&"fire_bowl", &"banner_pole", &"fire_bowl", &"banner_pole", &"armour_stand", &"crates", &"armour_stand", &"weapon_rack"],
 }
 ## Buildings in a town for each more thing beside each of them, up to [constant MOST_BESIDE].
 const PER_EXTRA := 4
