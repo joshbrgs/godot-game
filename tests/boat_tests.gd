@@ -120,8 +120,8 @@ func test_fights_at_sea() -> void:
 	_check(bow.attacker.find_target(30.0) == galley.health, "but arrows do")
 	var blade_id := blade.entity_id
 	var bow_id := bow.entity_id
-	await _until(func() -> bool: return game.entities.get_unit(blade_id) == null and game.entities.get_unit(bow_id) == null, 60.0)
-	_check(game.entities.get_unit(blade_id) == null and game.entities.get_unit(bow_id) == null, "it clears the shore")
+	await _until(func() -> bool: return not _fighting(blade_id) and not _fighting(bow_id), 180.0)
+	_check(not _fighting(blade_id) and not _fighting(bow_id), "it clears the shore")
 	var prey := _spawn(&"ferry", game.water.closest(at + Vector3(12, 0, 12)), 1)
 	var prey_id := prey.entity_id
 	await _until(func() -> bool: return game.entities.get_unit(prey_id) == null, 60.0)

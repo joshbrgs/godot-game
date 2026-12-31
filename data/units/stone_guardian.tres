@@ -23,6 +23,7 @@ gold = 110
 [resource]
 script = ExtResource("e5")
 id = &"stone_guardian"
+fearless = true
 has_nothing = true
 display_name = "Stone Guardian"
 description = "A rune, a rock, and a grudge."

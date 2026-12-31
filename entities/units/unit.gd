@@ -161,6 +161,8 @@ var shields_broken := false
 var own_shield_broken := false
 ## What is left of its captain alone, from 0 to 1; see [method wound_captain].
 var vigour := 1.0
+## Whether they stand their ground; see [Nerve].
+var nerve := Nerve.new(self)
 
 @onready var mover: Mover = $Mover
 @onready var health: Health = $Health
@@ -224,6 +226,7 @@ func _physics_process(delta: float) -> void:
 			refresh_stats()
 	if hex:
 		_suffer(delta)
+	nerve.update(delta)
 	_age += delta
 	if data.lifetime > 0.0 and _age >= data.lifetime:
 		game.entities.remove(entity_id)
@@ -964,6 +967,9 @@ func set_mood(value: Mood) -> void:
 
 
 func issue_order(new_order: UnitOrder, queued := false) -> void:
+	if nerve.routing:
+		return # Deaf to orders until they rally.
+	nerve.fled = false
 	if not queued:
 		set_walled(false) # A new order breaks it; MoveCommand forms it again.
 		spot = Vector3.INF
@@ -987,6 +993,21 @@ func issue_order(new_order: UnitOrder, queued := false) -> void:
 	if new_order.state == &"Build" and order and order.state == &"Gather":
 		_orders.append(order)
 	_start(new_order)
+
+
+## Their nerve is gone: they drop everything and run.
+func rout() -> void:
+	set_walled(false)
+	_orders.clear()
+	order = null
+	_states.transition(&"Rout")
+
+
+## They have got away and come back to their senses, but keep out of it until told otherwise.
+func rally() -> void:
+	if stance == Stance.AGGRESSIVE:
+		stance = Stance.DEFENSIVE
+	_start(null)
 
 
 ## Called by states when their order is done or impossible.
@@ -1058,6 +1079,7 @@ func save_state() -> Dictionary:
 		yaw = rotation.y,
 		alive = squad.alive,
 		experience = squad.experience,
+		nerve = [nerve.value, nerve.routing, nerve.fled],
 		skills = squad.skills,
 		names = squad.names,
 		merits = squad.merits,
@@ -1102,6 +1124,9 @@ func load_state(state: Dictionary) -> void:
 	squad.merits = state.get("merits", PackedFloat32Array())
 	_run = state.get("run", 0.0)
 	_age = state.get("age", 0.0)
+	nerve.value = state.get("nerve", [1.0, false])[0]
+	nerve.routing = state.get("nerve", [1.0, false])[1]
+	nerve.fled = state.get("nerve", [1.0, false, false])[2] if state.get("nerve", []).size() > 2 else nerve.routing
 	_waits.assign(state.get("waits", {}))
 	weariness = state.get("weariness", 0.0)
 	relic = state.get("relic", {})
@@ -1141,6 +1166,9 @@ func load_state(state: Dictionary) -> void:
 
 
 func resume_orders(state: Dictionary) -> void:
+	if nerve.routing:
+		rout()
+		return
 	for each: Array in state.orders:
 		_orders.append(UnitOrder.from_state(each))
 	finish_order()

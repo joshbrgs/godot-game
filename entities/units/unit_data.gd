@@ -59,6 +59,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var armor := AttackData.Armor.INFANTRY
 ## Share of the damage of each kind that it averts. Less than zero hurts more.
 @export var averts: Dictionary[AttackData.Kind, float] = {}
+## Never runs, however it goes: the dead, and what was conjured. See [Nerve].
+@export var fearless := false
 ## The lord of a breached keep. Takes no orders. Made by [LordSystem].
 @export var is_lord := false
 ## Seconds until it is gone again, for what was summoned. Zero for everyone else.

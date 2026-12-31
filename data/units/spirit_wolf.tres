@@ -25,6 +25,7 @@ gold = 60
 [resource]
 script = ExtResource("e0")
 id = &"spirit_wolf"
+fearless = true
 has_nothing = true
 display_name = "Spirit Wolves"
 description = "Gone as suddenly as they came."

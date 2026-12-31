@@ -36,7 +36,7 @@ func test_killing_the_lord_takes_the_keep() -> void:
 	await _until(func() -> bool: return keep.breached, 20.0)
 	_check(keep.breached, "brought down by blades")
 	var id := keep.entity_id
-	await _until(func() -> bool: return game.entities.get_building(id) == null, 60.0)
+	await _until(func() -> bool: return game.entities.get_building(id) == null, 200.0)
 	var taken: Building = null
 	for building in game.entities.all_buildings():
 		if building.data.is_base and building.global_position.distance_to(at) < 1.0:
@@ -61,8 +61,8 @@ func test_lord_holds_the_keep() -> void:
 	var lord := game.lords.lord_of(keep)
 	lord.squad.learn(LordSystem.WORTH * 3.0)
 	await _ticks(4)
-	await _until(func() -> bool: return not keep.breached, 40.0)
-	_check(not keep.breached and game.entities.get_unit(attacker_id) == null, "the lord sees them off")
+	await _until(func() -> bool: return not keep.breached, 150.0)
+	_check(not keep.breached and not _fighting(attacker_id), "the lord sees them off")
 	_check(game.lords.lord_of(keep) == null and _lords() == 0, "and goes back inside")
 	_check(keep.needs_repair() and keep.is_ruled() and keep.health.fraction() < 0.2, "a damaged keep, but a keep")
 	_check(keep.garrison.lord.rank == 2, "having earned a rank")

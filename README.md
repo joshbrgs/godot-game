@@ -308,6 +308,21 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 Units that fight each other from above strike as they always did. `Attacker` winds up, `Reactions` draws flinches and bodies, and `Captain`
 does the rest.
 
+## Battles between squads
+
+Fights between squads last: two squads of a kind take most of a minute, and most fights end with one side running
+rather than dead to the last man.
+
+- Shots count for more than blows, since they land while the enemy is still coming.
+- **A shield wall catches blows from the front**: 55% of each blade or arrow. Clubs, engines and spells go
+  through it.
+- **Flanks and backs are open.** Blows from the side hurt 15% more, and from behind 40% more. Nothing is caught there.
+- **Nerve.** Every squad has some. Losing men wears it down, so do blows from the flank or from behind, and so does
+  seeing a squad of theirs nearby wiped out or running. A captain or lord of theirs within 20 m halves what they lose.
+  Low on nerve they **waver**, and when it is gone, with half of them fallen, they **flee**: they run from the enemy and ignore orders. Once
+  nobody is after them they catch their breath and **rally**, and stay on the defensive until given an order. The dead, conjured things, engines, boats and lords
+  never run.
+
 ## Traps
 
 Any squad can lay a trap for 15 wood: select it near a road or in the woods and press J (LT + LB on a gamepad), or the button. In person,

@@ -77,6 +77,20 @@ const SPLITS_SHIELDS := 2.0
 ## What is left of arrows for those this close to their siege tower.
 const TOWER_SHELTERS := 4.5
 const BEHIND_TOWER := 0.45
+## Between squads, so that a fight between two of a kind lasts most of a minute rather than seconds: every blow counts for
+## this much.
+const SQUAD_HARM := 0.25
+## Shots count for more: they land while the enemy is still on the way, and that time does not get any longer.
+const SQUAD_SHOT_HARM := 0.35
+## A shield wall catches this share of what comes at it from the front; loose, shields catch nothing the squad does not
+## already account for. Within so far of straight ahead counts as the front, and beyond so far as the back; between them
+## is the flank.
+const WALL_BLOCKS := 0.55
+const FRONT := 0.5
+const BACK := -0.5
+## What comes from the flank or from behind hurts this much more.
+const FLANKED := 1.15
+const FROM_BEHIND := 1.4
 
 
 class Projectile:
@@ -236,6 +250,8 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 			squad.struck = closest if closest > 0 else -1 # Whoever stands in their way falls first.
 		if striker:
 			multiplier *= DigSystem.bane(striker, struck, attack.kind)
+			if not led and not striker.led() and struck.data.attack != null: # Those who can't fight back go down quickly.
+				multiplier *= battle_share(striker, struck, attack)
 		if struck.hex:
 			multiplier *= 1.0 + struck.hex.frailty
 		var wear := attack.damage_against(target.armor) * multiplier * (CRUSHES_SHIELDS if attack.kind == AttackData.Kind.CRUSHING else SPLITS_SHIELDS if _splits_shields(striker) else 1.0)
@@ -263,6 +279,12 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_game.burials.captain_fell(target.entity as Unit)
 		(target.entity as Unit).lose_captain()
 		captain_fell.emit(target.entity as Unit)
+	if squad and not led:
+		var struck_unit := target.entity as Unit
+		if target.is_dead():
+			struck_unit.nerve.fell()
+		elif attacker:
+			struck_unit.nerve.struck(before - squad.alive, ahead_of(struck_unit, attacker.global_position))
 	if squad:
 		if attacker and not by_companion and squad.struck >= 0 and squad.alive < before:
 			captain_felled.emit(attacker, target.entity as Unit)
@@ -284,6 +306,30 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_teach(attacker, squad.value_of(before - squad.alive))
 	elif target.is_dead():
 		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+
+
+## What becomes of a blow of one squad at another: it counts for less than against buildings, so that fights last,
+## a shield wall catches much of what comes from the front, and the flank and the back are open.
+func battle_share(striker: Unit, struck: Unit, attack: AttackData) -> float:
+	var share := SQUAD_HARM if attack.projectile_speed <= 0.0 else SQUAD_SHOT_HARM
+	var ahead := ahead_of(struck, striker.global_position)
+	if ahead >= FRONT:
+		# Clubs, engines and spells go through.
+		if struck.walled and struck.has_shield() and attack.kind not in [AttackData.Kind.CRUSHING, AttackData.Kind.MAGIC] and not attack.siege:
+			share *= 1.0 - WALL_BLOCKS
+	elif ahead <= BACK:
+		share *= FROM_BEHIND
+	else:
+		share *= FLANKED
+	return share
+
+
+## How far in front of [param unit] that point is, from -1 right behind to 1 straight ahead.
+static func ahead_of(unit: Unit, point: Vector3) -> float:
+	var way := (point - unit.global_position) * Vector3(1, 0, 1)
+	if way.length() < 0.01:
+		return 1.0
+	return (-unit.global_basis.z * Vector3(1, 0, 1)).normalized().dot(way.normalized())
 
 
 ## Everybody hostile within [param reach] of [param target] but itself takes a blow of [param rider] too.

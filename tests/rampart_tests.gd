@@ -90,7 +90,7 @@ func test_wall_keeps_blades_away() -> void:
 	var bolt := game.archer.attack
 	var before := archer.health.current
 	game.combat.hit(bolt, enemy.entity_id, archer.health, 1.0)
-	_check(is_equal_approx(before - archer.health.current, bolt.damage_against(archer.health.armor) * (1.0 - CombatSystem.COVER)), "cover from arrows")
+	_check(is_equal_approx(before - archer.health.current, bolt.damage_against(archer.health.armor) * (1.0 - CombatSystem.COVER) * game.combat.battle_share(enemy, archer, bolt)), "cover from arrows")
 	var wounded := archer.health.current
 	await _ticks(30 * 8)
 	_check(_is_up(archer) and archer.health.current >= wounded, "unhurt")

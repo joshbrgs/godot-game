@@ -38,7 +38,7 @@ func test_partial_kills_count() -> void:
 	await _clear()
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
 	var victim := game.entities.spawn_unit(game.soldier, 1, Vector3(3, 0, 0))
-	game.combat.hit(unit.data.attack, unit.entity_id, victim.health, victim.health.maximum / 2 / 10.0)
+	game.combat.hit(unit.data.attack, unit.entity_id, victim.health, victim.health.maximum / 2 / 10.0 / game.combat.battle_share(unit, victim, unit.data.attack))
 	_check(victim.squad.alive == 3 and is_equal_approx(unit.squad.experience, 30.0), "half a squad, half its worth (%s)" % unit.squad.experience)
 
 
@@ -49,8 +49,8 @@ func test_veterans_beat_recruits() -> void:
 	var recruit := game.entities.spawn_unit(game.soldier, 1, Vector3(0, 0, -3))
 	var id := recruit.entity_id
 	veteran.issue_order(UnitOrder.attack(id))
-	await _until(func() -> bool: return game.entities.get_unit(id) == null, 40.0)
-	_check(game.entities.get_unit(id) == null and is_instance_valid(veteran), "experience decides an even fight")
+	await _until(func() -> bool: return not _fighting(id), 150.0)
+	_check(not _fighting(id) and is_instance_valid(veteran) and not veteran.nerve.routing, "experience decides an even fight")
 
 
 func test_rigged_people_up_close() -> void:

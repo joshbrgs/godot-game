@@ -24,6 +24,7 @@ gold = 80
 [resource]
 script = ExtResource("e0")
 id = &"draugr"
+fearless = true
 display_name = "Draugr"
 description = "Ancestors who still owe someone a favour."
 icon = ExtResource("e1")

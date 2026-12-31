@@ -230,8 +230,8 @@ func test_own_units_keep_their_roles() -> void:
 			ids[i % 2].append(_unit(fight[1 + i % 2], i % 2, at).entity_id)
 		game.commands.submit(MoveCommand.new(0, ids[0], Vector3(0, 0, -8), false, true))
 		game.commands.submit(MoveCommand.new(1, ids[1], Vector3(0, 0, 8), false, true))
-		var left := func(side: int) -> int: return Array(ids[side]).filter(func(id: int) -> bool: return game.entities.get_unit(id) != null).size()
-		await _until(func() -> bool: return left.call(0) == 0 or left.call(1) == 0, 60.0)
+		var left := func(side: int) -> int: return Array(ids[side]).filter(func(id: int) -> bool: return _fighting(id)).size()
+		await _until(func() -> bool: return left.call(0) == 0 or left.call(1) == 0, 240.0)
 		print("  %s vs %s: %d vs %d left of 8" % [fight[1], fight[2], left.call(0), left.call(1)])
 		_check(left.call(1) == 0 and left.call(0) >= 2, "%s beats %s" % [fight[1], fight[2]])
 

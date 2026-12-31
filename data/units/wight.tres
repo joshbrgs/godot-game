@@ -23,6 +23,7 @@ gold = 70
 [resource]
 script = ExtResource("1")
 id = &"wight"
+fearless = true
 burns_in_daylight = true
 display_name = "Wights"
 description = "Restless guards of forgotten places."
