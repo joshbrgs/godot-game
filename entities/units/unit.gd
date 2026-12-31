@@ -1017,6 +1017,11 @@ func finish_order() -> void:
 	_start(null if _orders.is_empty() else _orders.pop_front())
 
 
+## What comes after the current order.
+func queued_orders() -> Array[UnitOrder]:
+	return _orders
+
+
 ## Whether there is something else for it to do after this, other than going back to gather.
 func has_plans() -> bool:
 	return _orders.any(func(o: UnitOrder) -> bool: return o.state != &"Gather")

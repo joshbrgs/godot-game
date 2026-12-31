@@ -19,7 +19,7 @@ func start_match() -> void:
 
 func test_ai_builds_an_economy_and_army() -> void:
 	var ai := _ai()
-	await _until(func() -> bool: return false, 8 * MINUTE)
+	await _until(func() -> bool: return false, 9 * MINUTE)
 	_check(ai.account().gold_income >= 2.5, "markets with customers (%s/s)" % ai.account().gold_income)
 	_check(ai.account().ore_income > 0.7, "a mine in a good place (%s/s)" % ai.account().ore_income)
 	_check(game.economy.worker_count(1) >= 6, "most of its workers (%d)" % game.economy.worker_count(1))

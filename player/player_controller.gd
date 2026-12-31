@@ -322,6 +322,28 @@ func _is_near_fallen_enemy() -> bool:
 	return false
 
 
+## A building is being dragged off the build bar; see [BuildDrop].
+var dragging := false
+
+
+## Starts dragging a building off the bar: it shows where it would go until let go. Returns it, or null if it can't be
+## placed now. Not for walls and other lines, which are drawn by dragging.
+func drag_building(data: BuildingData) -> BuildingData:
+	if data.is_line():
+		return null
+	begin_placement(data)
+	dragging = ghost.is_active() and ghost.data == data
+	return data if dragging else null
+
+
+## Let go over the land: plans it there, for the first free workers to put up.
+func drop_building() -> void:
+	dragging = false
+	if ghost.is_active():
+		_confirm_placement()
+		ghost.stop()
+
+
 func begin_placement(data: BuildingData) -> void:
 	if builders_for(data).is_empty() and data not in buildable():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select a builder first")
@@ -360,7 +382,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"attack_move") and not menu_open and not ghost.is_active():
 		_issue_move(true)
 	if ghost.is_active():
-		if game.entities.get_building(ghost.moves) == null if ghost.moves else builders_for(ghost.data).is_empty():
+		if game.entities.get_building(ghost.moves) == null if ghost.moves else builders_for(ghost.data).is_empty() and ghost.data not in buildable():
 			ghost.stop()
 		else:
 			var ground: Variant = _ground_under_pointer()
@@ -790,6 +812,69 @@ func set_shape(shape: ArmyFormation.Shape, slot := 0) -> void:
 		command.custom_kinds = saved[1]
 	game.commands.submit(command)
 	Audio.play(&"order")
+
+
+## Orders for the whole of what is chosen, as in a field battle: charge whatever is nearest, hold where they stand, or
+## advance or fall back so far, keeping the formation.
+enum ArmyOrder { CHARGE, HOLD, ADVANCE, FALL_BACK }
+const ARMY_ORDER_NAMES: PackedStringArray = ["Charge", "Hold", "Advance", "Fall back"]
+const ARMY_ORDER_TIPS: PackedStringArray = [
+	"At the nearest enemy, and fight whoever they meet",
+	"Stand where they are and don't chase anyone",
+	"Forward %d m, keeping the formation",
+	"Back %d m, keeping the formation",
+]
+const ARMY_STEP := 15.0
+
+
+func army_order(what: ArmyOrder) -> void:
+	var ids := selection.unit_ids()
+	var units: Array[Unit] = []
+	for id in ids:
+		var unit := game.entities.get_unit(id)
+		if unit and not unit.data.can_build():
+			units.append(unit)
+	if units.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select squads first")
+		return
+	ids = PackedInt32Array(units.map(func(u: Unit) -> int: return u.entity_id))
+	var middle := Vector3.ZERO
+	for unit in units:
+		middle += unit.global_position / units.size()
+	var facing := _facing_of(units)
+	match what:
+		ArmyOrder.CHARGE:
+			var foe := _nearest_enemy(middle)
+			if foe == null:
+				EventBus.notice.emit(Match.LOCAL_PLAYER, "No enemy in sight")
+				return
+			game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, ids, Unit.Stance.AGGRESSIVE))
+			game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, foe.global_position, false, true))
+		ArmyOrder.HOLD:
+			game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, ids))
+			game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, ids, Unit.Stance.HOLD))
+		ArmyOrder.ADVANCE, ArmyOrder.FALL_BACK:
+			var to := middle + facing * (ARMY_STEP if what == ArmyOrder.ADVANCE else -ARMY_STEP)
+			var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, game.navigation.clamp_to_navmesh(to, Match.LOCAL_PLAYER))
+			command.facing = facing
+			command.shape = army_shape
+			if army_shape == ArmyFormation.Shape.CUSTOM:
+				var saved := ArmyFormation.load_slot(custom_slot)
+				command.custom = saved[0]
+				command.custom_kinds = saved[1]
+			game.commands.submit(command)
+	EventBus.notice.emit(Match.LOCAL_PLAYER, ARMY_ORDER_NAMES[what])
+	Audio.play(&"order")
+
+
+## The nearest enemy that can be seen, or null.
+func _nearest_enemy(from: Vector3) -> Unit:
+	var best: Unit = null
+	for unit in game.entities.all_units():
+		if (unit.visible and game.combat.are_enemies(Match.LOCAL_PLAYER, unit.owner_id) and not unit.health.is_dead()
+				and (best == null or unit.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from))):
+			best = unit
+	return best
 
 
 ## Saves how the selected squads stand now, to use again on any others.

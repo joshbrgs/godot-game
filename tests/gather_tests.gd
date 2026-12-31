@@ -86,6 +86,8 @@ func test_gathering_resumes_after_building() -> void:
 func test_one_site_after_another() -> void:
 	var ids := _ids(&"worker").slice(0, 1)
 	var worker := game.entities.get_unit(ids[0])
+	for other in _ids(&"worker").slice(1):
+		game.entities.remove(other) # Free workers would help, and this is about one.
 	game.economy.account(0).wood = 1000.0
 	game.economy.account(0).gold = 1000.0
 	game.commands.submit(BuildCommand.new(0, ids, &"lumber_yard", Vector2i(-6, 4)))
@@ -100,22 +102,26 @@ func test_one_site_after_another() -> void:
 	_check(worker.order != null and worker.order.target_id == second.entity_id, "then the next")
 	await _until(second.is_complete, 60.0)
 	await _ticks(3)
-	_check(worker.order != null and worker.order.state == &"Gather", "and then finds something to do")
+	_check(worker.is_idle(), "and then is free, taking up no job unasked")
 	game.commands.submit(BuildCommand.new(0, ids, &"house", Vector2i(-10, 8)))
 	await _ticks(3)
 	_check(worker.order.state == &"Build", "which can wait when there is something to build")
 
 
-func test_who_builds_a_mill_works_there() -> void:
+func test_who_builds_a_mill_is_free_afterwards() -> void:
 	var ids := _ids(&"worker")
 	game.economy.account(0).wood = 1000.0
 	game.economy.account(0).gold = 1000.0
 	game.commands.submit(BuildCommand.new(0, ids, &"mill", game.placement.cells_at(game.get_building_data(&"mill"), Vector3(-16, 0, 6), 0).position))
 	await _ticks(3)
 	var mill := _newest_building()
-	await _until(mill.is_complete, 60.0)
-	await _until(func() -> bool: return game.economy.hands_at(mill.entity_id) >= 3.0, 20.0)
-	_check(game.economy.crew_of(mill) == 3 and game.economy.account(0).food_income > 2.0, "all three (%s)" % game.economy.account(0).food_income)
+	await _until(mill.is_complete, 120.0)
+	await _ticks(10)
+	_check(game.economy.crew_of(mill) == 0, "nobody works there unasked (%d)" % game.economy.crew_of(mill))
+	for i in 3:
+		game.commands.submit(JobCommand.new(0, Jobs.Job.FIELDS, true))
+	await _until(func() -> bool: return game.economy.hands_at(mill.entity_id) >= 3.0, 30.0)
+	_check(game.economy.crew_of(mill) == 3 and game.economy.account(0).food_income > 2.0, "until three are given the job (%s)" % game.economy.account(0).food_income)
 
 
 func test_a_lumber_yard_takes_workers() -> void:

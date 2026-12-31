@@ -20,7 +20,8 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Move, attack, gather, help build | Right-click | X |
 | Attack-move (fight on the way) | F, or its button and then a click | RT |
 | Add to selection / queue orders | Shift | LT |
-| Build menu: always there from above, folded away with its heading; with no worker chosen, free workers go and build it; with a building chosen, its Build tab | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
+| Build menu: always there from above, folded away with its heading; with no worker chosen, free workers go and build it, the first planned first; with a building chosen, its Build tab | B or the buttons, or drag a building onto the land; `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
+| Jobs: put a free worker on wood, ore, fields or hunting, or take one off | − and + in the Jobs panel above the build menu | |
 | Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
 | Turn / move a building that stands | R / Shift+R, or its buttons | D-pad up / LT + D-pad up |
 | Rally point (with a building) | Right-click | X |
@@ -46,6 +47,7 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | All of one kind: army, foot, shields, archers, horse, siege (Shift adds) | Alt+1-6, or the troop buttons | |
 | Formation: block, line, wedge, column, loose, shield wall | Alt+Q W E R T Y, or the buttons | |
 | Your own formations: use / save how the selected stand | Alt+7-0 / Ctrl+Alt+7-0, or click / Ctrl-click 1-4 | |
+| Army orders: charge, hold, advance, fall back | The Orders buttons; the bar folds away with its heading | |
 
 In first person:
 
@@ -352,8 +354,22 @@ move the selected make afterwards, and pressing it makes them form up where they
 - **Shield wall**: squads with shields close up in front and lock them. Until their next order they take as little
   from arrows and blades as the Shield Wall ability gives, charges break on them, and they move at half speed.
 - Squads keep their place in a formation: pushed out of it, or back from chasing someone, they return to it.
+- **Orders**, as in a field battle: **charge** sends the chosen at the nearest enemy, fighting whoever they meet;
+  **hold** keeps them where they stand without chasing anyone; **advance** and **fall back** move them 15 m along
+  their front, keeping the formation. The whole bar folds down to its heading.
 - **Your own**: arrange some squads as you like, select them and Ctrl-click a slot (1 to 4). Clicking the slot later
   puts any selection into that shape, each squad where one of its kind stood. Saved shapes stay between matches.
+
+## Workers and their jobs
+
+Nobody takes up a job unasked. The Jobs panel above the build menu shows how many chop **wood**, dig **ore**, work
+the **fields** of a mill and **hunt** from a lodge. + puts the nearest free worker on that job, at a mine, mill or
+lodge with room, or for wood near a lumber yard or the keep; − takes one off again.
+
+Workers without a job are free, and the free put up what is planned, like a queue: the first building planned gets
+its hands first, two at a time, then the next. Drag a building off the build menu onto the land to plan it, or
+place several one after the other. A worker with a job who was sent to build goes back to the job afterwards; a
+free one waits for the next plan. Hunting lodges take hunters now, like mines and mills take workers.
 
 ## Looking after an army
 

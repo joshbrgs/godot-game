@@ -1,7 +1,8 @@
 class_name ArmyBar
 extends PanelContainer
 ## Above the selection, from above: pick the whole army or a kind of it, choose how the selected stand, and save shapes
-## of one's own. See [ArmyFormation] and [method PlayerController.set_shape].
+## of one's own, and give the chosen orders as in a field battle. Folds down to its heading. See [ArmyFormation] and
+## [method PlayerController.set_shape].
 
 const CHOSEN := Color("ffd27a")
 
@@ -12,6 +13,11 @@ var _shapes: Array[Button] = []
 var _slots: Array[Button] = []
 ## Which slots hold a shape, looked up now and then rather than read from disk every frame.
 var _saved: Array[bool] = []
+var _orders: Array[Button] = []
+## Whether it shows everything, or only the heading.
+var open := true
+var _fold := Button.new()
+var _body := VBoxContainer.new()
 
 
 func _ready() -> void:
@@ -22,8 +28,25 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_game = game
 	_controller = controller
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var rows := VBoxContainer.new()
-	add_child(rows)
+	var column := VBoxContainer.new()
+	add_child(column)
+	_fold.flat = true
+	_fold.focus_mode = Control.FOCUS_NONE
+	_fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_fold.tooltip_text = "Fold the army orders away, or open them"
+	_fold.add_theme_font_size_override(&"font_size", 13)
+	_fold.pressed.connect(func() -> void: open = not open)
+	column.add_child(_fold)
+	var rows := _body
+	column.add_child(rows)
+	var orders := _row(rows, "Orders")
+	for what in PlayerController.ARMY_ORDER_NAMES.size():
+		var tip := PlayerController.ARMY_ORDER_TIPS[what]
+		if "%d" in tip:
+			tip = tip % PlayerController.ARMY_STEP
+		var button := _button(orders, PlayerController.ARMY_ORDER_NAMES[what], tip)
+		button.pressed.connect(controller.army_order.bind(what))
+		_orders.append(button)
 	var troops := _row(rows, "Troops")
 	for kind: int in [-1, ArmyFormation.Kind.FOOT, ArmyFormation.Kind.SHIELDS, ArmyFormation.Kind.RANGED,
 			ArmyFormation.Kind.HORSE, ArmyFormation.Kind.SIEGE]:
@@ -48,6 +71,10 @@ func _process(_delta: float) -> void:
 	visible = not _controller.captain.is_active()
 	if not visible:
 		return
+	_fold.text = "%s Army" % ("−" if open else "+")
+	_body.visible = open
+	if not open:
+		return
 	var army := _controller.army()
 	for i in _kinds.size():
 		var kind := i - 1
@@ -55,6 +82,8 @@ func _process(_delta: float) -> void:
 		_kinds[i].text = "%s %d" % ["All" if kind < 0 else ArmyFormation.KIND_NAMES[kind], count]
 		_kinds[i].disabled = count == 0
 	var chosen := not _controller.selection.unit_ids().is_empty()
+	for button in _orders:
+		button.disabled = not chosen
 	for shape in _shapes.size():
 		_shapes[shape].disabled = not chosen
 		_shapes[shape].self_modulate = CHOSEN if _controller.army_shape == shape else Color.WHITE

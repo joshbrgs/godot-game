@@ -54,6 +54,14 @@ func _ready() -> void:
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
 	add_child(OutlawView.new(game, controller))
 	_add_army_bar()
+	var drop := BuildDrop.new(controller)
+	add_child(drop)
+	move_child(drop, 0) # Below everything else, so that letting go over the bar takes nothing.
+	var jobs := JobsPanel.new()
+	jobs.add_theme_stylebox_override(&"panel", _build_panel.get_theme_stylebox(&"panel"))
+	$Right.add_child(jobs)
+	$Right.move_child(jobs, _build_panel.get_index())
+	game.ready.connect(jobs.setup.bind(game, controller))
 	add_child(LootView.new(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
 	var loading := LoadingScreen.new()
@@ -192,11 +200,27 @@ func _rebuild_bar() -> void:
 			if option.is_base or option.is_dig:
 				tile.cost = null # All that it takes is on them.
 			tile.pressed.connect(controller.begin_placement.bind(option))
+			tile.set_drag_forwarding(_drag_building.bind(tile), Callable(), Callable())
 		else:
 			tile.pressed.connect(controller.choose.bind(option))
 		_build_bar.add_child(tile)
 		_tiles.append(tile)
 	_build_panel.visible = not _tiles.is_empty()
+
+
+## Dragging a building off the bar onto the land plans it where it is let go; see [BuildDrop].
+func _drag_building(_at: Vector2, tile: OptionTile) -> Variant:
+	if tile.disabled:
+		return null
+	var dragged := controller.drag_building(tile.option as BuildingData)
+	if dragged:
+		var preview := TextureRect.new()
+		preview.texture = game.icon_for(dragged.icon, Match.LOCAL_PLAYER)
+		preview.custom_minimum_size = Vector2(40, 40)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.modulate.a = 0.7
+		tile.set_drag_preview(preview)
+	return dragged
 
 
 func _update_bar() -> void:
