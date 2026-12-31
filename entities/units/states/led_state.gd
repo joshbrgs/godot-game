@@ -5,7 +5,13 @@ extends UnitState
 
 ## Share of its speed for those who don't run, and for those behind a raised weapon.
 const WALK := 0.68
-const GUARDED := 0.45
+## On foot one walks slower than a squad marches, and comes up to speed and stops over a moment rather than at once:
+## so much of a full stride gained, or lost, each second. Running is short of a full stride too: one is somebody, not a squad.
+const STROLL := 0.3
+const RUN := 0.68
+const SPEEDING_UP := 2.0
+const SLOWING := 3.6
+const GUARDED := 0.28
 ## The same for going backwards, or else one could always just back away from a fight.
 const BACKWARDS := 0.65
 ## How many soldiers' worth of harm a full blow of the captain does, and the least and most that the swing makes of it.
@@ -14,6 +20,8 @@ const WEAKEST := 0.5
 const STRONGEST := 1.4
 ## Shots led by hand fly faster than those that find their target by themselves.
 const SHOT_SPEED := 1.6
+## How fast, of a full draw, an arrow leaves a bow that was hardly drawn: it flops out and falls short.
+const BARELY_DRAWN := 0.25
 ## Share of the harm from the front that raising a weapon averts, and what a shield adds.
 const GUARD: Dictionary[AttackData.Kind, float] = {
 	AttackData.Kind.BLADE: 0.55, AttackData.Kind.ARROW: 0.15, AttackData.Kind.MAGIC: 0.15, AttackData.Kind.CRUSHING: 0.3,
@@ -39,6 +47,36 @@ const REFILL_INTERVAL := 6
 ## Room that trunks and others take up.
 const TRUNK := 0.5
 const ELBOW_ROOM := 0.35
+## A blade drawn this far is a strong blow, if there is the stamina for it: what that costs for a weapon that swings in
+## [constant STEADY] seconds, and the most it may cost. Without the stamina, it is no more than this.
+const POWERED := 0.95
+const POWER_COST := 22.0
+const STEADY := 0.6
+const MOST_POWER_COST := 40.0
+const UNPOWERED := 0.8
+## Seconds that a strong blow throws whoever it meets off balance, on top of what the weapon does, and how far it
+## pushes somebody who stands alone.
+const POWER_STAGGER := 0.6
+const POWER_SHOVE := 0.5
+## Striking while warding off: a push with the shield or the hilt. What it costs, how far it reaches, how much it
+## hurts, how long it throws them off balance, how far it pushes them and how long until the next.
+const BASH_COST := 20.0
+const BASH_REACH := 1.5
+const BASH_HARM := 5.0
+const BASH_STAGGER := 1.0
+const BASH_SHOVE := 0.9
+const BASH_PAUSE := 0.8
+## Stamina that running costs each second, and that warding off a blow costs. A shield takes less of it.
+const RUN_COST := 6.0
+const WARD_COST: Dictionary[AttackData.Kind, float] = {
+	AttackData.Kind.BLADE: 9.0, AttackData.Kind.ARROW: 4.0, AttackData.Kind.MAGIC: 6.0, AttackData.Kind.CRUSHING: 16.0,
+}
+const SHIELD_EASE := 0.7
+## When there is none left for it, the guard breaks: half of what it would have averted gets through, and one
+## staggers for so many seconds.
+const GUARD_BROKEN := 0.7
+## How far beyond the reach of a blow those stand who may see it coming.
+const SEEN_FROM := 1.5
 ## Seconds that changing weapons takes.
 const SWAP_TIME := 0.45
 ## Share of the pause between two blows of a squad that a captain needs, and how soon the other hand may follow.
@@ -51,6 +89,11 @@ const TURN := 4.5
 const GALLOP_TURN := 1.7
 ## How much harder a blow at a full gallop hits.
 const RIDE_HARM := 1.0
+## On foot, a blow hits this much harder for every metre a second that one closes on whoever it hits, and softer while
+## backing away, within these bounds: a running blow lands about a third harder, as in Mount & Blade.
+const PACE_HARM := 0.08
+const MOST_PACE_HARM := 1.4
+const LEAST_PACE_HARM := 0.85
 ## From this share of its full speed on, a horse runs people over, the same ones only after a while. It is slower then.
 const TRAMPLING := 0.6
 ## This is all that is left when something stops it.
@@ -89,6 +132,8 @@ var crew_id := 0
 var warded := false
 
 var _direction := Vector3.ZERO
+## How one is moving on foot, eased towards where one wants to go; see [constant SPEEDING_UP].
+var _stride := Vector3.ZERO
 var _yaw := 0.0
 var _runs := false
 var _guards := false
@@ -100,6 +145,9 @@ var _company: Companions
 ## Where a horse or an engine is headed, and how fast the horse is, as a share of its full speed.
 var _heading := 0.0
 var _gallop := 0.0
+## Where the captain was a tick ago, and how fast he goes, in metres a second.
+var _stood_at := Vector3.INF
+var _moving := Vector3.ZERO
 var _was_at := Vector3.ZERO
 ## When whom was run over, in seconds since taking over.
 var _trampled: Dictionary[int, float] = {}
@@ -110,10 +158,12 @@ var _swings: Array[Swing] = []
 var _left_cooldown := 0.0
 
 static var _hooves: AttackData
+static var _bash: AttackData
 
 
 func enter(_context: Variant) -> void:
 	_direction = Vector3.ZERO
+	_stride = Vector3.ZERO
 	_yaw = unit.rotation.y
 	_heading = _yaw
 	_gallop = 0.0
@@ -319,7 +369,8 @@ func velocity_of(yaw: float, pitch: float, power: float) -> Vector3:
 	var push := 0.5 if shot.pours else LOB_SPEED if lobbed else SHOT_SPEED
 	if not is_serving() and _mind().has(unit.owner_id, CharacterSystem.Skill.FAR_SHOT):
 		push *= CharacterSystem.FAR
-	return way * shot.projectile_speed * push * lerpf(0.5, 1.0, clampf(power, 0.0, 1.0))
+	var least := BARELY_DRAWN if shot.kind == AttackData.Kind.ARROW and not is_serving() else 0.5
+	return way * shot.projectile_speed * push * lerpf(least, 1.0, clampf(power, 0.0, 1.0))
 
 
 ## Whether the others are at it.
@@ -328,6 +379,9 @@ func is_fighting() -> bool:
 
 
 func physics_update(delta: float) -> void:
+	var at := unit.global_position
+	_moving = (at - _stood_at) * Vector3(1, 0, 1) / delta if _stood_at.is_finite() and delta > 0.0 else Vector3.ZERO
+	_stood_at = at
 	_guarding += delta
 	_age += delta
 	_left_cooldown = maxf(_left_cooldown - delta, 0.0)
@@ -343,15 +397,21 @@ func physics_update(delta: float) -> void:
 			post_id = 0
 		_direction = Vector3.ZERO
 	if unit.is_riding():
+		_stride = Vector3.ZERO
 		_ride(delta)
 	else:
 		_heading = _yaw
 		_gallop = 0.0
 		unit.rotation.y = _yaw
-		var pace := GUARDED if _guards else 1.0 if _runs else WALK
+		var runs := _runs and not _guards and _direction.length() > 0.1
+		if runs and (_mind().is_winded(unit.owner_id) or _mind().tire(unit.owner_id, RUN_COST * delta) < 1.0):
+			runs = false
+		var pace := GUARDED if _guards else RUN if runs else STROLL
 		if _direction.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < -0.5 * _direction.length():
 			pace *= BACKWARDS
-		unit.mover.steering = _around_obstacles(_direction) * pace
+		var wish := _around_obstacles(_direction) * pace
+		_stride = _stride.move_toward(wish, (SPEEDING_UP if wish.length() > _stride.length() else SLOWING) * delta)
+		unit.mover.steering = _stride
 	_swing_on(delta)
 	if _company:
 		_company.update(delta)
@@ -384,6 +444,11 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 		if strength >= GATHERED:
 			_cast(spell, eyes, direction, left, both and casts_both())
 		return
+	var powered := false
+	if strength >= POWERED and attack.projectile_speed <= 0.0:
+		powered = _mind().spend_stamina(unit.owner_id, power_cost(left))
+		if not powered:
+			strength = minf(strength, UNPOWERED)
 	var harm := _skill_with(attack, left) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * lerpf(WEAKEST, STRONGEST, strength)
 	var quick := _mind().quickness(unit.owner_id)
 	if attack.projectile_speed > 0.0:
@@ -410,12 +475,16 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 	swing.yaw = yaw
 	swing.pitch = pitch
 	swing.power = strength
+	swing.powered = powered
 	swing.harm = harm * Swing.FORCE[swing.side] / Swing.FORCE[swing.arm.natural(left)]
 	swing.passes = (swing.arm.passes if swing.side in [Swing.Side.LEFT, Swing.Side.RIGHT] else 1) + int(strength >= 0.95 and _mind().has(unit.owner_id, CharacterSystem.Skill.CLEAVE))
 	swing.reach = (attacker.reach if _is_main(left) else attack.reach) + unit.data.radius + (0.8 if unit.is_riding() else 0.4)
 	if swing.side == Swing.Side.THRUST and swing.arm.way != ArmData.Way.THRUST:
 		swing.reach += Swing.LUNGE
 	_swings.append(swing)
+	for other in unit.game.combat.units_near(unit.global_position, swing.reach + SEEN_FROM):
+		if unit.game.diplomacy.are_enemies(unit.owner_id, other.owner_id):
+			other.attacker.see_coming(swing.side, powered)
 
 
 ## Whether both hands hold the same spell, one that has more force that way: it hurts or heals.
@@ -516,7 +585,7 @@ func _touch(swing: Swing, met: Array) -> void:
 	if swing.has_hit:
 		harm *= Swing.SPENT if swing.arm.passes > 1 else CharacterSystem.CLEFT
 	else:
-		harm *= (1.0 + RIDE_HARM * _gallop) * unit.take_impact(other.health) * unit.take_surprise(other.health)
+		harm *= (1.0 + RIDE_HARM * _gallop) * pace_harm(other) * unit.take_impact(other.health) * unit.take_surprise(other.health)
 	swing.has_hit = true
 	combat.contact.emit(unit, met[3], part)
 	if other.attacker.wards(met[1], swing.side) and not (swing.arm.breaks_guards() and swing.power >= 0.95):
@@ -524,11 +593,74 @@ func _touch(swing: Swing, met: Array) -> void:
 		swing.passes = 0
 		combat.warded_off.emit(unit, other)
 	other.attacker.expect(swing.side)
-	if swing.arm.staggers > 0.0 and swing.power >= 0.95 and not other.data.is_machine():
-		other.attacker.cooldown_left += swing.arm.staggers
+	if swing.powered:
+		_stagger(other, POWER_STAGGER + swing.arm.staggers, POWER_SHOVE, true)
 	if swing.arm.hex and swing.power >= 0.95:
 		other.lay_hex(swing.arm.hex, unit.entity_id)
 	combat.hit(swing.attack, unit.entity_id, other.health, harm * _mind().harm_by(unit, swing.attack, other.health))
+
+
+## What a strong blow with the weapon in that hand costs: the heavier, the more.
+## How much harder a blow on foot lands for closing on [param other]; 1 on horseback, where the gallop counts instead.
+func pace_harm(other: Unit) -> float:
+	if _gallop > 0.0 or unit.is_riding():
+		return 1.0
+	var towards := (other.global_position - unit.global_position) * Vector3(1, 0, 1)
+	if towards.length() < 0.05:
+		return 1.0
+	var closing := _moving.dot(towards.normalized())
+	return clampf(1.0 + PACE_HARM * closing, LEAST_PACE_HARM, MOST_PACE_HARM)
+
+
+func power_cost(left := false) -> float:
+	var swung := (Arms.find(off_hand()) if left and strikes_left() else arm()).swing
+	return minf(POWER_COST * maxf(swung / STEADY, 0.7), MOST_POWER_COST)
+
+
+## Pushes whoever is right ahead with the shield or the hilt, while warding off.
+func bash(yaw: float) -> void:
+	if is_serving() or unit.is_riding() or _down > 0.0 or not _guards or ready_in() > 0.0:
+		return
+	if not _mind().spend_stamina(unit.owner_id, BASH_COST):
+		EventBus.notice.emit(unit.owner_id, "Too tired to bash")
+		return
+	_yaw = yaw
+	unit.rotation.y = yaw
+	unit.attacker.cooldown_left = BASH_PAUSE
+	# No parrying straight after.
+	_guarding = maxf(_guarding, PARRY_TIME * 2.0)
+	var chest := muzzle() + Vector3.DOWN * 0.45 * unit.data.soldier_scale
+	var met := unit.game.combat.body_at(unit.owner_id, chest, chest + Vector3.FORWARD.rotated(Vector3.UP, yaw) * (BASH_REACH + unit.data.radius), 0.35)
+	if met.is_empty():
+		return
+	var other: Unit = met[0]
+	unit.game.combat.contact.emit(unit, met[3], HurtBoxes.Part.BODY)
+	_stagger(other, BASH_STAGGER, BASH_SHOVE, false)
+	if _bash == null:
+		_bash = AttackData.new()
+		_bash.damage = BASH_HARM
+		_bash.kind = AttackData.Kind.CRUSHING
+		_bash.hit_sound = &"club"
+	unit.game.combat.hit(_bash, unit.entity_id, other.health, unit.attacker.damage_multiplier)
+
+
+## Throws them off balance for so many seconds, and pushes them back if they stand alone.
+func _stagger(other: Unit, seconds: float, shove: float, power: bool) -> void:
+	if other.data.is_machine() or other.data.is_boat or other.health.is_dead():
+		return
+	other.attacker.stagger(seconds)
+	if other.led():
+		other.led().knock(seconds * 0.5)
+	var away := (other.global_position - unit.global_position) * Vector3(1, 0, 1)
+	if shove > 0.0 and other.squad.alive == 1 and not other.is_riding() and away.length() > 0.01:
+		other.global_position += away.normalized() * shove
+	unit.game.combat.staggered.emit(unit, other, power)
+
+
+## Thrown off balance: for so many seconds one can neither walk nor ward off.
+func knock(seconds: float) -> void:
+	_down = maxf(_down, seconds)
+	_guards = false
 
 
 func _touch_wall(swing: Swing, line: PackedVector3Array) -> void:
@@ -649,7 +781,7 @@ func _trample(ahead: Vector3) -> void:
 			continue
 		if ((other.global_position - front) * Vector3(1, 0, 1)).length() > other.data.radius + 0.6:
 			continue
-		var braced: bool = (other.active and other.active.braces) or (other.data.attack and other.data.attack.multipliers.get(AttackData.Armor.CAVALRY, 1.0) > 1.0
+		var braced: bool = other.braces() or (other.data.attack and other.data.attack.multipliers.get(AttackData.Armor.CAVALRY, 1.0) > 1.0
 				and other.data.attack.projectile_speed <= 0.0)
 		if braced or other.squad.size == 1:
 			if braced and _gallop >= TRAMPLING:
@@ -695,7 +827,12 @@ func let_through(kind: AttackData.Kind, from: Unit) -> float:
 	var shield := SHIELD if shielded else 0.0
 	if shield and unit.worn(GearData.Slot.SHIELD):
 		shield += unit.worn(GearData.Slot.SHIELD).guard
-	return maxf(1.0 - (RIGHT_SIDE[kind] if knows_side else GUARD[kind]) - arm().guard - shield, 0.0) * frailty
+	var through := maxf(1.0 - (RIGHT_SIDE[kind] if knows_side else GUARD[kind]) - arm().guard - shield, 0.0)
+	if _mind().tire(unit.owner_id, WARD_COST[kind] * (SHIELD_EASE if shielded else 1.0)) < 1.0:
+		knock(GUARD_BROKEN)
+		unit.game.combat.guard_broken.emit(unit)
+		through = lerpf(through, 1.0, 0.5)
+	return through * frailty
 
 
 func _near_a_store() -> bool:

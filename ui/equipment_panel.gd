@@ -13,7 +13,9 @@ var _worn: Dictionary[GearData.Slot, Button] = {}
 var _heading: Label
 var _choices: VBoxContainer
 var _text: Label
-var _portrait: TextureRect
+var _figure := CaptainFigure.new()
+## How they were dressed when it was last posed.
+var _dressed := ""
 var _name: Label
 ## What the list was made for, so that it is only made again when something changes.
 var _made_for := []
@@ -28,11 +30,8 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	var you := _column(_columns, "You", 230.0)
-	_portrait = TextureRect.new()
-	_portrait.custom_minimum_size = Vector2(190, 190)
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	you.add_child(_portrait)
+	_figure.custom_minimum_size = Vector2(230, 270)
+	you.add_child(_figure)
 	_name = _label(you, "", &"Name")
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for slot: GearData.Slot in [GearData.Slot.WEAPON, GearData.Slot.ARMOR, GearData.Slot.SHIELD]:
@@ -75,12 +74,18 @@ func _ready() -> void:
 
 func _opened() -> void:
 	_made_for = []
+	_dressed = "-"
 	_text.text = _describe(in_hand(_which, _left))
 
 
 func _refresh() -> void:
 	var own := controller.captain.own()
-	_portrait.texture = own.data.icon if own else preload("res://art/icons/symbols/captain.svg")
+	var dressed := "%s %s %s" % [own.entity_id, own.relic, own.gear] if own else ""
+	for which in 2:
+		dressed += str(game.characters.held(Match.LOCAL_PLAYER, which, true), game.characters.held(Match.LOCAL_PLAYER, which, false))
+	if dressed != _dressed:
+		_dressed = dressed
+		_figure.pose(own)
 	if own:
 		own.squad.introduce(game.faction_of(own.owner_id))
 	_name.text = "%s %s" % [own.squad.rank_name(), own.squad.names[0]] if own else "Nobody yet"

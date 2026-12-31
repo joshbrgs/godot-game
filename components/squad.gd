@@ -91,6 +91,11 @@ var _rig: RiggedSquad
 var _block_layers := 1
 ## Where each body stands and how large it is, as last given to the multimesh, which can't be asked reliably.
 var _members: Array[Transform3D] = []
+## Where each one would stand in formation, seen from the middle of the unit, before stepping out to fight.
+var _homes: Array[Vector3] = []
+## The front ones stepping out to a foe of their own in a fight between squads. Null until wanted.
+var _clash: Clash
+var _clashing := false
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -105,7 +110,9 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 	multimesh.mesh = data.body_mesh
 	multimesh.instance_count = size
 	_members.resize(size)
+	_homes.resize(size)
 	for i in size:
+		_homes[i] = _place(i)
 		_members[i] = Transform3D(Basis.from_scale(Vector3.ONE * data.soldier_scale), _place(i))
 		multimesh.set_instance_transform(i, _members[i])
 	health.changed.connect(_count_soldiers)
@@ -146,6 +153,12 @@ func is_walking() -> bool:
 
 func is_fighting() -> bool:
 	return _fighting
+
+
+## Whether they stand in a shield wall, or brace in some other way; see [method Unit.braces].
+func braces() -> bool:
+	var unit := get_parent() as Unit
+	return unit != null and unit.braces()
 
 
 func is_crouching() -> bool:
@@ -219,6 +232,10 @@ func to_local_of_unit(point: Vector3) -> Vector3:
 	return (get_parent() as Node3D).global_transform.affine_inverse() * point
 
 
+func to_global_of_unit(point: Vector3) -> Vector3:
+	return (get_parent() as Node3D).global_transform * point
+
+
 ## Where that one is in the world.
 func stands_at(index: int) -> Vector3:
 	var unit := get_parent() as Node3D
@@ -249,9 +266,36 @@ func _count_apart(layer: MultiMeshInstance3D) -> void:
 		layer.multimesh.set_instance_custom_data(i, Color(0, 0, 0, 0))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _company:
 		_draw_company()
+	elif _fighting or _clashing:
+		_draw_clash(delta)
+
+
+## Who of them steps out to a foe of their own, and how far into a blow, in a fight between squads; or null.
+func clash_of(index: int) -> Clash.One:
+	return _clash.of(index) if _clashing else null
+
+
+func _draw_clash(delta: float) -> void:
+	var unit := get_parent() as Unit
+	if unit == null or unit.attacker == null:
+		return
+	if _clash == null:
+		_clash = Clash.new()
+		_clash.setup(self, unit)
+	var on := _clash.update(delta)
+	if on and not _clashing:
+		for layer in _layers():
+			_count_apart(layer)
+	_clashing = on
+	for i in alive:
+		var one := _clash.of(i)
+		_set_place(i, _homes[i] + one.drift + one.given, one.turn)
+		for layer in _layers():
+			if layer.multimesh.use_custom_data:
+				layer.multimesh.set_instance_custom_data(i, Color(1.0 if _walking else clampf(one.pace * 1.3, 0.0, 1.0), 0.0, _clash.raised(i), 1.0) if on else Color(0, 0, 0, 0))
 
 
 func _draw_company() -> void:
@@ -438,7 +482,9 @@ func lift(index: int) -> Vector3:
 ## Moves one of them there, with his horse.
 func _put(index: int, at: Vector3) -> void:
 	if _company == null: # They are where they are.
-		_set_place(index, at, 0.0)
+		_homes[index] = at
+		var one := _clash.of(index) if _clashing else null
+		_set_place(index, at + (one.drift + one.given if one else Vector3.ZERO), one.turn if one else 0.0)
 
 
 func _set_place(index: int, at: Vector3, turn: float) -> void:
@@ -471,6 +517,16 @@ func place_of(index: int) -> Vector3:
 func _spot(index: int, formation: Ability.Formation) -> Vector3:
 	var on_horses := _riding == Unit.Horses.RIDDEN or (_data.is_cavalry() and formation in [Ability.Formation.TRAIL, Ability.Formation.BESIDE])
 	return _place(index, formation) * (HORSE_ROOM if on_horses else 1.0)
+
+
+## How many stand in the front rank of a line: half of them, and at least three.
+func front_rank() -> int:
+	return maxi(3, ceili(size / 2.0))
+
+
+## Where that one stands in a line, seen from the middle of the unit, the front towards -z.
+func rank_spot(index: int) -> Vector3:
+	return _spot(index, Ability.Formation.LINE)
 
 
 ## Leaves out the first soldier, whose eyes one looks through.
@@ -519,6 +575,8 @@ func show_flinch(index: int, strength: float, way: Vector3) -> void:
 			layer.set_instance_shader_parameter(&"struck", Vector4(index, strength, way.x, way.z))
 	if _rig:
 		_rig.flinch(index, strength)
+	if _clashing:
+		_clash.shove(index, strength, way)
 
 
 ## Whoever of them stands closest to that point in the world.
@@ -705,8 +763,10 @@ func _place(index: int, formation := Ability.Formation.RING) -> Vector3:
 	if size == 1:
 		return Vector3.ZERO
 	if formation == Ability.Formation.LINE:
-		# Two rows, from the middle outwards, so that it stays closed as soldiers fall.
-		return Vector3([0.0, -0.66, 0.66][index % 3], 0, 0.7 * (index / 3) - 0.35) * _data.radius
+		# Two ranks, each from the middle outwards, so that it stays closed as soldiers fall.
+		var across := index % front_rank()
+		var side := -1.0 if across % 2 == 1 else 1.0
+		return Vector3(ceilf(across / 2.0) * side * 0.66, 0, 0.7 * (index / front_rank()) - 0.35) * _data.radius
 	if formation == Ability.Formation.WEDGE:
 		var row := 0 if index == 0 else 1 if index < 3 else 2
 		return Vector3((index - row * (row + 1) / 2 - row / 2.0) * 0.95, 0, row * 0.8 - 0.7) * _data.radius

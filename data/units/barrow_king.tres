@@ -23,6 +23,7 @@ gold = 450
 [resource]
 script = ExtResource("1")
 id = &"barrow_king"
+fearless = true
 burns_in_daylight = true
 display_name = "Barrow King"
 description = "Buried with his guard, so that somebody would keep him in. Fire hurts him."

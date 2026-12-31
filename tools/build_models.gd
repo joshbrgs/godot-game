@@ -15,6 +15,12 @@ const WOOD := Color("7a5735")
 const DARK_WOOD := Color("4e3724")
 const LIGHT_WOOD := Color("a07a4c")
 const LEATHER := Color("6b4a33")
+## A bracer's straps, and nails, in first person.
+const STRAP := Color("3d2a1e")
+const NAIL := Color("dcc0ae")
+## What the first-person hands are made of, for their textures; weapons only where their colours match.
+const HAND_SURFACES: Dictionary[Color, Kit.Surface] = {LEATHER: Kit.Surface.LEATHER, STRAP: Kit.Surface.LEATHER,
+	Color("4a4038"): Kit.Surface.FUR, WOOD: Kit.Surface.WOOD, DARK_WOOD: Kit.Surface.WOOD, STEEL: Kit.Surface.STEEL, IRON: Kit.Surface.IRON}
 const CLOTH := Color("b9ad92")
 const FUR := Color("6d5b4a")
 const WHITE := Color("dcd8cc")
@@ -58,35 +64,19 @@ func _initialize() -> void:
 			"barrow_king", "ancient_vampire", "cave_spiders", "brood_mother"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
-		# The keep is made in Blender: art/blender/town_buildings.py.
-		_save("buildings/vikingr_keep_%d" % tier, _vikingr_keep(tier))
-		_save("buildings/elves_keep_%d" % tier, _elves_keep(tier))
-		_save("buildings/dwarves_keep_%d" % tier, _dwarves_keep(tier))
-		_save("buildings/orcs_keep_%d" % tier, _orcs_keep(tier))
-		_save("buildings/goblins_keep_%d" % tier, _goblins_keep(tier))
+		# Keeps are made in Blender: the plain one in art/blender/town_buildings.py, every other people's in art/blender/peoples.py.
 		_save("buildings/archery_range_%d" % tier, _archery_range(tier))
 		_save("buildings/wall_%d" % tier, _wall(tier))
 		_save("buildings/gate_%d" % tier, _gate(tier, 0))
 		for goes_on in [1, 2, 3]:
 			_save("buildings/joined/gate_%d_%d" % [tier, goes_on], _gate(tier, goes_on))
 		_save("buildings/doors/gate_%d" % tier, _gate_leaf([2.9, 3.3, 3.8][tier - 1], tier > 1))
-	for tier in [1, 2]:
-		# The plain house and its rows are made in Blender: art/blender/house.py, baked into art/models/buildings/house/.
-		_save("buildings/vikingr_house_%d" % tier, _vikingr_house(tier))
-		_save("buildings/elves_house_%d" % tier, _elves_house(tier))
-		_save("buildings/dwarves_house_%d" % tier, _dwarves_house(tier))
-		_save("buildings/orcs_house_%d" % tier, _orcs_house(tier))
-		_save("buildings/goblins_house_%d" % tier, _goblins_house(tier))
-		for people in ROWS:
-			for goes_on in [1, 2, 3]:
-				_save("buildings/joined/%shouse_%d_%d" % [people, tier, goes_on], _row_house(people, tier, goes_on))
-		_save("buildings/village_%d" % tier, _village(tier))
-		# The tavern, market, smithy, barracks, mill and stable are made in Blender: art/blender/town_buildings.py.
-		_save("buildings/mine_%d" % tier, _mine(tier))
-		_save("buildings/boathouse_%d" % tier, _boathouse(tier))
-		_save("buildings/shrine_%d" % tier, _shrine(tier))
-		_save("buildings/watchtower_%d" % tier, _watchtower(tier))
-	for id: String in ["road", "lumber_yard", "old_mine", "forgotten_shrine", "lodge", "bridge", "camp", "dig_camp", "cemetery", "effigy", "earthwork"]:
+	# Houses and their rows are made in Blender: the plain one in art/blender/house.py, baked into
+	# art/models/buildings/house/, and every other people's in art/blender/peoples.py.
+	# The tavern, market, smithy, barracks, mill and stable are made in Blender: art/blender/town_buildings.py.
+	# The village, mine, boathouse, shrine and watchtower, the lumber yard, lodge and camp are made in Blender:
+	# art/blender/outbuildings.py.
+	for id: String in ["road", "old_mine", "forgotten_shrine", "bridge", "dig_camp", "cemetery", "effigy", "earthwork"]:
 		_save("buildings/%s_1" % id, call("_" + id))
 	for joined in 16:
 		_save("buildings/joined/rampart_%d" % joined, _rampart(joined))
@@ -106,11 +96,7 @@ func _initialize() -> void:
 		_save("nature/%s" % id, call("_" + (id if id != "temple_door" else "temple_gate")))
 	for id: String in ["great_hall", "feast", "inn"]:
 		_save("interiors/%s" % id, call("_room_" + id))
-	for id: String in ["lost_mine", "temple"]:
-		for piece: String in ["floor_a", "floor_b", "wall_a", "wall_b", "post", "pillar", "door"]:
-			_save("interiors/%s_%s" % [id, piece], call("_%s_%s" % [id, piece.get_slice("_", 0)], piece.ends_with("_b")))
-	for id: String in ["chest", "chest_open", "brazier", "brazier_lit", "eggs", "eggs_open", "web", "web_torn"]:
-		_save("interiors/delve_%s" % id, call("_delve_" + id))
+	# The pieces of delves are made in Blender: art/blender/dungeons.py.
 	for id: String in ["rider", "stag_rider", "wolf_rider", "knight"]:
 		_save("units/%s_on_foot" % id, call("_%s_on_foot" % id))
 	for id: String in ["horse", "stag", "wolf", "charger"]:
@@ -119,12 +105,8 @@ func _initialize() -> void:
 		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club"]:
-		_save("hands/%s" % id, call("_held_" + id))
-	for id: String in ["sword", "axe", "hammer", "spear", "bow", "staff", "shield", "kite", "oathwall", "tower", "helmet",
-			"dagger", "torch", "greatsword", "great_axe", "maul", "helmet_kettle", "helmet_great", "helmet_spectacle",
-			"helmet_dwarf", "helmet_orc", "helmet_goblin", "helmet_elf", "club"]:
-		_save("weapons/%s" % id, call("_weapon_" + id))
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club", "draw"]:
+		_save_hand(id, (call("_held_" + id) as Kit).cover(HAND_SURFACES))
 	quit()
 
 
@@ -176,7 +158,77 @@ func _grand(path: String, kit: Kit) -> void:
 	kit.stretch(Vector3(wider, TALLER[name], wider))
 
 
+## Weapons shaped in Blender (art/blender/weapons.py, baked into art/models/weapons by tools/bake_weapons.gd), not
+## here; nor shields and helmets alone (art/blender/gear.py, tools/bake_gear.gd). Held in first person, the hand is made here and the weapon from Blender put in it, where it stands in
+## art/models/weapons; the bow in the hand stays this one, unstrung, as player/captain.gd draws its string.
+const FROM_BLENDER: Array[String] = ["sword", "dagger", "greatsword", "axe", "great_axe", "hammer", "maul", "spear",
+	"staff", "club", "torch", "shield", "kite", "oathwall"]
+
+
+func _save_hand(id: String, kit: Kit) -> void:
+	var mesh := _smooth_shaded(kit.build())
+	if id in FROM_BLENDER:
+		var hand := mesh.surface_get_arrays(0)
+		var held := (load("res://art/models/weapons/%s.res" % id) as Mesh).surface_get_arrays(0)
+		var both := []
+		both.resize(Mesh.ARRAY_MAX)
+		for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+			both[slot] = _unindexed(hand, slot)
+			both[slot].append_array(_unindexed(held, slot))
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, both)
+	assert(ResourceSaver.save(mesh, "res://art/models/hands/%s.res" % id, ResourceSaver.FLAG_COMPRESS) == OK)
+	print("hands/%s: %d triangles" % [id, mesh.surface_get_array_len(0) / 3])
+
+
+## The same mesh shaded smooth rather than flat, as hands are round: each point's normal is the average of those of the
+## triangles that meet there in the same colour, leaving creases sharper than [constant CREASE] radians as they are.
+const CREASE := 1.0
+
+
+static func _smooth_shaded(mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var meeting: Dictionary = {}
+	for i in points.size():
+		var key := [points[i].snappedf(0.0001), colors[i].to_html()]
+		if not meeting.has(key):
+			meeting[key] = []
+		(meeting[key] as Array).append(i)
+	var smoothed := PackedVector3Array()
+	smoothed.resize(points.size())
+	for together: Array in meeting.values():
+		for i: int in together:
+			var sum := Vector3.ZERO
+			for k: int in together:
+				if normals[k].dot(normals[i]) > cos(CREASE):
+					sum += normals[k]
+			smoothed[i] = sum.normalized() if sum.length_squared() > 0.0 else normals[i]
+	arrays[Mesh.ARRAY_NORMAL] = smoothed
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
+
+
+static func _unindexed(arrays: Array, slot: int) -> Variant:
+	var values: Variant = arrays[slot]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if indices.is_empty():
+		return values
+	var out: Variant = values.duplicate()
+	out.resize(indices.size())
+	for i in indices.size():
+		out[i] = values[indices[i]]
+	return out
+
+
 func _save(path: String, kit: Kit) -> void:
+	# With names after --, only what has one of them in its path: everything else stays as it is.
+	var only := OS.get_cmdline_user_args()
+	if only and not Array(only).any(func(name: String) -> bool: return name in path):
+		return
 	var file := "res://art/models/%s.res" % path
 	if path.begins_with("buildings/"):
 		_grand(path, kit)
@@ -411,230 +463,39 @@ func _cursed_werewolf() -> Kit:
 
 
 ## A paw, seen from behind.
+## A beast's paw and shaggy forearm, its fingers half curled and the claws long, hooked and dark, with pads beneath.
 func _held_claws() -> Kit:
 	var kit := Kit.new()
 	var coat := Color("4a4038")
-	kit.cylinder(0.055, 0.075, 0.42, Vector3(0, -0.06, 0.42), coat, Vector3(-90, 0, 0), 7)
-	kit.box(Vector3(0.13, 0.07, 0.13), Vector3(0, -0.095, -0.02), coat.lightened(0.05))
-	for i in 5:
-		kit.cone(0.045, 0.1, Vector3(0.05 * (i % 3 - 1), -0.02 - 0.03 * (i % 2), 0.12 + 0.07 * i), coat.lightened(0.1), Vector3(60, 0, 20 * (i % 3 - 1)), 4)
+	var pad := Color("2b2522")
+	var claw := Color("2a2420")
+	_limb(kit, Vector3(0, -0.07, 0.04), Vector3(0, -0.12, 0.5), 0.05, 0.072, coat, 9)
+	# Shaggy: tufts all along the arm, lying back.
+	for i in 14:
+		var along := 0.08 + 0.028 * i
+		var round := i * 2.4
+		var at := Vector3(cos(round) * 0.055, -0.08 - along * 0.1 + sin(round) * 0.05, along)
+		kit.cone(0.022, 0.07, at, coat.lightened(0.04 * (i % 3)), Vector3(-75 + sin(round) * 20.0, rad_to_deg(round) * 0.1, cos(round) * 40.0), 4)
+	_joint(kit, Vector3(0, -0.07, -0.01), 1.0, coat.lightened(0.05), Vector3(0.068, 0.04, 0.07))
 	for i in 4:
-		var x := -0.05 + 0.034 * i
-		kit.box(Vector3(0.026, 0.035, 0.08), Vector3(x, -0.08, -0.11), coat.darkened(0.15))
-		kit.cone(0.013, 0.09, Vector3(x, -0.06, -0.145), WHITE.darkened(0.1), Vector3(-105, 0, 0), 4)
-	return kit
+		var x := -0.048 + 0.032 * i
+		var thick: float = [0.014, 0.016, 0.016, 0.013][i]
+		var joints: Array[Vector3] = [Vector3(x, -0.07, -0.06), Vector3(x * 1.1, -0.06, -0.1), Vector3(x * 1.15, -0.075, -0.13)]
+		for j in 2:
+			kit.rod(joints[j], joints[j + 1], thick, coat.darkened(0.1), 8)
+			_joint(kit, joints[j + 1], thick, coat.darkened(0.1))
+		_joint(kit, joints[1] + Vector3(0, -thick * 0.8, 0), thick * 0.8, pad, Vector3(1.0, 0.6, 1.0))
+		# The claw, in two pieces curving down.
+		var root := joints[2] + Vector3(0, 0.004, -0.008)
+		kit.rod(root, root + Vector3(0, 0.0, -0.045), thick * 0.6, claw, 6)
+		kit.cylinder(0.0, thick * 0.6, 0.06, root + Vector3(0, 0.0, -0.045), claw.lightened(0.08), Vector3(-125, 0, 0), 6)
+	_joint(kit, Vector3(0, -0.098, 0.0), 1.0, pad, Vector3(0.04, 0.012, 0.04))
+	kit.rod(Vector3(-0.06, -0.07, 0.0), Vector3(-0.08, -0.07, -0.04), 0.013, coat.darkened(0.1), 8)
+	return kit.cylinder(0.0, 0.008, 0.04, Vector3(-0.08, -0.07, -0.04), claw.darkened(0.15), Vector3(-100, 0, 20), 6)
 
 
-# Pieces of mines and temples; see systems/delve_room.gd. Each is for a cell of 3 metres, in real size. Walls stand at the
-# side towards -z. ---------------------------------------------------------------------------------------------------
-
-const CELL := 3.0
-const MINE_HEIGHT := 2.35
-const TEMPLE_HEIGHT := 3.5
+# Shared by the doors of mines and temples. The pieces inside delves are made in Blender: art/blender/dungeons.py.
 const WEB := Color("c9ccd0")
-const ROCK := Color("55504b")
-
-
-## Lumps on a flat face: at places that depend on [param salt].
-func _lumps(kit: Kit, count: int, salt: int, spot: Callable, color: Color, size := 0.5) -> void:
-	for i in count:
-		var a := fposmod((i + 1) * 0.618 + salt * 0.37, 1.0)
-		var b := fposmod((i + 1) * 0.381 + salt * 0.71, 1.0)
-		kit.ball(size * (0.7 + 0.6 * b), spot.call(a, b), color.darkened(0.12 * (i % 3)), 0.8)
-
-
-func _lost_mine_floor(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, 0.2, CELL), Vector3(0, -0.2, 0), EARTH.darkened(0.25))
-	kit.box(Vector3(CELL, 0.3, CELL), Vector3(0, MINE_HEIGHT, 0), DARK_STONE.darkened(0.35))
-	_lumps(kit, 4, int(other), func(a: float, b: float) -> Vector3: return Vector3((a - 0.5) * 2.4, MINE_HEIGHT - 0.1, (b - 0.5) * 2.4), DARK_STONE.darkened(0.3), 0.42)
-	if other: # Stones, and a plank or two.
-		for i in 4:
-			kit.ball(0.09 + 0.03 * i, Vector3(-1.0 + 0.6 * i, -0.02, 0.9 - 0.7 * (i % 3)), DARK_STONE, 0.7)
-		return kit.box(Vector3(0.2, 0.04, 1.3), Vector3(0.9, 0, -0.2), DARK_WOOD, Vector3(0, 28, 0))
-	# Rails along z, with a frame of timber over them.
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.05, 0.07, CELL), Vector3(0.3 * side, 0.04, 0), IRON.darkened(0.2))
-		kit.box(Vector3(0.16, MINE_HEIGHT, 0.18), Vector3(1.32 * side, 0, 0), DARK_WOOD, Vector3(0, 0, 2.5 * side))
-	for i in 5:
-		kit.box(Vector3(0.95, 0.05, 0.16), Vector3(0, 0, -1.2 + 0.6 * i), DARK_WOOD)
-	return kit.box(Vector3(2.9, 0.2, 0.22), Vector3(0, MINE_HEIGHT - 0.24, 0), WOOD)
-
-
-func _lost_mine_wall(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, MINE_HEIGHT, 0.5), Vector3(0, 0, -1.7), DARK_STONE.darkened(0.25))
-	_lumps(kit, 7, 3 + int(other), func(a: float, b: float) -> Vector3: return Vector3((a - 0.5) * 2.7, 0.1 + b * 1.6, -1.6), DARK_STONE.darkened(0.15), 0.42)
-	if other: # A vein that nobody dug out.
-		for i in 5:
-			kit.cone(0.09, 0.32, Vector3(-0.8 + 0.4 * i, 0.75 + 0.22 * (i % 3), -1.3), ORE.lightened(0.1), Vector3(70, 30 * i, 0), 4)
-	return kit
-
-
-func _lost_mine_post(_other: bool) -> Kit:
-	return Kit.new().ball(0.42, Vector3(0, -0.1, 0), DARK_STONE.darkened(0.2), 1.0).box(Vector3(0.7, MINE_HEIGHT, 0.7), Vector3.ZERO, DARK_STONE.darkened(0.28), Vector3(0, 20, 0))
-
-
-func _lost_mine_pillar(_other: bool) -> Kit:
-	var kit := Kit.new()
-	for i in 4:
-		var way := Vector3(0.24, 0, 0.24).rotated(Vector3.UP, TAU * i / 4.0)
-		kit.box(Vector3(0.18, MINE_HEIGHT, 0.18), way, DARK_WOOD)
-	kit.box(Vector3(0.8, 0.14, 0.8), Vector3(0, MINE_HEIGHT - 0.16, 0), WOOD)
-	for y: float in [0.6, 1.5]:
-		kit.box(Vector3(0.72, 0.1, 0.72), Vector3(0, y, 0), IRON.darkened(0.3))
-	return kit
-
-
-## The way out: daylight behind the planks.
-func _lost_mine_door(_other: bool) -> Kit:
-	var kit := Kit.new()
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.24, 2.1, 0.3), Vector3(0.85 * side, 0, -0.1), WOOD)
-	kit.box(Vector3(2.1, 0.26, 0.34), Vector3(0, 2.0, -0.1), WOOD)
-	kit.box(Vector3(1.5, 1.95, 0.1), Vector3(0, 0, -0.06), Color("ffe9b8"))
-	for i in 5:
-		kit.box(Vector3(0.26, 1.95, 0.08), Vector3(-0.6 + 0.3 * i, 0, -0.14), LIGHT_WOOD.darkened(0.1 * (i % 2)))
-	return kit.box(Vector3(1.5, 0.12, 0.1), Vector3(0, 0.9, -0.2), DARK_IRON)
-
-
-func _temple_floor(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, 0.2, CELL), Vector3(0, -0.22, 0), DARK_STONE.darkened(0.4))
-	for y in 2:
-		for x in 2:
-			var cracked := other and x == 1 and y == 0
-			kit.box(Vector3(1.46, 0.2, 1.46), Vector3(-0.75 + 1.5 * x, -0.2 - (0.05 if cracked else 0.0), -0.75 + 1.5 * y), PALE_STONE.darkened(0.3 + 0.08 * ((x + y) % 2)), Vector3(3 if cracked else 0, 0, 2 if cracked else 0))
-	kit.box(Vector3(CELL, 0.3, CELL), Vector3(0, TEMPLE_HEIGHT, 0), DARK_STONE.darkened(0.3))
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(CELL, 0.2, 0.3), Vector3(0, TEMPLE_HEIGHT - 0.2, 1.35 * side), DARK_STONE)
-	if other: # Bones.
-		kit.ball(0.11, Vector3(-0.7, 0.02, 0.5), WHITE.darkened(0.1), 1.0)
-		for i in 4:
-			kit.cylinder(0.025, 0.025, 0.4, Vector3(-0.4 + 0.16 * i, 0.03, 0.6 - 0.1 * i), WHITE.darkened(0.15), Vector3(88, 50 * i, 0), 4)
-	return kit
-
-
-func _temple_wall(other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(CELL, TEMPLE_HEIGHT, 0.4), Vector3(0, 0, -1.7), STONE.darkened(0.15))
-	kit.box(Vector3(CELL, 0.4, 0.16), Vector3(0, 0, -1.45), DARK_STONE)
-	kit.box(Vector3(CELL, 0.18, 0.2), Vector3(0, 2.7, -1.43), PALE_STONE.darkened(0.2))
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.3, TEMPLE_HEIGHT, 0.22), Vector3(1.35 * side, 0, -1.42), PALE_STONE.darkened(0.25))
-	if not other: # Letters that nobody reads any more.
-		for i in 5:
-			kit.box(Vector3(0.07, 0.28, 0.04), Vector3(-0.7 + 0.35 * i, 1.75, -1.48), DARK_STONE.darkened(0.4), Vector3(0, 0, 40 * (i % 3) - 40))
-		return kit
-	# One of the old ones, in a niche.
-	kit.box(Vector3(1.1, 2.3, 0.06), Vector3(0, 0.3, -1.48), HOLLOW)
-	kit.cylinder(0.24, 0.36, 1.25, Vector3(0, 0.4, -1.4), PALE_STONE.darkened(0.1), Vector3.ZERO, 7)
-	kit.ball(0.19, Vector3(0, 1.7, -1.4), PALE_STONE.darkened(0.05), 1.2)
-	kit.box(Vector3(0.09, 1.3, 0.05), Vector3(0, 0.75, -1.12), DARK_IRON)
-	return kit.box(Vector3(0.4, 0.07, 0.07), Vector3(0, 1.55, -1.12), DARK_IRON)
-
-
-func _temple_post(_other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.6, 0.5, 0.6), Vector3.ZERO, DARK_STONE)
-	kit.cylinder(0.22, 0.25, TEMPLE_HEIGHT, Vector3.ZERO, PALE_STONE.darkened(0.2), Vector3.ZERO, 8)
-	return kit.box(Vector3(0.6, 0.3, 0.6), Vector3(0, TEMPLE_HEIGHT - 0.45, 0), DARK_STONE)
-
-
-func _temple_pillar(_other: bool) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.85, 0.35, 0.85), Vector3.ZERO, DARK_STONE)
-	kit.cylinder(0.27, 0.32, TEMPLE_HEIGHT, Vector3.ZERO, PALE_STONE.darkened(0.12), Vector3.ZERO, 10)
-	for i in 2:
-		kit.cylinder(0.36, 0.36, 0.09, Vector3(0, 0.95 + i * 1.2, 0), GOLD.darkened(0.45), Vector3.ZERO, 10)
-	return kit.box(Vector3(0.9, 0.3, 0.9), Vector3(0, TEMPLE_HEIGHT - 0.4, 0), DARK_STONE)
-
-
-func _temple_door(_other: bool) -> Kit:
-	var kit := Kit.new()
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.45, 2.7, 0.4), Vector3(1.05 * side, 0, -0.1), PALE_STONE.darkened(0.15))
-		kit.box(Vector3(0.78, 2.45, 0.12), Vector3(0.41 * side, 0, -0.12), DARK_IRON)
-		kit.cylinder(0.1, 0.1, 0.05, Vector3(0.18 * side, 1.05, -0.22), GOLD, Vector3(90, 0, 0), 8)
-	kit.box(Vector3(2.8, 0.4, 0.5), Vector3(0, 2.6, -0.1), PALE_STONE.darkened(0.25))
-	return kit.box(Vector3(0.05, 2.45, 0.14), Vector3(0, 0, -0.12), Color("ffe9b8"))
-
-
-func _delve_chest() -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.8, 0.36, 0.5), Vector3.ZERO, WOOD)
-	kit.cylinder(0.25, 0.25, 0.8, Vector3(-0.4, 0.36, 0), LIGHT_WOOD, Vector3(0, 0, -90), 10)
-	return _chest_iron(kit).box(Vector3(0.14, 0.16, 0.05), Vector3(0, 0.3, -0.27), GOLD)
-
-
-func _delve_chest_open() -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(0.8, 0.36, 0.5), Vector3.ZERO, WOOD)
-	kit.box(Vector3(0.68, 0.02, 0.4), Vector3(0, 0.35, 0), HOLLOW)
-	return _chest_iron(kit).box(Vector3(0.8, 0.42, 0.08), Vector3(0, 0.34, 0.3), LIGHT_WOOD, Vector3(-18, 0, 0))
-
-
-func _chest_iron(kit: Kit) -> Kit:
-	for x: float in [-0.3, 0.3]:
-		kit.box(Vector3(0.07, 0.38, 0.54), Vector3(x, 0, 0), DARK_IRON)
-	return kit
-
-
-func _delve_brazier() -> Kit:
-	var kit := Kit.new()
-	for i in 3:
-		kit.box(Vector3(0.05, 0.6, 0.05), Vector3(0, 0, 0.17).rotated(Vector3.UP, TAU * i / 3.0), DARK_IRON, Vector3(-10, 120 * i, 0))
-	kit.cylinder(0.3, 0.17, 0.2, Vector3(0, 0.52, 0), DARK_IRON, Vector3.ZERO, 9)
-	for i in 4:
-		kit.cylinder(0.035, 0.04, 0.45, Vector3(0, 0.68, 0), DARK_WOOD, Vector3(75, 45 * i, 0), 5)
-	return kit
-
-
-func _delve_brazier_lit() -> Kit:
-	var kit := _delve_brazier()
-	kit.cone(0.2, 0.55, Vector3(0, 0.7, 0), EMBER, Vector3.ZERO, 6)
-	return kit.cone(0.11, 0.38, Vector3(0.1, 0.7, 0.06), Color("ff8a2a"), Vector3(0, 0, -8), 5)
-
-
-func _delve_eggs() -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(0.3, 0.75, 0.06, Vector3.ZERO, WEB.darkened(0.25), Vector3.ZERO, 9)
-	for i in 6:
-		kit.ball(0.17 + 0.03 * (i % 3), Vector3(0, 0.08, 0.34 if i else 0.0).rotated(Vector3.UP, 1.25 * i), WEB.darkened(0.06 * (i % 3)), 1.35)
-	return kit
-
-
-func _delve_eggs_open() -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(0.3, 0.75, 0.05, Vector3.ZERO, WEB.darkened(0.35), Vector3.ZERO, 9)
-	for i in 5:
-		kit.cylinder(0.17, 0.1, 0.13, Vector3(0, 0.03, 0.34 if i else 0.0).rotated(Vector3.UP, 1.25 * i), WEB.darkened(0.2), Vector3(12, 60 * i, 0), 6)
-	return kit
-
-
-## From wall to wall, and to be walked through along z.
-func _delve_web() -> Kit:
-	var kit := Kit.new()
-	var middle := Vector3(0.1, 1.15, 0)
-	var ends: Array[Vector3] = []
-	for i in 9:
-		var way := Vector2.from_angle(TAU * i / 9.0 + 0.2)
-		ends.append(middle + Vector3(way.x * 1.45, way.y * 1.1, 0))
-		kit.rod(middle, ends[i], 0.008, WEB, 3)
-	for ring in 5:
-		var share := 0.18 + 0.17 * ring
-		for i in 9:
-			kit.rod(middle.lerp(ends[i], share), middle.lerp(ends[(i + 1) % 9], share), 0.006, WEB, 3)
-	return kit
-
-
-func _delve_web_torn() -> Kit:
-	var kit := Kit.new()
-	for i in 6:
-		var side := -1.0 if i % 2 else 1.0
-		kit.rod(Vector3(1.45 * side, 2.2 - 0.3 * i, 0), Vector3((1.0 - 0.06 * i) * side, 1.5 - 0.22 * i, 0.1), 0.008, WEB, 3)
-	return kit
-
 
 ## At the foot of a mountain, which rises behind it, towards z.
 func _mine_door() -> Kit:
@@ -709,14 +570,71 @@ func _spider(coat: Color, sign_color: Color) -> Kit:
 
 # In first person. The grip is at the origin and the rest points up; sizes are in front of one's eyes. -------------
 
-## A hand and the forearm that comes from below.
+## A fist around the grip, and the forearm that comes from below: fingers in three joints wrapped around the front,
+## the thumb over them, knuckles, a leather bracer with straps and a buckle, and a sleeve in the owner's colour with a
+## darker cuff. The skin takes the captain's own colour in shaders/model.gdshader.
 func _hand(kit: Kit, right := true) -> Kit:
 	var side := 1.0 if right else -1.0
-	kit.box(Vector3(0.075, 0.085, 0.085), Vector3(0, -0.045, 0), SKIN)
+	var at := func(point: Vector3) -> Vector3: return Vector3(point.x * side, point.y, point.z)
+	# Around the grip: 0 degrees is the outside of the hand, 90 in front of it.
+	var around := func(degrees: float, far: float, y: float) -> Vector3:
+		return at.call(Vector3(cos(deg_to_rad(degrees)) * far, y, -sin(deg_to_rad(degrees)) * far))
 	for i in 4:
-		kit.box(Vector3(0.08, 0.018, 0.03), Vector3(0, -0.04 + i * 0.021, -0.042), SKIN.lightened(0.05))
-	kit.box(Vector3(0.085, 0.36, 0.09), Vector3(0.03 * side, -0.35, 0.21), Kit.team(0.8), Vector3(-38, 0, 6.0 * side))
-	return kit.box(Vector3(0.1, 0.09, 0.1), Vector3(0.015 * side, -0.16, 0.055), LEATHER, Vector3(-38, 0, 6.0 * side))
+		var y: float = [0.015, -0.0095, -0.0335, -0.0555][i]
+		var thick: float = [0.0118, 0.0124, 0.0116, 0.0102][i]
+		var joints: Array[Vector3] = [around.call(-28.0, 0.042, y), around.call(38.0, 0.034, y - 0.002),
+				around.call(104.0, 0.031, y - 0.003), around.call(160.0, 0.027, y - 0.003)]
+		_joint(kit, joints[0], thick * 1.3, SKIN)
+		for j in 3:
+			kit.rod(joints[j], joints[j + 1], thick * (1.0 - j * 0.08), SKIN.lightened(0.03 * j), 8)
+			_joint(kit, joints[j + 1], thick * (1.0 - j * 0.08), SKIN)
+		_joint(kit, joints[3] + at.call(Vector3(-0.004, 0.0, 0.002)), thick * 0.72, NAIL, Vector3(0.7, 1.0, 1.0))
+	# The back of the hand and the heel of the palm.
+	_joint(kit, at.call(Vector3(0.03, -0.022, 0.022)), 1.0, SKIN, Vector3(0.022, 0.05, 0.03))
+	_joint(kit, at.call(Vector3(0.012, -0.064, 0.038)), 1.0, SKIN, Vector3(0.026, 0.026, 0.026))
+	# The thumb, from the heel of the hand over the first two fingers.
+	var thumb: Array[Vector3] = [at.call(Vector3(0.0, -0.035, 0.042)), at.call(Vector3(-0.028, -0.008, 0.026)),
+			at.call(Vector3(-0.03, 0.018, -0.004)), at.call(Vector3(-0.012, 0.024, -0.03))]
+	_joint(kit, thumb[0], 1.0, SKIN, Vector3(0.02, 0.026, 0.018))
+	for j in 3:
+		kit.rod(thumb[j], thumb[j + 1], 0.0135 - j * 0.001, SKIN.lightened(0.03 * j), 8)
+		_joint(kit, thumb[j + 1], 0.0128 - j * 0.001, SKIN)
+	_joint(kit, thumb[3] + at.call(Vector3(-0.003, 0.002, 0.0)), 0.009, NAIL, Vector3(0.7, 1.0, 1.0))
+	# The wrist, and the arm down and back towards one's shoulder.
+	var wrist: Vector3 = at.call(Vector3(0.022, -0.08, 0.05))
+	var elbow: Vector3 = at.call(Vector3(0.05, -0.43, 0.33))
+	var down := (elbow - wrist).normalized()
+	_limb(kit, at.call(Vector3(0.022, -0.04, 0.035)), wrist + down * 0.03, 0.026, 0.029, SKIN)
+	_limb(kit, wrist + down * 0.02, wrist + down * 0.16, 0.032, 0.039, LEATHER, 8)
+	for along: float in [0.045, 0.125]:
+		_limb(kit, wrist + down * along, wrist + down * (along + 0.016), 0.036 + along * 0.05, 0.037 + along * 0.05, STRAP, 8)
+	kit.box(Vector3(0.012, 0.022, 0.016), wrist + down * 0.042 + at.call(Vector3(0.036, -0.006, 0.0)), GOLD)
+	_limb(kit, wrist + down * 0.155, wrist + down * 0.19, 0.047, 0.05, Kit.team(0.62), 10)
+	_limb(kit, wrist + down * 0.185, elbow + down * 0.12, 0.043, 0.056, Kit.team(0.8), 10)
+	return kit
+
+
+## A rounded knuckle or joint around [param middle], or an egg of that size each way when [param size] is given.
+func _joint(kit: Kit, middle: Vector3, radius: float, color: Color, size := Vector3.ONE) -> Kit:
+	var ball := SphereMesh.new()
+	ball.radius = radius
+	ball.height = radius * 2.0
+	ball.radial_segments = 10
+	ball.rings = 5
+	var before: Transform3D = kit._frame
+	kit.within(before * Transform3D(Basis.from_scale(size if size != Vector3.ONE else Vector3.ONE), middle))
+	kit._add(ball, 0.0, Vector3.ZERO, color, Vector3.ZERO)
+	return kit.within(before)
+
+
+## A tapered limb from one point to another, inside whatever frame the kit has.
+func _limb(kit: Kit, from: Vector3, to: Vector3, thin: float, thick: float, color: Color, segments := 7) -> Kit:
+	var up := (from - to).normalized()
+	var across := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.BACK).normalized()
+	var before: Transform3D = kit._frame
+	kit.within(before * Transform3D(Basis(across, up, across.cross(up)), to))
+	kit.cylinder(thin, thick, from.distance_to(to), Vector3.ZERO, color, Vector3.ZERO, segments)
+	return kit.within(before)
 
 
 ## Empty, for tools that come from Blender.
@@ -725,40 +643,57 @@ func _held_grip() -> Kit:
 
 
 func _held_sword() -> Kit:
-	return _sword(_hand(Kit.new()))
-
-
-func _sword(kit: Kit) -> Kit:
-	kit.cylinder(0.018, 0.018, 0.16, Vector3(0, -0.08, 0), LEATHER, Vector3.ZERO, 6)
-	kit.ball(0.028, Vector3(0, -0.12, 0), GOLD)
-	kit.box(Vector3(0.05, 0.025, 0.2), Vector3(0, 0.07, 0), GOLD)
-	kit.box(Vector3(0.012, 0.6, 0.052), Vector3(0, 0.09, 0), STEEL)
-	kit.box(Vector3(0.016, 0.5, 0.012), Vector3(0, 0.1, 0), IRON)
-	return kit.cone(0.03, 0.09, Vector3(0, 0.69, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _hand(Kit.new())
 
 
 func _held_axe() -> Kit:
-	return _axe(_hand(Kit.new()))
-
-
-func _axe(kit: Kit) -> Kit:
-	kit.cylinder(0.017, 0.021, 0.78, Vector3(0, -0.16, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.box(Vector3(0.05, 0.1, 0.08), Vector3(0, 0.46, -0.01), DARK_IRON)
-	for i in 4:
-		kit.box(Vector3(0.026 - i * 0.005, 0.11 + i * 0.045, 0.04), Vector3(0, 0.455 - i * 0.026, -0.06 - i * 0.036), STEEL if i > 1 else IRON)
-	return kit.cone(0.025, 0.1, Vector3(0, 0.51, 0.03), IRON, Vector3(90, 0, 0), 4)
+	return _hand(Kit.new())
 
 
 func _held_hammer() -> Kit:
-	return _hammer(_hand(Kit.new()))
+	return _hand(Kit.new())
 
 
-func _hammer(kit: Kit) -> Kit:
-	kit.cylinder(0.02, 0.023, 0.8, Vector3(0, -0.18, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.box(Vector3(0.12, 0.13, 0.26), Vector3(0, 0.47, 0), IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.14, 0.15, 0.04), Vector3(0, 0.46, 0.13 * side), STEEL)
-	return kit.box(Vector3(0.13, 0.03, 0.12), Vector3(0, 0.52, 0), GOLD)
+## The right hand drawing a bowstring: the string runs up and down through the origin and the arrow points -z from it,
+## as player/captain.gd puts the Hand/Arrow node. Three fingers hook round the string, the first above the arrow and
+## two below, the back of the hand to +x, and the arm goes back past one's cheek towards +z.
+func _held_draw() -> Kit:
+	var kit := Kit.new()
+	for i in 3:
+		var y: float = [0.016, -0.013, -0.037][i]
+		var thick: float = [0.0114, 0.0118, 0.0108][i]
+		var joints: Array[Vector3] = [Vector3(0.024, y, 0.052), Vector3(0.012, y - 0.001, 0.014),
+				Vector3(-0.006, y - 0.002, -0.01), Vector3(-0.017, y - 0.002, 0.008)]
+		_joint(kit, joints[0], thick * 1.3, SKIN)
+		for j in 3:
+			kit.rod(joints[j], joints[j + 1], thick * (1.0 - j * 0.08), SKIN.lightened(0.03 * j), 8)
+			_joint(kit, joints[j + 1], thick * (1.0 - j * 0.08), SKIN)
+		_joint(kit, joints[3] + Vector3(-0.002, 0.0, 0.004), thick * 0.7, NAIL, Vector3(1.0, 1.0, 0.7))
+	# The little finger curled into the palm, and the thumb tucked under, towards one's jaw.
+	var little: Array[Vector3] = [Vector3(0.026, -0.058, 0.056), Vector3(0.014, -0.06, 0.03), Vector3(0.0, -0.058, 0.04)]
+	for j in 2:
+		kit.rod(little[j], little[j + 1], 0.0095, SKIN, 8)
+		_joint(kit, little[j + 1], 0.0095, SKIN)
+	var thumb: Array[Vector3] = [Vector3(0.012, -0.05, 0.1), Vector3(-0.006, -0.064, 0.072), Vector3(-0.01, -0.07, 0.044)]
+	_joint(kit, thumb[0], 1.0, SKIN, Vector3(0.018, 0.022, 0.024))
+	for j in 2:
+		kit.rod(thumb[j], thumb[j + 1], 0.013 - j * 0.001, SKIN, 8)
+		_joint(kit, thumb[j + 1], 0.0125 - j * 0.001, SKIN)
+	_joint(kit, thumb[2] + Vector3(0.0, -0.002, -0.004), 0.009, NAIL, Vector3(1.0, 0.7, 1.0))
+	# The back of the hand and the heel of the palm.
+	_joint(kit, Vector3(0.03, -0.018, 0.08), 1.0, SKIN, Vector3(0.024, 0.048, 0.04))
+	_joint(kit, Vector3(0.01, -0.04, 0.1), 1.0, SKIN, Vector3(0.022, 0.03, 0.026))
+	# The wrist, the bracer and the sleeve, back towards the elbow.
+	var wrist := Vector3(0.03, -0.03, 0.125)
+	var elbow := Vector3(0.09, -0.12, 0.47)
+	var back := (elbow - wrist).normalized()
+	_limb(kit, Vector3(0.026, -0.025, 0.095), wrist + back * 0.03, 0.026, 0.029, SKIN)
+	_limb(kit, wrist + back * 0.02, wrist + back * 0.16, 0.032, 0.039, LEATHER, 8)
+	for along: float in [0.045, 0.125]:
+		_limb(kit, wrist + back * along, wrist + back * (along + 0.016), 0.036 + along * 0.05, 0.037 + along * 0.05, STRAP, 8)
+	kit.box(Vector3(0.016, 0.022, 0.012), wrist + back * 0.042 + Vector3(0.036, 0.0, 0.0), GOLD)
+	_limb(kit, wrist + back * 0.155, wrist + back * 0.19, 0.047, 0.05, Kit.team(0.62), 10)
+	return _limb(kit, wrist + back * 0.185, elbow + back * 0.12, 0.043, 0.056, Kit.team(0.8), 10)
 
 
 ## Both hands on one grip, the left one so far below the right.
@@ -769,105 +704,74 @@ func _both_hands(apart := 0.2) -> Kit:
 
 
 ## An open hand with the palm up, for spells.
+## An open hand, palm up and fingers spread a little, with the arm from below: where a spell gathers (captain.gd's ORB
+## is a hand's width over the palm).
 func _held_spell() -> Kit:
 	var kit := Kit.new()
-	kit.box(Vector3(0.095, 0.035, 0.1), Vector3(0, -0.01, 0), SKIN, Vector3(24, 0, 0))
+	kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(24.0)), Vector3.ZERO))
+	_joint(kit, Vector3(0, -0.002, -0.004), 1.0, SKIN, Vector3(0.05, 0.017, 0.058))
+	_joint(kit, Vector3(0.026, -0.012, 0.035), 1.0, SKIN, Vector3(0.022, 0.016, 0.026))
+	_joint(kit, Vector3(-0.024, -0.012, 0.03), 1.0, SKIN, Vector3(0.024, 0.017, 0.028))
 	for i in 4:
-		var x := -0.036 + i * 0.024
-		kit.box(Vector3(0.02, 0.06, 0.022), Vector3(x, 0.005, -0.062), SKIN.lightened(0.05), Vector3(-26, 0, (i - 1.5) * -7.0))
-		kit.box(Vector3(0.018, 0.045, 0.02), Vector3(x * 1.12, 0.052, -0.078), SKIN.lightened(0.05), Vector3(12, 0, (i - 1.5) * -7.0))
-	kit.box(Vector3(0.022, 0.07, 0.024), Vector3(-0.06, 0.0, 0.005), SKIN.lightened(0.05), Vector3(0, 0, 32))
-	kit.box(Vector3(0.085, 0.36, 0.09), Vector3(0.03, -0.32, 0.2), Kit.team(0.8), Vector3(-38, 0, 6.0))
-	return kit.box(Vector3(0.1, 0.09, 0.1), Vector3(0.012, -0.12, 0.07), LEATHER, Vector3(-38, 0, 6.0))
+		var x := -0.033 + i * 0.022
+		var thick: float = [0.0108, 0.0115, 0.0108, 0.0095][i]
+		var spread := (i - 1.5) * 0.009
+		var joints: Array[Vector3] = [Vector3(x, 0.0, -0.05), Vector3(x + spread, 0.007, -0.08 + absf(i - 1.5) * 0.005),
+				Vector3(x + spread * 1.5, 0.017, -0.101 + absf(i - 1.5) * 0.008), Vector3(x + spread * 1.8, 0.03, -0.115 + absf(i - 1.5) * 0.01)]
+		_joint(kit, joints[0], thick * 1.25, SKIN)
+		for j in 3:
+			kit.rod(joints[j], joints[j + 1], thick * (1.0 - j * 0.08), SKIN.lightened(0.03 * j), 8)
+			_joint(kit, joints[j + 1], thick * (1.0 - j * 0.08), SKIN)
+		_joint(kit, joints[3] + Vector3(0, thick * 0.35, 0.0), thick * 0.72, NAIL, Vector3(1.0, 0.6, 1.0))
+	var thumb: Array[Vector3] = [Vector3(-0.036, -0.008, 0.02), Vector3(-0.058, 0.002, -0.003), Vector3(-0.07, 0.012, -0.024), Vector3(-0.076, 0.022, -0.04)]
+	for j in 3:
+		kit.rod(thumb[j], thumb[j + 1], 0.0135 - j * 0.001, SKIN.lightened(0.03 * j), 8)
+		_joint(kit, thumb[j + 1], 0.0128 - j * 0.001, SKIN)
+	kit.within(Transform3D.IDENTITY)
+	var wrist := Vector3(0.0, -0.035, 0.06)
+	var elbow := Vector3(0.04, -0.36, 0.36)
+	var down := (elbow - wrist).normalized()
+	_limb(kit, Vector3(0, -0.02, 0.035), wrist + down * 0.03, 0.026, 0.029, SKIN)
+	_limb(kit, wrist + down * 0.02, wrist + down * 0.16, 0.032, 0.039, LEATHER, 8)
+	for along: float in [0.045, 0.125]:
+		_limb(kit, wrist + down * along, wrist + down * (along + 0.016), 0.036 + along * 0.05, 0.037 + along * 0.05, STRAP, 8)
+	_limb(kit, wrist + down * 0.155, wrist + down * 0.19, 0.047, 0.05, Kit.team(0.62), 10)
+	return _limb(kit, wrist + down * 0.185, elbow + down * 0.12, 0.043, 0.056, Kit.team(0.8), 10)
 
 
 func _held_dagger() -> Kit:
-	return _dagger(_hand(Kit.new()))
-
-
-func _dagger(kit: Kit) -> Kit:
-	kit.cylinder(0.016, 0.016, 0.13, Vector3(0, -0.07, 0), LEATHER, Vector3.ZERO, 6)
-	kit.ball(0.022, Vector3(0, -0.09, 0), IRON)
-	kit.box(Vector3(0.04, 0.02, 0.12), Vector3(0, 0.055, 0), IRON)
-	kit.box(Vector3(0.01, 0.2, 0.04), Vector3(0, 0.07, 0), STEEL)
-	return kit.cone(0.024, 0.09, Vector3(0, 0.27, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _hand(Kit.new())
 
 
 func _held_torch() -> Kit:
-	return _hand_torch(_hand(Kit.new()))
-
-
-func _hand_torch(kit: Kit) -> Kit:
-	kit.cylinder(0.022, 0.016, 0.5, Vector3(0, -0.14, 0), WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.04, 0.034, 0.12, Vector3(0, 0.32, 0), DARK_WOOD, Vector3.ZERO, 7)
-	kit.ball(0.05, Vector3(0, 0.46, 0), EMBER, 1.3)
-	kit.cone(0.045, 0.16, Vector3(0, 0.47, 0), EMBER, Vector3(0, 0, 6), 6)
-	return kit.cone(0.025, 0.1, Vector3(0.02, 0.52, 0), GOLD, Vector3(0, 0, -10), 5)
+	return _hand(Kit.new())
 
 
 func _held_greatsword() -> Kit:
-	return _greatsword(_both_hands(0.17))
-
-
-func _greatsword(kit: Kit) -> Kit:
-	kit.cylinder(0.019, 0.019, 0.36, Vector3(0, -0.27, 0), LEATHER, Vector3.ZERO, 6)
-	kit.ball(0.034, Vector3(0, -0.3, 0), GOLD)
-	kit.box(Vector3(0.05, 0.03, 0.3), Vector3(0, 0.08, 0), DARK_IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.055, 0.05, 0.035), Vector3(0, 0.075, 0.15 * side), GOLD)
-	kit.box(Vector3(0.022, 0.12, 0.05), Vector3(0, 0.11, 0), DARK_IRON)
-	kit.box(Vector3(0.014, 0.9, 0.07), Vector3(0, 0.2, 0), STEEL)
-	kit.box(Vector3(0.019, 0.72, 0.018), Vector3(0, 0.2, 0), IRON)
-	return kit.cone(0.042, 0.14, Vector3(0, 1.1, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _both_hands(0.17)
 
 
 func _held_great_axe() -> Kit:
-	return _great_axe(_both_hands(0.24))
-
-
-func _great_axe(kit: Kit) -> Kit:
-	kit.cylinder(0.019, 0.022, 1.2, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.026, 0.026, 0.05, Vector3(0, -0.38, 0), IRON, Vector3.ZERO, 6)
-	kit.box(Vector3(0.056, 0.16, 0.09), Vector3(0, 0.66, 0), DARK_IRON)
-	for side: float in [-1.0, 1.0]:
-		for i in 4:
-			var wide := 0.13 + i * 0.05
-			kit.box(Vector3(0.028 - i * 0.006, wide, 0.042), Vector3(0, 0.74 - wide / 2.0, (0.065 + i * 0.038) * side), STEEL if i > 1 else IRON)
-	return kit.cone(0.026, 0.14, Vector3(0, 0.82, 0), STEEL, Vector3(0, 45, 0), 4)
+	return _both_hands(0.24)
 
 
 func _held_maul() -> Kit:
-	return _maul(_both_hands(0.24))
-
-
-func _maul(kit: Kit) -> Kit:
-	kit.cylinder(0.021, 0.025, 1.12, Vector3(0, -0.36, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.box(Vector3(0.17, 0.18, 0.34), Vector3(0, 0.64, 0), IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.2, 0.21, 0.06), Vector3(0, 0.625, 0.17 * side), STEEL)
-	kit.box(Vector3(0.185, 0.05, 0.1), Vector3(0, 0.705, 0), GOLD)
-	return kit.cone(0.03, 0.1, Vector3(0, 0.82, 0), DARK_IRON, Vector3(0, 45, 0), 4)
+	return _both_hands(0.24)
 
 
 func _held_spear() -> Kit:
 	# Held level, unlike the others, so the arm comes from another side.
 	var kit := Kit.new()
-	_hand(kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(76.0)), Vector3.ZERO))).within(Transform3D.IDENTITY)
-	return _spear(kit)
+	return _hand(kit.within(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(76.0)), Vector3.ZERO))).within(Transform3D.IDENTITY)
 
 
-func _spear(kit: Kit) -> Kit:
-	kit.cylinder(0.014, 0.017, 1.75, Vector3(0, -0.75, 0), WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.022, 0.022, 0.09, Vector3(0, 0.96, 0), Kit.team(1.1), Vector3.ZERO, 6)
-	return kit.cone(0.036, 0.24, Vector3(0, 1.04, 0), STEEL, Vector3(0, 45, 0), 4)
-
-
-## Held in the left hand. The string is towards one's eyes, at the back.
+## Held in the left hand. It has no string: the captain draws that, from tip to tip at the back, so that it can be pulled
+## back with the arrow; see [constant Captain.BOW_TIP].
 func _held_bow() -> Kit:
-	return _bow(_hand(Kit.new(), false))
+	return _bow(_hand(Kit.new(), false), false)
 
 
-func _bow(kit: Kit) -> Kit:
+func _bow(kit: Kit, strung := true) -> Kit:
 	kit.box(Vector3(0.03, 0.18, 0.035), Vector3(0, -0.09, 0), LEATHER)
 	for side: float in [-1.0, 1.0]:
 		var middles := [Vector3(0, 0.17, 0.012), Vector3(0, 0.33, 0.05), Vector3(0, 0.46, 0.115)]
@@ -875,39 +779,38 @@ func _bow(kit: Kit) -> Kit:
 			var at: Vector3 = middles[i] * Vector3(1, side, 1)
 			kit.box(Vector3(0.026 - i * 0.004, 0.19, 0.028 - i * 0.004), at - Vector3(0, 0.095, 0).rotated(Vector3.RIGHT, side * (0.08 + i * 0.2)),
 					LIGHT_WOOD if i < 2 else WHITE, Vector3(rad_to_deg(side * (0.08 + i * 0.2)), 0, 0))
+	if not strung:
+		return kit
 	return kit.box(Vector3(0.004, 1.06, 0.004), Vector3(0, -0.53, 0.145), WHITE)
 
 
 func _held_staff() -> Kit:
-	return _staff(_hand(Kit.new()))
-
-
-func _staff(kit: Kit) -> Kit:
-	kit.cylinder(0.022, 0.018, 1.2, Vector3(0, -0.6, 0), DARK_WOOD, Vector3.ZERO, 6)
-	for i in 3:
-		kit.box(Vector3(0.018, 0.16, 0.018), Vector3(0, 0.58, 0) + Vector3(0, 0, 0.05).rotated(Vector3.UP, TAU * i / 3), GOLD, Vector3(0, rad_to_deg(TAU * i / 3), 0))
-	return kit.ball(0.05, Vector3(0, 0.64, 0), FROST, 1.3)
+	return _hand(Kit.new())
 
 
 ## Seen from behind, with the arm that carries it.
 func _held_shield() -> Kit:
-	return _arm_behind(_round_shield(Kit.new()))
+	return _arm_behind(Kit.new())
 
 
 ## The hand and forearm that carry a shield, seen from behind.
 func _arm_behind(kit: Kit) -> Kit:
-	kit.box(Vector3(0.09, 0.1, 0.09), Vector3(0.1, -0.05, 0), SKIN)
-	return kit.box(Vector3(0.09, 0.34, 0.09), Vector3(-0.02, -0.3, 0.02), Kit.team(0.8), Vector3(0, 0, -34))
-
-
-## Its face towards -z, and the grip behind at the origin.
-func _round_shield(kit: Kit) -> Kit:
-	kit.cylinder(0.3, 0.3, 0.03, Vector3(0, 0, -0.06), WOOD, Vector3(90, 0, 0), 12)
-	kit.cylinder(0.31, 0.31, 0.02, Vector3(0, 0, -0.08), Kit.team(1.1), Vector3(90, 0, 0), 12)
-	kit.cylinder(0.325, 0.325, 0.022, Vector3(0, 0, -0.072), IRON, Vector3(90, 0, 0), 12)
-	for x: float in [-0.13, 0.0, 0.13]:
-		kit.box(Vector3(0.012, 0.52, 0.012), Vector3(x, -0.26, -0.036), DARK_WOOD)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
+	# A fist around the shield's grip, its knuckles towards one, and the forearm across behind the boards.
+	for i in 4:
+		var y := 0.014 - i * 0.022
+		_joint(kit, Vector3(0.1, y, 0.03), 0.014, SKIN)
+		kit.rod(Vector3(0.1, y, 0.03), Vector3(0.082, y - 0.002, 0.052), 0.0118, SKIN, 8)
+		_joint(kit, Vector3(0.082, y - 0.002, 0.052), 0.0118, SKIN)
+	_joint(kit, Vector3(0.118, -0.024, 0.014), 1.0, SKIN, Vector3(0.024, 0.05, 0.03))
+	kit.rod(Vector3(0.072, 0.0, 0.03), Vector3(0.07, 0.03, 0.05), 0.012, SKIN, 6)
+	var wrist := Vector3(0.11, -0.07, 0.02)
+	var elbow := Vector3(-0.1, -0.38, 0.06)
+	var down := (elbow - wrist).normalized()
+	_limb(kit, wrist + down * 0.01, wrist + down * 0.15, 0.032, 0.04, LEATHER, 8)
+	for along: float in [0.04, 0.115]:
+		_limb(kit, wrist + down * along, wrist + down * (along + 0.016), 0.036 + along * 0.05, 0.037 + along * 0.05, STRAP, 8)
+	_limb(kit, wrist + down * 0.145, wrist + down * 0.18, 0.047, 0.05, Kit.team(0.62), 10)
+	return _limb(kit, wrist + down * 0.175, elbow + down * 0.1, 0.043, 0.056, Kit.team(0.8), 10)
 
 
 ## Points forward, with its feathers at the origin.
@@ -920,248 +823,24 @@ func _held_arrow() -> Kit:
 	return kit
 
 
-## A long shield from behind.
-func _held_long(face: Color, rim: Color) -> Kit:
-	return _arm_behind(_long(Kit.new(), face, rim))
-
-
-## Its face towards -z, and the grip behind at the origin.
-func _long(kit: Kit, face: Color, rim: Color) -> Kit:
-	# Planks, the outer ones lower, so that the top is an arch.
-	for i in 5:
-		var x := (i - 2) * 0.088
-		var top := 0.2 - absf(i - 2) * absf(i - 2) * 0.022
-		var length := 0.74 - absf(i - 2) * 0.15
-		kit.box(Vector3(0.084, length, 0.03), Vector3(x, top - length, -0.06), WOOD.lightened(0.06 * (i % 2)))
-		kit.box(Vector3(0.088, length, 0.02), Vector3(x, top - length, -0.085), face)
-		kit.box(Vector3(0.092, 0.03, 0.055), Vector3(x, top - 0.01, -0.07), rim)
-		kit.box(Vector3(0.092, 0.03, 0.055), Vector3(x, top - length - 0.01, -0.07), rim)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.028, 0.46, 0.055), Vector3(0.23 * side, -0.33, -0.07), rim)
-		for y: float in [0.02, -0.24]:
-			kit.box(Vector3(0.03, 0.03, 0.02), Vector3(0.15 * side, y, -0.04), rim)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-
-
 func _held_kite() -> Kit:
-	return _held_long(Kit.team(1.1), IRON)
+	return _arm_behind(Kit.new())
 
 
 func _held_oathwall() -> Kit:
-	return _held_long(DARK_IRON, GOLD)
+	return _arm_behind(Kit.new())
 
 
 # Weapons alone, for people with bones (components/rigged_squad.gd), in metres. What is held has its grip at the
 # origin and points along +y; shields face -z with the grip at the origin; the helmet sits on the head's bone, with
 # its front towards -z. ------------------------------------------------------------------------------------------
 
-func _weapon_sword() -> Kit:
-	return _sword(Kit.new())
-
-
-func _weapon_axe() -> Kit:
-	return _axe(Kit.new())
-
-
-func _weapon_hammer() -> Kit:
-	return _hammer(Kit.new())
-
-
-func _weapon_spear() -> Kit:
-	return _spear(Kit.new())
-
-
-func _weapon_bow() -> Kit:
-	return _bow(Kit.new())
-
-
-func _weapon_dagger() -> Kit:
-	return _dagger(Kit.new())
-
-
-func _weapon_torch() -> Kit:
-	return _hand_torch(Kit.new())
-
-
-func _weapon_greatsword() -> Kit:
-	return _greatsword(Kit.new())
-
-
-func _weapon_great_axe() -> Kit:
-	return _great_axe(Kit.new())
-
-
-func _weapon_maul() -> Kit:
-	return _maul(Kit.new())
-
-
-func _weapon_club() -> Kit:
-	return _club(Kit.new())
-
 
 func _held_club() -> Kit:
-	return _club(_hand(Kit.new()))
+	return _hand(Kit.new())
 
 
-## A troll's: a young tree, thicker at the top, with a stone bound into it.
-func _club(kit: Kit) -> Kit:
-	kit.cylinder(0.045, 0.03, 0.5, Vector3(0, -0.1, 0), DARK_WOOD, Vector3.ZERO, 6)
-	kit.cylinder(0.09, 0.045, 0.75, Vector3(0, 0.4, 0), WOOD, Vector3(3, 0, 0), 7)
-	kit.cylinder(0.06, 0.09, 0.12, Vector3(0, 1.15, 0.0), WOOD, Vector3(3, 0, 0), 7)
-	kit.box(Vector3(0.11, 0.1, 0.13), Vector3(0.05, 0.95, -0.03), STONE, Vector3(0, 20, 15))
-	return kit.cylinder(0.095, 0.095, 0.05, Vector3(0, 0.88, 0.02), LEATHER, Vector3(3, 0, 0), 7)
-
-
-func _weapon_staff() -> Kit:
-	return _staff(Kit.new())
-
-
-func _weapon_shield() -> Kit:
-	return _round_shield(Kit.new())
-
-
-## Round at the top and pointed at the bottom, in rows that narrow downwards.
-func _weapon_kite() -> Kit:
-	var kit := Kit.new()
-	for i in 7:
-		var y := 0.26 - i * 0.12
-		var width := 0.5 * cos(clampf((i - 1.5) / 5.0, 0.0, 1.0) * PI * 0.5) + 0.06
-		if i == 0:
-			width = 0.4
-		kit.box(Vector3(width + 0.04, 0.13, 0.03), Vector3(0, y, -0.06), IRON)
-		kit.box(Vector3(width, 0.13, 0.025), Vector3(0, y, -0.08), Kit.team(1.1))
-	kit.box(Vector3(0.05, 0.78, 0.02), Vector3(0, -0.08, -0.095), WHITE)
-	kit.box(Vector3(0.36, 0.05, 0.02), Vector3(0, 0.12, -0.095), WHITE)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-
-
-## The legionary's: as tall as a child, curved around the one behind it, with a boss in the middle.
-func _weapon_tower() -> Kit:
-	var kit := Kit.new()
-	for i in 5:
-		var across := (i - 2) / 2.0
-		var x := across * 0.25
-		var z := -0.06 - 0.05 * (1.0 - across * across)
-		kit.box(Vector3(0.13, 1.0, 0.03), Vector3(x, -0.12, z), Kit.team(1.05), Vector3(0, -across * 22.0, 0))
-		for y: float in [0.38, -0.62]:
-			kit.box(Vector3(0.135, 0.05, 0.045), Vector3(x, y, z - 0.005), GOLD, Vector3(0, -across * 22.0, 0))
-	kit.box(Vector3(0.04, 0.9, 0.02), Vector3(0, -0.12, -0.125), GOLD)
-	kit.box(Vector3(0.5, 0.04, 0.02), Vector3(0, -0.12, -0.12), GOLD)
-	kit.ball(0.08, Vector3(0, -0.12, -0.13), GOLD, 0.6)
-	return kit.box(Vector3(0.42, 0.04, 0.03), Vector3(0, -0.02, -0.03), DARK_IRON)
-
-
-func _weapon_oathwall() -> Kit:
-	return _long(Kit.new(), DARK_IRON, GOLD)
-
-
-# Helmets sit on the head's bone with the face towards -z. They are a little wider than the head, so that a mail coif
-# (art/blender/outfits.py) fits under them; narrower from side to side than from front to back, like a head.
-
-## The middle of the head, from where helmets are measured, and how much narrower a head is across.
-const CROWN := Vector3(0, 0, 0.006)
-const NARROW := 0.84
-
-
-## A round cap from [param bottom] up, in rings, as high as [param height] at most: half a ball when it is as high as
-## it is wide.
-func _dome(kit: Kit, radius: float, bottom: float, height: float, color: Color, segments := 12) -> Kit:
-	var rings := 5
-	for i in rings:
-		var a := float(i) / rings
-		var b := float(i + 1) / rings
-		var low := radius * sqrt(1.0 - a * a)
-		var high := radius * sqrt(1.0 - b * b)
-		kit.cylinder(high, low, height / rings, CROWN + Vector3(0, bottom + height * a, 0), color, Vector3.ZERO, segments)
-	return kit
-
-
-func _helmet_frame(kit: Kit) -> Kit:
-	return kit.within(Transform3D(Basis.from_scale(Vector3(NARROW, 1, 1)), Vector3.ZERO))
-
-
-## A pointed steel cap with a band and a nose guard, like the soldier's.
-func _weapon_helmet() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	kit.cylinder(0.156, 0.158, 0.06, CROWN + Vector3(0, 0.09, 0), IRON, Vector3.ZERO, 12)
-	kit.cylinder(0.022, 0.154, 0.23, CROWN + Vector3(0, 0.14, 0), STEEL, Vector3.ZERO, 12)
-	return kit.box(Vector3(0.028, 0.11, 0.02), CROWN + Vector3(0, 0.02, -0.162), STEEL)
-
-
-## Round with a broad brim all round, for those who stand under arrows.
-func _weapon_helmet_kettle() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.148, 0.1, 0.215, IRON)
-	kit.cylinder(0.146, 0.146, 0.03, CROWN + Vector3(0, 0.095, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.within(Transform3D.IDENTITY)
-	return kit.cylinder(0.215, 0.225, 0.014, CROWN + Vector3(0, 0.1, 0), STEEL, Vector3.ZERO, 14)
-
-
-## Shut all round, with a slit to see out of and a cross on the face; a crest in the team colour.
-func _weapon_helmet_great() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	kit.cylinder(0.15, 0.152, 0.3, CROWN + Vector3(0, -0.06, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.cylinder(0.11, 0.15, 0.05, CROWN + Vector3(0, 0.24, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.box(Vector3(0.21, 0.022, 0.03), CROWN + Vector3(0, 0.105, -0.15), HOLLOW)
-	kit.box(Vector3(0.03, 0.2, 0.02), CROWN + Vector3(0, -0.05, -0.158), GOLD)
-	kit.box(Vector3(0.17, 0.028, 0.02), CROWN + Vector3(0, 0.135, -0.155), GOLD)
-	kit.within(Transform3D.IDENTITY)
-	return kit.box(Vector3(0.025, 0.07, 0.24), CROWN + Vector3(0, 0.285, 0.0), Kit.team(1.1))
-
-
-## A round helm with guards around the eyes and down the nose, for the vikingr.
-func _weapon_helmet_spectacle() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.149, 0.1, 0.215, IRON)
-	kit.cylinder(0.147, 0.147, 0.03, CROWN + Vector3(0, 0.095, 0), DARK_IRON, Vector3.ZERO, 12)
-	kit.box(Vector3(0.022, 0.03, 0.26), CROWN + Vector3(0, 0.28, 0), DARK_IRON)
-	kit.box(Vector3(0.026, 0.1, 0.02), CROWN + Vector3(0, 0.02, -0.152), DARK_IRON)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.07, 0.022, 0.02), CROWN + Vector3(0.05 * side, 0.03, -0.146), DARK_IRON, Vector3(0, 0, -12.0 * side))
-		kit.box(Vector3(0.02, 0.07, 0.02), CROWN + Vector3(0.09 * side, 0.035, -0.13), DARK_IRON, Vector3(0, 30.0 * side, 0))
-	return kit
-
-
-## Broad and heavy, with plates down the cheeks and a gilded ridge.
-func _weapon_helmet_dwarf() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.16, 0.1, 0.22, STEEL)
-	kit.cylinder(0.157, 0.159, 0.055, CROWN + Vector3(0, 0.08, 0), GOLD, Vector3.ZERO, 12)
-	kit.box(Vector3(0.03, 0.045, 0.27), CROWN + Vector3(0, 0.285, 0.0), GOLD)
-	kit.box(Vector3(0.03, 0.12, 0.022), CROWN + Vector3(0, -0.01, -0.158), STEEL)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.025, 0.15, 0.1), CROWN + Vector3(0.15 * side, -0.06, -0.04), STEEL, Vector3(0, 0, 4.0 * side))
-	return kit
-
-
-## Rough black iron, low on the brow, with spikes.
-func _weapon_helmet_orc() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.16, 0.085, 0.215, DARK_IRON, 9)
-	kit.cylinder(0.16, 0.163, 0.045, CROWN + Vector3(0, 0.07, 0), IRON, Vector3.ZERO, 9)
-	kit.within(Transform3D.IDENTITY)
-	for spike: Array in [[Vector3(0, 0.285, 0.0), Vector3.ZERO], [Vector3(0.085, 0.24, 0.03), Vector3(0, 0, -35)],
-			[Vector3(-0.085, 0.24, 0.03), Vector3(0, 0, 35)], [Vector3(0, 0.23, 0.1), Vector3(40, 0, 0)]]:
-		kit.cone(0.025, 0.11, CROWN + spike[0], IRON, spike[1], 5)
-	return kit
-
-
-## A small leather cap with an iron band, pulled down to the ears.
-func _weapon_helmet_goblin() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	kit.cylinder(0.04, 0.152, 0.24, CROWN + Vector3(0, 0.1, 0.01), LEATHER, Vector3(-8, 0, 0), 8)
-	return kit.cylinder(0.147, 0.15, 0.035, CROWN + Vector3(0, 0.09, 0), IRON, Vector3.ZERO, 8)
-
-
-## Smooth and gilded, with a tall swept crest and pointed cheek guards.
-func _weapon_helmet_elf() -> Kit:
-	var kit := _helmet_frame(Kit.new())
-	_dome(kit, 0.148, 0.1, 0.21, PALE)
-	kit.cylinder(0.146, 0.146, 0.025, CROWN + Vector3(0, 0.1, 0), GOLD, Vector3.ZERO, 12)
-	kit.box(Vector3(0.016, 0.13, 0.2), CROWN + Vector3(0, 0.25, 0.06), GOLD, Vector3(-28, 0, 0))
-	for side: float in [-1.0, 1.0]:
-		kit.cone(0.03, 0.14, CROWN + Vector3(0.135 * side, 0.1, -0.05), GOLD, Vector3(180, 0, -8.0 * side), 4)
-	return kit
+# Shields and helmets alone are made in Blender: art/blender/gear.py, baked by tools/bake_gear.gd.
 
 
 # Armour and shields, worn over somebody of ordinary size -------------------------------------------
@@ -1752,14 +1431,6 @@ func _ridden_wolf(kit: Kit) -> Kit:
 	return kit.box(Vector3(0.52, 0.1, 0.56), Vector3(0, 0.96, 0.08), Kit.team(0.95))
 
 
-func _horns(kit: Kit, at: Vector3, apart: float, size: float) -> void:
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.09, 0.26, 0.09) * size, at + Vector3(apart * side, 0, 0), HOLLOW, Vector3(0, 0, -48 * side))
-		kit.cone(0.05 * size, 0.3 * size, at + Vector3((apart + 0.2 * size) * side, 0.14 * size, 0), WHITE, Vector3(-12, 0, -8 * side), 4)
-
-
-# Animals -----------------------------------------------------------------------------------------
-
 ## A wolf of light and frost.
 func _spirit_wolf() -> Kit:
 	return _wolf_in(Color("9fd8d8"), FROST)
@@ -2279,267 +1950,6 @@ func _hall(kit: Kit, size: Vector3, at: Vector3, walls: Color, roof: Color, roof
 					eaves + Vector3(side * (size.x + 0.7) / 2.0, 0, end * (size.z / 2.0 + 0.3)), DARK_WOOD, Vector3(0, 0, side * lean))
 
 
-## Dragons on the gables of a long hall, inside a ring of stakes.
-func _vikingr_keep(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(7.6, 0.5, 7.6), Vector3.ZERO, DARK_STONE)
-	kit.box(Vector3(7.0, 0.5 + 0.35 * tier, 7.0), Vector3.ZERO, STONE)
-	var floor_at := 0.5 + 0.35 * tier
-	var size := Vector3(3.6 + 0.3 * tier, 1.7 + 0.35 * tier, 6.4)
-	_hall(kit, size, Vector3.UP * floor_at, DARK_WOOD.lightened(0.08), THATCH, 2.6 + 0.3 * tier)
-	var ridge := floor_at + size.y + 2.6 + 0.3 * tier
-	for end: float in [-1.0, 1.0]:
-		# A neck that rises from the gable, and a head that looks out.
-		kit.box(Vector3(0.28, 1.5, 0.34), Vector3(0, ridge - 0.45, end * 3.35), DARK_WOOD, Vector3(end * 24, 0, 0))
-		kit.box(Vector3(0.34, 0.36, 0.85), Vector3(0, ridge + 0.75, end * 4.0 - end * 0.05), DARK_WOOD, Vector3(end * 12, 0, 0))
-		kit.box(Vector3(0.38, 0.1, 0.3), Vector3(0, ridge + 1.05, end * 3.75), Kit.team(1.1))
-		for side: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.09, 0.09, 0.09), Vector3(0.18 * side, ridge + 0.95, end * 4.1), EMBER)
-	for side: float in [-1.0, 1.0]:
-		for i in 5:
-			var z := -2.6 + i * 1.3
-			kit.cylinder(0.4, 0.4, 0.1, Vector3((size.x / 2.0 + 0.12) * side, floor_at + 0.95, z), Kit.team(1.15 if i % 2 else 0.8), Vector3(0, 0, 90), 9)
-			kit.cylinder(0.12, 0.12, 0.16, Vector3((size.x / 2.0 + 0.14) * side, floor_at + 0.95, z), STEEL, Vector3(0, 0, 90), 6)
-	if tier >= 2:
-		# Lower aisles on both sides.
-		for side: float in [-1.0, 1.0]:
-			kit.box(Vector3(1.2, 1.3, 5.0), Vector3((size.x / 2.0 + 0.55) * side, floor_at, 0), DARK_WOOD)
-			kit.box(Vector3(1.6, 0.2, 5.4), Vector3((size.x / 2.0 + 0.65) * side, floor_at + 1.35, 0), THATCH, Vector3(0, 0, -22 * side))
-	if tier == 3:
-		for x: float in [-1.0, 1.0]:
-			for z: float in [-1.0, 1.0]:
-				kit.box(Vector3(0.9, floor_at + 3.4, 0.9), Vector3(3.1 * x, 0, 3.1 * z), DARK_WOOD)
-				kit.box(Vector3(1.3, 0.2, 1.3), Vector3(3.1 * x, floor_at + 3.4, 3.1 * z), WOOD)
-				kit.cylinder(0.0, 1.05, 1.3, Vector3(3.1 * x, floor_at + 3.6, 3.1 * z), Kit.team(0.85), Vector3(0, 45, 0), 4)
-	_door(kit, Vector3(0, floor_at - 0.1, 3.25), 1.4, 1.8)
-	kit.box(Vector3(2.0, floor_at * 0.5, 0.9), Vector3(0, 0, 3.6), DARK_STONE)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.6, 1.4, 0.08), Vector3(1.35 * side, floor_at + 0.3, 3.3), Kit.team(1.15))
-		_banner(kit, Vector3(3.3 * side - 0.3, 0, 3.3 if tier < 3 else 3.7), 3.2 + 0.4 * tier, 0.9)
-	return kit
-
-
-## The Elder Tree. A keep has grown inside of it, and grows with it.
-func _elves_keep(tier: int) -> Kit:
-	var kit := Kit.new()
-	var bark := ELDER_BARK
-	var leaves := Color("6f9a56")
-	var trunk := 5.2 + 1.35 * tier
-	var girth := 1.8 + 0.16 * tier
-	kit.cylinder(3.75, 3.9, 0.35, Vector3.ZERO, MOSSY_STONE, Vector3.ZERO, 14)
-	# The trunk narrows, and then spreads again where the boughs begin.
-	kit.cylinder(girth * 1.12, girth * 1.6, 1.3, Vector3.UP * 0.2, bark.darkened(0.12), Vector3.ZERO, 11)
-	kit.cylinder(girth * 0.86, girth * 1.12, trunk * 0.4, Vector3.UP * 1.5, bark, Vector3(0, 9, 0), 11)
-	kit.cylinder(girth * 0.95, girth * 0.86, trunk * 0.6 - 1.5, Vector3.UP * (1.5 + trunk * 0.4), bark.lightened(0.05), Vector3(0, 18, 0), 11)
-	# Its bark has turned with the centuries.
-	for i in 9:
-		var last := Vector3.INF
-		for j in 6:
-			var part := j / 5.0
-			var angle := TAU * i / 9.0 + part * 0.9
-			var out := girth * lerpf(1.22, 0.9, minf(part * 1.8, 1.0)) + 0.02
-			var next := Vector3(sin(angle) * out, 1.3 + part * (trunk - 1.6), cos(angle) * out)
-			if last != Vector3.INF and not (j == 1 and absf(angle_difference(angle, 0.0)) < 0.6):
-				kit.rod(last, next, 0.17, bark.darkened(0.16 if i % 2 else 0.05), 5)
-			last = next
-	# Roots like walls. None of them in front of the gate.
-	var roots := 9
-	for i in roots:
-		var angle := TAU * (i + 0.5) / roots
-		if absf(angle_difference(angle, 0.0)) < 0.5:
-			continue
-		var out := Vector3(sin(angle), 0, cos(angle))
-		var aside := Vector3(out.z, 0, -out.x) * (0.45 if i % 2 else -0.4)
-		kit.rod(out * girth * 0.9 + Vector3.UP * (2.6 + 0.4 * (i % 3)), out * girth * 1.6 + Vector3.UP * 1.05, 0.42, bark.darkened(0.06), 6)
-		kit.rod(out * girth * 1.5 + Vector3.UP * 1.15, out * 3.35 + aside + Vector3.UP * 0.2, 0.34, bark.darkened(0.1), 6)
-	# Boughs, and a crown that is a wood by itself.
-	var boughs := 7 + tier
-	for i in boughs:
-		var angle := TAU * i / boughs + 0.3
-		var out := Vector3(sin(angle), 0, cos(angle))
-		var tip := out * (3.9 + 0.3 * tier + 0.6 * (i % 2)) + Vector3.UP * (trunk + 0.3 + 0.75 * (i % 3))
-		var elbow := out * 2.3 + Vector3.UP * (trunk - 0.5 + 0.3 * (i % 2))
-		kit.rod(Vector3.UP * (trunk - 1.7) + out * girth * 0.5, elbow, 0.5, bark, 6)
-		kit.rod(elbow, tip, 0.32, bark, 5)
-		kit.ball(1.75 + 0.12 * tier, tip - Vector3.UP * 0.8, leaves.darkened(0.07 * (i % 3)), 0.72)
-		kit.ball(1.5 + 0.12 * tier, tip * Vector3(0.6, 1, 0.6) + Vector3.UP * (0.7 + 0.4 * (i % 2)), leaves.lightened(0.05 * (i % 3)), 0.8)
-	kit.ball(2.7 + 0.25 * tier, Vector3.UP * (trunk + 0.9), leaves.lightened(0.1), 0.9)
-	kit.ball(1.7 + 0.2 * tier, Vector3(0.6, trunk + 3.6 + 0.3 * tier, -0.5), leaves.lightened(0.18), 0.95)
-	# Lanterns hang from the boughs.
-	for i in boughs:
-		var angle := TAU * i / boughs + 0.3
-		var at := Vector3(sin(angle), 0, cos(angle)) * (2.9 + 0.5 * (i % 2)) + Vector3.UP * (trunk - 1.6 - 0.35 * (i % 3))
-		kit.rod(at + Vector3.UP * 0.3, at + Vector3.UP * 1.5, 0.02, DARK_WOOD, 3)
-		kit.ball(0.17, at, EMBER, 1.2)
-	# Galleries go around it, one more with each tier, with lights in the bark.
-	for floor_number in tier:
-		var up := 3.5 + 1.75 * floor_number
-		var wide := girth + 0.75 - 0.1 * floor_number
-		kit.cylinder(wide, wide - 0.45, 0.24, Vector3.UP * up, PALE_STONE.lightened(0.1), Vector3.ZERO, 14)
-		kit.cylinder(wide + 0.02, wide + 0.02, 0.12, Vector3.UP * (up + 0.5), Kit.team(0.95), Vector3.ZERO, 14)
-		for i in 14:
-			var angle := TAU * i / 14.0
-			kit.box(Vector3(0.07, 0.42, 0.07), Vector3(sin(angle) * (wide - 0.04), up + 0.2, cos(angle) * (wide - 0.04)), PALE_STONE.lightened(0.15))
-		for i in 5:
-			var angle := TAU * (i + 0.5 * (floor_number % 2)) / 5.0
-			kit.box(Vector3(0.34, 0.68, 0.24), Vector3(sin(angle), 0, cos(angle)) * girth * 0.88 + Vector3.UP * (up + 0.45), EMBER, Vector3(0, rad_to_deg(angle), 0))
-	# White spires stand among the roots.
-	for i in 1 + tier:
-		var angle := PI + (i - tier / 2.0) * 1.0
-		var at := Vector3(sin(angle), 0, cos(angle)) * 3.1
-		var height := 3.0 + 0.5 * tier + 0.6 * (i % 2)
-		kit.cylinder(0.32, 0.45, height, at, PALE_STONE.lightened(0.12), Vector3.ZERO, 8)
-		kit.cone(0.48, 1.7, at + Vector3.UP * height, Kit.team(0.85), Vector3.ZERO, 8)
-	var front := girth * 1.6
-	_door(kit, Vector3(0, 0.3, front - 0.12), 1.2, 1.5)
-	for side: float in [-1.0, 1.0]:
-		kit.rod(Vector3(0.95 * side, 0.2, front + 0.25), Vector3(0.62 * side, 1.7, front + 0.1), 0.2, bark.lightened(0.08), 6)
-		kit.rod(Vector3(0.62 * side, 1.7, front + 0.1), Vector3(0, 2.45, front - 0.15), 0.17, bark.lightened(0.08), 6)
-		_banner(kit, Vector3(1.9 * side - 0.25, 0, 3.4), 3.0, 0.8)
-	kit.box(Vector3(1.8, 0.3, 0.9), Vector3(0, 0, 3.5), MOSSY_STONE)
-	return kit
-
-
-## A mountain with a gate in it. It gets higher with each tier, and more of its halls show.
-func _dwarves_keep(tier: int) -> Kit:
-	var kit := Kit.new()
-	var stone := STONE.lightened(0.04 * tier)
-	var peak := 6.2 + 1.5 * tier
-	kit.cylinder(3.85, 4.0, 0.4, Vector3.ZERO, DARK_STONE, Vector3(0, 10, 0), 11)
-	_crag(kit, Vector3(0.1, 0.1, -0.55), 3.15, peak, 3, true)
-	_crag(kit, Vector3(-2.05, 0.1, -0.7), 1.8, peak * 0.66, 1, tier > 1)
-	_crag(kit, Vector3(2.1, 0.1, -1.2), 1.8, peak * 0.78, 4, true)
-	_crag(kit, Vector3(2.65, 0.1, 1.2), 1.2, peak * 0.36, 7)
-	_crag(kit, Vector3(-2.65, 0.1, 1.3), 1.2, peak * 0.3, 8)
-	# The gate, taller than any dwarf needs.
-	var gate := 2.8 + 0.15 * tier
-	kit.box(Vector3(3.9, gate, 2.2), Vector3(0, 0, 1.7), stone)
-	kit.box(Vector3(4.25, 0.35, 2.5), Vector3(0, gate, 1.7), stone.lightened(0.14))
-	kit.box(Vector3(4.0, 0.22, 2.3), Vector3(0, gate - 0.4, 1.7), Kit.team(0.95))
-	_door(kit, Vector3(0, 0.3, 2.84), 1.6, 2.0)
-	for side: float in [-1.0, 1.0]:
-		# Guardians out of stone, who lean on their hammers.
-		var at := Vector3(1.65 * side, 0, 3.3)
-		kit.box(Vector3(0.95, 0.4, 0.9), at, DARK_STONE)
-		kit.cylinder(0.34, 0.44, 1.05, at + Vector3.UP * 0.4, PALE_STONE, Vector3.ZERO, 7)
-		kit.box(Vector3(0.86, 0.3, 0.46), at + Vector3.UP * 1.3, PALE_STONE)
-		kit.ball(0.24, at + Vector3.UP * 1.55, PALE_STONE, 1.1)
-		kit.cone(0.22, 0.5, at + Vector3(0, 1.75, 0.2), PALE_STONE.lightened(0.08), Vector3(180, 0, 0), 5)
-		kit.cylinder(0.12, 0.27, 0.22, at + Vector3.UP * 1.95, GOLD if tier > 1 else IRON, Vector3.ZERO, 7)
-		kit.box(Vector3(0.08, 1.0, 0.08), at + Vector3(0, 0.4, 0.42), DARK_IRON)
-		kit.box(Vector3(0.44, 0.24, 0.24), at + Vector3(0, 0.4, 0.42), IRON)
-		_banner(kit, Vector3(3.0 * side - 0.3, 0, 2.6), 3.2, 0.9)
-		kit.box(Vector3(0.18, 0.5, 0.1), Vector3(1.05 * side, 1.5, 2.82), EMBER)
-	kit.box(Vector3(2.5, 0.4, 0.5), Vector3(0, 2.4, 2.75), GOLD if tier > 1 else PALE_STONE)
-	# Halls look out of the mountain, one row above the other.
-	for row in tier:
-		var up := gate + 0.55 + 1.3 * row
-		var out := 1.9 - 0.5 * row
-		var wide := 2.7 - 0.6 * row
-		kit.box(Vector3(wide, 1.0, 1.7), Vector3(0, up, out - 1.0), stone)
-		kit.box(Vector3(wide + 0.25, 0.18, 1.9), Vector3(0, up + 1.0, out - 1.0), GOLD if tier == 3 and row == 2 else stone.lightened(0.14))
-		for i in 3 - row % 2:
-			var x := (i - (2 - row % 2) / 2.0) * wide / 3.2
-			kit.box(Vector3(0.34, 0.6, 0.1), Vector3(x, up + 0.2, out - 0.17), EMBER)
-	for i in tier + 1:
-		_chimney(kit, Vector3([-1.75, 1.75, -3.2, 3.3][i], 0, [0.4, 0.4, -2.2, -2.6][i]), peak * [0.62, 0.55, 0.5, 0.45][i], 0.36)
-	return kit
-
-
-## Tree trunks, hides and the ribs of something that was larger than a house.
-func _orcs_keep(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(3.7, 3.9, 0.6 + 0.25 * tier, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 9)
-	var floor_at := 0.6 + 0.25 * tier
-	kit.cylinder(2.3, 2.9, 2.2 + 0.4 * tier, Vector3.UP * floor_at, WOOD, Vector3.ZERO, 9)
-	var eaves := floor_at + 2.2 + 0.4 * tier
-	kit.cone(3.3, 2.4 + 0.5 * tier, Vector3.UP * (eaves - 0.15), THATCH, Vector3.ZERO, 9)
-	kit.cylinder(2.42, 2.5, 0.3, Vector3.UP * (eaves - 0.75), Kit.team(1.0), Vector3.ZERO, 9)
-	var top := eaves + 2.0 + 0.5 * tier
-	kit.box(Vector3(0.95, 0.8, 1.1), Vector3(0, top - 0.1, 0), WHITE)
-	_horns(kit, Vector3(0, top + 0.5, 0), 0.4, 3.0)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.2, 0.18, 0.05), Vector3(0.22 * side, top + 0.3, 0.56), EMBER)
-	# Stakes that lean outwards, thicker with each tier.
-	var stakes := 14
-	for i in stakes:
-		var angle := TAU * (i + 0.5) / stakes
-		var out := Vector3(sin(angle), 0, cos(angle))
-		if out.z > 0.9:
-			continue
-		kit.cone(0.22 + 0.03 * tier, 2.4 + 0.5 * tier, out * 3.15, DARK_WOOD, Vector3(cos(angle) * 14, 0, -sin(angle) * 14), 5)
-	if tier >= 2:
-		for x: float in [-1.0, 1.0]:
-			kit.box(Vector3(1.3, floor_at + 3.4, 1.3), Vector3(2.75 * x, 0, -2.4), DARK_WOOD)
-			kit.box(Vector3(1.7, 0.7, 1.7), Vector3(2.75 * x, floor_at + 3.4, -2.4), WOOD)
-			kit.cone(1.25, 1.3, Vector3(2.75 * x, floor_at + 4.1, -2.4), THATCH, Vector3(0, 45, 0), 4)
-	if tier == 3:
-		for i in 3:
-			for side: float in [-1.0, 1.0]:
-				kit.box(Vector3(0.24, 2.0, 0.24), Vector3(2.5 * side, eaves - 1.0, -1.0 + i * 1.3), WHITE, Vector3(0, 0, 10 * side))
-				kit.cone(0.16, 1.7, Vector3(2.25 * side, eaves + 0.9, -1.0 + i * 1.3), WHITE, Vector3(0, 0, 48 * side), 5)
-	_door(kit, Vector3(0, floor_at, 2.72), 1.4, 1.8)
-	kit.box(Vector3(2.0, floor_at * 0.6, 1.3), Vector3(0, 0, 3.2), DARK_STONE)
-	for side: float in [-1.0, 1.0]:
-		kit.cone(0.3, 3.4, Vector3(1.35 * side, 0, 3.4), WHITE, Vector3(0, 0, 14 * side), 6)
-		_banner(kit, Vector3(2.4 * side - 0.3, 0, 3.0), 3.6 + 0.3 * tier, 1.0)
-	return kit
-
-
-## A mound that they have chewed out of clay, as termites do: uneven, full of holes, and with a glow inside. Nothing of it is
-## straight. [param luck] makes each one different.
-func _mound(kit: Kit, at: Vector3, radius: float, high: float, luck: int, team_top := false) -> void:
-	var y := 0.0
-	var wide := radius
-	var drift := Vector3.ZERO
-	var steps := 5
-	for i in steps:
-		var up := float(i + 1) / steps
-		var next := radius * (1.0 - pow(up, 0.75) * 0.8) * (1.0 + 0.09 * sin(luck * 2.1 + i * 2.6))
-		kit.cylinder(next, wide * 1.04, high / steps + 0.03, at + drift + Vector3.UP * y, CLAY.darkened(0.06 * ((i + luck) % 3)), Vector3(0, 31.0 * i + 17.0 * luck, 0), 8)
-		y += high / steps
-		wide = next
-		drift += Vector3(sin(luck * 1.7 + i), 0, cos(luck * 2.9 + i)) * radius * 0.05
-	kit.cone(wide * 1.03, high * 0.3, at + drift + Vector3.UP * y, Kit.team(0.85) if team_top else CLAY.lightened(0.08), Vector3(4, 20 * luck, 5), 6)
-	# Ribs that run up it, as if it had dripped.
-	for i in 5:
-		var turn := TAU * i / 5.0 + luck
-		var foot := Vector3(cos(turn), 0, sin(turn))
-		kit.rod(at + foot * radius * 1.0, at + drift * 0.7 + foot * radius * 0.42 + Vector3.UP * high * (0.55 + 0.2 * sin(i * 2.3 + luck)), radius * 0.13, CLAY.darkened(0.16), 5)
-	for i in 4:
-		var turn := TAU * i / 4.0 + luck * 0.8 + 0.5
-		var up := 0.3 + 0.13 * ((i * 3 + luck) % 4)
-		var out := radius * (1.0 - pow(up, 0.75) * 0.8) * 0.86
-		var hole := at + drift * up + Vector3(cos(turn) * out, high * up, sin(turn) * out)
-		kit.ball(radius * 0.12, hole, HOLLOW, 1.3)
-		if i % 2 == luck % 2:
-			kit.ball(radius * 0.075, hole + Vector3(cos(turn), 0, sin(turn)) * radius * 0.06, EMBER, 1.3)
-
-
-## Their way in, rather a burrow than a door.
-func _burrow(kit: Kit, at: Vector3, wide: float, high: float) -> void:
-	kit.ball(wide * 0.75, at + Vector3(0, high * 0.1, -wide * 0.35), CLAY.darkened(0.2), high / wide * 0.85)
-	kit.ball(wide * 0.52, at + Vector3(0, high * 0.05, wide * 0.02), HOLLOW, high / wide * 0.95)
-
-
-## One large mound with others leaning against it.
-func _goblins_keep(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(3.6, 3.75, 0.35, Vector3.ZERO, CLAY.darkened(0.25), Vector3.ZERO, 12)
-	_mound(kit, Vector3(0, 0.1, -0.4), 2.5, 4.9 + 1.1 * tier, 1, true)
-	var places: Array[Vector3] = [Vector3(-2.2, 0.1, 1.1), Vector3(2.3, 0.1, 0.6), Vector3(-2.1, 0.1, -2.0), Vector3(2.0, 0.1, -2.1), Vector3(1.9, 0.1, 2.3)]
-	for i in tier + 2:
-		_mound(kit, places[i], 1.3 - 0.08 * i, 3.0 + 0.45 * tier - 0.35 * (i % 3), i + 2)
-	_burrow(kit, Vector3(-0.1, 0.3, 2.15), 1.35, 1.6)
-	# Bones by the way in, of whatever they had.
-	for side: float in [-1.0, 1.0]:
-		for i in 2:
-			kit.cone(0.13, 1.7 - 0.4 * i, Vector3((1.05 + i * 0.5) * side - 0.1, 0.2, 2.9 + 0.2 * i), WHITE, Vector3(10, 0, 14 * side), 4)
-		_banner(kit, Vector3(3.1 * side - 0.3, 0, 3.0), 2.8 + 0.3 * tier, 0.8)
-	_banner(kit, Vector3(0.1, 5.6 + 1.25 * tier, -0.4), 1.8, 0.9)
-	return kit
-
-
 ## A lodge at one end, and butts to shoot at along the yard.
 func _archery_range(tier: int) -> Kit:
 	var kit := Kit.new()
@@ -2591,24 +2001,6 @@ func _stones(kit: Kit, count: int, fallen: bool, color: Color) -> void:
 			kit.box(Vector3(0.2, 0.7, 0.36), at + Vector3.UP * 0.9, CRYSTAL if not fallen else color.darkened(0.35), Vector3(4, angle, 0))
 
 
-func _shrine(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(1.75, 1.85, 0.25, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 8)
-	kit.cylinder(1.1, 1.25, 0.25, Vector3.UP * 0.25, STONE, Vector3.ZERO, 8)
-	_stones(kit, 6, false, STONE if tier == 1 else PALE_STONE)
-	var lift := 0.5 if tier == 1 else 1.3
-	if tier == 2:
-		kit.cylinder(0.5, 0.75, 0.9, Vector3.UP * 0.5, PALE_STONE, Vector3.ZERO, 6)
-		for i in 6:
-			var at := Vector3(0, 2.55, 1.45).rotated(Vector3.UP, TAU * (i + 0.5) / 6.0)
-			kit.box(Vector3(1.5, 0.28, 0.4), at, PALE_STONE.lightened(0.1), Vector3(0, 60.0 * (i + 0.5), 0))
-	kit.cylinder(0.42, 0.05, 1.5, Vector3.UP * lift, CRYSTAL, Vector3.ZERO, 5)
-	kit.cone(0.42, 1.6, Vector3.UP * (lift + 1.5), CRYSTAL.lightened(0.25), Vector3.ZERO, 5)
-	for side: float in [-1.0, 1.0]:
-		_banner(kit, Vector3(1.6 * side, 0, 1.6), 2.4, 0.7)
-	return kit
-
-
 func _forgotten_shrine() -> Kit:
 	var kit := Kit.new()
 	kit.cylinder(1.75, 1.85, 0.25, Vector3.ZERO, MOSSY_STONE.darkened(0.2), Vector3.ZERO, 8)
@@ -2642,370 +2034,6 @@ func _earthwork() -> Kit:
 	return kit
 
 
-func _lumber_yard() -> Kit:
-	var kit := Kit.new()
-	kit.box(Vector3(3.6, 0.15, 1.7), Vector3.ZERO, DARK_WOOD)
-	for x: float in [-1.7, -0.1]:
-		for z: float in [-0.75, 0.75]:
-			kit.box(Vector3(0.15, 1.3, 0.15), Vector3(x, 0, z), DARK_WOOD)
-	kit.box(Vector3(1.7, 1.1, 0.12), Vector3(-0.9, 0.1, -0.75), WOOD)
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-0.9, 0, 0)))
-	kit.roof(Vector3(1.9, 0.75, 2.0), Vector3.UP * 1.3, Kit.team(0.8))
-	kit.within(Transform3D.IDENTITY)
-	for row in 3:
-		for i in 3 - row:
-			kit.cylinder(0.2, 0.2, 1.4, Vector3(0.55 + 0.42 * i + 0.21 * row, 0.35 + 0.36 * row, 0.7), LIGHT_WOOD, Vector3(-90, 0, 0))
-	kit.box(Vector3(0.6, 0.55, 0.6), Vector3(-1.3, 0.15, 0.1), LIGHT_WOOD)
-	kit.cylinder(0.26, 0.24, 0.6, Vector3(-0.55, 0.15, 0.2), WOOD)
-	return kit
-
-
-## A window with light behind it.
-func _window(kit: Kit, at: Vector3, turn := 0.0) -> void:
-	kit.box(Vector3(0.42, 0.46, 0.08), at - Vector3.UP * 0.05, DARK_WOOD, Vector3(0, turn, 0))
-	kit.box(Vector3(0.3, 0.34, 0.12), at, EMBER, Vector3(0, turn, 0))
-
-
-## How the homes of each people look when several stand in a row: walls, their frame, the roof, how high it is, and
-## how wide the doors are.
-const ROWS: Dictionary[String, Array] = {
-	"vikingr_": [Color("5b4433"), WOOD, THATCH, 1.9, 0.6],
-	"elves_": [],
-	"dwarves_": [],
-	"orcs_": [],
-	"goblins_": [],
-}
-
-
-## Part of a duplex or a longhouse along x, one to each home, with its doors towards z. See [method _gateway] for
-## [param goes_on].
-func _row_house(people: String, tier: int, goes_on: int) -> Kit:
-	match people:
-		"goblins_": return _row_mounds(tier, goes_on)
-		"dwarves_": return _row_rocks(tier, goes_on)
-		"orcs_": return _row_huts(tier, goes_on)
-		"elves_": return _row_trees(tier, goes_on)
-	var kit := Kit.new()
-	var style := ROWS[people]
-	var high := 1.45 if tier == 1 else 2.35
-	var deep := 2.7
-	var left := -2.0 if goes_on & 1 else -1.7
-	var right := 2.0 if goes_on & 2 else 1.7
-	var wide := right - left
-	var middle := (left + right) / 2.0
-	kit.box(Vector3(wide, 0.3, deep + 0.25), Vector3(middle, 0, 0), DARK_STONE)
-	kit.box(Vector3(wide, high, deep), Vector3(middle, 0.1, 0), style[0])
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(middle, 0, 0)))
-	kit.roof(Vector3(deep + 0.8, style[3], wide + (0.3 if goes_on != 3 else 0.0)), Vector3.UP * (high + 0.1), style[2])
-	kit.within(Transform3D.IDENTITY)
-	kit.box(Vector3(wide, 0.12, 0.16), Vector3(middle, high + 0.02 + style[3], 0), style[1])
-	for z: float in [-1.0, 1.0]:
-		for x: float in [left, left + wide / 2.0, right]:
-			kit.box(Vector3(0.18, high, 0.18), Vector3(x, 0.1, z * deep / 2.0), style[1])
-		kit.box(Vector3(wide, 0.14, 0.12), Vector3(middle, high * 0.62 if tier == 1 else high * 0.5, z * (deep / 2.0 + 0.02)), style[1])
-	for side in 2:
-		if not goes_on & 1 << side:
-			_window(kit, Vector3(right if side else left, 0.7, 0), 90.0)
-			kit.box(Vector3(0.06, 0.5, 0.7), Vector3((right if side else left) + 0.02 * (side * 2 - 1), high - 0.15, 0), Kit.team(1.0))
-	var front := deep / 2.0
-	_door(kit, Vector3(-0.75, 0.1, front + 0.02), style[4], 1.0)
-	kit.box(Vector3(0.95, 0.1, 0.55), Vector3(-0.75, 1.26, front + 0.22), Kit.team(1.0), Vector3(18, 0, 0))
-	_window(kit, Vector3(0.75, 0.6, front))
-	_window(kit, Vector3(-0.75, 0.6, -front))
-	if tier == 2:
-		for x: float in [-0.75, 0.75]:
-			_window(kit, Vector3(x, 1.65, front))
-			_window(kit, Vector3(x, 1.65, -front))
-	kit.box(Vector3(0.45, high + 1.1 + style[3] * 0.6, 0.45), Vector3(0.95, 0.1, -0.6), DARK_STONE)
-	return kit
-
-
-## A low hall under a roof of turf.
-func _vikingr_house(tier: int) -> Kit:
-	var kit := Kit.new()
-	var size := Vector3(2.0, 0.9 + 0.3 * tier, 2.6 + 0.3 * tier)
-	kit.box(Vector3(size.z + 0.3, 0.25, size.x + 0.3), Vector3.ZERO, STONE)
-	kit.within(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO))
-	_hall(kit, size, Vector3.UP * 0.1, DARK_WOOD.lightened(0.1), THATCH, 1.3 + 0.2 * tier)
-	kit.within(Transform3D.IDENTITY)
-	_door(kit, Vector3(-0.45, 0.1, size.x / 2.0 + 0.02), 0.55, 0.85)
-	kit.cylinder(0.26, 0.26, 0.08, Vector3(0.35, 0.75, size.x / 2.0 + 0.06), Kit.team(1.15), Vector3(90, 0, 0), 8)
-	kit.cylinder(0.08, 0.08, 0.12, Vector3(0.35, 0.75, size.x / 2.0 + 0.08), STEEL, Vector3(90, 0, 0), 6)
-	_window(kit, Vector3(0.95, 0.5, size.x / 2.0))
-	kit.box(Vector3(0.4, 0.35, 0.4), Vector3(0.4, size.y + 1.1 + 0.2 * tier, 0), DARK_STONE)
-	return kit
-
-
-## A tree that was asked to grow hollow, with a door between its roots.
-func _elves_house(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(1.45, 1.6, 0.15, Vector3.ZERO, MOSSY_STONE, Vector3.ZERO, 10)
-	_hollow_tree(kit, Vector3(0, 0.05, -0.1), 0.88, 1.9 + 1.0 * (tier - 1), tier)
-	if tier == 2:
-		kit.cylinder(1.22, 0.95, 0.14, Vector3(0, 1.75, -0.1), PALE_STONE.lightened(0.1), Vector3.ZERO, 11)
-		kit.cylinder(1.24, 1.24, 0.09, Vector3(0, 2.1, -0.1), Kit.team(0.95), Vector3.ZERO, 11)
-		for i in 9:
-			kit.box(Vector3(0.05, 0.3, 0.05), Vector3(sin(TAU * i / 9.0) * 1.18, 1.85, cos(TAU * i / 9.0) * 1.18 - 0.1), WHITE)
-	return kit
-
-
-func _hollow_tree(kit: Kit, at: Vector3, girth: float, trunk: float, luck: int) -> void:
-	var bark := ELDER_BARK.darkened(0.04 * (luck % 3))
-	var leaves := Color("6f9a56")
-	kit.within(Transform3D(Basis.IDENTITY, at))
-	kit.cylinder(girth * 0.95, girth * 1.3, 0.6, Vector3.ZERO, bark.darkened(0.1), Vector3.ZERO, 9)
-	kit.cylinder(girth * 0.72, girth * 0.95, trunk - 0.5, Vector3.UP * 0.6, bark, Vector3(0, 20, 0), 9)
-	for i in 7:
-		var angle := TAU * (i + 0.5) / 7.0
-		if absf(angle_difference(angle, 0.0)) < 0.5:
-			continue
-		var out := Vector3(sin(angle), 0, cos(angle))
-		kit.rod(out * girth * 0.85 + Vector3.UP * 0.95, out * girth * 1.65 + Vector3.UP * 0.08, 0.17, bark.darkened(0.08), 5)
-	for i in 5:
-		var angle := TAU * i / 5.0 + luck
-		var out := Vector3(sin(angle), 0, cos(angle)) * girth
-		kit.rod(out * 0.5 + Vector3.UP * (trunk - 0.4), out * 1.0 + Vector3.UP * (trunk + 0.35), 0.13, bark, 5)
-		kit.ball(0.85 + 0.06 * (i % 2), out * 1.02 + Vector3.UP * (trunk + 0.05 + 0.18 * (i % 3)), leaves.darkened(0.07 * ((i + luck) % 3)), 0.8)
-	kit.ball(1.15, Vector3.UP * (trunk + 0.45), leaves.lightened(0.1), 0.95)
-	_door(kit, Vector3(0, 0.08, girth * 1.2), 0.5, 0.95)
-	for side: float in [-1.0, 1.0]:
-		kit.rod(Vector3(0.45 * side, 0, girth * 1.32), Vector3(0.32 * side, 1.0, girth * 1.15), 0.09, bark.lightened(0.1), 5)
-		kit.rod(Vector3(0.32 * side, 1.0, girth * 1.15), Vector3(0, 1.35, girth * 0.98), 0.08, bark.lightened(0.1), 5)
-		kit.box(Vector3(0.26, 0.38, 0.14), Vector3(0.62 * girth * side, 0.95 + 0.25 * (side + 1.0), 0.66 * girth), EMBER, Vector3(0, 43 * side, 0))
-		if trunk > 2.5:
-			kit.box(Vector3(0.24, 0.4, 0.14), Vector3(0.5 * girth * side, 2.25, 0.62 * girth), EMBER, Vector3(0, 40 * side, 0))
-	kit.box(Vector3(0.3, 0.55, 0.04), Vector3(0, 1.42, girth * 0.98), Kit.team(1.0), Vector3(-6, 0, 0))
-	kit.within(Transform3D.IDENTITY)
-
-
-## Trees that have grown together. What is between them is woven out of branches.
-func _row_trees(tier: int, goes_on: int) -> Kit:
-	var kit := Kit.new()
-	var left := -2.0 if goes_on & 1 else -1.6
-	var right := 2.0 if goes_on & 2 else 1.6
-	var wide := right - left
-	var middle := (left + right) / 2.0
-	var high := 1.35 if tier == 1 else 2.2
-	kit.box(Vector3(wide, 0.15, 2.8), Vector3(middle, 0, 0), MOSSY_STONE)
-	kit.box(Vector3(wide, high, 1.5), Vector3(middle, 0.1, -0.15), WHITE.darkened(0.06))
-	for i in 6:
-		var x := left + wide * i / 5.0
-		for z: float in [-0.92, 0.62]:
-			kit.rod(Vector3(x, 0.1, z), Vector3(clampf(x + (0.3 if i % 2 else -0.3), left, right), high + 0.15, z), 0.08, ELDER_BARK, 5)
-	kit.within(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(left, high, -0.15)))
-	kit.cylinder(0.98, 0.98, wide, Vector3.ZERO, Color("6f9a56").darkened(0.08), Vector3(0, 22.5, 0), 8)
-	kit.within(Transform3D.IDENTITY)
-	for x: float in [1.05, -1.4]:
-		kit.box(Vector3(0.3, 0.45, 0.1), Vector3(x, 0.65, 0.6), EMBER)
-		if tier == 2:
-			kit.box(Vector3(0.3, 0.45, 0.1), Vector3(x, 1.55, 0.6), EMBER)
-	_hollow_tree(kit, Vector3(-0.2, 0.05, -0.1), 0.8, high + 0.55, goes_on + tier)
-	return kit
-
-
-## A rock with a round door in it. The chimney gives away that somebody is at home.
-func _dwarves_house(tier: int) -> Kit:
-	var kit := Kit.new()
-	_crag(kit, Vector3(-0.1, 0, -0.35), 1.45, 1.7 + 0.8 * (tier - 1), 2)
-	_crag(kit, Vector3(0.95, 0, -0.55), 0.8, 1.2 + 0.5 * (tier - 1), 5)
-	_burrow_front(kit, Vector3(-0.1, 0, 0.95), tier)
-	_chimney(kit, Vector3(0.75, 0, -0.5), 2.3 + 0.9 * (tier - 1), 0.24)
-	if tier == 2:
-		kit.box(Vector3(0.8, 0.6, 0.6), Vector3(1.15, 0, 0.95), WOOD)
-		kit.ball(0.2, Vector3(1.0, 0.55, 0.95), ORE, 0.8)
-		kit.ball(0.2, Vector3(1.32, 0.55, 0.9), GOLD, 0.8)
-	return kit
-
-
-## Rock in steps, each turned against the one below. [param luck] makes each one different.
-func _crag(kit: Kit, at: Vector3, wide: float, high: float, luck: int, snow := false) -> void:
-	var rock := CRAG.lightened(0.025 * (luck % 3))
-	var steps := 4
-	var below := wide
-	for i in steps:
-		var next: float = wide * [0.84, 0.6, 0.32, 0.03][i]
-		var turned := mini(i, 2) # The peak goes on where the rock below it ends.
-		var aside := Vector3(sin(luck * 2.1 + turned * 1.7), 0, cos(luck * 1.3 + turned * 2.3)) * wide * 0.07 * turned
-		var color := rock.lightened(0.03 * ((i + luck) % 3)) if not snow or i < 3 else SNOW
-		kit.cylinder(next, below, high * [0.26, 0.26, 0.26, 0.22][i] + 0.04, at + aside + Vector3.UP * high * [0.0, 0.26, 0.52, 0.78][i], color, Vector3(0, luck * 37 + turned * 29, 0), 7)
-		below = next * 0.98
-	for i in 5:
-		var angle := TAU * i / 5.0 + luck
-		kit.box(Vector3(0.34, 0.3, 0.3) * wide * 0.7, at + Vector3(sin(angle), 0, cos(angle)) * wide * 0.92, rock.darkened(0.1 * (i % 2)), Vector3(8 * (i % 3), luck * 20 + i * 47, 10))
-
-
-## Cut stone in front of the rock, with a door like a wheel.
-func _burrow_front(kit: Kit, at: Vector3, tier: int) -> void:
-	kit.box(Vector3(1.75, 1.45, 0.5), at, STONE)
-	kit.box(Vector3(1.95, 0.2, 0.62), at + Vector3.UP * 1.45, PALE_STONE)
-	kit.box(Vector3(1.8, 0.1, 0.54), at + Vector3.UP * 1.3, Kit.team(1.0))
-	kit.cylinder(0.56, 0.56, 0.1, at + Vector3(-0.2, 0.65, 0.22), PALE_STONE, Vector3(90, 0, 0), 12)
-	kit.cylinder(0.46, 0.46, 0.12, at + Vector3(-0.2, 0.65, 0.24), DARK_WOOD, Vector3(90, 0, 0), 12)
-	kit.box(Vector3(0.9, 0.06, 0.04), at + Vector3(-0.2, 0.62, 0.36), DARK_IRON)
-	kit.ball(0.05, at + Vector3(0.08, 0.6, 0.38), GOLD, 1.0)
-	_window(kit, at + Vector3(0.6, 0.55, 0.25))
-	if tier == 2:
-		kit.box(Vector3(1.4, 0.95, 0.4), at + Vector3(0, 1.62, -0.2), STONE)
-		kit.box(Vector3(1.55, 0.16, 0.5), at + Vector3(0, 2.55, -0.2), PALE_STONE)
-		for x: float in [-0.35, 0.35]:
-			_window(kit, at + Vector3(x, 1.9, 0.0))
-
-
-func _chimney(kit: Kit, at: Vector3, high: float, wide: float) -> void:
-	kit.cylinder(wide * 0.8, wide, high, at, DARK_STONE.darkened(0.15), Vector3.ZERO, 7)
-	kit.cylinder(wide * 0.98, wide * 0.98, 0.14, at + Vector3.UP * high, IRON, Vector3.ZERO, 7)
-	kit.cylinder(wide * 0.6, wide * 0.6, 0.05, at + Vector3.UP * (high + 0.13), EMBER, Vector3.ZERO, 7)
-
-
-## A ridge with several doors.
-func _row_rocks(tier: int, goes_on: int) -> Kit:
-	var kit := Kit.new()
-	var left := -2.0 if goes_on & 1 else -1.5
-	var right := 2.0 if goes_on & 2 else 1.5
-	var high := 1.45 if tier == 1 else 2.35
-	kit.box(Vector3(right - left, 0.2, 2.8), Vector3((left + right) / 2.0, 0, 0), DARK_STONE)
-	kit.within(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(left, 0.1, -0.35)))
-	kit.cylinder(high if tier == 1 else 1.45, high if tier == 1 else 1.45, right - left, Vector3(0.0 if tier == 1 else -0.7, 0, 0), CRAG, Vector3(0, 22.5, 0), 8)
-	kit.within(Transform3D.IDENTITY)
-	_crag(kit, Vector3(-0.7, 0.05, -0.45), 1.15, high + 0.75, goes_on + 1)
-	_crag(kit, Vector3(0.85, 0.05, -0.5), 1.0, high + 0.35, goes_on + 4)
-	_burrow_front(kit, Vector3(-0.35, 0.05, 0.98), tier)
-	_chimney(kit, Vector3(0.95, 0, -0.45), high + 1.0, 0.24)
-	return kit
-
-
-## A squat round hut: rough logs, a domed roof of hides that is held down with bones, and tusks around the door.
-func _orcs_house(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(1.6, 1.7, 0.2, Vector3.ZERO, DARK_STONE, Vector3.ZERO, 9)
-	_hut(kit, Vector3(0, 0.1, -0.1), 1.38, 0.95 + 0.4 * (tier - 1), 1.15 + 0.15 * tier, tier)
-	if tier == 2:
-		kit.box(Vector3(0.1, 1.9, 0.1), Vector3(-1.45, 0, 1.0), DARK_WOOD)
-		kit.box(Vector3(0.05, 0.8, 0.6), Vector3(-1.45, 0.9, 0.68), Kit.team(0.95))
-		_horns(kit, Vector3(0, 2.75, -0.1), 0.16, 1.5)
-	return kit
-
-
-## [param luck] makes each one a little different.
-func _hut(kit: Kit, at: Vector3, radius: float, walls: float, dome: float, luck: int) -> void:
-	kit.cylinder(radius * 0.93, radius * 0.95, walls, at, CLAY.darkened(0.3), Vector3.ZERO, 12)
-	var logs := 14
-	for i in logs:
-		var angle := TAU * (i + 0.5) / logs
-		if absf(angle_difference(angle, 0.0)) < 0.36:
-			continue
-		kit.cylinder(0.1, 0.13, walls + 0.12 * ((i * 5 + luck) % 3), at + Vector3(sin(angle), 0, cos(angle)) * radius,
-				WOOD.darkened(0.08 * ((i + luck) % 3)), Vector3(cos(angle) * -4, 0, sin(angle) * 4), 5)
-	# Hides, one lapped over the next.
-	var hides := 9
-	for i in hides:
-		var hide := func(u: float, v: float) -> Vector3:
-			var turn := (u - 0.5) * TAU / hides * 1.12
-			var up := (1.0 - v) * PI / 2.0
-			var out := (radius + 0.32) * pow(cos(up), 0.8) + 0.05 * u - 0.07 * sin(PI * u) * v
-			return Vector3(sin(turn) * out, sin(up) * dome - 0.16 * v * sin(PI * u), cos(turn) * out)
-		kit.within(Transform3D(Basis(Vector3.UP, TAU * i / hides), at + Vector3.UP * walls))
-		kit.cloth(hide, 3, 5, LEATHER.lightened(0.08 + 0.1 * ((i * 4 + luck) % 4)), Vector3(0, 0.7, 1))
-	# Ribs over the roof keep the wind from taking it.
-	for i in 5:
-		var angle := TAU * (i + 0.5) / 5.0
-		kit.within(Transform3D(Basis(Vector3.UP, angle), at + Vector3.UP * walls))
-		var last := Vector3(0, dome + 0.12, 0.1)
-		for j in 3:
-			var up := PI / 2.0 * (1.0 - (j + 1) / 3.0)
-			var next := Vector3(0, sin(up) * dome + 0.05, cos(up) * (radius + 0.36))
-			kit.rod(last, next, 0.055, WHITE.darkened(0.12), 4)
-			last = next
-	kit.within(Transform3D(Basis.IDENTITY, at))
-	kit.cylinder(0.24, 0.3, 0.16, Vector3.UP * (walls + dome - 0.02), DARK_WOOD, Vector3.ZERO, 7)
-	kit.box(Vector3(0.9, 0.95, 0.5), Vector3(0, 0, radius - 0.12), DARK_WOOD)
-	kit.box(Vector3(0.6, 0.8, 0.06), Vector3(0, 0, radius + 0.13), HOLLOW)
-	kit.box(Vector3(1.05, 0.14, 0.62), Vector3(0, 0.93, radius - 0.08), WOOD)
-	kit.box(Vector3(0.3, 0.26, 0.26), Vector3(0, 1.05, radius + 0.1), WHITE)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.07, 0.07, 0.03), Vector3(0.07 * side, 1.18, radius + 0.24), HOLLOW)
-		kit.cone(0.1, 1.15, Vector3(0.6 * side, 0, radius + 0.16), WHITE, Vector3(0, 0, 15 * side), 5)
-		kit.box(Vector3(0.24, 0.45, 0.05), Vector3(radius * 0.72 * side, walls * 0.42, radius * 0.72), Kit.team(1.0), Vector3(0, 45 * side, 0))
-	kit.within(Transform3D.IDENTITY)
-
-
-## Huts that have grown into one, with a long roof of hides between them.
-func _row_huts(tier: int, goes_on: int) -> Kit:
-	var kit := Kit.new()
-	var left := -2.0 if goes_on & 1 else -1.6
-	var right := 2.0 if goes_on & 2 else 1.6
-	var wide := right - left
-	var middle := (left + right) / 2.0
-	var walls := 0.95 + 0.4 * (tier - 1)
-	kit.box(Vector3(wide, 0.2, 2.9), Vector3(middle, 0, 0), DARK_STONE)
-	kit.box(Vector3(wide, walls + 0.1, 1.9), Vector3(middle, 0.1, -0.1), CLAY.darkened(0.3))
-	var steps := 8
-	for i in steps:
-		var x := left + wide * (i + 0.5) / steps
-		for z: float in [-1.06, 0.86]:
-			kit.cylinder(0.11, 0.13, walls + 0.1, Vector3(x, 0.1, z), WOOD.darkened(0.08 * (i % 3)), Vector3.ZERO, 5)
-	for i in 4:
-		var hide := func(u: float, v: float) -> Vector3:
-			var around := (v - 0.5) * PI
-			return Vector3(left + wide * (i + u) / 4.0, walls + cos(around) * 0.95 - 0.06 * sin(PI * u), -0.1 + sin(around) * 1.25)
-		kit.cloth(hide, 3, 8, LEATHER.lightened(0.08 + 0.1 * (i * 3 % 4)), Vector3(0, 1, 0.2))
-	_hut(kit, Vector3(-0.35, 0.1, -0.05), 1.3, walls, 1.15 + 0.15 * tier, goes_on + tier)
-	return kit
-
-
-func _goblins_house(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.cylinder(1.25, 1.3, 0.2, Vector3.ZERO, CLAY.darkened(0.25), Vector3.ZERO, 10)
-	_mound(kit, Vector3(-0.1, 0.05, -0.15), 1.02, 2.2 if tier == 1 else 3.1, 3 + tier)
-	_mound(kit, Vector3(0.75, 0.05, 0.35), 0.5, 1.2 if tier == 1 else 1.9, 6)
-	if tier == 2:
-		_mound(kit, Vector3(-0.75, 0.05, -0.75), 0.48, 1.9, 9)
-	_burrow(kit, Vector3(-0.25, 0.1, 0.8), 0.52, 0.8)
-	kit.rod(Vector3(-1.05, 0, 0.95), Vector3(-1.15, 1.5, 0.95), 0.04, DARK_WOOD)
-	return kit.box(Vector3(0.05, 0.6, 0.45), Vector3(-1.13, 0.85, 0.72), Kit.team(1.0), Vector3(0, 0, 4))
-
-
-## Mounds that have grown into one another, one to each home. See [method _row_house].
-func _row_mounds(tier: int, goes_on: int) -> Kit:
-	var kit := Kit.new()
-	var left := -2.0 if goes_on & 1 else -1.6
-	var right := 2.0 if goes_on & 2 else 1.6
-	kit.box(Vector3(right - left, 0.25, 2.8), Vector3((left + right) / 2.0, 0, 0), CLAY.darkened(0.25))
-	# The ridge between them has to meet the one next door.
-	kit.within(Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(left, 0.1, 0)))
-	kit.cylinder(1.0, 1.0, right - left, Vector3.ZERO, CLAY.darkened(0.06), Vector3(0, 22.5, 0), 8)
-	kit.within(Transform3D.IDENTITY)
-	_mound(kit, Vector3(-0.65, 0.05, -0.1), 1.2, 2.5 if tier == 1 else 3.5, goes_on + 2)
-	_mound(kit, Vector3(0.85, 0.05, 0.05), 0.95, 1.9 if tier == 1 else 2.9, goes_on + 6)
-	_burrow(kit, Vector3(-0.65, 0.1, 1.1), 0.52, 0.8)
-	return kit.box(Vector3(0.45, 0.6, 0.05), Vector3(0.75, 0.75, 1.08), Kit.team(1.0), Vector3(-14, 0, 0))
-
-
-func _village(tier: int) -> Kit:
-	var kit := Kit.new()
-	var walls := LIGHT_WOOD if tier == 1 else PALE_STONE
-	var roof := THATCH if tier == 1 else SLATE
-	kit.box(Vector3(5.4, 0.3, 4.4), Vector3(0, 0, -0.4), DARK_STONE)
-	_hall(kit, Vector3(4.6, 1.9, 3.2), Vector3(0, 0.25, -0.6), walls, roof, 1.7)
-	# A bell tower.
-	kit.box(Vector3(1.2, 3.5 if tier == 1 else 4.3, 1.2), Vector3(-1.7, 0.25, 0.9), walls.darkened(0.1))
-	var top := 3.75 if tier == 1 else 4.55
-	for x: float in [-0.5, 0.5]:
-		for z: float in [-0.5, 0.5]:
-			kit.box(Vector3(0.14, 0.8, 0.14), Vector3(-1.7 + x, top, 0.9 + z), DARK_WOOD)
-	kit.cylinder(0.12, 0.26, 0.42, Vector3(-1.7, top + 0.25, 0.9), GOLD)
-	kit.cylinder(0.0, 1.05, 1.0, Vector3(-1.7, top + 0.8, 0.9), Kit.team(0.9), Vector3(0, 45, 0), 4)
-	_door(kit, Vector3(0.2, 0.3, 1.02), 0.8, 1.3)
-	_window(kit, Vector3(1.4, 1.1, 1.0))
-	_window(kit, Vector3(2.3, 1.1, -0.6), 90.0)
-	_window(kit, Vector3(-2.3, 1.1, -0.9), 90.0)
-	_banner(kit, Vector3(2.4, 0, 1.9), 3.2)
-	# A well on the green.
-	kit.cylinder(0.42, 0.42, 0.5, Vector3(1.0, 0, 2.2), STONE)
-	kit.cylinder(0.3, 0.3, 0.04, Vector3(1.0, 0.5, 2.2), HOLLOW)
-	return kit
-
-
 func _old_mine() -> Kit:
 	var kit := Kit.new()
 	kit.ball(1.9, Vector3(-0.6, -0.9, -0.5), DARK_STONE, 0.85)
@@ -3021,69 +2049,6 @@ func _old_mine() -> Kit:
 	for i in 4:
 		kit.cone(0.16, 0.5, Vector3(-1.6 + 0.9 * i, 0.9 + 0.3 * (i % 2), 0.3 - 0.2 * i), ORE, Vector3(25, 40 * i, 20), 4)
 	_banner(kit, Vector3(2.5, 0, 1.4), 2.4, 0.7)
-	return kit
-
-
-## A shaft into a heap of rock, with a wheel over it.
-func _mine(tier: int) -> Kit:
-	var kit := Kit.new()
-	kit.ball(1.5, Vector3(-0.2, -0.6, -0.7), DARK_STONE, 0.95)
-	kit.ball(0.9, Vector3(1.1, -0.3, -0.9), STONE, 0.8)
-	kit.box(Vector3(1.3, 1.25, 0.7), Vector3(-0.3, 0, 0.35), DARK_STONE)
-	_door(kit, Vector3(-0.3, 0, 0.7), 0.85, 1.05)
-	kit.box(Vector3(1.4, 0.18, 0.25), Vector3(-0.3, 1.2, 0.72), WOOD)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.06, 0.06, 1.1), Vector3(-0.3 + 0.2 * side, 0, 1.3), IRON)
-		kit.box(Vector3(0.12, 2.6 if tier == 1 else 3.6, 0.12), Vector3(-0.3 + 0.55 * side, 0.2, -0.3), DARK_WOOD, Vector3(0, 0, 7 * side))
-	kit.box(Vector3(1.0, 0.14, 0.14), Vector3(-0.3, 2.7 if tier == 1 else 3.7, -0.3), DARK_WOOD)
-	kit.cylinder(0.42, 0.42, 0.1, Vector3(-0.3, 2.4 if tier == 1 else 3.4, -0.24), LIGHT_WOOD, Vector3(90, 0, 0), 8)
-	kit.box(Vector3(0.6, 0.4, 0.5), Vector3(1.05, 0.15, 1.1), DARK_WOOD, Vector3(0, 25, 0))
-	kit.ball(0.27, Vector3(1.05, 0.5, 1.1), ORE, 0.7)
-	for i in 3:
-		kit.cone(0.14, 0.45, Vector3(-1.3 + 0.75 * i, 0.55 + 0.25 * (i % 2), -0.1 - 0.2 * i), ORE.lightened(0.15), Vector3(25, 40 * i, 20), 4)
-	if tier == 2:
-		kit.box(Vector3(1.1, 1.0, 1.0), Vector3(-1.2, 0, 1.1), WOOD)
-		kit.box(Vector3(1.3, 0.14, 1.2), Vector3(-1.2, 1.0, 1.1), SLATE)
-	_banner(kit, Vector3(1.65, 0, -0.2), 2.3, 0.6)
-	return kit
-
-
-## A shed at the water with a boat under its roof and a jetty along +z, which stands on posts.
-func _boathouse(tier: int) -> Kit:
-	var kit := Kit.new()
-	var roof := THATCH if tier == 1 else SLATE
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-2.4, -0.7, 1.0]:
-			kit.box(Vector3(0.22, 4.9, 0.22), Vector3(-0.9 + 1.55 * x, -2.4, z), DARK_WOOD)
-		kit.box(Vector3(0.12, 1.5, 3.4), Vector3(-0.9 + 1.55 * x, 0.6, -0.7), WOOD)
-	kit.box(Vector3(3.1, 3.0, 0.14), Vector3(-0.9, -0.5, -2.45), WOOD)
-	kit.box(Vector3(3.3, 0.7, 3.7), Vector3(-0.9, -0.45, -0.7), LIGHT_WOOD.darkened(0.15))
-	kit.roof(Vector3(4.0, 1.7, 4.4), Vector3(-0.9, 2.45, -0.7), roof)
-	kit.box(Vector3(0.9, 0.6, 0.06), Vector3(-0.9, 2.6, 1.45), Kit.team(1.1))
-	for i in 2:
-		kit.box(Vector3(0.8 - 0.35 * i, 0.3, 2.6 - 0.5 * i), Vector3(-0.9, 0.3 + 0.28 * i, -0.4), WOOD if i == 0 else Kit.team(0.8))
-	# The jetty.
-	for i in 11:
-		kit.box(Vector3(1.5, 0.12, 0.6), Vector3(1.6, 0.2, -1.3 + i * 0.66), LIGHT_WOOD if i % 2 == 0 else WOOD)
-	for i in 4:
-		for side: float in [-1.0, 1.0]:
-			kit.cylinder(0.1, 0.11, 3.6, Vector3(1.6 + 0.72 * side, -2.9, -1.2 + i * 2.1), DARK_WOOD, Vector3.ZERO, 5)
-	kit.box(Vector3(0.5, 0.5, 0.5), Vector3(1.9, 0.32, -0.6), LEATHER)
-	kit.cylinder(0.24, 0.24, 0.5, Vector3(1.3, 0.32, 0.5), LIGHT_WOOD, Vector3.ZERO, 7)
-	kit.cylinder(0.06, 0.06, 1.0, Vector3(2.32, 0.3, 5.1), DARK_WOOD, Vector3.ZERO, 4)
-	kit.box(Vector3(0.24, 0.3, 0.24), Vector3(2.32, 1.25, 5.1), EMBER)
-	# Nets hung up to dry.
-	for z: float in [-2.6, -1.6]:
-		kit.box(Vector3(0.09, 1.7, 0.09), Vector3(2.5, 0.2, z), DARK_WOOD)
-	kit.box(Vector3(0.05, 1.0, 1.0), Vector3(2.5, 0.8, -2.1), CLOTH.darkened(0.25))
-	if tier == 2:
-		# A crane, and the ribs of something large.
-		kit.box(Vector3(0.28, 5.4, 0.28), Vector3(0.95, -0.4, 1.7), DARK_WOOD)
-		kit.box(Vector3(0.2, 0.2, 3.2), Vector3(0.95, 4.7, 2.6), WOOD, Vector3(14, 0, 0))
-		kit.box(Vector3(0.05, 2.0, 0.05), Vector3(0.95, 3.0, 4.0), CLOTH)
-		kit.box(Vector3(0.6, 0.4, 0.9), Vector3(0.95, 2.6, 4.0), LIGHT_WOOD)
-		kit.box(Vector3(3.3, 0.9, 0.2), Vector3(-0.9, 0.2, -2.6), PALE_STONE)
-		_banner(kit, Vector3(-2.7, 0, 1.5), 4.2, 0.9)
 	return kit
 
 
@@ -3201,17 +2166,6 @@ func _campfire(kit: Kit) -> void:
 	kit.rod(Vector3(-0.82, 1.08, 0), Vector3(0.82, 1.08, 0), 0.028, WOOD)
 	kit.rod(Vector3(0, 0.95, 0), Vector3(0, 1.08, 0), 0.012, DARK_IRON, 3)
 	kit.cylinder(0.17, 0.12, 0.2, Vector3(0, 0.76, 0), DARK_IRON, Vector3.ZERO, 8)
-
-
-## A fire with a pot over it, two tents and logs to sit on.
-func _camp() -> Kit:
-	var kit := Kit.new()
-	_campfire(kit)
-	_tent(kit, Vector3(-1.25, 0, -0.85), 14, Vector3(1.45, 1.2, 1.7), Kit.team(0.95))
-	_tent(kit, Vector3(1.25, 0, -0.85), -16, Vector3(1.45, 1.15, 1.7), CANVAS)
-	kit.cylinder(0.14, 0.16, 1.1, Vector3(-0.55, 0.14, 1.25), WOOD, Vector3(0, 0, -90), 7)
-	kit.cylinder(0.12, 0.14, 0.9, Vector3(1.15, 0.12, 0.75), DARK_WOOD, Vector3(0, 60, -90), 7)
-	return kit
 
 
 ## Tents, a crane over a shaft, and whatever came up so far.
@@ -3462,34 +2416,6 @@ func _dig_pit() -> Kit:
 	return kit.box(Vector3(1.8, 0.14, 0.14), Vector3(0, 1.9, 3.35), WOOD)
 
 
-func _lodge() -> Kit:
-	var kit := Kit.new()
-	_hall(kit, Vector3(2.5, 1.4, 2.3), Vector3(-0.3, 0, -0.2), WOOD, THATCH.darkened(0.25), 1.5)
-	for i in 4:
-		kit.box(Vector3(2.62, 0.1, 2.42), Vector3(-0.3, 0.15 + 0.35 * i, -0.2), DARK_WOOD)
-	_door(kit, Vector3(-0.3, 0, 1.02), 0.7, 1.1)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.07, 0.6, 0.07), Vector3(-0.3 + 0.12 * side, 1.7, 1.05), WHITE, Vector3(0, 0, -35 * side))
-		kit.box(Vector3(0.08, 1.5, 0.08), Vector3(1.4, 0, 0.4 + 0.65 * side), DARK_WOOD)
-	kit.box(Vector3(0.08, 0.08, 1.5), Vector3(1.4, 1.4, 0.4), DARK_WOOD)
-	kit.box(Vector3(0.05, 0.9, 0.9), Vector3(1.4, 0.45, 0.4), FUR)
-	kit.cylinder(0.3, 0.3, 0.35, Vector3(1.2, 0, 1.45), LIGHT_WOOD)
-	_banner(kit, Vector3(-1.65, 0, 1.5), 2.4, 0.6)
-	return kit
-
-
-## Smaller than those that are ridden, with its head down. Doesn't move.
-func _grazing_horse(kit: Kit, coat: Color) -> void:
-	for side: float in [-1.0, 1.0]:
-		for end: float in [-0.4, 0.45]:
-			kit.box(Vector3(0.12, 0.62, 0.13), Vector3(0.14 * side, 0, end), coat.darkened(0.3))
-	kit.box(Vector3(0.4, 0.42, 1.15), Vector3(0, 0.56, 0.02), coat)
-	kit.box(Vector3(0.2, 0.6, 0.27), Vector3(0, 0.42, -0.78), coat, Vector3(42, 0, 0))
-	kit.box(Vector3(0.06, 0.55, 0.12), Vector3(0, 0.55, -0.72), HOLLOW, Vector3(42, 0, 0))
-	kit.box(Vector3(0.18, 0.2, 0.4), Vector3(0, 0.22, -0.98), coat.lightened(0.05), Vector3(-50, 0, 0))
-	kit.box(Vector3(0.09, 0.5, 0.1), Vector3(0, 0.42, 0.64), HOLLOW, Vector3(-12, 0, 0))
-
-
 ## One piece. The planks are at the origin's height and the posts go down into the water.
 func _bridge() -> Kit:
 	var kit := Kit.new()
@@ -3498,28 +2424,6 @@ func _bridge() -> Kit:
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(2.0, 0.22, 0.2), Vector3(0, -0.36, 0.7 * side), DARK_WOOD)
 		kit.box(Vector3(0.24, 3.0, 0.24), Vector3(0, -3.2, 0.7 * side), DARK_WOOD)
-	return kit
-
-
-func _watchtower(tier: int) -> Kit:
-	var kit := Kit.new()
-	if tier == 1:
-		for x: float in [-1.0, 1.0]:
-			for z: float in [-1.0, 1.0]:
-				kit.box(Vector3(0.16, 4.3, 0.16), Vector3(0.75 * x, 0, 0.75 * z), DARK_WOOD, Vector3(-4 * z, 0, 4 * x))
-		for i in 3:
-			kit.box(Vector3(1.5 - 0.12 * i, 0.12, 1.5 - 0.12 * i), Vector3.UP * (0.9 + 1.1 * i), WOOD)
-		kit.box(Vector3(1.75, 0.18, 1.75), Vector3.UP * 4.1, WOOD)
-	else:
-		kit.cylinder(0.72, 0.9, 4.1, Vector3.ZERO, STONE, Vector3.ZERO, 8)
-		kit.cylinder(1.0, 0.8, 0.35, Vector3.UP * 4.0, PALE_STONE, Vector3.ZERO, 8)
-		_door(kit, Vector3(0, 0, 0.82), 0.5, 1.0)
-	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(1.75, 0.45, 0.1), Vector3(0, 4.3, 0.82 * side), LIGHT_WOOD if tier == 1 else PALE_STONE)
-		kit.box(Vector3(0.1, 0.45, 1.75), Vector3(0.82 * side, 4.3, 0), LIGHT_WOOD if tier == 1 else PALE_STONE)
-		for z: float in [-1.0, 1.0]:
-			kit.box(Vector3(0.1, 1.2, 0.1), Vector3(0.75 * side, 4.3, 0.75 * z), DARK_WOOD)
-	kit.cylinder(0.0, 1.45, 1.2, Vector3.UP * 5.4, Kit.team(0.85), Vector3(0, 45, 0), 4)
 	return kit
 
 
@@ -3605,6 +2509,12 @@ func _stairs() -> Kit:
 func _gateway(goes_on: int) -> Kit:
 	var kit := Kit.new()
 	var top := RAMPART_TOP
+	# Flagstones through it, worn in the middle where carts go, with a kerb at each end: the foundation under a
+	# gateway stays below them (see Building._show).
+	kit.box(Vector3(4.0, 0.05, 4.0), Vector3.ZERO, STONE)
+	for z: float in [-1.0, 1.0]:
+		kit.box(Vector3(4.0, 0.08, 0.3), Vector3(0, 0, 1.85 * z), PALE_STONE)
+	kit.box(Vector3(1.1, 0.012, 3.4), Vector3(0, 0.05, 0), DARK_STONE)
 	kit.box(Vector3(4.0, 0.16, 4.0), Vector3.UP * (top - 0.16), PALE_STONE.darkened(0.12))
 	for i in 5:
 		kit.box(Vector3(4.0, 0.16, 0.22), Vector3(0, top - 0.3, -1.6 + 0.8 * i), DARK_WOOD)

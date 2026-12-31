@@ -43,4 +43,4 @@ rig = ExtResource("rig")
 weapon = &"bow"
 attack = SubResource("attack")
 cost = SubResource("cost")
-train_time = 8.0
+train_time = 14.0

@@ -9,6 +9,9 @@ signal landed(attack: AttackData, target: Health, at: Vector3)
 ## A captain struck somebody, and how. See [LedState].
 signal captain_hit(captain: Unit, target: Health, to_the_head: bool)
 signal parried(captain: Unit)
+## A captain's strong blow or bash threw somebody off balance, or somebody broke a captain's guard.
+signal staggered(captain: Unit, target: Unit, power: bool)
+signal guard_broken(captain: Unit)
 ## Somebody held up a weapon where a captain struck.
 signal warded_off(captain: Unit, by: Unit)
 ## Whoever led that squad in person died, and others are left.
@@ -21,7 +24,7 @@ signal blasted(at: Vector3, radius: float)
 signal winding_up(attacker: Unit, captain: Unit, seconds: float)
 ## A captain was hurt: by whom, or null, for which share of all health, and whether a raised weapon took part of it.
 signal captain_struck(captain: Unit, attacker: Unit, share: float, warded: bool)
-## A captain's blade touched something: where, and which part of a body it goes for.
+## A captain's blade touched something, or an arrow of theirs struck or landed: where, and which part of a body it goes for.
 signal contact(captain: Unit, at: Vector3, part: HurtBoxes.Part)
 ## A captain killed somebody by hand.
 signal captain_felled(captain: Unit, target: Unit)
@@ -52,6 +55,12 @@ const SHOT_DELAY := 0.06
 const GRAVITY := 9.8
 const FLIGHT := 4.0
 const SHAFT := 0.09
+## Arrows shot by hand stay where they stick in the ground or a wall for so many seconds, so many at most, and this deep.
+const STUCK_TIME := 25.0
+const MOST_STUCK := 48
+const STUCK_DEPTH := 0.15
+## How long the box that every projectile is drawn as is; see maps/match.tscn.
+const ARROW_LENGTH := 0.9
 ## The middle of a squad may be so much further away than the closest of its bodies.
 const BODY_REACH := 3.0
 const TO_THE_HEAD := 2.5
@@ -68,6 +77,20 @@ const SPLITS_SHIELDS := 2.0
 ## What is left of arrows for those this close to their siege tower.
 const TOWER_SHELTERS := 4.5
 const BEHIND_TOWER := 0.45
+## Between squads, so that a fight between two of a kind lasts most of a minute rather than seconds: every blow counts for
+## this much.
+const SQUAD_HARM := 0.25
+## Shots count for more: they land while the enemy is still on the way, and that time does not get any longer.
+const SQUAD_SHOT_HARM := 0.35
+## A shield wall catches this share of what comes at it from the front; loose, shields catch nothing the squad does not
+## already account for. Within so far of straight ahead counts as the front, and beyond so far as the back; between them
+## is the flank.
+const WALL_BLOCKS := 0.55
+const FRONT := 0.5
+const BACK := -0.5
+## What comes from the flank or from behind hurts this much more.
+const FLANKED := 1.15
+const FROM_BEHIND := 1.4
 
 
 class Projectile:
@@ -106,6 +129,8 @@ var _building_grid_version := -1
 var by_companion := false
 
 var _projectiles: Array[Projectile] = []
+## Arrows that stuck somewhere: how each lies, and how much longer, as [Transform3D, seconds].
+var _stuck: Array[Array] = []
 
 
 func setup(game: Match) -> void:
@@ -225,6 +250,8 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 			squad.struck = closest if closest > 0 else -1 # Whoever stands in their way falls first.
 		if striker:
 			multiplier *= DigSystem.bane(striker, struck, attack.kind)
+			if not led and not striker.led() and struck.data.attack != null: # Those who can't fight back go down quickly.
+				multiplier *= battle_share(striker, struck, attack)
 		if struck.hex:
 			multiplier *= 1.0 + struck.hex.frailty
 		var wear := attack.damage_against(target.armor) * multiplier * (CRUSHES_SHIELDS if attack.kind == AttackData.Kind.CRUSHING else SPLITS_SHIELDS if _splits_shields(striker) else 1.0)
@@ -252,6 +279,12 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_game.burials.captain_fell(target.entity as Unit)
 		(target.entity as Unit).lose_captain()
 		captain_fell.emit(target.entity as Unit)
+	if squad and not led:
+		var struck_unit := target.entity as Unit
+		if target.is_dead():
+			struck_unit.nerve.fell()
+		elif attacker:
+			struck_unit.nerve.struck(before - squad.alive, ahead_of(struck_unit, attacker.global_position))
 	if squad:
 		if attacker and not by_companion and squad.struck >= 0 and squad.alive < before:
 			captain_felled.emit(attacker, target.entity as Unit)
@@ -275,10 +308,34 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
 
 
+## What becomes of a blow of one squad at another: it counts for less than against buildings, so that fights last,
+## a shield wall catches much of what comes from the front, and the flank and the back are open.
+func battle_share(striker: Unit, struck: Unit, attack: AttackData) -> float:
+	var share := SQUAD_HARM if attack.projectile_speed <= 0.0 else SQUAD_SHOT_HARM
+	var ahead := ahead_of(struck, striker.global_position)
+	if ahead >= FRONT:
+		# Clubs, engines and spells go through.
+		if struck.walled and struck.has_shield() and attack.kind not in [AttackData.Kind.CRUSHING, AttackData.Kind.MAGIC] and not attack.siege:
+			share *= 1.0 - WALL_BLOCKS
+	elif ahead <= BACK:
+		share *= FROM_BEHIND
+	else:
+		share *= FLANKED
+	return share
+
+
+## How far in front of [param unit] that point is, from -1 right behind to 1 straight ahead.
+static func ahead_of(unit: Unit, point: Vector3) -> float:
+	var way := (point - unit.global_position) * Vector3(1, 0, 1)
+	if way.length() < 0.01:
+		return 1.0
+	return (-unit.global_basis.z * Vector3(1, 0, 1)).normalized().dot(way.normalized())
+
+
 ## Everybody hostile within [param reach] of [param target] but itself takes a blow of [param rider] too.
 func trample(rider: Unit, target: Health, reach: float, impact: float) -> void:
 	for unit in units_near(target.entity.global_position, reach):
-		if unit.health != target and are_enemies(unit.owner_id, rider.owner_id) and not unit.data.is_boat and not (unit.active and unit.active.braces):
+		if unit.health != target and are_enemies(unit.owner_id, rider.owner_id) and not unit.data.is_boat and not unit.braces():
 			hit(rider.data.attack, rider.entity_id, unit.health, rider.attacker.damage_multiplier * impact)
 
 
@@ -490,6 +547,7 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 		var captain := _game.entities.get_unit(projectile.attacker_id)
 		if captain:
 			captain_hit.emit(captain, hits.health, to_the_head)
+			contact.emit(captain, projectile.to, part)
 		var harm := projectile.multiplier * (TO_THE_HEAD * (CharacterSystem.EYE if _game.characters.has(projectile.owner_id, CharacterSystem.Skill.HUNTERS_EYE) else 1.0) if to_the_head else 1.0)
 		if to_the_head and not hits.has_helmet() and hits.data.max_health / hits.data.soldiers < THICK_SKULL:
 			var least := hits.health.maximum / hits.squad.alive + 0.01
@@ -504,11 +562,43 @@ func _fly(projectile: Projectile, delta: float) -> bool:
 			projectile.target_id = building.entity_id
 			hit(projectile.attack, projectile.attacker_id, building.health, projectile.multiplier)
 			_splash(projectile)
+			_stick(projectile, before, after)
+			_lands(projectile, after)
 			return true
-	if after.y <= _game.terrain.height_at(after.x, after.z) or (_game.terrain.is_indoors(after.x) and not _game.interiors.is_clear(before, after)):
+	var ground := _game.terrain.height_at(after.x, after.z)
+	if after.y <= ground or (_game.terrain.is_indoors(after.x) and not _game.interiors.is_clear(before, after)):
 		_splash(projectile)
+		if after.y <= ground and before.y > ground:
+			after = before.lerp(after, (before.y - ground) / (before.y - after.y))
+		_stick(projectile, before, after)
+		_lands(projectile, after)
 		return true
 	return projectile.time >= projectile.duration
+
+
+## Leaves an arrow where it struck, head first, as it flew.
+func _stick(projectile: Projectile, before: Vector3, after: Vector3) -> void:
+	if projectile.attack.kind != AttackData.Kind.ARROW or projectile.attack.pours or (after - before).length() < 0.001:
+		return
+	var way := (after - before).normalized()
+	if absf(way.y) > 0.99:
+		way = (way + Vector3(0.01, 0, 0)).normalized()
+	var lies := Transform3D(Basis.looking_at(way).scaled(Vector3.ONE * projectile.attack.projectile_scale), after - way * (ARROW_LENGTH / 2.0 * projectile.attack.projectile_scale - STUCK_DEPTH))
+	_stuck.append([lies, STUCK_TIME])
+	if _stuck.size() > MOST_STUCK:
+		_stuck.pop_front()
+
+
+## Where a shot of a captain's ends in a wall or the ground, for the grit it throws up; see [Impacts].
+func _lands(projectile: Projectile, at: Vector3) -> void:
+	var captain := _game.entities.get_unit(projectile.attacker_id)
+	if captain and projectile.attack.kind != AttackData.Kind.MAGIC:
+		contact.emit(captain, at, HurtBoxes.Part.BODY)
+
+
+## How many arrows stick somewhere now.
+func stuck_count() -> int:
+	return _stuck.size()
 
 
 ## Carries out a spell at [param at].
@@ -615,12 +705,23 @@ func _physics_process(delta: float) -> void:
 		else:
 			_splash(projectile)
 	_projectiles = flying
+	for each in _stuck.duplicate():
+		each[1] -= delta
+		if each[1] <= 0.0:
+			_stuck.erase(each)
+
+
+## Spells in the air, which [SpellEffects] draws rather than this. Only to look at.
+func spells_in_flight() -> Array[Projectile]:
+	return _projectiles.filter(func(projectile: Projectile) -> bool: return projectile.attack.kind == AttackData.Kind.MAGIC)
 
 
 func _process(_delta: float) -> void:
 	var ahead := Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
 	var count := 0
 	for projectile in _projectiles:
+		if projectile.attack.kind == AttackData.Kind.MAGIC:
+			continue
 		var at := projectile.position_at(projectile.time + ahead)
 		if not _game.fog.can_see(Match.LOCAL_PLAYER, at):
 			continue
@@ -632,5 +733,12 @@ func _process(_delta: float) -> void:
 		for i in mini(projectile.count, MAX_PROJECTILES - count):
 			var aside := Vector3(sin(i * 2.4), sin(i * 4.1) * 0.4, cos(i * 2.4)) * VOLLEY_SPREAD if i > 0 else Vector3.ZERO
 			multimesh.set_instance_transform(count, Transform3D(facing, at + aside))
+			count += 1
+	for each in _stuck:
+		if count >= MAX_PROJECTILES:
+			break
+		var lies: Transform3D = each[0]
+		if _game.fog.can_see(Match.LOCAL_PLAYER, lies.origin):
+			multimesh.set_instance_transform(count, lies)
 			count += 1
 	multimesh.visible_instance_count = count

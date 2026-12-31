@@ -28,6 +28,9 @@ PALETTE = {
 	"shingles": ("5e4c3b", "SHINGLES", False),
 	"hollow": ("1d1a18", "PLAIN", False),
 	"ember": ("ffb347", "PLAIN", False),
+	# Window glass: glows at night like ember, and model.gdshader leads and glazes it (it tells it by its green).
+	"window": ("ffc85a", "PLAIN", False),
+	"dark_iron": ("4b5157", "IRON", False),
 	"team": ("e6e6e6", "PLAIN", True),
 	"dark_team": ("b4b4b4", "PLAIN", True),
 	"team_cloth": ("e6e6e6", "CLOTH", True),
@@ -154,20 +157,39 @@ def party_wall(h, side, half_y, eave, slope, up):
 
 
 def window(h, x, y, z, facing, w=0.5, hgt=0.6, shutters=True):
-	"""A lit window in a wall facing -y (facing=-1) or +y, or along x when facing is 'x+'/'x-'."""
-	if facing in ("x+", "x-"):
-		s = 1.0 if facing == "x+" else -1.0
-		h.box((0.1, w + 0.16, hgt + 0.16), (x + s * 0.02, y, z), "timber", tag="frame")
-		h.box((0.12, w, hgt), (x + s * 0.03, y, z), "ember", tag="glass")
-		h.box((0.06, w + 0.3, 0.08), (x + s * 0.08, y, z - hgt / 2 - 0.1), "timber", tag="sill")
-		return
-	h.box((w + 0.16, 0.1, hgt + 0.16), (x, y + facing * 0.02, z), "timber", tag="frame")
-	h.box((w, 0.12, hgt), (x, y + facing * 0.03, z), "ember", tag="glass")
-	h.box((w + 0.12, 0.08, 0.04), (x, y + facing * 0.06, z), "timber", tag="mullion")
-	h.box((w + 0.3, 0.14, 0.08), (x, y + facing * 0.08, z - hgt / 2 - 0.1), "timber", tag="sill")
-	if shutters:
+	"""A lit window in a wall facing -y (facing=-1) or +y, or along x when facing is 'x+'/'x-': leaded glass set back in
+	a frame of jambs and a head under a lintel, a cross of mullion and transom, a sill with a drip, and plank shutters on
+	iron hinges."""
+	along_x = facing not in ("x+", "x-")
+	out = facing if along_x else (1.0 if facing == "x+" else -1.0)
+
+	def put(size, at, mat, tag):
+		"""size and at are (along the wall, out of it, up); out is from the wall's face."""
+		if along_x:
+			h.box((size[0], size[1], size[2]), (x + at[0], y + out * at[1], z + at[2]), mat, tag=tag)
+		else:
+			h.box((size[1], size[0], size[2]), (x + out * at[1], y + at[0], z + at[2]), mat, tag=tag)
+
+	put((w + 0.04, 0.08, hgt + 0.04), (0.0, -0.01, 0.0), "window", "glass")
+	put((w + 0.24, 0.12, 0.09), (0.0, 0.05, hgt / 2 + 0.045), "timber", "head")
+	for s in (-1.0, 1.0):
+		put((0.09, 0.12, hgt + 0.1), (s * (w / 2 + 0.045), 0.05, 0.0), "timber", "jamb")
+	put((w + 0.02, 0.05, 0.045), (0.0, 0.035, 0.0), "timber", "transom")
+	put((0.045, 0.05, hgt + 0.02), (0.0, 0.035, 0.0), "timber", "mullion")
+	put((w + 0.44, 0.16, 0.13), (0.0, 0.07, hgt / 2 + 0.16), "timber", "lintel")
+	put((w + 0.34, 0.17, 0.06), (0.0, 0.09, -hgt / 2 - 0.07), "timber", "sill")
+	put((w + 0.3, 0.03, 0.035), (0.0, 0.17, -hgt / 2 - 0.115), "timber", "drip")
+	# Windows on the ends have no room for shutters beside them.
+	if shutters and along_x:
+		board = (w / 2 + 0.04) / 2
 		for s in (-1.0, 1.0):
-			h.box((w / 2 + 0.02, 0.05, hgt + 0.06), (x + s * (w * 0.75 + 0.1), y + facing * 0.06, z), "team", tag="shutter")
+			middle = s * (w * 0.75 + 0.14)
+			for k in (-0.5, 0.5):
+				put((board - 0.012, 0.045, hgt + 0.06), (middle + k * board, 0.07, 0.0), "team", "shutter")
+			for zz in (-hgt * 0.3, hgt * 0.3):
+				put((board * 2, 0.025, 0.07), (middle, 0.1, zz), "timber", "ledge")
+				put((board * 1.6, 0.02, 0.03), (middle - s * board * 0.35, 0.115, zz), "dark_iron", "hinge")
+			put((0.03, 0.03, 0.03), (middle - s * board * 0.85, 0.12, -hgt * 0.3), "dark_iron", "pin")
 
 
 def door(h, x, y, facing, w, hgt, base, lintel="timber"):

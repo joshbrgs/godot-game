@@ -48,6 +48,8 @@ const LEAN := 0.3
 const RIGHT_HAND := &"hand_r"
 const LEFT_HAND := &"hand_l"
 const LEFT_FOREARM := &"lowerarm_l"
+## Seconds to lift a shield or lower it.
+const SHIELD_LIFT := 0.25
 const HEAD := &"Head"
 ## Where a grip sits in a fist, with what is held pointing out past the thumb. In a hand the fingers run along +y and
 ## the knuckles from the little finger to the forefinger along +z; the palm is towards -x on the right, +x on the left.
@@ -62,14 +64,33 @@ const THRUSTS: Dictionary[StringName, Transform3D] = {&"spear": Transform3D(Basi
 const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-0.09, 0.14, 0.0))
 ## Helmets face -z, and heads +z.
 const CAP := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+## Where a wolf's head (art/blender/people_parts.py) has its eyes, from the mannequin's.
+## Fangs and tusks come forward of a face from Blender, whose lips are fuller (in the parts' own space: forward is -z),
+## and what lies on the skin is lifted out from the middle of the head to its surface.
+const OUT_OF_THE_MOUTH: Array[StringName] = [&"fangs", &"tusks"]
+const FORWARD := Transform3D(Basis(), Vector3(0, 0, -0.009))
+const LIFTED := Transform3D(Basis(Vector3(1.07, 0, 0), Vector3(0, 1.07, 0), Vector3(0, 0, 1.08)), Vector3(0, 0.122, 0.006) * -0.07)
+const WOLF_EYES := Transform3D(Basis(Vector3(1.16, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)), Vector3(0, 0.0, -0.063))
 const PERSON := preload("res://shaders/person.gdshader")
 const SPIRIT := preload("res://shaders/spirit.gdshader")
 ## How high spirits float, in metres of their own size, and the colour of the mist off them.
 const HOVER := 0.22
 const WISP := Color(0.75, 0.9, 1.0)
-## The bone a cape hangs from, and its colour.
-const CHEST := &"spine_03"
-const CAPE := Color("24161d")
+## Parts of art/models/people on the body rather than the head, by the bone each moves with. They are made in the
+## skeleton's own space, in the rest pose.
+const BONED: Dictionary[StringName, StringName] = {&"cape": &"spine_03", &"collar": &"spine_03", &"mane": &"spine_03",
+	&"troll_lumps": &"spine_03", &"amulet": &"spine_03", &"satchel": &"spine_03", &"tail": &"pelvis", &"rags": &"pelvis",
+	&"pouch": &"pelvis", &"knife": &"pelvis"}
+## The last bone of each finger, which a werewolf's claws grow from.
+const CLAWED: Array[StringName] = [&"index_03_l", &"middle_03_l", &"ring_03_l", &"pinky_03_l", &"index_03_r",
+	&"middle_03_r", &"ring_03_r", &"pinky_03_r"]
+## Parts that are fur, in shaders/fur_part.gdshader.
+const FUR_PARTS: Array[StringName] = [&"wolf_head", &"mane", &"tail"]
+const SKIN_PART := preload("res://shaders/skin_part.gdshader")
+const FUR_PART := preload("res://shaders/fur_part.gdshader")
+## Parts in the colour of the skin (or fur), and in that of the cloak.
+const SKIN_PARTS: Array[StringName] = [&"ears", &"wolf_head", &"troll_brow", &"mane", &"tail"]
+const CLOAK_PARTS: Array[StringName] = [&"cape", &"collar"]
 const TORCHLIGHT := Color(1.0, 0.72, 0.42)
 ## Seconds between looks at what the captain holds.
 const CAPTAIN_CHECK := 0.25
@@ -93,6 +114,8 @@ static var _person: ShaderMaterial
 static var _regioned: Dictionary[Mesh, Mesh] = {}
 ## For hair, beards and scars, by colour, and for parts in their own colours (white).
 static var _tints: Dictionary[Color, StandardMaterial3D] = {}
+static var _furs: Dictionary[Color, ShaderMaterial] = {}
+static var _skins: Dictionary[float, ShaderMaterial] = {}
 static var _parts: Dictionary[StringName, Mesh] = {}
 static var _spirits: Dictionary[int, ShaderMaterial] = {}
 static var _puff: GradientTexture2D
@@ -305,6 +328,14 @@ func _make_bodies() -> void:
 	show_hidden(_hidden)
 
 
+## A copy of the first of them as they are dressed now, standing still, for a screen to show on its own; see [LootView].
+func portrait() -> Node3D:
+	# Made again rather than duplicated: what is held hangs from bones by attachments that don't duplicate.
+	var copy := _make_body(0)
+	_equip(copy)
+	return copy
+
+
 ## The one at [param index], in their own looks.
 func _make_body(index: int) -> Node3D:
 	var body := _data.rig.instantiate() as Node3D
@@ -333,6 +364,9 @@ func _make_body(index: int) -> Node3D:
 		var head := skeleton.find_bone(HEAD)
 		if head >= 0:
 			skeleton.set_bone_pose_scale(head, Vector3.ONE * _data.rig_head)
+	var lift := ShieldUp.new()
+	(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(lift)
+	body.set_meta(&"shield_up", lift)
 	return body
 
 
@@ -358,6 +392,7 @@ func _equip(body: Node3D) -> void:
 		var left := weapon in LEFT_HANDED
 		body.set_meta(&"held", _attach(skeleton, LEFT_HAND if left else RIGHT_HAND, weapon, _carried(weapon)))
 	var off_hand: StringName = arms[1] if arms else &""
+	var shielded := false
 	if arms and off_hand != Arms.SHIELD:
 		if off_hand != Arms.NOTHING and not _tool and ResourceLoader.exists(WEAPONS % off_hand):
 			var part := _attach(skeleton, LEFT_HAND, String(off_hand), LEFT_GRIP)
@@ -371,8 +406,10 @@ func _equip(body: Node3D) -> void:
 				part.add_child(flame)
 	elif (_shield or arms) and weapon not in LEFT_HANDED:
 		_attach(skeleton, LEFT_FOREARM, _shield if _shield else "shield", STRAP)
+		shielded = true
 	elif _data.rig_off_hand and not _tool and ResourceLoader.exists(WEAPONS % _data.rig_off_hand):
 		_attach(skeleton, LEFT_HAND, String(_data.rig_off_hand), LEFT_GRIP)
+	body.set_meta(&"shielded", shielded)
 	if _wears_helmet():
 		_attach(skeleton, HEAD, _helmet_model(), CAP)
 	if body.has_meta(&"look"):
@@ -403,7 +440,7 @@ static func _spirit_material(whole_body: bool) -> ShaderMaterial:
 static func _add_wisps(body: Node3D) -> void:
 	var wisps := GPUParticles3D.new()
 	wisps.name = "Wisps"
-	wisps.amount = 14
+	wisps.amount = 10
 	wisps.lifetime = 1.8
 	wisps.local_coords = false
 	wisps.position = Vector3(0, 0.55, 0)
@@ -419,14 +456,14 @@ static func _add_wisps(body: Node3D) -> void:
 	motion.scale_max = 1.3
 	var fade := Gradient.new()
 	fade.set_color(0, Color(WISP, 0.0))
-	fade.add_point(0.25, Color(WISP, 0.35))
+	fade.add_point(0.25, Color(WISP, 0.14))
 	fade.set_color(fade.get_point_count() - 1, Color(WISP, 0.0))
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	motion.color_ramp = ramp
 	wisps.process_material = motion
 	var puff := QuadMesh.new()
-	puff.size = Vector2(0.35, 0.5)
+	puff.size = Vector2(0.26, 0.36)
 	var look := StandardMaterial3D.new()
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -497,40 +534,69 @@ func _look_of(index: int) -> Features:
 func _dress_head(skeleton: Skeleton3D, look: Features) -> void:
 	var muzzled := &"wolf_head" in look.folk_parts
 	var visor := _helmet_model() == "helmet_great" and _wears_helmet()
-	if not muzzled and not visor:
+	var sculpted := look.face != &"" and not muzzled
+	if sculpted and not visor:
+		_attach_skin(skeleton, StringName("visage_" + look.face), look, CAP)
+		_attach_part(skeleton, StringName("eyes_" + look.face), _glow(look.eyes_glow) if look.eyes_glow.a > 0.0 else _tint(Color.WHITE), CAP)
+		_attach_part(skeleton, StringName("brows_" + look.face), _tint(look.hair_color), CAP)
+	elif not muzzled and not visor:
 		_attach_part(skeleton, &"face", _tint(Color.WHITE), CAP)
 		_attach_part(skeleton, &"brows", _tint(look.hair_color), CAP)
 		_attach_part(skeleton, &"nose", _tint(look.skin.darkened(0.06)), CAP)
-	if look.eyes_glow.a > 0.0:
-		_attach_part(skeleton, &"glow_eyes", _glow(look.eyes_glow), CAP)
+	if look.eyes_glow.a > 0.0 and not sculpted:
+		_attach_part(skeleton, &"glow_eyes", _glow(look.eyes_glow), CAP * WOLF_EYES if muzzled else CAP)
 	var hatted := look.headwear != &"" and not _head_covered()
 	if hatted:
 		_attach_part(skeleton, look.headwear, _tint(look.headwear_color), CAP)
 	if look.hair and (not _head_covered() and not hatted or look.hair == &"hair_braid"):
 		_attach_part(skeleton, look.hair, _tint(look.hair_color), CAP)
 	if look.beard:
-		_attach_part(skeleton, look.beard, _tint(look.hair_color), CAP)
-	for part in look.folk_parts:
-		if part == &"cape":
-			_attach_cape(skeleton, _tint(CAPE))
+		_attach_part(skeleton, look.beard, _tint(look.hair_color), CAP * LIFTED if sculpted else CAP)
+	for part in look.folk_parts + look.gear:
+		var tint := look.skin if part in SKIN_PARTS else look.cape_color if part in CLOAK_PARTS \
+				else look.shirt.darkened(0.35) if part == &"rags" else Color.WHITE
+		var material: Material = _fur(tint) if part in FUR_PARTS else _tint(tint)
+		if part in SKIN_PARTS and part not in FUR_PARTS and not BONED.has(part):
+			_attach_skin(skeleton, part, look, CAP * FORWARD if sculpted and part in OUT_OF_THE_MOUTH else CAP)
+		elif part == &"claws":
+			for bone in CLAWED:
+				_attach_part(skeleton, &"claw", _tint(Color.WHITE), Transform3D.IDENTITY, bone)
+		elif BONED.has(part):
+			_attach_boned(skeleton, part, material)
+		elif sculpted and part == &"fangs":
+			# Fangs made for that face, over its lower lip.
+			_attach_part(skeleton, StringName("fangs_" + look.face), _tint(Color.WHITE), CAP)
+		elif sculpted and part in OUT_OF_THE_MOUTH:
+			_attach_part(skeleton, part, material, CAP * FORWARD)
 		else:
-			_attach_part(skeleton, part, _tint(look.skin if part in [&"ears", &"wolf_head"] else Color.WHITE), CAP)
+			_attach_part(skeleton, part, material, CAP)
+	# A face from Blender stands further out than the mannequin's: what lies on the skin comes out with it.
+	var on_skin := CAP * LIFTED * CAP.inverse() if sculpted else Transform3D.IDENTITY
 	for scar in look.scars:
-		_attach_part(skeleton, &"scar", _tint(look.scar_color), scar)
+		_attach_part(skeleton, &"scar", _tint(look.scar_color), on_skin * scar)
 	if look.eyepatch:
-		_attach_part(skeleton, &"eyepatch", _tint(Color.WHITE), CAP)
+		_attach_part(skeleton, &"eyepatch", _tint(Color.WHITE), on_skin * CAP)
 	if look.circlet and not _wears_helmet():
 		# Over a hood or a coif, a little wider.
 		var over := Transform3D(Basis.from_scale(Vector3.ONE * (1.14 if _head_covered() else 1.0)), Vector3.ZERO)
 		_attach_part(skeleton, &"circlet", _tint(Color.WHITE), CAP * over)
 
 
-## Hung from the chest; the cape is made in the skeleton's own space, so it is put where that bone is not.
-func _attach_cape(skeleton: Skeleton3D, material: Material) -> void:
-	var chest := skeleton.find_bone(CHEST)
-	if chest < 0:
-		return
-	_attach_part(skeleton, &"cape", material, skeleton.get_bone_global_rest(chest).affine_inverse(), CHEST)
+## Parts made in the skeleton's own space (see [constant BONED]) are put where their bone is not, to move with it.
+func _attach_boned(skeleton: Skeleton3D, part: StringName, material: Material) -> void:
+	var bone := skeleton.find_bone(BONED[part])
+	if bone >= 0:
+		_attach_part(skeleton, part, material, skeleton.get_bone_global_rest(bone).affine_inverse(), BONED[part])
+
+
+## A coat of fur in this colour.
+static func _fur(color: Color) -> ShaderMaterial:
+	if not _furs.has(color):
+		var coat := ShaderMaterial.new()
+		coat.shader = FUR_PART
+		coat.set_shader_parameter(&"coat", color)
+		_furs[color] = coat
+	return _furs[color]
 
 
 ## Unlit, in a light of its own: shining eyes.
@@ -548,13 +614,28 @@ static func _glow(color: Color) -> StandardMaterial3D:
 	return _tints[key]
 
 
-func _attach_part(skeleton: Skeleton3D, part: StringName, material: Material, where: Transform3D, bone := HEAD) -> void:
+func _attach_part(skeleton: Skeleton3D, part: StringName, material: Material, where: Transform3D, bone := HEAD) -> MeshInstance3D:
 	if not _parts.has(part):
 		_parts[part] = load(Features.PARTS % part) as Mesh
 	var shown := MeshInstance3D.new()
 	shown.mesh = _parts[part]
 	shown.material_override = material
 	_attach_node(skeleton, bone, shown, where)
+	return shown
+
+
+## A part of skin (a face from Blender, ears, a troll's brow), lit as the skin of the body is and in the same colour,
+## given the same way; see shaders/skin_part.gdshader.
+func _attach_skin(skeleton: Skeleton3D, part: StringName, look: Features, where: Transform3D, bone := HEAD) -> void:
+	var grime := snappedf(look.grime, 0.05)
+	if not _skins.has(grime):
+		var made := ShaderMaterial.new()
+		made.shader = SKIN_PART
+		made.set_shader_parameter(&"grime", grime)
+		_skins[grime] = made
+	var shown := _attach_part(skeleton, part, _skins[grime], where, bone)
+	if is_instance_valid(shown):
+		shown.set_instance_shader_parameter(&"skin", look.skin)
 
 
 ## Vertex colours times [param color]: white parts take it, coloured ones keep their own under white.
@@ -765,8 +846,16 @@ func _follow(delta: float) -> void:
 			if one.blow >= 0.0 and not _striking[i]:
 				_play_strike(i)
 			_striking[i] = int(one.blow >= 0.0)
+		elif _squad.clash_of(i):
+			var clash := _squad.clash_of(i)
+			looping = _looped_animation(speed, _squad.is_walking() or clash.pace > STANDS, true)
+			if clash.blow >= 0.0 and not _striking[i]:
+				_play_strike(i)
+			_striking[i] = int(clash.blow >= 0.0)
 		var player := _players[i]
-		_grip(body, _busy[i] > 0.0 and player.current_animation == _strike())
+		var striking := _busy[i] > 0.0 and player.current_animation == _strike()
+		_lift_shield(body, i, striking, looping, delta)
+		_grip(body, striking)
 		if _busy[i] > 0.0:
 			_busy[i] -= delta
 			if _busy[i] > 0.0:
@@ -774,6 +863,24 @@ func _follow(delta: float) -> void:
 		if player.current_animation != looping:
 			player.play(looping, BLEND)
 		player.speed_scale = _pace_of(looping, speed, size * _fit * _data.rig_build.y)
+
+
+## How far that one's shield is up, from 0 to 1.
+func shield_lift(index: int) -> float:
+	var lift := _bodies[index].get_meta(&"shield_up", null) as ShieldUp if index < _bodies.size() else null
+	return lift.amount if lift else 0.0
+
+
+## Shield up in a wall, and in a fight between blows; down otherwise.
+func _lift_shield(body: Node3D, index: int, striking: bool, looping: StringName, delta: float) -> void:
+	var lift := body.get_meta(&"shield_up", null) as ShieldUp
+	if lift == null:
+		return
+	var up := 0.0
+	if body.get_meta(&"shielded", false) and not striking and index < _squad.alive and not (index == 0 and _squad.company()):
+		var fighting: bool = looping == (STANCES[_data.weapon][0] if STANCES.has(_data.weapon) else &"Sword_Idle")
+		up = 1.0 if _squad.braces() or fighting else 0.0
+	lift.amount = move_toward(lift.amount, up, delta / SHIELD_LIFT)
 
 
 func _looped_animation(speed: float, walking: bool, fighting: bool) -> StringName:

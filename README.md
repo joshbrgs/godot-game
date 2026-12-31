@@ -20,7 +20,8 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Move, attack, gather, help build | Right-click | X |
 | Attack-move (fight on the way) | F, or its button and then a click | RT |
 | Add to selection / queue orders | Shift | LT |
-| Build menu (with a worker or caravan, or soldiers for a camp) | B or the buttons, `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
+| Build menu: always there from above, folded away with its heading; with no worker chosen, free workers go and build it, the first planned first; with a building chosen, its Build tab | B or the buttons, or drag a building onto the land; `[` `]`, R to rotate | Y, D-pad left/right, up to rotate |
+| Jobs: put a free worker on wood, ore, fields or hunting, or take one off | − and + in the Jobs panel above the build menu | |
 | Train or upgrade (with a building) | B or the buttons, `[` `]` to choose, X to cancel | Y, D-pad left/right, down to cancel |
 | Turn / move a building that stands | R / Shift+R, or its buttons | D-pad up / LT + D-pad up |
 | Rally point (with a building) | Right-click | X |
@@ -43,6 +44,10 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
 | Control groups | Ctrl+0-9, 0-9 | |
+| All of one kind: army, foot, shields, archers, horse, siege (Shift adds) | Alt+1-6, or the troop buttons | |
+| Formation: block, line, wedge, column, loose, shield wall | Alt+Q W E R T Y, or the buttons | |
+| Your own formations: use / save how the selected stand | Alt+7-0 / Ctrl+Alt+7-0, or click / Ctrl-click 1-4 | |
+| Army orders: charge, hold, advance, fall back | The Orders buttons; the bar folds away with its heading | |
 
 In first person:
 
@@ -139,7 +144,13 @@ build or manage anything from there.
 
 - **Your squad** stays on the field, and comes when you call.
 - **Blades** hit [what they touch](#hit-boxes-and-hurt-boxes), nearly three times as hard when drawn all the way back. **Arrows and spells** fly where you
-  aim them, arrows drop on the way. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
+  aim them, arrows drop on the way.
+- **A bow** is drawn like a real one: the string comes back in a V and the arrow slides back along the bow until its head rests on your hand,
+  so the arrow is how you see the draw; there is no meter. The view narrows a little at a full draw. A hardly drawn arrow flops out and
+  falls short; a full one flies fast and far, and still drops. Hold a full draw more than two seconds and your arms begin to shake and the
+  aim wanders; ease off or let go. Letting go kicks the view back a little. Arrows stay stuck where they land for a while.
+- **Whoever you hit** shows at the top of the view, with their name and what is left of them: red for their health, pale for what the
+  blow just took, which drains away. It fades out a few seconds after the last hit. A hit to the **head** does two and a half times the harm, and kills a soldier without a helmet at
   once, however weak the shot. Part of every blow on your squad is meant for you: the bar with your name shows how you are. Trolls and lords are too tough for that. You carry 24 arrows; keeps, walls and camps refill them.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
@@ -199,6 +210,12 @@ under [Your squad](#your-squad). `PartySystem` takes squads apart and puts them 
   on the wrong one hardly anything. A shield covers every side. "Blocks without a shield: Every side a little" in the settings does without all this.
 - **They do the same.** Between two blows, whoever faces you holds a weapon up on one side, shown as a pale blue bar. Blows from there lose two thirds
   of their force, unless they come from a maul or great axe drawn all the way. They tend to guard where you struck last, so change sides. While they raise a weapon they are open.
+- **They see blows coming.** As you swing, a third of them read the side in time and hold their weapon up there, more than half
+  behind a shield. A third step back from a strong blow instead.
+- **Footwork.** Against a captain alone, after each blow they step back, bide their time for a moment and circle you at the edge of their reach,
+  turning now and then, and step in again when they are ready. Badly hurt, they keep further off and wait twice as long.
+  Those told to hold their ground stand still. Fights alone are short, as in Mount & Blade: each foe that reaches you takes about a
+  fifth of your health a blow, and no more than two of a squad come at you at once.
 
 `Swing.Side` is always as the captain sees it. `Attacker` chooses for soldiers, and `BlowCommand` and `SteerCommand` carry the captain's.
 
@@ -266,16 +283,47 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 
 ### How a fight feels
 
+- **Squads fight man to man.** When two squads meet they stand in two ranks facing each other. The front rank steps out to a foe
+  each, faces him and strikes in its own time, shields up between blows, while the rear rank waits behind. A shield wall stays
+  shoulder to shoulder with shields raised instead of stepping out. Whoever is struck gives ground, a shield wall less, and wins it
+  back slowly, so the line bends where the blows fall.
+- **Running blows land harder.** On foot, every metre a second that you close on whoever you hit adds 8% to the blow, up to 40%;
+  backing away takes up to 15% off. On horseback the gallop counts instead. It is only for the eye: the squad still deals one blow and
+  shares one pool of health.
 - **You see blows coming.** Whoever strikes at a captain by hand raises the weapon for up to 0.6 seconds first, and an arc around the aim
   shows from where. Raise your own just then to parry, or step out of reach. Going backwards is slow, so you can't back away for ever.
-- **Hits show.** Whoever is struck flinches and flashes, your weapon stops in him for a moment, and the view jolts. A red mark
-  means that he is dead. A red arc shows who hurt you.
+- **Hits show.** Whoever is struck flinches and flashes, your weapon stops in him for a moment, the world holds still for a
+  heartbeat, and the view jolts. Blood flies from flesh, sparks from a weapon or shield held up against you, and grit from walls.
+  A red mark means that he is dead. A red arc shows who hurt you.
+- **Stamina**, the gold bar above your health, shows while some is gone: 100, and 10 more for each point of Vigour. It comes back
+  quickly once you have spent none for a second. Running costs a little, warding off a blow costs some (less behind a shield),
+  and a strong blow or a bash costs more. Run out and the bar flickers: you only walk and can't strike hard until it is back to 30,
+  and the next blow you ward off breaks your guard, lets half of it through and staggers you.
+- **Strong blows**: draw a blade all the way. With the stamina for it (more for heavy weapons) it hits harder and throws whoever it
+  meets off balance, stopping a blow they were raising and pushing a lone foe back. Without it the weapon stops short of a full draw.
+- **Bash**: strike while you ward off, to push whoever is in front with your shield or hilt. It hurts a little, stops the blow they
+  are raising and staggers them for a second.
 - **The dead fall over** and lie there for a while, seen from above as well.
 - You can draw, or let go, up to 0.3 seconds before the weapon is ready. The blow then comes as soon as it is.
 - "Shake and rumble" in the settings turns off the jolts and the gamepad's rumble.
 
 Units that fight each other from above strike as they always did. `Attacker` winds up, `Reactions` draws flinches and bodies, and `Captain`
 does the rest.
+
+## Battles between squads
+
+Fights between squads last: two squads of a kind take most of a minute, and most fights end with one side running
+rather than dead to the last man.
+
+- Shots count for more than blows, since they land while the enemy is still coming.
+- **A shield wall catches blows from the front**: 55% of each blade or arrow. Clubs, engines and spells go
+  through it.
+- **Flanks and backs are open.** Blows from the side hurt 15% more, and from behind 40% more. Nothing is caught there.
+- **Nerve.** Every squad has some. Losing men wears it down, so do blows from the flank or from behind, and so does
+  seeing a squad of theirs nearby wiped out or running. A captain or lord of theirs within 20 m halves what they lose.
+  Low on nerve they **waver**, and when it is gone, with half of them fallen, they **flee**: they run from the enemy and ignore orders. Once
+  nobody is after them they catch their breath and **rally**, and stay on the defensive until given an order. The dead, conjured things, engines, boats and lords
+  never run.
 
 ## Traps
 
@@ -294,6 +342,34 @@ a log full of spikes hanging above.
 Squads on foot can sneak (C). They are slower, but others only see them from 10 m away, or 4.5 m among trees, and from closer still
 at night. The first blow out of hiding hits twice as hard. Striking or being hit ends it. Those who follow a captain sneak along.
 The rules are the same for everybody, but the computer doesn't sneak yet.
+
+## Commanding an army
+
+From above, the bar over the selection picks troops by kind and sets how they stand. A formation is used for every
+move the selected make afterwards, and pressing it makes them form up where they are, facing the way they face.
+
+- **Block** is how squads have always gone together. Mixed kinds still arrange themselves: foot in front, archers
+  behind them, horse on the wings, engines at the back. **Line** puts everyone who fights up close in one long rank.
+  **Wedge** leads with a point, **column** marches two abreast, **loose** spreads out against arrows.
+- **Shield wall**: squads with shields close up in front and lock them. Until their next order they take as little
+  from arrows and blades as the Shield Wall ability gives, charges break on them, and they move at half speed.
+- Squads keep their place in a formation: pushed out of it, or back from chasing someone, they return to it.
+- **Orders**, as in a field battle: **charge** sends the chosen at the nearest enemy, fighting whoever they meet;
+  **hold** keeps them where they stand without chasing anyone; **advance** and **fall back** move them 15 m along
+  their front, keeping the formation. The whole bar folds down to its heading.
+- **Your own**: arrange some squads as you like, select them and Ctrl-click a slot (1 to 4). Clicking the slot later
+  puts any selection into that shape, each squad where one of its kind stood. Saved shapes stay between matches.
+
+## Workers and their jobs
+
+Nobody takes up a job unasked. The Jobs panel above the build menu shows how many chop **wood**, dig **ore**, work
+the **fields** of a mill and **hunt** from a lodge. + puts the nearest free worker on that job, at a mine, mill or
+lodge with room, or for wood near a lumber yard or the keep; − takes one off again.
+
+Workers without a job are free, and the free put up what is planned, like a queue: the first building planned gets
+its hands first, two at a time, then the next. Drag a building off the build menu onto the land to plan it, or
+place several one after the other. A worker with a job who was sent to build goes back to the job afterwards; a
+free one waits for the next plan. Hunting lodges take hunters now, like mines and mills take workers.
 
 ## Looking after an army
 
@@ -435,6 +511,13 @@ They live by rules of their own, each a switch in `Faction` that any other peopl
 - **The land dies** around their keeps (`blights_land`). The grass browns and dries up, further out with each day, and no wheat grows there. It recovers slowly
   once they are gone (`Blight`).
 - **Cruelty impresses them**, and the Orcs as well (`is_cruel`); see [below](#a-name-for-cruelty).
+
+## Pace
+
+An economy takes time to build. Everyone starts with 120 gold, 100 wood, 100 food and 25 ore, and gets 0.3 gold a
+second on top of what they earn. A house takes about 20 seconds for one worker, a barracks 35 and a keep 70; walls,
+stairs, earthworks and bridges go up faster, piece by piece. Soldiers take about twice as long to train as before,
+and the second and third tiers of a building cost half as much again.
 
 ## Starting out: caravans
 
@@ -830,9 +913,35 @@ market, tables by the tavern, training dummies by the barracks and paddocks by t
 town around a keep or village is. Past five buildings a town digs a well, past six it puts up signposts where roads
 meet, past nine torches along its roads, and past twelve banners around the keep. They are only for looks, and give
 way to whatever is built where they stand. Smithies get a forge, an anvil and a grindstone, and barracks and keeps armour
-stands, sword racks and barrels of arrows. Inside, the great hall has fireplaces either side of the door, chandeliers
-over the tables and armour between the pillars, and the taproom a stone fireplace, a keg rack, a shelf of goods and hams
-hung over the counter (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
+stands, sword racks and barrels of arrows. Villages raise rune stones and dig troughs, stables get a trough, shrines
+stand among rune stones and boathouses hang fish to dry. Homes get chopping blocks and beehives, mills, mines and
+lumber yards wheelbarrows, and lodges hides stretched on frames. Homes and halls have a lantern post by the door.
+
+**Up close**, windows are leaded: small diamonds of crown glass in lead, set back in a frame under a lintel, that
+reflect the sky by day, each pane a little differently, and let the light through at night but not the lead
+(`model.gdshader`, which knows window glass by its colour). In person the nearest shadow map covers only a few metres,
+so that sills, beams and the edges of thatch cast shadows of their own, and with the most effects the sun is a disc and
+shadows soften as they fall. Wood has rings that swerve round knots, splits along the grain and nailed joints, and
+thatch is single straws, lit along one side, some grey with age, with their cut ends showing at the foot of each row.
+
+**At night** the towns are lit (`NightLights`): torches, fire bowls, forges, the lanterns by the doors and those over
+the doors in the walls give real light that flickers, on the ground and the walls and whoever walks past, while windows
+glow. Only the 24 nearest the camera shine, and the 4 nearest of those cast shadows. In the lost mine some of the
+lanterns on the walls still burn, and daylight comes in at the door of every delve.
+
+Inside, the great hall has fireplaces either side of the door, chandeliers
+over the tables and armour between the pillars, a war table with a map and figures for armies, and braziers either
+side of the high seat. The taproom has a stone fireplace with a stew pot and a stack of firewood, a keg rack, a shelf of
+goods, hams hung over the counter, tankards, bread, a cut cheese and a small keg along it, and a round table with stools
+in the middle (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
+
+The old friends who may help an outlaw wait at camps of their own: a tent, a fire with a pot, logs to sit on and packs,
+and beside it what they offer: a covered wagon and harness, a scout's lean-to with a map pinned to a board, or more
+tents, a rack of spears and shields and a banner, with two of those who would come back already at the fire. Where one
+is told that one's old colours still hang inside the tent, they do (`OutlawSystem.CAMP_OF`).
+
+Gateways have floors: flagstones through the gap in a rampart, logs laid across a timber gate and setts between kerbs
+under a stone one, and the foundation under a gateway is sunk below the ground so that it doesn't cover them.
 
 Any building but keeps, walls and the like can be **turned and moved** (`MoveBuildingCommand`). Turning on the spot is free. Moving costs 30% of its wood, and
 workers have to do half of the work again; its upgrades stay.
@@ -955,7 +1064,10 @@ and the blocks come back further out, on horseback and in another shape. A unit 
 glTF scene with a skeleton and animations. The units of the line on foot (swords, axes, hammers, spears and bows) have
 one, and so does the Worker: the mannequin of Quaternius's Universal Animation Library (CC0, in
 `art/people/animations/ual`). Mages, menders, sappers and the undead are still blocks. It carries the weapons of
-`art/models/weapons`, made by `build_models.gd`: the weapon of its kind in the right hand (a bow in the left), a shield
+`art/models/weapons`: the blades, axes, hammers, spears, staffs, clubs, torches and bows are shaped in Blender
+(`art/blender/weapons.py`, with fullered lens-shaped blades, wrapped grips, wheel pommels and bearded axe heads, baked
+by `tools/bake_weapons.gd`), and shields and helmets by `build_models.gd`, which also puts the Blender weapons into the
+first-person hands. The weapon of its kind goes in the right hand (a bow in the left), a shield
 on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite, or the
 legionary's tower, instead of the round shield), `rig_off_hand` (a second weapon, struck with by turns in a mirrored
 blow), and `rig_build` and `rig_head`: orcs are tall and broad, dwarves short and broad, goblins small with big heads.
@@ -982,6 +1094,24 @@ that floats, fading below the knees and trailing mist (`rig_spirit`, shaders/spi
 king (crowned, `rig_crowned`) are grey-blue undead in barrow mail; trolls are huge and bare with tusks and a club
 (`rig_weapon`, which changes what the body holds and nothing else); vampires are pallid, fanged and caped; werewolves
 are furred all over with a wolf's head and fight with their hands. All of them have eyes that shine.
+Werewolves also have a mane, a tail and claws on every finger, trolls a heavy brow, a hooked nose and stone grown into
+their shoulders, vampires a tall collar and a pendant, and the dead hollow eyes, bared teeth and rags at the waist.
+Villagers carry pouches, knives and satchels, soldiers now and then a pouch or a knife, and most lords wear a cloak in
+good cloth. The wolf's head and the troll's face are shaped in Blender (art/blender/people_parts.py, baked by
+tools/bake_people_parts.gd); the rest are put together by tools/build_people.gd, some of them hung from bones other than
+the head, and then rounded off in Blender: art/blender/smooth_parts.py welds each piece, bevels its edges and subdivides
+it, so noses, brows, hats, beards and pouches have soft edges rather than blocky ones. Faces are sculpted in Blender too (art/blender/faces.py): a brow
+ridge, deep sockets with lids and eyes set in them, a nose with a bridge and nostrils, cheekbones, lips and a chin, in
+four builds (plain, sharp, broad and the old face with lines and hollow cheeks) that each folk picks among
+(Features.face), lit as the skin of the body is (shaders/skin_part.gdshader) so that they meet it without a seam.
+Trolls and werewolves keep heads of their own, and the dead their hollow eyes. Hair sits on a cap fitted to the
+mannequin's head (art/blender/hair.py), combed into faint ridges and cut along a smooth hairline. After changing a part:
+build_people.gd, then tools/export_people_parts.gd -- <folder>, then
+`blender -b -P art/blender/smooth_parts.py -- <folder> <glb folder>`, then bake_people_parts.gd -- <glb folder>. For the faces:
+`blender -b -P art/blender/faces.py -- <folder>/head.json <glb folder>` and bake that folder.
+In first person one's hands are fists with fingers, knuckles and nails round the grip, an open hand for spells, a
+leather bracer with straps and a buckle, and a sleeve in one's colour, all in the skin of the one led (Captain.own_skin);
+beasts have shaggy paws with hooked claws.
 Each weapon is fought with its own animations
 (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
 archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from
@@ -999,7 +1129,11 @@ steam cannon, mantlet, trebuchet, cauldron of boiling oil, and the wall fittings
 wall catapult's mangonel and the archer posts' hoardings, with their rows), from `art/blender/siege.py`; the Siege Works,
 from `art/blender/siege_works.py`; the gates (timber, stone and fortified, alone or in rows, with their leaves) and the rampart gatehouse, from
 `art/blender/gates.py`; the traps (the pit, the line and the hanging log), from `art/blender/traps.py`; the plain House and its rows, from
-`art/blender/house.py`; the Keep, Tavern, Market, Smithy, Barracks, Stable and Mill, from `art/blender/town_buildings.py`; and the boats (fishing
+`art/blender/house.py`; the Keep, Tavern, Market, Smithy, Barracks, Stable and Mill, from `art/blender/town_buildings.py`; the
+Village, Mine, Shrine, Watchtower and Boathouse, the Lumber Yard, the hunters' Lodge and an outlaw's Camp, from
+`art/blender/outbuildings.py`; the other peoples'
+houses and keeps, from `art/blender/peoples.py`, and their own country buildings (the same, of turf, leaves, crag, hides or
+clay, with their marks on roofs, walls and the ground), from `art/blender/peoples_outbuildings.py`; the pieces of delves, from `art/blender/dungeons.py`; and the boats (fishing
 skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
 whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.
 

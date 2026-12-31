@@ -38,7 +38,7 @@ func test_partial_kills_count() -> void:
 	await _clear()
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
 	var victim := game.entities.spawn_unit(game.soldier, 1, Vector3(3, 0, 0))
-	game.combat.hit(unit.data.attack, unit.entity_id, victim.health, victim.health.maximum / 2 / 10.0)
+	game.combat.hit(unit.data.attack, unit.entity_id, victim.health, victim.health.maximum / 2 / 10.0 / game.combat.battle_share(unit, victim, unit.data.attack))
 	_check(victim.squad.alive == 3 and is_equal_approx(unit.squad.experience, 30.0), "half a squad, half its worth (%s)" % unit.squad.experience)
 
 
@@ -49,8 +49,8 @@ func test_veterans_beat_recruits() -> void:
 	var recruit := game.entities.spawn_unit(game.soldier, 1, Vector3(0, 0, -3))
 	var id := recruit.entity_id
 	veteran.issue_order(UnitOrder.attack(id))
-	await _until(func() -> bool: return game.entities.get_unit(id) == null, 40.0)
-	_check(game.entities.get_unit(id) == null and is_instance_valid(veteran), "experience decides an even fight")
+	await _until(func() -> bool: return not _fighting(id), 150.0)
+	_check(not _fighting(id) and is_instance_valid(veteran) and not veteran.nerve.routing, "experience decides an even fight")
 
 
 func test_rigged_people_up_close() -> void:
@@ -290,6 +290,31 @@ func test_everyone_with_bones_has_a_face_of_their_own() -> void:
 	for i in 20:
 		bearded += int(Features.roll(dwarves, 9, i).beard != &"")
 	_check(bearded == 20, "every dwarf has a beard")
+	var faces := {}
+	for look in looks:
+		faces[look.face] = true
+		_check(ResourceLoader.exists(Features.PARTS % ("visage_" + look.face)), "a face sculpted for %s" % look.face)
+	_check(faces.size() >= 3, "faces of more than one build: %s" % [faces.keys()])
+	var old := 0
+	for i in 40:
+		old += int(Features.roll(lord, 3, i).face == &"old")
+	_check(old > 3, "some lords have lived long, and it shows: %d of 40" % old)
+	var troll := data.duplicate() as UnitData
+	troll.rig_folk = &"troll"
+	_check(Features.roll(troll, 1, 0).face == &"", "trolls keep their own faces")
+	var unit := game.entities.spawn_unit(data, 0, Vector3.ZERO)
+	unit.squad.rig().forced = true
+	await _frames(2)
+	var names: Array[String] = []
+	for attached: BoneAttachment3D in _first_body(unit).find_children("*", "BoneAttachment3D", true, false):
+		var shown := attached.get_child(0) as MeshInstance3D
+		if shown and shown.mesh:
+			names.append(shown.mesh.resource_path.get_file().get_basename())
+			if shown.mesh.resource_path.get_file().begins_with("visage_"):
+				_check((shown.material_override as ShaderMaterial).shader.resource_path.ends_with("skin_part.gdshader"),
+						"a face is lit as skin is")
+	_check(names.any(func(name: String) -> bool: return name.begins_with("visage_"))
+			and names.any(func(name: String) -> bool: return name.begins_with("brows_")), "a face from Blender on: %s" % [names])
 
 	var squad := game.entities.spawn_unit(soldier, 0, Vector3.ZERO)
 	squad.squad.rig().forced = true
@@ -385,9 +410,13 @@ func test_monsters_look_like_what_they_are() -> void:
 				names.append(shown.mesh.resource_path.get_file().get_basename())
 		parts[id] = names
 		held[id] = _carried(unit, RiggedSquad.RIGHT_HAND).get_file()
-	_check(&"fangs" in parts[&"vampire"] and &"cape" in parts[&"vampire"] and &"glow_eyes" in parts[&"vampire"], "a vampire: %s" % [parts[&"vampire"]])
-	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == "", "a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])
-	_check(&"tusks" in parts[&"troll"] and held[&"troll"] == "club.res", "a troll: %s, %s" % [parts[&"troll"], held[&"troll"]])
+	_check((parts[&"vampire"] as Array).any(func(name: String) -> bool: return name.begins_with("fangs")) and &"cape" in parts[&"vampire"]
+			and (parts[&"vampire"] as Array).any(func(name: String) -> bool: return name.begins_with("eyes_")), "a vampire: %s" % [parts[&"vampire"]])
+	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == ""
+			and &"mane" in parts[&"werewolf"] and &"tail" in parts[&"werewolf"] and parts[&"werewolf"].count(&"claw") == 8,
+			"a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])
+	_check(&"tusks" in parts[&"troll"] and &"troll_brow" in parts[&"troll"] and &"troll_lumps" in parts[&"troll"]
+			and held[&"troll"] == "club.res", "a troll: %s, %s" % [parts[&"troll"], held[&"troll"]])
 	_check(&"circlet" in parts[&"barrow_king"], "a barrow king is crowned: %s" % [parts[&"barrow_king"]])
 	_check(&"hood" in parts[&"witch"], "a witch is hooded: %s" % [parts[&"witch"]])
 
@@ -406,6 +435,52 @@ func test_bodies_remember_where_they_stood_and_where_their_hems_are() -> void:
 	_check(format & Mesh.ARRAY_FORMAT_CUSTOM0 and format & Mesh.ARRAY_FORMAT_CUSTOM1, "rest position and facing ride with the body")
 	_check(hemmed > 50 and hemmed < hems.size() / 2, "some of the body is hem: %d of %d" % [hemmed, hems.size()])
 	rig.free()
+
+
+func test_villagers_carry_pouches_and_bags_and_lords_wear_cloaks() -> void:
+	var worker := load("res://data/units/worker.tres") as UnitData
+	var carried := {}
+	for i in 60:
+		for part in Features.roll(worker, i, i % 7).gear:
+			carried[part] = carried.get(part, 0) + 1
+	_check(carried.get(&"pouch", 0) > 15 and carried.get(&"satchel", 0) > 5 and carried.get(&"knife", 0) > 5,
+			"villagers carry things: %s" % carried)
+	var lord := worker.duplicate() as UnitData
+	lord.is_lord = true
+	var cloaked := 0
+	for i in 20:
+		cloaked += int(&"cape" in Features.roll(lord, i, 0).gear)
+	_check(cloaked > 8, "most lords wear a cloak: %d of 20" % cloaked)
+	var wolf := worker.duplicate() as UnitData
+	wolf.rig_folk = &"werewolf"
+	_check(Features.roll(wolf, 3, 0).gear.is_empty(), "werewolves carry nothing")
+
+
+func test_weapons_from_blender_are_in_the_hands_that_hold_them() -> void:
+	for id: String in ["sword", "dagger", "greatsword", "axe", "great_axe", "hammer", "maul", "spear", "staff", "club", "torch"]:
+		var weapon := load("res://art/models/weapons/%s.res" % id) as Mesh
+		var held := load("res://art/models/hands/%s.res" % id) as Mesh
+		_check(weapon.surface_get_array_len(0) > 300, "%s is shaped with care: %d" % [id, weapon.surface_get_array_len(0)])
+		var reach := weapon.get_aabb()
+		_check(held.get_aabb().grow(0.01).encloses(reach), "the hand holds all of the %s" % id)
+		_check(reach.has_point(Vector3(0, 0.01, 0)) or reach.grow(0.03).has_point(Vector3.ZERO), "the %s's grip is at the origin" % id)
+	_check(load("res://art/models/hands/draw.res") is Mesh, "a hand to draw the string with")
+	for id: String in ["sword", "shield", "kite", "spell", "draw"]:
+		var normals: PackedVector3Array = (load("res://art/models/hands/%s.res" % id) as Mesh).surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+		var broken := 0
+		for normal in normals:
+			broken += int(absf(normal.length() - 1.0) > 0.05)
+		_check(broken == 0, "the %s hand is shaded smooth with sound normals: %d broken" % [id, broken])
+
+
+func test_ones_own_hands_are_in_ones_own_skin() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(load("res://data/units/militia.tres") as UnitData, 0, Vector3.ZERO)
+	var skin := Captain.own_skin(unit)
+	_check(skin.a == 1.0 and Color(skin, 1.0).is_equal_approx(Color(Features.roll(unit.data, unit.entity_id, 0).skin, 1.0)),
+			"the hands of the one led are in their skin: %s" % skin)
+	var ram := game.entities.spawn_unit(load("res://data/units/ram.tres") as UnitData, 0, Vector3(8, 0, 0))
+	_check(Captain.own_skin(ram).a == 0.0, "nobody's own skin for those without bones")
 
 
 func test_new_folks_have_looks_of_their_own() -> void:

@@ -13,6 +13,13 @@ var queued: bool
 var aggressive: bool
 ## Go back and forth between here and there, fighting on the way.
 var patrol := false
+## How they stand when they get there, as [enum ArmyFormation.Shape]; -1 for the plain square of old.
+var shape := -1
+## Which way they face there; zero for from where they are towards [member target].
+var facing := Vector3.ZERO
+## A saved shape, for [constant ArmyFormation.Shape.CUSTOM]: offsets, and the kind of squad for each.
+var custom := PackedVector2Array()
+var custom_kinds := PackedInt32Array()
 
 
 func _init(p_player_id: int, p_unit_ids: PackedInt32Array, p_target: Vector3,
@@ -41,7 +48,19 @@ func execute(game: Match) -> void:
 		center += unit.global_position / units.size()
 	var forward := (target - center) * Vector3(1, 0, 1)
 	forward = forward.normalized() if forward.length() > 0.1 else Vector3.FORWARD
+	if facing.length() > 0.1:
+		forward = (facing * Vector3(1, 0, 1)).normalized()
 	var right := forward.cross(Vector3.UP)
+	if shape >= 0:
+		var slots := ArmyFormation.place(shape as ArmyFormation.Shape, units, target, forward, spacing, custom, custom_kinds)
+		for unit in units:
+			var slot := game.navigation.clamp_to_navmesh(slots[unit.entity_id])
+			_send(unit, slot)
+			if not queued and not patrol:
+				unit.spot = slot
+			if shape == ArmyFormation.Shape.SHIELD_WALL and unit.data.has_shield:
+				unit.set_walled(true)
+		return
 
 	# Rows are filled front to back by the units already closest to the front, and
 	# left to right within a row, so units rarely cross each other.

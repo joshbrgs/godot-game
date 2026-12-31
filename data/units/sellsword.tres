@@ -38,6 +38,6 @@ rig_cloth = Color(0.427, 0.357, 0.290, 1)
 rig_outfit = &"padded"
 attack = SubResource("attack")
 cost = SubResource("cost")
-train_time = 4.0
+train_time = 7.0
 gear_bulk = 1.08
 needs_both_hands = true

@@ -128,6 +128,9 @@ func test_ai_brings_something_against_buildings() -> void:
 	await _with(&"orcs")
 	var ai := game.ai_players()[0]
 	ai.set_physics_process(false)
+	ai.account().gold += 2000
+	ai.account().ore += 1000
+	ai.account().food += 1000
 	for i in 10:
 		_unit(&"ravager", 1, ai.home().approach_point(Vector3.ZERO, 3.0))
 	var troll := game.get_unit_data(&"war_troll")
@@ -230,7 +233,22 @@ func test_own_units_keep_their_roles() -> void:
 			ids[i % 2].append(_unit(fight[1 + i % 2], i % 2, at).entity_id)
 		game.commands.submit(MoveCommand.new(0, ids[0], Vector3(0, 0, -8), false, true))
 		game.commands.submit(MoveCommand.new(1, ids[1], Vector3(0, 0, 8), false, true))
-		var left := func(side: int) -> int: return Array(ids[side]).filter(func(id: int) -> bool: return game.entities.get_unit(id) != null).size()
-		await _until(func() -> bool: return left.call(0) == 0 or left.call(1) == 0, 60.0)
+		var left := func(side: int) -> int: return Array(ids[side]).filter(func(id: int) -> bool: return _fighting(id)).size()
+		await _until(func() -> bool: return left.call(0) == 0 or left.call(1) == 0, 240.0)
 		print("  %s vs %s: %d vs %d left of 8" % [fight[1], fight[2], left.call(0), left.call(1)])
 		_check(left.call(1) == 0 and left.call(0) >= 2, "%s beats %s" % [fight[1], fight[2]])
+
+
+func test_a_peoples_buildings_fit_their_cells() -> void:
+	for id: StringName in [&"watchtower", &"mine", &"shrine", &"lumber_yard", &"lodge", &"camp", &"village", &"boathouse"]:
+		var building := game.get_building_data(id)
+		if building == null:
+			continue
+		for tier in building.models.size():
+			# A camp or a boathouse spreads past its cells as it is: no people's should spread further.
+			var plain := building.models[tier].get_aabb().size
+			var room := Vector2(maxf(building.size.x * 2 + 0.7, plain.x), maxf(building.size.y * 2 + 0.7, plain.z))
+			for faction in game.factions:
+				var bounds := faction.model(building.models[tier]).get_aabb()
+				_check(bounds.size.x <= room.x + 0.05 and bounds.size.z <= room.y + 0.05,
+						"the %s %s %d fits its footprint" % [faction.id, id, tier + 1])

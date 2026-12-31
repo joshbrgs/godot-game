@@ -5,7 +5,7 @@ extends Control
 ## the tabs in the same place, so that turning them moves nothing.
 
 const CHOSEN := Color("ffd97a")
-const SIZE := Vector2(1130, 560)
+const SIZE := Vector2(1130, 580)
 
 ## What the tab says, and the inputs that open it from above and in person. Without one, only its tab does.
 var title := ""

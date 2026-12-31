@@ -24,6 +24,7 @@ cooldown = 30.0
 reach = 13.0
 radius = 3.5
 color = Color(0.561, 0.839, 1, 1)
+look = 2
 strike = SubResource("s1")
 units = Array[StringName]([&"stormcaller"])
 effort = 45.0

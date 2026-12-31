@@ -14,6 +14,12 @@ var _notice_left := 0.0
 var _tiles: Array[OptionTile] = []
 var _looked_at: Resource
 var _looked_for := 0.0
+## Whether the build bar is open, or folded down to its heading; the heading, with how many workers are free, stays.
+var _open := true
+var _fold := Button.new()
+var _free := Label.new()
+## Beside the fold button when the chosen buildings offer something: switches the bar to building and back.
+var _tab := Button.new()
 
 @onready var _notice: Label = %Notice
 @onready var _build_bar: GridContainer = %BuildBar
@@ -47,11 +53,63 @@ func _ready() -> void:
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
 	add_child(OutlawView.new(game, controller))
+	_add_army_bar()
+	var drop := BuildDrop.new(controller)
+	add_child(drop)
+	move_child(drop, 0) # Below everything else, so that letting go over the bar takes nothing.
+	var jobs := JobsPanel.new()
+	jobs.add_theme_stylebox_override(&"panel", _build_panel.get_theme_stylebox(&"panel"))
+	$Right.add_child(jobs)
+	$Right.move_child(jobs, _build_panel.get_index())
+	game.ready.connect(jobs.setup.bind(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
 	var loading := LoadingScreen.new()
 	add_child(loading)
 	loading.setup(controller)
-	_rebuild_bar()
+	_add_heading()
+	game.ready.connect(_rebuild_bar) # What it offers depends on the realm, which is ready after this.
+
+
+## The commander's bar, above the map, where the selection card and the build bar leave room: kinds of troops,
+## formations, and shapes of one's own.
+func _add_army_bar() -> void:
+	var bar := ArmyBar.new()
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 12.0
+	bar.offset_top = -228.0
+	bar.offset_bottom = -228.0
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.add_theme_stylebox_override(&"panel", _build_panel.get_theme_stylebox(&"panel"))
+	add_child(bar)
+	move_child(bar, 0) # Below the pages.
+	game.ready.connect(bar.setup.bind(game, controller))
+
+
+## Above the build bar: a button that folds it away or opens it, and how many workers have nothing to do.
+func _add_heading() -> void:
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_panel.remove_child(_build_bar)
+	_build_panel.add_child(column)
+	var heading := HBoxContainer.new()
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(heading)
+	column.add_child(_build_bar)
+	_fold.flat = true
+	_fold.focus_mode = Control.FOCUS_NONE
+	_fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_fold.pressed.connect(func() -> void: _open = not _open)
+	heading.add_child(_fold)
+	_tab.focus_mode = Control.FOCUS_NONE
+	_tab.pressed.connect(func() -> void:
+		controller.showing_buildings = not controller.showing_buildings
+		_open = true
+		_rebuild_bar())
+	heading.add_child(_tab)
+	_free.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_free.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	heading.add_child(_free)
 
 
 ## For a new match: the road there, and then the basics.
@@ -124,13 +182,10 @@ func _on_selection_changed(_selected: Array[Selectable]) -> void:
 	_rebuild_bar()
 
 
-## Workers offer buildings; otherwise, selected buildings offer units and upgrades.
+## Workers offer buildings; otherwise, selected buildings offer units and upgrades; with neither, whatever free workers
+## could build.
 func _wanted_options() -> Array[Resource]:
-	var wanted: Array[Resource] = []
-	wanted.assign(controller.placeable())
-	if wanted.is_empty():
-		wanted.assign(controller.building_options())
-	return wanted
+	return controller.offered()
 
 
 func _rebuild_bar() -> void:
@@ -145,11 +200,27 @@ func _rebuild_bar() -> void:
 			if option.is_base or option.is_dig:
 				tile.cost = null # All that it takes is on them.
 			tile.pressed.connect(controller.begin_placement.bind(option))
+			tile.set_drag_forwarding(_drag_building.bind(tile), Callable(), Callable())
 		else:
 			tile.pressed.connect(controller.choose.bind(option))
 		_build_bar.add_child(tile)
 		_tiles.append(tile)
 	_build_panel.visible = not _tiles.is_empty()
+
+
+## Dragging a building off the bar onto the land plans it where it is let go; see [BuildDrop].
+func _drag_building(_at: Vector2, tile: OptionTile) -> Variant:
+	if tile.disabled:
+		return null
+	var dragged := controller.drag_building(tile.option as BuildingData)
+	if dragged:
+		var preview := TextureRect.new()
+		preview.texture = game.icon_for(dragged.icon, Match.LOCAL_PLAYER)
+		preview.custom_minimum_size = Vector2(40, 40)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.modulate.a = 0.7
+		tile.set_drag_preview(preview)
+	return dragged
 
 
 func _update_bar() -> void:
@@ -162,6 +233,14 @@ func _update_bar() -> void:
 	var caravans := game.placement.free_caravans(Match.LOCAL_PLAYER).size()
 	var for_keeps := game.placement.free_caravans(Match.LOCAL_PLAYER, game.get_building_data(&"keep")).size()
 	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_option()
+	_build_bar.visible = _open
+	var builds := not _tiles.is_empty() and _tiles[0].option is BuildingData
+	_fold.text = "%s %s" % ["−" if _open else "+", "Build" if builds else "Orders"]
+	_tab.visible = controller.has_orders_and_buildings()
+	_tab.text = "Orders" if builds else "Build"
+	var free := FreeHands.count(game, Match.LOCAL_PLAYER)
+	_free.text = "%d free worker%s" % [free, "" if free == 1 else "s"]
+	_free.self_modulate = LOSS if free == 0 else Color.WHITE
 	for tile in _tiles:
 		var is_keep := tile.option is BuildingData and (tile.option as BuildingData).is_base
 		tile.disabled = not account.can_afford(tile.cost) if tile.cost else (for_keeps if is_keep else caravans) < tile.caravans

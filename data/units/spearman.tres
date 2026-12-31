@@ -45,5 +45,5 @@ weapon = &"spear"
 has_shield = true
 attack = SubResource("attack")
 cost = SubResource("cost")
-train_time = 7.0
+train_time = 12.2
 has_helmet = true

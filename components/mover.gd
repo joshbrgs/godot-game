@@ -26,6 +26,8 @@ const RETRY_DISTANCE := 4.0
 const MAX_RETRIES := 8
 ## Nobody is pushed off a rampart, or stairs, that is this much higher than what is beside it.
 const DROP := 1.2
+## Seconds that one step of footwork lasts unless the next one follows; see [method shuffle].
+const SHUFFLE_TIME := 0.15
 
 ## On open ground.
 var speed := 5.0
@@ -67,6 +69,10 @@ var _is_climbing := false
 ## What the ground under it does to its speed.
 var _pace := 1.0
 var _closest := INF
+## Footwork in a fight: which way, for how much longer, and where to keep looking meanwhile.
+var _shuffle := Vector3.ZERO
+var _shuffle_left := 0.0
+var _shuffle_face := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -96,10 +102,24 @@ func move_to(target: Vector3) -> void:
 
 func stop() -> void:
 	_moving = false
+	_shuffle_left = 0.0
+
+
+## For a moment, steps that way, no more than its speed and without a path, while it keeps looking at [param facing]:
+## stepping back and sideways in a fight. It stops by itself unless called again.
+func shuffle(direction: Vector3, facing: Vector3) -> void:
+	_moving = false
+	_shuffle = (direction * Vector3(1, 0, 1)).limit_length(1.0)
+	_shuffle_left = SHUFFLE_TIME
+	_shuffle_face = facing
+
+
+func is_shuffling() -> bool:
+	return _shuffle_left > 0.0
 
 
 func is_moving() -> bool:
-	return _moving or steering.length_squared() > 0.0004
+	return _moving or steering.length_squared() > 0.0004 or (_shuffle_left > 0.0 and _shuffle.length_squared() > 0.0004)
 
 
 ## False while waiting for a path, when it is not yet known where it will lead.
@@ -149,8 +169,10 @@ func _physics_process(delta: float) -> void:
 		_pace *= climbing_pace
 	if _moving and not _path_pending:
 		_heading = _follow_path(delta)
+	_shuffle_left -= delta
 	# While waiting for a path, keep going the way we were.
-	velocity = steering * speed * _pace if steered else _heading if _moving else Vector3.ZERO
+	velocity = (steering * speed * _pace if steered else _heading if _moving
+			else _shuffle * speed * _pace if _shuffle_left > 0.0 else Vector3.ZERO)
 
 
 func _follow_path(delta: float) -> Vector3:
@@ -252,7 +274,9 @@ func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	if lift == 0.0 and absf(next.y - from.y) > DROP and absf(terrain.height_at(from.x, from.z) - from.y) < 0.1:
 		return
 	_body.global_position = next
-	if not steered:
+	if _shuffle_left > 0.0 and not _moving:
+		face(_shuffle_face, delta)
+	elif not steered:
 		_turn_towards(safe_velocity, delta)
 
 

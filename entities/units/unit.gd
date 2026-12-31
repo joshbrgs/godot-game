@@ -12,6 +12,9 @@ const MOOD_DAMAGE: PackedFloat32Array = [1.0, 0.8, 1.1]
 const MOOD_SPEED: PackedFloat32Array = [1.0, 0.85, 1.0]
 ## No armour averts more than this.
 const MOST_AVERTED := 0.8
+## What a shield wall that the commander formed is worth; see [member walled]. Loaded when first wanted, since abilities
+## refer back to units.
+const SHIELD_WALL := "res://data/abilities/shield_wall.tres"
 ## Harm that the shields of a squad hold out against, of its health at full strength. And a captain's own while it is
 ## raised, of the health of one soldier.
 const SHIELDS_HOLD := 0.9
@@ -88,6 +91,11 @@ var cargo_kind := Account.Kind.WOOD
 var stance := Stance.DEFENSIVE
 ## Crouched: slower, and only seen from close by. Ends with the first blow, struck or taken.
 var sneaking := false
+## Standing in a shield wall that the commander formed: as safe as the ability of that name makes them, and as slow,
+## until the next order. See [ArmyFormation].
+var walled := false
+## Its place in a formation that the commander set, to go back to when pushed out of it or done fighting; INF for none.
+var spot := Vector3.INF
 ## Set with [method set_horses].
 var horses := Horses.NONE
 ## How many of them have a mount, ridden or led. Always as many as there are soldiers, until some are lost.
@@ -153,6 +161,8 @@ var shields_broken := false
 var own_shield_broken := false
 ## What is left of its captain alone, from 0 to 1; see [method wound_captain].
 var vigour := 1.0
+## Whether they stand their ground; see [Nerve].
+var nerve := Nerve.new(self)
 
 @onready var mover: Mover = $Mover
 @onready var health: Health = $Health
@@ -216,6 +226,7 @@ func _physics_process(delta: float) -> void:
 			refresh_stats()
 	if hex:
 		_suffer(delta)
+	nerve.update(delta)
 	_age += delta
 	if data.lifetime > 0.0 and _age >= data.lifetime:
 		game.entities.remove(entity_id)
@@ -779,7 +790,7 @@ func spell_power() -> float:
 func _end_ability() -> void:
 	active = null
 	ability_left = 0.0
-	squad.form(Ability.Formation.RING)
+	squad.form(Ability.Formation.LINE if walled else Ability.Formation.RING)
 	refresh_stats()
 
 
@@ -798,7 +809,7 @@ func take_impact(target: Health) -> float:
 		impact = lerpf(1.0, impact, minf(_run / RUN_UP, 1.0))
 	var tramples := active.tramples
 	_end_ability()
-	if other and other.active and other.active.braces:
+	if other and other.braces():
 		return 1.0
 	if tramples > 0.0 and impact > 1.0:
 		game.combat.trample(self, target, tramples, impact * TRAMPLED)
@@ -819,8 +830,26 @@ func averted(kind: AttackData.Kind) -> float:
 	return _averts.get(kind, 0.0)
 
 
+## In a shield wall, or out of it again.
+func set_walled(on: bool) -> void:
+	if walled == on:
+		return
+	walled = on
+	if active == null:
+		squad.form(Ability.Formation.LINE if on else Ability.Formation.RING)
+	refresh_stats()
+
+
+## Whether a charge breaks on them.
+func braces() -> bool:
+	return (active != null and active.braces) or walled
+
+
 ## Call when the owner's research or the squad changes.
 func refresh_stats() -> void:
+	var held: Ability = active
+	if held == null and walled:
+		held = load(SHIELD_WALL)
 	var vigour := RestSystem.VIGOUR[RestSystem.fatigue_of(weariness)]
 	squad.set_toughness(data.max_health / data.soldiers * _multiplier(TechEffect.Stat.HEALTH) * squad.health_multiplier() * (curse.health() if curse else 1.0) * game.outlaw.toughness_of(self) * hold())
 	if data.attack:
@@ -836,16 +865,16 @@ func refresh_stats() -> void:
 		abilities.append_array(game.tomes.spells_of(owner_id, data))
 	if curse:
 		abilities.append_array(curse.abilities())
-	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (active.rate if active else 1.0) * (BATTERED_PACE if is_battered() else 1.0) * (hex.rate if hex else 1.0) * (Relics.of(relic).rate() if relic and not is_changed() else 1.0)
-	attacker.splash = active.splash if active else 0.0
+	attacker.rate = _multiplier(TechEffect.Stat.RATE) * (held.rate if held else 1.0) * (BATTERED_PACE if is_battered() else 1.0) * (hex.rate if hex else 1.0) * (Relics.of(relic).rate() if relic and not is_changed() else 1.0)
+	attacker.splash = held.splash if held else 0.0
 	for kind in ARMOR_STATS:
 		_averts[kind] = minf(data.averts.get(kind, 0.0) + _bonus(ARMOR_STATS[kind]) + _gear_averts(kind) - (WITHOUT_SHIELDS.get(kind, 0.0) if shields_broken else 0.0)
-				+ (active.armor.get(kind, 0.0) if active else 0.0), MOST_AVERTED)
+				+ (held.armor.get(kind, 0.0) if held else 0.0), MOST_AVERTED)
 	_averts[AttackData.Kind.CRUSHING] = minf(data.averts.get(AttackData.Kind.CRUSHING, 0.0) + _gear_averts(AttackData.Kind.CRUSHING), MOST_AVERTED)
 	var burden := 1.0
 	for slot in gear if not is_changed() else {}:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (active.speed if active else 1.0) * ((WOODCRAFT_SPEED if knows_woods() else SNEAKING_SPEED) if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (1.0 + _landfall()) * (hex.pace if hex else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (held.speed if held else 1.0) * ((WOODCRAFT_SPEED if knows_woods() else SNEAKING_SPEED) if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (1.0 + _landfall()) * (hex.pace if hex else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -938,6 +967,12 @@ func set_mood(value: Mood) -> void:
 
 
 func issue_order(new_order: UnitOrder, queued := false) -> void:
+	if nerve.routing:
+		return # Deaf to orders until they rally.
+	nerve.fled = false
+	if not queued:
+		set_walled(false) # A new order breaks it; MoveCommand forms it again.
+		spot = Vector3.INF
 	var is_building := order != null and order.state == &"Build" and data.can_build()
 	# What workers are building gets finished before they begin with the next thing.
 	if new_order.state == &"Build" and is_building and not queued:
@@ -960,11 +995,31 @@ func issue_order(new_order: UnitOrder, queued := false) -> void:
 	_start(new_order)
 
 
+## Their nerve is gone: they drop everything and run.
+func rout() -> void:
+	set_walled(false)
+	_orders.clear()
+	order = null
+	_states.transition(&"Rout")
+
+
+## They have got away and come back to their senses, but keep out of it until told otherwise.
+func rally() -> void:
+	if stance == Stance.AGGRESSIVE:
+		stance = Stance.DEFENSIVE
+	_start(null)
+
+
 ## Called by states when their order is done or impossible.
 func finish_order() -> void:
 	if order and order.repeats:
 		_orders.append(order)
 	_start(null if _orders.is_empty() else _orders.pop_front())
+
+
+## What comes after the current order.
+func queued_orders() -> Array[UnitOrder]:
+	return _orders
 
 
 ## Whether there is something else for it to do after this, other than going back to gather.
@@ -1029,6 +1084,7 @@ func save_state() -> Dictionary:
 		yaw = rotation.y,
 		alive = squad.alive,
 		experience = squad.experience,
+		nerve = [nerve.value, nerve.routing, nerve.fled],
 		skills = squad.skills,
 		names = squad.names,
 		merits = squad.merits,
@@ -1073,6 +1129,9 @@ func load_state(state: Dictionary) -> void:
 	squad.merits = state.get("merits", PackedFloat32Array())
 	_run = state.get("run", 0.0)
 	_age = state.get("age", 0.0)
+	nerve.value = state.get("nerve", [1.0, false])[0]
+	nerve.routing = state.get("nerve", [1.0, false])[1]
+	nerve.fled = state.get("nerve", [1.0, false, false])[2] if state.get("nerve", []).size() > 2 else nerve.routing
 	_waits.assign(state.get("waits", {}))
 	weariness = state.get("weariness", 0.0)
 	relic = state.get("relic", {})
@@ -1112,6 +1171,9 @@ func load_state(state: Dictionary) -> void:
 
 
 func resume_orders(state: Dictionary) -> void:
+	if nerve.routing:
+		rout()
+		return
 	for each: Array in state.orders:
 		_orders.append(UnitOrder.from_state(each))
 	finish_order()

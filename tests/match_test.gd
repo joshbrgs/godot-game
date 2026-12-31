@@ -34,6 +34,12 @@ func _check(condition: bool, what: String) -> void:
 		printerr("  failed: ", what)
 
 
+## Whether that unit is still in the fight: alive, and not running away; see [Nerve].
+func _fighting(id: int) -> bool:
+	var unit := game.entities.get_unit(id)
+	return unit != null and not unit.nerve.routing and not unit.nerve.fled
+
+
 func _ids(type_id: StringName) -> PackedInt32Array:
 	var ids := PackedInt32Array()
 	for unit in game.entities.all_units():

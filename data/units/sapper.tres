@@ -51,6 +51,6 @@ armor = 0
 radius = 0.8
 soldiers = 3
 soldier_scale = 0.62
-train_time = 14.0
+train_time = 24.5
 population = 2
 stands_for = &"ram"

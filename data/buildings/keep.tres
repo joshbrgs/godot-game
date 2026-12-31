@@ -21,8 +21,8 @@ wood = 250
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
-gold = 250
-ore = 100
+gold = 375
+ore = 150
 
 [sub_resource type="Resource" id="tier_2"]
 script = ExtResource("40")
@@ -37,8 +37,8 @@ build_radius = 8.0
 
 [sub_resource type="Resource" id="tier_cost_3"]
 script = ExtResource("20")
-gold = 450
-ore = 250
+gold = 675
+ore = 375
 
 [sub_resource type="Resource" id="tier_3"]
 script = ExtResource("40")
@@ -63,7 +63,7 @@ size = Vector2i(4, 4)
 height = 11.9
 vision = 18.0
 max_health = 2000.0
-build_time = 20.0
+build_time = 70.0
 max_unevenness = 1.5
 garrison = 6
 caravans = 3

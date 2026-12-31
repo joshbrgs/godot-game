@@ -14,11 +14,13 @@ func test_the_captain_walks_where_told() -> void:
 	for i in 30:
 		_steer(unit, Vector3.LEFT, 0.0, true)
 		await _ticks(1)
-	_check(unit.global_position.x < -3.5 and absf(unit.global_position.z - 6.0) < 0.5, "walks sideways, %v" % unit.global_position)
+	_check(unit.global_position.x < -2.5 and absf(unit.global_position.z - 6.0) < 0.5, "walks sideways, %v" % unit.global_position)
 	_check(absf(unit.rotation.y) < 0.01, "and still looks ahead")
 	var before := unit.global_position
 	_steer(unit, Vector3.ZERO, 0.0)
 	await _ticks(3)
+	_check(unit.global_position.distance_to(before) > 0.05, "slowing down over a moment, not at once")
+	await _ticks(6)
 	before = unit.global_position
 	await _ticks(15)
 	_check(unit.global_position.distance_to(before) < 0.05, "stands when told to")
@@ -102,7 +104,7 @@ func test_heads_without_a_helmet() -> void:
 			unit.global_position = game.navigation.closest_point(Vector3(0, 0, 8))
 			await _ticks(2)
 			_shoot(unit, enemy, shot[0], shot[1])
-			await _ticks(25)
+			await _ticks(40)
 			fallen.append(enemy.squad.size - enemy.squad.alive)
 			lost.append(enemy.health.maximum / enemy.squad.alive * enemy.squad.size - enemy.health.current)
 			game.entities.remove(enemy.entity_id)
@@ -117,8 +119,12 @@ func _shoot(unit: Unit, enemy: Unit, share: float, power := 1.0) -> void:
 	var mark := enemy.global_position + Vector3.UP * enemy.eye_height() / 0.9 * share
 	var eyes := unit.global_position + Vector3.UP * unit.eye_height()
 	var away := Vector2(mark.x - eyes.x, mark.z - eyes.z).length()
-	var time := away / (unit.data.attack.projectile_speed * LedState.SHOT_SPEED * lerpf(0.5, 1.0, power))
-	_blow(unit, 0.0, power, atan2(mark.y - eyes.y + CombatSystem.GRAVITY * time * time / 2.0, away))
+	var speed := unit.data.attack.projectile_speed * LedState.SHOT_SPEED * lerpf(LedState.BARELY_DRAWN, 1.0, power)
+	var rise := mark.y - eyes.y
+	var g := CombatSystem.GRAVITY
+	# The flatter of the two angles that reach it.
+	var under := speed ** 4 - g * (g * away * away + 2.0 * rise * speed * speed)
+	_blow(unit, 0.0, power, atan((speed * speed - sqrt(maxf(under, 0.0))) / (g * away)))
 
 
 func test_everyone_has_a_name_and_a_rank() -> void:

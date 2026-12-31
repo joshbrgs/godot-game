@@ -318,7 +318,8 @@ func _prepare_ground() -> void:
 	material.set_shader_parameter(&"snowcap", SNOWCAP)
 	material.set_shader_parameter(&"water_level", WATER_LEVEL)
 	material.set_shader_parameter(&"wading_level", WADING_LEVEL)
-	material.set_shader_parameter(&"ground", preload("res://art/textures/ground.png"))
+	material.set_shader_parameter(&"ground", Settings.ground_texture())
+	Settings.detail_changed.connect(func() -> void: material.set_shader_parameter(&"ground", Settings.ground_texture()))
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
 

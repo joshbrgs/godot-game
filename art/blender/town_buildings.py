@@ -765,12 +765,12 @@ def keep(p, tier):
 			p.beam((x + sx * 0.39, y, eave - 0.6), (x + sx * 0.05, y, eave - 0.05), 0.5, "pale_stone", 0.36)
 		for y in (-1.72, 0.0):
 			p.box((0.14, 0.62, 1.7), (x + sx * 0.02, y, 3.2), "pale_stone", tag="windowsurround")
-			p.box((0.16, 0.4, 1.45), (x + sx * 0.03, y, 3.2), "ember", tag="window")
+			p.box((0.16, 0.4, 1.45), (x + sx * 0.03, y, 3.2), "window", tag="window")
 			p.box((0.18, 0.42, 0.05), (x + sx * 0.04, y, 3.2), "dark_iron", tag="transom")
 	for t in (-1.0, 1.0):
 		p.box((0.14, 0.12, 0.7), (t * 2.1, y0 - 0.02, 1.9), "hollow", tag="slit")
 		p.box((0.6, 0.3, 1.2), (t * 2.1, y0 - 0.05, eave - 1.6), "pale_stone", tag="niche")
-		p.box((0.36, 0.32, 0.9), (t * 2.1, y0 - 0.07, eave - 1.7), "ember", tag="niche_window")
+		p.box((0.36, 0.32, 0.9), (t * 2.1, y0 - 0.07, eave - 1.7), "window", tag="niche_window")
 	# The tower at the back.
 	tx, ty, th = 0.0, 2.4, 1.5
 	top = {1: 12.2, 2: 14.6, 3: 16.6}[tier]
@@ -785,11 +785,11 @@ def keep(p, tier):
 			if face in ("x+", "x-"):
 				s_ = 1.0 if face == "x+" else -1.0
 				p.box((0.12, 0.5, 1.0), (x + s_ * 0.02, y, z), "pale_stone", tag="windowsurround")
-				p.box((0.14, 0.3, 0.8), (x + s_ * 0.03, y, z), "ember" if z > eave + 2 else "hollow", tag="window")
+				p.box((0.14, 0.3, 0.8), (x + s_ * 0.03, y, z), "window" if z > eave + 2 else "hollow", tag="window")
 			else:
 				s_ = 1.0 if face == "y+" else -1.0
 				p.box((0.5, 0.12, 1.0), (x, y + s_ * 0.02, z), "pale_stone", tag="windowsurround")
-				p.box((0.3, 0.14, 0.8), (x, y + s_ * 0.03, z), "ember" if z > eave + 2 else "hollow", tag="window")
+				p.box((0.3, 0.14, 0.8), (x, y + s_ * 0.03, z), "window" if z > eave + 2 else "hollow", tag="window")
 	# Machicolations, battlements, and the roof.
 	for i in range(7):
 		t = -th + 0.2 + i * (th * 2 - 0.4) / 6

@@ -38,6 +38,12 @@ var _next_wall_look := 0.0
 var using_gamepad := false
 ## Whether options were last picked with the keyboard.
 var uses_keys := false
+## How the selected army stands when sent somewhere: see [ArmyFormation]. With [constant ArmyFormation.Shape.CUSTOM],
+## the saved shape in [member custom_slot].
+var army_shape := ArmyFormation.Shape.BLOCK
+## The build bar shows what can be built rather than what the chosen buildings offer; a new selection resets it.
+var showing_buildings := false
+var custom_slot := 0
 var aiming := Aim.NONE
 ## What the next click uses while aiming an ability.
 var aimed_ability: Ability
@@ -75,6 +81,7 @@ var _idle_index := -1
 
 func _ready() -> void:
 	captain.setup(game, self)
+	EventBus.selection_changed.connect(func(_selected: Array[Selectable]) -> void: showing_buildings = false)
 	var mark := CaptainMark.new()
 	mark.setup(self)
 	game.add_child.call_deferred(mark)
@@ -283,6 +290,31 @@ func placeable() -> Array[BuildingData]:
 				and (not data.is_effigy or _is_near_fallen_enemy())))
 
 
+## What workers could put up, offered from above when nobody who builds is chosen; free workers then go and build it
+## (see [FreeHands]).
+func buildable() -> Array[BuildingData]:
+	return game.buildings.filter(func(data: BuildingData) -> bool:
+		return game.builds(data, Match.LOCAL_PLAYER) and not data.is_camp and not data.is_effigy and not data.is_cemetery)
+
+
+## What the build bar offers: what the chosen builders can put up; else what the chosen buildings offer; else, with
+## nothing that offers anything chosen, everything that workers can build.
+## With [member showing_buildings], buildings even when the chosen buildings offer something.
+func offered() -> Array[Resource]:
+	var wanted: Array[Resource] = []
+	wanted.assign(placeable())
+	if wanted.is_empty() and not showing_buildings:
+		wanted.assign(building_options())
+	if wanted.is_empty():
+		wanted.assign(buildable())
+	return wanted
+
+
+## Whether the bar could show either what the chosen buildings offer or what can be built, and so has a tab for each.
+func has_orders_and_buildings() -> bool:
+	return placeable().is_empty() and not building_options().is_empty()
+
+
 func _is_near_fallen_enemy() -> bool:
 	for id in selection.unit_ids():
 		if game.burials.enemy_near(game.entities.get_unit(id).global_position, Match.LOCAL_PLAYER, BurialSystem.RAISING):
@@ -290,8 +322,30 @@ func _is_near_fallen_enemy() -> bool:
 	return false
 
 
+## A building is being dragged off the build bar; see [BuildDrop].
+var dragging := false
+
+
+## Starts dragging a building off the bar: it shows where it would go until let go. Returns it, or null if it can't be
+## placed now. Not for walls and other lines, which are drawn by dragging.
+func drag_building(data: BuildingData) -> BuildingData:
+	if data.is_line():
+		return null
+	begin_placement(data)
+	dragging = ghost.is_active() and ghost.data == data
+	return data if dragging else null
+
+
+## Let go over the land: plans it there, for the first free workers to put up.
+func drop_building() -> void:
+	dragging = false
+	if ghost.is_active():
+		_confirm_placement()
+		ghost.stop()
+
+
 func begin_placement(data: BuildingData) -> void:
-	if builders_for(data).is_empty():
+	if builders_for(data).is_empty() and data not in buildable():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select a builder first")
 		return
 	_select_held = false
@@ -328,7 +382,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed(&"attack_move") and not menu_open and not ghost.is_active():
 		_issue_move(true)
 	if ghost.is_active():
-		if game.entities.get_building(ghost.moves) == null if ghost.moves else builders_for(ghost.data).is_empty():
+		if game.entities.get_building(ghost.moves) == null if ghost.moves else builders_for(ghost.data).is_empty() and ghost.data not in buildable():
 			ghost.stop()
 		else:
 			var ground: Variant = _ground_under_pointer()
@@ -355,7 +409,7 @@ func _drop_hidden_from_selection() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if menu_open or captain.is_active() or event.is_echo() or _handle_control_group(event):
+	if menu_open or captain.is_active() or event.is_echo() or _handle_command_keys(event) or _handle_control_group(event):
 		return
 	if aiming != Aim.NONE and _handle_aim(event):
 		return
@@ -442,7 +496,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func move_selection_to(point: Vector3) -> void:
 	var ids := selection.unit_ids()
 	if ids:
-		game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, point, Input.is_action_pressed(&"queue"), false))
+		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, point, Input.is_action_pressed(&"queue"), false)
+		_shape(command)
+		game.commands.submit(command)
 
 
 func _look_at_next_keep() -> void:
@@ -532,6 +588,8 @@ func _update_ghost() -> bool:
 
 func _cycle_building(step: int) -> void:
 	var choices := placeable()
+	if choices.is_empty():
+		choices = buildable() # Free workers build it, whatever is chosen.
 	if choices:
 		begin_placement(choices[posmod(maxi(choices.find(ghost.data if ghost.is_active() else _last_built), 0) + step, choices.size())])
 	else:
@@ -680,8 +738,195 @@ func _issue_move(aggressive: bool, patrol := false) -> void:
 		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, ground,
 				Input.is_action_pressed(&"queue") and not patrol, aggressive)
 		command.patrol = patrol
+		_shape(command)
 		game.commands.submit(command)
 		Audio.play(&"order")
+
+
+## Gives a move the chosen formation, if it is more than the plain square.
+func _shape(command: MoveCommand) -> void:
+	if army_shape == ArmyFormation.Shape.BLOCK and not ids_mixed_kinds(command.unit_ids):
+		return
+	command.shape = army_shape
+	if army_shape == ArmyFormation.Shape.CUSTOM:
+		var saved := ArmyFormation.load_slot(custom_slot)
+		command.custom = saved[0]
+		command.custom_kinds = saved[1]
+
+
+## Whether these squads are of more than one kind, and so stand better arranged by it.
+func ids_mixed_kinds(ids: PackedInt32Array) -> bool:
+	var kinds := {}
+	for id in ids:
+		var unit := game.entities.get_unit(id)
+		if unit:
+			kinds[ArmyFormation.kind_of(unit.data)] = true
+	return kinds.size() > 1
+
+
+## The squads that go to war: not workers, caravans, boats or lords.
+func army() -> Array[Unit]:
+	return game.entities.units_of(Match.LOCAL_PLAYER).filter(func(unit: Unit) -> bool:
+		return (unit.visible and not unit.data.can_build() and not unit.data.is_caravan and not unit.data.is_boat
+				and not unit.data.is_lord and unit.led() == null))
+
+
+## Picks every squad of the army of that kind, or all of it for -1. With the queue key, adds them.
+func select_kind(kind: int) -> void:
+	var picked: Array[Selectable] = []
+	for unit in army():
+		if kind < 0 or ArmyFormation.is_of(unit.data, kind as ArmyFormation.Kind):
+			picked.append(unit.selectable)
+	if picked.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "No %s in the army" % ("squads" if kind < 0 else ArmyFormation.KIND_NAMES[kind].to_lower()))
+		return
+	if Input.is_action_pressed(&"queue"):
+		for item in selection.items():
+			if item not in picked:
+				picked.append(item)
+	selection.replace(picked)
+
+
+## Chooses how the selected army stands, and has it form up so where it is, facing the way it faces now.
+func set_shape(shape: ArmyFormation.Shape, slot := 0) -> void:
+	if shape == ArmyFormation.Shape.CUSTOM and ArmyFormation.load_slot(slot)[0].is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Nothing saved there yet: Ctrl-click to save how the selected stand")
+		return
+	army_shape = shape
+	custom_slot = slot
+	var units: Array[Unit] = []
+	for id in selection.unit_ids():
+		units.append(game.entities.get_unit(id))
+	if units.is_empty():
+		return
+	var facing := _facing_of(units)
+	var middle := Vector3.ZERO
+	for unit in units:
+		middle += unit.global_position / units.size()
+	var command := MoveCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), middle)
+	command.facing = facing
+	command.shape = shape
+	if shape == ArmyFormation.Shape.CUSTOM:
+		var saved := ArmyFormation.load_slot(slot)
+		command.custom = saved[0]
+		command.custom_kinds = saved[1]
+	game.commands.submit(command)
+	Audio.play(&"order")
+
+
+## Orders for the whole of what is chosen, as in a field battle: charge whatever is nearest, hold where they stand, or
+## advance or fall back so far, keeping the formation.
+enum ArmyOrder { CHARGE, HOLD, ADVANCE, FALL_BACK }
+const ARMY_ORDER_NAMES: PackedStringArray = ["Charge", "Hold", "Advance", "Fall back"]
+const ARMY_ORDER_TIPS: PackedStringArray = [
+	"At the nearest enemy, and fight whoever they meet",
+	"Stand where they are and don't chase anyone",
+	"Forward %d m, keeping the formation",
+	"Back %d m, keeping the formation",
+]
+const ARMY_STEP := 15.0
+
+
+func army_order(what: ArmyOrder) -> void:
+	var ids := selection.unit_ids()
+	var units: Array[Unit] = []
+	for id in ids:
+		var unit := game.entities.get_unit(id)
+		if unit and not unit.data.can_build():
+			units.append(unit)
+	if units.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select squads first")
+		return
+	ids = PackedInt32Array(units.map(func(u: Unit) -> int: return u.entity_id))
+	var middle := Vector3.ZERO
+	for unit in units:
+		middle += unit.global_position / units.size()
+	var facing := _facing_of(units)
+	match what:
+		ArmyOrder.CHARGE:
+			var foe := _nearest_enemy(middle)
+			if foe == null:
+				EventBus.notice.emit(Match.LOCAL_PLAYER, "No enemy in sight")
+				return
+			game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, ids, Unit.Stance.AGGRESSIVE))
+			game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, foe.global_position, false, true))
+		ArmyOrder.HOLD:
+			game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, ids))
+			game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, ids, Unit.Stance.HOLD))
+		ArmyOrder.ADVANCE, ArmyOrder.FALL_BACK:
+			var to := middle + facing * (ARMY_STEP if what == ArmyOrder.ADVANCE else -ARMY_STEP)
+			var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, game.navigation.clamp_to_navmesh(to, Match.LOCAL_PLAYER))
+			command.facing = facing
+			command.shape = army_shape
+			if army_shape == ArmyFormation.Shape.CUSTOM:
+				var saved := ArmyFormation.load_slot(custom_slot)
+				command.custom = saved[0]
+				command.custom_kinds = saved[1]
+			game.commands.submit(command)
+	EventBus.notice.emit(Match.LOCAL_PLAYER, ARMY_ORDER_NAMES[what])
+	Audio.play(&"order")
+
+
+## The nearest enemy that can be seen, or null.
+func _nearest_enemy(from: Vector3) -> Unit:
+	var best: Unit = null
+	for unit in game.entities.all_units():
+		if (unit.visible and game.combat.are_enemies(Match.LOCAL_PLAYER, unit.owner_id) and not unit.health.is_dead()
+				and (best == null or unit.global_position.distance_squared_to(from) < best.global_position.distance_squared_to(from))):
+			best = unit
+	return best
+
+
+## Saves how the selected squads stand now, to use again on any others.
+func save_shape(slot: int) -> void:
+	var units: Array[Unit] = []
+	for id in selection.unit_ids():
+		units.append(game.entities.get_unit(id))
+	if units.size() < 2:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select the squads whose places to save")
+		return
+	var spacing := 0.0
+	for unit in units:
+		spacing = maxf(spacing, unit.data.radius * 2.0 + MoveCommand.GAP)
+	var shape := ArmyFormation.capture(units, _facing_of(units), spacing)
+	ArmyFormation.save_slot(slot, shape[0], shape[1])
+	army_shape = ArmyFormation.Shape.CUSTOM
+	custom_slot = slot
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "Formation %d saved" % (slot + 1))
+
+
+## Which way they face, between them; ahead of the camera if they face every way.
+func _facing_of(units: Array[Unit]) -> Vector3:
+	var sum := Vector3.ZERO
+	for unit in units:
+		sum += -unit.global_basis.z * Vector3(1, 0, 1)
+	if sum.length() < 0.3 * units.size():
+		sum = -rig.camera.global_basis.z * Vector3(1, 0, 1)
+	return sum.normalized() if sum.length() > 0.01 else Vector3.FORWARD
+
+
+## With Alt: 1 to 6 pick the army or a kind of it, Q W E R T Y set a formation, 7 to 0 a saved one; with Ctrl too,
+## 7 to 0 save one. Looked at before anything else, so that the same keys without Alt keep their meaning.
+const SHAPE_KEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y]
+
+
+func _handle_command_keys(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or not key.alt_pressed:
+		return false
+	if key.physical_keycode in SHAPE_KEYS:
+		set_shape(SHAPE_KEYS.find(key.physical_keycode) as ArmyFormation.Shape)
+	elif key.physical_keycode >= KEY_1 and key.physical_keycode <= KEY_6:
+		select_kind(key.physical_keycode - KEY_1 - 1)
+	elif key.physical_keycode in [KEY_7, KEY_8, KEY_9, KEY_0]:
+		var slot := posmod(key.physical_keycode - KEY_7, 10)
+		if key.is_command_or_control_pressed():
+			save_shape(slot)
+		else:
+			set_shape(ArmyFormation.Shape.CUSTOM, slot)
+	else:
+		return false
+	return true
 
 
 ## Goes on in first person, as the captain of a selected unit, or else of the one closest to where the camera looks.

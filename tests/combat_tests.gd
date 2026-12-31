@@ -2,17 +2,24 @@ extends MatchTest
 
 
 func test_counter_triangle() -> void:
-	# Each type beats the one it counters with a clear margin, whoever is player 0.
+	# Each type beats the one it counters with a clear margin, whoever is player 0. A close fight can go either way
+	# once one side runs, so it is what is left after both that counts.
 	for pair: Array in [[&"spearman", &"rider"], [&"rider", &"soldier"], [&"soldier", &"spearman"], [&"rider", &"archer"], [&"archer", &"soldier"]]:
-		for winner in 2:
+		var strong_left := 0
+		var weak_left := 0
+		# Swords have only a small edge on spears, so that fight is fought twice as often.
+		for round in (4 if pair[0] == &"soldier" else 2):
+			var winner := round % 2
 			await _clear()
 			var strong := _row(pair[0], winner, Vector3(0, 0, 8))
 			var weak := _row(pair[1], 1 - winner, Vector3(0, 0, -8))
 			_attack_move(winner, strong, Vector3(0, 0, -8))
 			_attack_move(1 - winner, weak, Vector3(0, 0, 8))
-			await _until(func() -> bool: return _alive(strong) == 0 or _alive(weak) == 0, 60.0)
+			await _until(func() -> bool: return _alive(strong) == 0 or _alive(weak) == 0, 360.0)
 			print("  %s vs %s: %d vs %d left of 8" % [pair[0], pair[1], _alive(strong), _alive(weak)])
-			_check(_alive(weak) == 0 and _alive(strong) >= 2, "%s beats %s" % pair)
+			strong_left += _alive(strong)
+			weak_left += _alive(weak)
+		_check(strong_left >= 4 and strong_left > 2 * weak_left, "%s beats %s, %d left against %d" % [pair[0], pair[1], strong_left, weak_left])
 
 
 func test_idle_units_defend_then_return() -> void:
@@ -157,5 +164,6 @@ func _attack_move(owner_id: int, ids: PackedInt32Array, to: Vector3) -> void:
 func _alive(ids: PackedInt32Array) -> int:
 	var count := 0
 	for id in ids:
-		count += int(game.entities.get_unit(id) != null)
+		count += int(_fighting(id))
 	return count
+

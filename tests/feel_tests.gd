@@ -56,6 +56,7 @@ func test_backing_away_is_slow() -> void:
 			await _ticks(1)
 		return unit.global_position.distance_to(from)
 	var ahead: float = await way.call(Vector3.FORWARD)
+	await way.call(Vector3.ZERO) # Coming to a stop takes a moment; see LedState.SLOWING.
 	var back: float = await way.call(Vector3.BACK)
 	_check(back < ahead * 0.85 and back > 0.5, "%.1f back and %.1f ahead" % [back, ahead])
 

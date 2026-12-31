@@ -24,6 +24,16 @@ const WARD_TIME := 1.5
 const WARD_REACH := 4.5
 const WARDED := 0.65
 const LEARNS := 0.6
+## When a captain's blow is on its way, the share who see from where in time and hold a weapon up there, more of them
+## behind a shield; and the share who step back from a strong one instead, for so many seconds.
+const READS := 0.35
+const READS_SHIELDED := 0.55
+const SHIES := 0.35
+const SHYING := 0.45
+## Against a captain alone, no more of a squad than this come at him at once, and each blow counts for this much more,
+## so that a fight in person is short: a captain who only stands there falls to one foe in four or five blows.
+const CROWD := 2
+const DUEL_HARM := 1.85
 
 var attack: AttackData
 ## Includes upgrades, unlike the values in [member attack].
@@ -46,6 +56,8 @@ var ward := Swing.ANY
 var warder := 0
 
 var _ward_left := 0.0
+## Seconds left of stepping back from a strong blow; see [CombatState].
+var shying := 0.0
 
 var _prey: Health
 ## Which way the blow goes, once they are committed.
@@ -81,6 +93,7 @@ func setup(combat: CombatSystem, entity: Node3D, entity_id: int, owner_id: int,
 
 func _physics_process(delta: float) -> void:
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
+	shying = maxf(shying - delta, 0.0)
 	_following = maxf(_following - delta, 0.0)
 	if warns:
 		_hold_up(delta)
@@ -117,6 +130,32 @@ func leaning() -> float:
 ## Whether that one of them wards off a blow from there.
 func wards(index: int, from: int) -> bool:
 	return ward != Swing.ANY and ward == from and index == warder
+
+
+## Knocked off balance: a blow on its way comes to nothing, and the next one waits so many seconds longer.
+func stagger(seconds: float) -> void:
+	if is_raising():
+		_raising = 0.0
+		cooldown_left = maxf(cooldown_left, attack.cooldown / rate - _takes)
+	_following = 0.0
+	ward = Swing.ANY
+	_ward_left = 0.0
+	cooldown_left += seconds
+
+
+## A captain's blow is on its way from there, a strong one if [param powered]. Some see it in time: they hold a
+## weapon up on that side, or step back from a strong blow. Not while they raise their own.
+func see_coming(from: int, powered: bool) -> void:
+	if not warns or is_raising() or not _can_ward():
+		return
+	if powered and randf() < SHIES:
+		shying = SHYING
+		return
+	var unit := _entity as Unit
+	if randf() < (READS_SHIELDED if unit.has_shield() else READS):
+		ward = from
+		warder = unit.squad.closest_to(_prey.entity.global_position) if is_instance_valid(_prey) else warder
+		_ward_left = WARD_TIME
 
 
 ## A captain struck them from there, and may well do so again.
@@ -258,6 +297,9 @@ func _meets() -> bool:
 func _deliver(target: Health) -> void:
 	var unit := _entity as Unit
 	var multiplier := damage_multiplier * (unit.take_impact(target) * unit.take_surprise(target) if unit else 1.0)
+	var captain := target.entity as Unit
+	if unit and attack.projectile_speed <= 0.0 and captain and captain.led() and captain.squad.alive == 1 and unit.squad.alive > 0:
+		multiplier *= DUEL_HARM * minf(unit.squad.alive, CROWD) / unit.squad.alive
 	if attack.projectile_speed > 0.0:
 		_combat.launch(attack, _entity_id, _owner_id, _entity.global_position + Vector3.UP * muzzle_height + muzzle_ahead, target, multiplier, splash)
 	else:

@@ -45,7 +45,8 @@ func setup(terrain: Terrain) -> void:
 	mesh = tool.commit()
 	var look := ShaderMaterial.new()
 	look.shader = SHADER
-	look.set_shader_parameter(&"ground", preload("res://art/textures/ground.png"))
+	look.set_shader_parameter(&"ground", Settings.ground_texture())
+	Settings.detail_changed.connect(func() -> void: look.set_shader_parameter(&"ground", Settings.ground_texture()))
 	for kind: String in ["grass", "rock", "snow"]:
 		look.set_shader_parameter(kind + "_color", Terrain.COLORS[Terrain.Ground[kind.to_upper()]])
 	material_override = look

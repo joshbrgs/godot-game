@@ -23,6 +23,9 @@ func test_everything_survives() -> void:
 	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ids[1]]), Vector3(10, 0, 10)))
 	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ids[1]]), Vector3(-10, 0, 10), true, true))
 	var workers := _ids(&"worker")
+	game.economy.account(0).gold += 1000
+	game.economy.account(0).ore += 500
+	game.economy.account(0).wood += 1000
 	var cell := game.placement.cells_at(game.get_building_data(&"barracks"), Vector3(12, 0, 22), 0).position
 	game.commands.submit(BuildCommand.new(0, PackedInt32Array([workers[0]]), &"barracks", cell))
 	var keep: Building = game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == 0)[0]

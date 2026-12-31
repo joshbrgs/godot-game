@@ -814,14 +814,15 @@ def _directions(count):
 	return out
 
 
-def weather(outfit, mannequin, reach=0.12):
+def weather(outfit, mannequin=None, reach=0.12, splash=True):
 	"""How weathered each point is, as the second UV map "Wear": (grime, wear). Grime is dirt worked into what the light
 	hardly reaches (under a belt, between lames, in the folds of a skirt) and splashed up from the ground, measured by
 	rays out from each point to the outfit and the body. Wear is where edges stand out and get rubbed bright: the
-	rims of plate, the edges of straps."""
+	rims of plate, the edges of straps. Without a mannequin, rays find only the piece itself; without splash, nothing is
+	dirtier for being low (helmets and shields, which are not made standing on the ground)."""
 	depsgraph = bpy.context.evaluated_depsgraph_get()
 	points, faces = [], []
-	for obj in (outfit, mannequin):
+	for obj in (outfit, mannequin) if mannequin else (outfit,):
 		evaluated = obj.evaluated_get(depsgraph)
 		mesh = evaluated.to_mesh()
 		base = len(points)
@@ -851,7 +852,7 @@ def weather(outfit, mannequin, reach=0.12):
 			if found is not None:
 				hidden += facing * (1 - distance / reach) ** 0.5
 		shut = hidden / total if total else 0.0
-		splashed = 0.6 * min(max((0.6 - v.co.z) / 0.45, 0.0), 1.0)
+		splashed = 0.6 * min(max((0.6 - v.co.z) / 0.45, 0.0), 1.0) if splash else 0.0
 		grime.append(min(1.0, max((shut - 0.15) * 1.6, splashed)))
 		# How far the neighbours fall away below this point's surface: an edge that stands out.
 		falling = [-n.dot((data.vertices[k].co - v.co).normalized()) for k in near[v.index] if (data.vertices[k].co - v.co).length > 1e-6]

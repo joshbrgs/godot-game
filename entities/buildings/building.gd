@@ -9,6 +9,8 @@ signal completed
 ## Gap between footprint edge and visible walls.
 const MARGIN := 0.2
 const FOUNDATION_DEPTH := 3.0
+## Where the top of the foundation is under a gateway: just below the floor of the way through.
+const GATEWAY_FOUNDATION := -0.03
 ## How much higher weapons on top of a wall are.
 const FITTING_HEIGHT := 2.2
 ## Share of full health a site has before any work is done; the rest comes with progress.
@@ -833,6 +835,8 @@ func _show(amount: float, tier: int, fitting: StringName) -> void:
 	var is_gateway := technology != null and technology.is_gate and amount >= 1.0
 	_body.mesh = data.model(tier)
 	var turn := Basis.IDENTITY
+	# Under a gateway it stays below the way through, which has a floor of its own, rather than lying across it.
+	_foundation.position.y = (GATEWAY_FOUNDATION if is_gateway else 0.1) - FOUNDATION_DEPTH / 2
 	if is_gateway:
 		var tiers := data.gate_models.size() / 4
 		_body.mesh = data.gate_models[(clampi(tier, 1, tiers) - 1) * 4 + _goes_on()]

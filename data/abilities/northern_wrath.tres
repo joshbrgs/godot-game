@@ -29,6 +29,7 @@ shots = 9
 reach = 15.0
 radius = 5.5
 color = Color(0.561, 0.839, 1, 1)
+look = 3
 strike = SubResource("s1")
 units = Array[StringName]([&"stormcaller"])
 effort = 95.0

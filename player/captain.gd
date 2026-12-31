@@ -33,14 +33,39 @@ const TORCH_REACH := 11.0
 const TORCH_BRIGHTNESS := 2.1
 const TORCH_BY_DAY := 0.12
 const VIEW := 74.0
-const AIMED_VIEW := 52.0
+## The view narrows a little as a bow comes to a full draw.
+const AIMED_VIEW := 60.0
 ## Seconds to draw back a blade and a bow all the way.
 const DRAW_BLADE := 0.55
 const DRAW_BOW := 0.85
+## Where the string is tied to the held bow, at the back of its upper tip (the lower one is mirrored); see
+## tools/build_models.gd. How far back the arrow is nocked at rest and at a full draw: at a full draw its head lies on the
+## hand that holds the bow, so the arrow itself shows how far it is drawn.
+const BOW_TIP := Vector3(0, 0.53, 0.145)
+const NOCK_REST := 0.145
+const NOCK_DRAWN := 0.46
+const NOCK_HEIGHT := 0.02
+## A full draw can be held this many seconds before the arms begin to shake, and then shakes up to this much, in radians
+## of aim, after so many more. Letting go or easing off steadies it again.
+const STEADY := 2.2
+const SHAKING := 3.0
+const SHAKE_MOST := 0.035
+## How the view kicks as the string is let go.
+const LOOSED := Vector3(0.012, 0, 0.006)
 ## One can draw, or let go, this many seconds before the weapon is ready again. The blow then comes as soon as it is.
 const EARLY := 0.3
 ## The weapon stops for so many seconds in whatever it hits, at this point of the swing.
 const CAUGHT := 0.07
+## The world holds still for a moment when a blow lands, at this pace: so many seconds for a blow, and for a strong one
+## or a bash that throws somebody off balance.
+const HIT_STOP_PACE := 0.05
+const HIT_STOP := 0.04
+const POWER_STOP := 0.1
+## Seconds that pushing with the shield or the hilt takes to see, and how far forward it goes.
+const BASH_SHOWN := 0.35
+const BASH_PUNCH := Vector3(0.1, 0.03, -0.3)
+## How much a blade drawn far enough for a strong blow trembles.
+const STRAINING := 0.005
 const CONTACT := 0.35
 ## A stroke with the axe or the pick takes longer, and it stays in hand for so many seconds after the last one.
 const GRIP: Mesh = preload("res://art/models/hands/grip.res")
@@ -89,8 +114,8 @@ const POSES: Dictionary[StringName, Array] = {
 		[Vector3(0.02, -0.42, -0.62), Vector3(-96, 8, 14)], [Vector3(0.24, -0.24, -0.46), Vector3(-8, 0, 62)]],
 	&"spear": [[Vector3(0.26, -0.27, -0.42), Vector3(-74, 6, 0)], [Vector3(0.28, -0.2, -0.14), Vector3(-84, 5, 0)],
 		[Vector3(0.12, -0.18, -0.86), Vector3(-87, 5, 0)], [Vector3(0.26, -0.3, -0.42), Vector3(-30, 0, 48)]],
-	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.09, -0.1, -0.62), Vector3(0, -4, -16)],
-		[Vector3(-0.1, -0.11, -0.64), Vector3(-6, -4, -16)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
+	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.15, -0.05, -0.6), Vector3(2, 21, -12)],
+		[Vector3(-0.16, -0.06, -0.62), Vector3(-4, 21, -12)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
 	&"claws": [[Vector3(0.34, -0.34, -0.5), Vector3(24, 14, 10)], [Vector3(0.42, -0.08, -0.34), Vector3(62, 6, -20)],
 		[Vector3(-0.12, -0.34, -0.66), Vector3(-14, 34, 40)], [Vector3(0.16, -0.24, -0.44), Vector3(48, 40, 30)]],
 	# These two rest where a blow begins, since one goes on for a while.
@@ -146,11 +171,18 @@ const DRAW_ENGINE := 1.3
 ## The mark where a stone would come down.
 const MARK_STEP := 0.05
 const SHIELD := preload("res://art/models/hands/shield.res")
+## Fingers hooked about a string running up through the origin, the arrow along -z and the forearm back towards +z.
+const DRAW_HAND := "res://art/models/hands/draw.res"
 const SHIELD_REST := Vector3(-0.42, -0.42, -0.62)
 const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
 ## While set, one walks beside this unit and can only look around.
 var guide: Unit
+## Where one sits on the guide's wagon, on the bench up front, and how far one is from there to on one's feet.
+const SEAT := Vector3(0.62, 1.66, -0.95)
+const GETTING_DOWN := 1.6
+var _seated := 0.0
+var _seat_at := Vector3.ZERO
 var mode := Mode.AWAY
 var unit_id := 0
 ## The squad whose captain one was last, also while looking from above. It wears a mark; see [CaptainMark].
@@ -159,6 +191,8 @@ var yaw := 0.0
 var pitch := 0.0
 ## How far the weapon is drawn back, from 0 to 1.
 var drawn := 0.0
+## What is left of a bash, from 1 down to 0.
+var _bashing := 0.0
 ## Whom one could be next, the closest first, after having fallen.
 var heirs: Array[Unit] = []
 var heir := 0
@@ -171,10 +205,19 @@ var _place := Vector3.ZERO
 var _height := 1.0
 var _stride := 0.0
 var _swing := 1.0
+## Of the bow: the two halves of the string, how far back it is pulled now, how long a full draw has been held, and how
+## many arrows there were, to notice a shot.
+var _string: Array[MeshInstance3D] = []
+var _pull := 0.0
+var _held_full := 0.0
+var _shake_time := 0.0
+var _arrows_before := -1
 var _was_drawing := false
 ## The same for what is in the left hand, while that is a weapon. It is drawn on the other side of a mirror.
 var _left_side := Node3D.new()
 var _left := MeshInstance3D.new()
+## The right hand on the bowstring, at the nock; see [method nock].
+var _string_hand := MeshInstance3D.new()
 var _off := &""
 var _off_drawn := 0.0
 var _off_waiting := -1.0
@@ -248,6 +291,9 @@ func setup(game: Match, controller: PlayerController) -> void:
 	camera.add_child(_left_side)
 	_left_side.add_child(_left)
 	_left.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_string_hand.mesh = load(DRAW_HAND) if ResourceLoader.exists(DRAW_HAND) else null
+	_string_hand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	$Camera3D/Hand.add_child(_string_hand)
 	for holder: MeshInstance3D in [$Camera3D/Hand, _left]:
 		var orb := MeshInstance3D.new()
 		orb.mesh = SphereMesh.new()
@@ -309,6 +355,7 @@ func _listen() -> void:
 		if captain == unit() and not _is_bow():
 			_caught = CAUGHT
 			_shake(Vector3(-JOLT_HITTING, 0, JOLT_HITTING * 0.5), 0.25, 0.1)
+			_hit_stop(HIT_STOP)
 		elif captain == unit() and to_the_head:
 			Audio.play(&"club", -10.0))
 	_game.combat.captain_felled.connect(func(captain: Unit, _target: Unit) -> void:
@@ -322,6 +369,15 @@ func _listen() -> void:
 		if captain == unit():
 			Audio.play(&"block", -5.0)
 			_caught = CAUGHT * 2.0)
+	_game.combat.staggered.connect(func(captain: Unit, _target: Unit, power: bool) -> void:
+		if captain == unit():
+			_hit_stop(POWER_STOP)
+			_shake(Vector3(-JOLT_HITTING * (3.0 if power else 2.0), 0, JOLT_HITTING), 0.6, 0.16))
+	_game.combat.guard_broken.connect(func(captain: Unit) -> void:
+		if captain == unit():
+			Audio.play(&"club", -4.0)
+			EventBus.notice.emit(Match.LOCAL_PLAYER, "Your guard breaks: too tired to hold it")
+			_shake(Vector3(JOLT_MOST * 0.6, 0, -JOLT_MOST * 0.4), 0.8, 0.3))
 	_game.combat.captain_struck.connect(_on_struck)
 	_game.combat.captain_fell.connect(func(captain: Unit) -> void:
 		if captain == unit():
@@ -337,6 +393,16 @@ func _listen() -> void:
 		var near := 1.0 - at.distance_to(_place) / TREMOR
 		if unit() and near > 0.0:
 			_shake(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * JOLT_HURT * near * minf(weight / 5.0, 1.5), near, 0.3))
+
+
+## Holds the world still for a moment, as a blow bites. Never while sleeping speeds time up, nor in a test.
+func _hit_stop(seconds: float) -> void:
+	if Settings.shake == 0 or Engine.time_scale != 1.0 or DisplayServer.get_name() == "headless":
+		return
+	Engine.time_scale = HIT_STOP_PACE
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(func() -> void:
+		if Engine.time_scale == HIT_STOP_PACE:
+			Engine.time_scale = 1.0)
 
 
 func _on_thrown(captain: Unit) -> void:
@@ -434,8 +500,9 @@ func take_over(next: Unit) -> void:
 	camera.environment = _surroundings
 	RenderingServer.global_shader_parameter_set(&"fog_floor", DIMMEST)
 	RenderingServer.global_shader_parameter_set(&"tall", 1.0)
-	# Sharper shadows close by, where one now looks from.
+	# Sharper shadows close by, where one now looks from, and finer pictures on everything.
 	_game.day_night.set_shadow_splits(true)
+	Settings.show_close(true)
 	if _vista == null:
 		_vista = Vista.new()
 		_vista.setup(_game.terrain)
@@ -837,6 +904,7 @@ func _process(delta: float) -> void:
 		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
 				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
 	_draw_weapon(body, delta)
+	_hold_bow(body, delta)
 	_draw_left(body, delta)
 	_follow(delta)
 	_pose(body, delta)
@@ -891,6 +959,12 @@ func _time_to_draw(arm: ArmData, shoots: bool) -> float:
 	return (DRAW_BOW if shoots else DRAW_BLADE) / _game.characters.draw_speed(Match.LOCAL_PLAYER, shoots)
 
 
+## Whether drawing a blade all the way would be a strong blow: there is the stamina for it.
+func _may_power(body: Unit) -> bool:
+	return (not _game.characters.is_winded(Match.LOCAL_PLAYER)
+			and _game.characters.stamina(Match.LOCAL_PLAYER) >= body.led().power_cost())
+
+
 ## Whether there is enough magicka for it, if that is what it takes. Says so if not.
 func _can_afford(arm: ArmData, starts: bool) -> bool:
 	if arm.spell == null or _game.characters.magicka(Match.LOCAL_PLAYER) >= arm.spell.effort:
@@ -917,6 +991,8 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	var ready_in := body.led().ready_in()
 	if drawing and ready_in <= EARLY and not empty:
 		drawn = minf(drawn + delta / time, 1.0)
+		if not serves and arm.spell == null and attack and attack.projectile_speed <= 0.0 and not _may_power(body):
+			drawn = minf(drawn, LedState.UNPOWERED)
 	elif not drawing and _was_drawing and (drawn > 0.0 or empty or ready_in <= EARLY):
 		_waiting = drawn
 		drawn = 0.0
@@ -925,6 +1001,10 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	if _is_pressed(&"captain_guard") and not body.led().strikes_left():
 		if _flicked() != Swing.ANY:
 			guard_side = _flicked()
+		if drawing and not _was_drawing and not serves and not _is_bow() and not body.is_riding() and ready_in <= 0.0:
+			_game.commands.submit(BashCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw))
+			Audio.play(&"swing", -9.0)
+			_bashing = 1.0
 		drawn = 0.0 # Changed one's mind.
 		_waiting = -1.0
 	if _waiting >= 0.0 and ready_in <= 0.0:
@@ -988,6 +1068,17 @@ func _follow(delta: float) -> void:
 	var gallop := led().gallop() if led() else 0.0
 	var bob := sin(_stride * (4.2 if gallop <= 0.0 else 1.6)) * (0.022 + gallop * 0.05)
 	global_position = at + Vector3.UP * (_height + bob)
+	# Riding on the wagon at the start; one's feet walk along beside it, unseen, for when one gets down.
+	if guide and is_instance_valid(guide):
+		if _seated < 1.0:
+			yaw = guide.global_rotation.y # Facing down the road, to begin with.
+			pitch = -0.08
+		_seated = 1.0
+		_seat_at = guide.get_global_transform_interpolated() * SEAT
+	else:
+		_seated = move_toward(_seated, 0.0, GETTING_DOWN * delta)
+	if _seated > 0.0:
+		global_position = global_position.lerp(_seat_at, smoothstep(0.0, 1.0, _seated))
 	if _engine_id:
 		global_position = at + ENGINE_VIEW.rotated(Vector3.UP, yaw)
 	elif _helm_id:
@@ -998,7 +1089,7 @@ func _follow(delta: float) -> void:
 	_follow_steed(at)
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * delta))
 	camera.rotation = Vector3(pitch, yaw, 0) + _jolt
-	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.0, 1.0, drawn)) if _is_bow() else VIEW
+	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _is_bow() else VIEW
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
 
@@ -1126,15 +1217,85 @@ func _pose(body: Unit, delta: float) -> void:
 		place = place.lerp(stroke[1][0], out)
 		turn = turn.lerp(stroke[1][1], out)
 	var sway := Vector3(sin(_stride * 2.1) * 0.012, absf(cos(_stride * 2.1)) * 0.014, 0)
+	if drawn >= LedState.POWERED and _weapon != &"" and not _is_bow() and not Arms.is_spell(_weapon):
+		sway += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * STRAINING
+	# Out hard, back easily.
+	_bashing = maxf(_bashing - delta / BASH_SHOWN, 0.0)
+	var punch := BASH_PUNCH * sin(pow(1.0 - _bashing, 0.6) * PI) if _bashing > 0.0 else Vector3.ZERO
 	var ease := 1.0 - exp(-22.0 * delta)
-	_hand.position = _hand.position.lerp(place + sway, ease)
+	# Towards the middle, from either side.
+	var hilt := punch * Vector3(-1, 1, 1) if _off != Arms.SHIELD else Vector3.ZERO
+	_hand.position = _hand.position.lerp(place + sway + hilt, 1.0 if _bashing > 0.0 and hilt != Vector3.ZERO else ease)
 	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
-	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway, ease)
+	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway + punch,
+			1.0 if _bashing > 0.0 else ease)
 	_pose_left(delta, sway, ease)
 	_glow(_orbs[0], _weapon if _tool == &"" else &"", drawn)
 	_glow(_orbs[1], _off, _off_drawn)
 	_arrow.visible = _is_bow() and _tool == &"" and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
-	_arrow.position = Vector3(0, 0.02, lerpf(0.145, 0.36, drawn))
+	# The string follows the hand back slowly, and snaps forward at once.
+	var pull := smoothstep(0.0, 1.0, drawn)
+	_pull = pull if pull < _pull else lerpf(_pull, pull, 1.0 - exp(-30.0 * delta))
+	_arrow.position = nock()
+	_string_hand.visible = _is_bow() and _tool == &""
+	_string_hand.position = nock()
+	_show_string()
+
+
+## Where the arrow is nocked on the held bow, as far back as the string is pulled.
+func nock() -> Vector3:
+	return Vector3(0, NOCK_HEIGHT, lerpf(NOCK_REST, NOCK_DRAWN, _pull))
+
+
+## The string from each tip to the nock, so that it is drawn back in a V.
+func _show_string() -> void:
+	if _string.is_empty():
+		var thread := BoxMesh.new()
+		thread.size = Vector3(0.0035, 1.0, 0.0035)
+		var look := StandardMaterial3D.new()
+		look.albedo_color = Color(0.86, 0.82, 0.7)
+		look.roughness = 0.9
+		thread.material = look
+		for i in 2:
+			var half := MeshInstance3D.new()
+			half.mesh = thread
+			half.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_hand.add_child(half)
+			_string.append(half)
+	var shown := _is_bow() and _hand.visible and _tool == &""
+	var at := nock()
+	for i in 2:
+		var half := _string[i]
+		half.visible = shown
+		if not shown:
+			continue
+		var tip := BOW_TIP * Vector3(1, 1.0 - 2.0 * i, 1)
+		var along := at - tip
+		half.transform = Transform3D(Basis(Quaternion(Vector3.UP, along.normalized())) * Basis.from_scale(Vector3(1, along.length(), 1)), (tip + at) / 2.0)
+
+
+## Holding a full draw too long makes the aim wander, as the arms tire, and letting go kicks the view back a little.
+func _hold_bow(body: Unit, delta: float) -> void:
+	if _arrows_before >= 0 and body.arrows < _arrows_before and _is_bow():
+		_shake(LOOSED, 0.15, 0.06)
+	_arrows_before = body.arrows
+	if not _is_bow() or drawn < 1.0:
+		_held_full = 0.0
+		return
+	_held_full += delta
+	var trembling := clampf((_held_full - STEADY) / SHAKING, 0.0, 1.0) * SHAKE_MOST
+	if trembling <= 0.0:
+		return
+	_shake_time += delta
+	# Two slow waves that never quite repeat, so the aim drifts rather than shivers.
+	var drift := Vector2(cos(_shake_time * 3.1) * 1.3 + cos(_shake_time * 7.7) * 0.4, sin(_shake_time * 4.3) + sin(_shake_time * 9.1) * 0.35)
+	yaw += drift.x * trembling * delta * 2.0
+	pitch = clampf(pitch + drift.y * trembling * delta * 2.0, -STEEPEST, STEEPEST)
+
+
+## How much a full draw shakes now, from 0 to 1.
+func trembling() -> float:
+	return clampf((_held_full - STEADY) / SHAKING, 0.0, 1.0) if _is_bow() and drawn >= 1.0 else 0.0
 
 
 func _pose_left(delta: float, sway: Vector3, ease: float) -> void:
@@ -1254,10 +1415,21 @@ func _arm(body: Unit, kind: StringName) -> void:
 	var worn := body.worn(GearData.Slot.SHIELD)
 	_worn_shield = worn.id if worn else &""
 	_shield.mesh = worn.held_mesh if worn else SHIELD
-	for part: MeshInstance3D in [_hand, _shield, _arrow, _left]:
+	for part: MeshInstance3D in [_hand, _shield, _arrow, _left, _string_hand]:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
+	var skin := own_skin(body)
+	for part: MeshInstance3D in [_hand, _shield, _left, _string_hand]:
+		part.set_instance_shader_parameter(&"own_skin", skin)
 	_hand.position = POSES[_pose_name(_weapon)][0][0]
 	_shield.position = SHIELD_REST
+
+
+## The skin of the one whose eyes these are, as their body up close has it (see [Features]); nothing for those
+## without bones, who keep the usual skin.
+static func own_skin(body: Unit) -> Color:
+	if body == null or body.data.rig == null:
+		return Color(0, 0, 0, 0)
+	return Color(Features.roll(body.data, body.entity_id, 0).skin, 1.0)
 
 
 ## Draws what grows around here in full.
@@ -1317,6 +1489,7 @@ func _leave_body() -> void:
 	RenderingServer.global_shader_parameter_set(&"fog_floor", 0.0)
 	RenderingServer.global_shader_parameter_set(&"tall", 0.0)
 	_game.day_night.set_shadow_splits(false)
+	Settings.show_close(false)
 	if _vista:
 		_vista.hide()
 	if _undergrowth:

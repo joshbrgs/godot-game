@@ -72,6 +72,14 @@ const INTERVAL := 15
 const MAGICKA := 100.0
 const MAGICKA_A_LEVEL := 4.0
 const MAGICKA_BACK := 5.0
+## What strong blows, bashes, running and warding off are paid with in person: how much there is, what each point of
+## vigour adds, and what comes back each second once nothing has been spent for so many seconds.
+const STAMINA := 100.0
+const STAMINA_A_POINT := 10.0
+const STAMINA_BACK := 24.0
+const STAMINA_REST := 1.0
+## Once it has run out, it has to come back this far before one may run or strike hard again.
+const WINDED := 30.0
 
 
 class Character:
@@ -88,6 +96,10 @@ class Character:
 	var sets: Array[Array] = [[Arms.OWN, Arms.OWN], [Arms.OWN, Arms.OWN]]
 
 	var magicka := MAGICKA
+	var stamina := STAMINA
+	## Seconds since it was last spent, and whether it ran out and hasn't yet come back far enough.
+	var resting := 0.0
+	var winded := false
 
 	## How far above what everybody has.
 	func above(stat: Stat) -> int:
@@ -181,6 +193,46 @@ func spend_magicka(player_id: int, amount: float) -> bool:
 	return true
 
 
+func stamina(player_id: int) -> float:
+	return of(player_id).stamina
+
+
+func most_stamina(player_id: int) -> float:
+	return STAMINA + STAMINA_A_POINT * of(player_id).above(Stat.VIGOUR)
+
+
+## Whether it ran out a moment ago: no running and no strong blows until it has come back a little.
+func is_winded(player_id: int) -> bool:
+	return of(player_id).winded
+
+
+## Whether there was enough, and not out of breath. Nothing is spent otherwise.
+func spend_stamina(player_id: int, amount: float) -> bool:
+	var c := of(player_id)
+	if c.winded or c.stamina < amount:
+		return false
+	_use_stamina(c, amount)
+	return true
+
+
+## Spends as much of it as there is, and says what share of [param amount] that was.
+func tire(player_id: int, amount: float) -> float:
+	var c := of(player_id)
+	var paid := minf(amount, c.stamina)
+	_use_stamina(c, paid)
+	if paid < amount:
+		c.winded = true
+	return paid / amount if amount > 0.0 else 1.0
+
+
+func _use_stamina(c: Character, amount: float) -> void:
+	c.stamina -= amount
+	c.resting = 0.0
+	if c.stamina <= 0.01:
+		c.stamina = 0.0
+		c.winded = true
+
+
 ## What spells by hand are multiplied by.
 func sorcery(player_id: int) -> float:
 	return 1.0 + MIGHT * of(player_id).above(Stat.MIGHT)
@@ -272,7 +324,7 @@ func save_state() -> Dictionary:
 	var states := {}
 	for player_id in _characters:
 		var c := _characters[player_id]
-		states[player_id] = [c.level, c.experience, c.stat_points, c.skill_points, c.stats, c.skills.keys(), c.pack, c.sets, c.magicka]
+		states[player_id] = [c.level, c.experience, c.stat_points, c.skill_points, c.stats, c.skills.keys(), c.pack, c.sets, c.magicka, c.stamina]
 	return states
 
 
@@ -291,9 +343,18 @@ func load_state(states: Dictionary) -> void:
 			c.sets.assign(states[player_id][7])
 		if states[player_id].size() > 8:
 			c.magicka = states[player_id][8]
+		if states[player_id].size() > 9:
+			c.stamina = states[player_id][9]
 
 
 func _physics_process(delta: float) -> void:
+	for player_id in _characters:
+		var c := _characters[player_id]
+		c.resting += delta
+		if c.resting >= STAMINA_REST:
+			c.stamina = minf(c.stamina + STAMINA_BACK * delta, most_stamina(player_id))
+		if c.winded and c.stamina >= WINDED:
+			c.winded = false
 	if Engine.get_physics_frames() % INTERVAL != 0:
 		return
 	for player_id in _characters:

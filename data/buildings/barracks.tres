@@ -19,7 +19,7 @@ wood = 150
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
-gold = 200
+gold = 300
 wood = 0
 
 [sub_resource type="Resource" id="tier_2"]
@@ -41,7 +41,7 @@ scene = ExtResource("2")
 size = Vector2i(3, 2)
 height = 6.0
 max_health = 1000.0
-build_time = 10.0
+build_time = 35.0
 max_unevenness = 1.0
 garrison = 4
 cost = SubResource("cost")

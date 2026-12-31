@@ -46,7 +46,7 @@ func test_turning_does_not_turn_the_squad() -> void:
 func test_they_keep_up_but_not_in_step() -> void:
 	var unit := _unit(&"soldier", 0, Vector3(0, 0, 14))
 	await _lead(unit)
-	for i in 120:
+	for i in 240:
 		_steer(unit, Vector3.FORWARD)
 		await _ticks(1)
 	_check(unit.global_position.z < 3.0, "the captain walked")

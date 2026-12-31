@@ -29,4 +29,4 @@ radius = 0.5
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
 cost = SubResource("cost")
-train_time = 6.0
+train_time = 10.5

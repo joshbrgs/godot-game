@@ -24,6 +24,10 @@ const SUN := Color(1.0, 0.9, 0.75)
 const LOW_SUN := Color(1.0, 0.58, 0.32)
 const MOON := Color(0.5, 0.66, 1.0)
 const DAY_SKY := Color(0.56, 0.66, 0.86)
+## The light of the sky in the shade, by day and by night: enough that walls out of the sun keep their colour, which
+## ambient occlusion then takes away again where light could not reach.
+const AMBIENT_DAY := 0.6
+const AMBIENT_NIGHT := 0.5
 const NIGHT_SKY := Color(0.3, 0.4, 0.72)
 
 ## Whether the player looks at a room from the inside: no sun there, and every flame shines.
@@ -114,6 +118,13 @@ func set_shadow_splits(near_and_far: bool) -> void:
 			else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if fine else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
 	_sun.directional_shadow_max_distance = (NEAR_SHADOWS if fine else NEAR_SHADOWS * 0.6) if near_and_far else FAR_SHADOWS
 	_sun.directional_shadow_blend_splits = fine
+	# In person the nearest map covers only a few metres, so that beams, sills and the folds of thatch cast shadows of
+	# their own; with the most effects the sun is a disc rather than a point, and shadows soften the further they fall.
+	_sun.directional_shadow_split_1 = 0.025 if near_and_far else 0.1
+	_sun.directional_shadow_split_2 = 0.08 if near_and_far else 0.2
+	_sun.directional_shadow_split_3 = 0.3 if near_and_far else 0.5
+	_sun.shadow_normal_bias = 0.6 if near_and_far else 1.0
+	_sun.light_angular_distance = 0.6 if near_and_far and Settings.effects >= 3 else 0.0
 
 
 func describe() -> String:
@@ -148,7 +159,7 @@ func _update_light() -> void:
 	var turn := clampf((hour() - 12.5) / 7.5, -1.0, 1.0) * (1.0 - dark)
 	_sun.basis = Basis(Vector3.UP, -turn * 0.7) * _noon
 	_environment.ambient_light_color = DAY_SKY.lerp(NIGHT_SKY, dark)
-	_environment.ambient_light_energy = lerpf(0.42, 0.5, dark)
+	_environment.ambient_light_energy = lerpf(AMBIENT_DAY, AMBIENT_NIGHT, dark)
 	_environment.fog_light_color = _fog_color.lerp(NIGHT_SKY.darkened(0.55), dark)
 	_environment.background_color = _background.lerp(Color(0.02, 0.03, 0.06), dark)
 	RenderingServer.global_shader_parameter_set(&"night", 1.0 if indoors else dark)

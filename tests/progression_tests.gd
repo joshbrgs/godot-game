@@ -17,13 +17,14 @@ func test_upgrade_unlocks_units() -> void:
 	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"ironguard"))
 	await _ticks(2)
 	_check(barracks.producer.queue().is_empty(), "locked before the upgrade")
+	game.economy.account(0).gold += 1000
 	var gold := game.economy.account(0).gold
 	var health := barracks.health.maximum
 	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
 	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
 	await _ticks(2)
-	_check(absf(gold - 200.0 - game.economy.account(0).gold) < 1.0, "paid once, in gold")
-	await _until(func() -> bool: return barracks.upgrader.tier == 2, 60.0)
+	_check(absf(gold - 300.0 - game.economy.account(0).gold) < 1.0, "paid once, in gold")
+	await _until(func() -> bool: return barracks.upgrader.tier == 2, 90.0)
 	_check(barracks.title() == "War Hall" and barracks.health.maximum > health, "bigger and stronger")
 	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"ironguard"))
 	await _ticks(2)
@@ -200,7 +201,7 @@ func test_new_units_have_a_role() -> void:
 		var weak := _line(fight[2], fight[3], 1, -6.0)
 		game.commands.submit(MoveCommand.new(0, strong, Vector3(0, 0, -6), false, true))
 		game.commands.submit(MoveCommand.new(1, weak, Vector3(0, 0, 6), false, true))
-		await _until(func() -> bool: return _living(strong) == 0 or _living(weak) == 0, 60.0)
+		await _until(func() -> bool: return _living(strong) == 0 or _living(weak) == 0, 240.0)
 		print("  %s vs %s: %d vs %d left" % [fight[0], fight[2], _living(strong), _living(weak)])
 		_check(_living(weak) == 0 and _living(strong) > 0, "%s beats %s" % [fight[0], fight[2]])
 
@@ -222,7 +223,7 @@ func _finish(building: Building, id: StringName) -> void:
 func _living(ids: PackedInt32Array) -> int:
 	var count := 0
 	for id in ids:
-		count += int(game.entities.get_unit(id) != null)
+		count += int(_fighting(id))
 	return count
 
 

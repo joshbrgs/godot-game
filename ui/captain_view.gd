@@ -33,8 +33,18 @@ const BLOW_MARK := 70.0
 const GOLD := Color("ffd24a")
 const STEEL := Color("9fd0ff")
 const MAGICKA := Color("5b8dff")
+const STAMINA := Color("e3c14f")
+const WINDED := Color("d0573a")
 ## Whose guard is shown: whoever is this close, and ahead.
 const FACING := 4.5
+## Whoever one last struck, at the top of the view: how long it stays, how long what was just taken stays before it
+## drains away, and how fast it drains, as a share of the bar each second.
+const FOE_TIME := 4.0
+const FOE_HOLD := 0.45
+const FOE_DRAIN := 0.6
+const FOE_BAR := Vector2(320.0, 9.0)
+const FOE_HEALTH := Color("c8332b")
+const FOE_TAKEN := Color("f2d7a0")
 ## How long one can read what somebody said, and how much longer for each letter.
 const SPEECH_TIME := 2.2
 const SPEECH_LETTER := 0.045
@@ -54,6 +64,11 @@ var _last_health := 0.0
 var _gain := 0.0
 var _gain_left := 0.0
 var _last_earned := 0.0
+## Whoever one last struck, how long that stays shown, and how much of their health the bar still shows as just taken.
+var _foe: Health
+var _foe_left := 0.0
+var _foe_trail := 0.0
+var _foe_hold := 0.0
 ## What one of the squad just said.
 var _speech := ""
 var _speech_left := 0.0
@@ -80,8 +95,9 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 		if unit == captain.unit():
 			_speech = "%s:  %s" % [unit.squad.names[who].get_slice(" ", 0), words]
 			_speech_left = SPEECH_TIME + SPEECH_LETTER * words.length())
-	game.combat.captain_hit.connect(func(unit: Unit, _target: Health, to_the_head: bool) -> void:
+	game.combat.captain_hit.connect(func(unit: Unit, target: Health, to_the_head: bool) -> void:
 		if unit == captain.unit() or unit == captain.engine():
+			show_foe(target)
 			_mark_left = MARK_TIME
 			_mark_length = 8.0
 			_mark_color = Color("ffcf5a") if to_the_head else Color.WHITE)
@@ -123,6 +139,7 @@ func _process(delta: float) -> void:
 	_flash_left -= delta
 	_gain_left -= delta
 	_speech_left -= delta
+	_follow_foe(delta)
 	for bearing in _bearings.duplicate():
 		bearing[1] -= delta
 		if bearing[1] <= 0.0:
@@ -235,11 +252,13 @@ func _draw() -> void:
 	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		draw_line(center + way * gap, center + way * (gap + 7.0), Color.BLACK, 4.0)
 		draw_line(center + way * gap, center + way * (gap + 7.0), TINT, 2.0)
-	if captain.drawn > 0.0:
+	# A bow needs no ring: the arrow drawn back shows how far.
+	if captain.drawn > 0.0 and captain.weapon() != &"bow":
 		draw_arc(center, 22.0, -PI / 2, -PI / 2 + TAU * captain.drawn, 32, TINT, 3.0, true)
 	if captain.off_drawn() > 0.0:
 		draw_arc(center, 27.0, -PI / 2, -PI / 2 - TAU * captain.off_drawn(), 32, TINT, 3.0, true)
 	_draw_sides(center)
+	_draw_foe(center)
 	if _mark_left > 0.0:
 		for way: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(center + way * 9.0, center + way * (9.0 + _mark_length), _mark_color, 3.0)
@@ -264,7 +283,10 @@ func _draw() -> void:
 		var others := Rect2(bar.position + Vector2(0, 24), Vector2(bar.size.x, 4))
 		draw_rect(others.grow(1.5), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(others.position, Vector2(others.size.x * unit.health.fraction(), others.size.y)), Color(TINT, 0.8))
-	_draw_magicka(Rect2(bar.position - Vector2(0, 22 if unit.is_riding() else 11), Vector2(bar.size.x, 5)))
+	var row := 2 if unit.is_riding() else 1
+	if _draw_stamina(Rect2(bar.position - Vector2(0, 11 * row), Vector2(bar.size.x, 5))):
+		row += 1
+	_draw_magicka(Rect2(bar.position - Vector2(0, 11 * row), Vector2(bar.size.x, 5)))
 	_draw_ways_out()
 	if _speech_left > 0.0:
 		var font := get_theme_font(&"font", &"Label")
@@ -297,6 +319,69 @@ func _draw_sides(center: Vector2) -> void:
 			_draw_chevron(center, bearing[4], BLOW_MARK, Color(WARNING, 0.5 + 0.5 * nearly), 18.0 + 12.0 * nearly)
 
 
+## Shows the health of that one at the top of the view for a while. Call before the blow takes its toll, so that what it
+## takes shows as well.
+func show_foe(target: Health) -> void:
+	if target != _foe or _foe_left <= 0.0:
+		_foe_trail = target.fraction()
+	_foe = target
+	_foe_left = FOE_TIME
+	_foe_hold = FOE_HOLD
+
+
+## Whose health is shown, or null.
+func foe() -> Health:
+	return _foe if _foe_left > 0.0 and is_instance_valid(_foe) else null
+
+
+## What the bar says about them: a name for those who have one, and what they are.
+static func foe_name(target: Health) -> String:
+	var unit := target.entity as Unit
+	if unit == null:
+		return (target.entity as Building).title() if target.entity is Building else ""
+	var is_named := unit.data.is_lord or (unit.data.can_be_led() and (unit.led() != null or unit.squad.alive == 1))
+	if is_named and unit.squad.names:
+		return "%s, %s" % [unit.squad.names[0], unit.data.display_name]
+	return unit.data.display_name if unit.squad.alive == 1 else "%s (%d)" % [unit.data.display_name, unit.squad.alive]
+
+
+func _follow_foe(delta: float) -> void:
+	_foe_left -= delta
+	if not is_instance_valid(_foe):
+		_foe = null
+		_foe_left = 0.0
+		return
+	if _foe_left <= 0.0:
+		return
+	var now := _foe.fraction()
+	_foe_hold -= delta
+	if _foe_hold <= 0.0:
+		_foe_trail = maxf(_foe_trail - FOE_DRAIN * delta, now)
+	_foe_trail = maxf(_foe_trail, now)
+	if now <= 0.0 and _foe_left > 1.2:
+		_foe_left = 1.2 # The fallen don't stay up there long.
+
+
+## Their name over a bar at the top, red for what is left and pale for what was just taken. It fades out at the end.
+func _draw_foe(center: Vector2) -> void:
+	var target := foe()
+	if target == null:
+		return
+	var fade := clampf(_foe_left / 0.5, 0.0, 1.0)
+	var bar := Rect2(Vector2(center.x - FOE_BAR.x / 2.0, 46.0), FOE_BAR)
+	draw_rect(bar.grow(3.0), Color(0, 0, 0, 0.55 * fade))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * _foe_trail, bar.size.y)), Color(FOE_TAKEN, 0.85 * fade))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * target.fraction(), bar.size.y)), Color(FOE_HEALTH, fade))
+	for end: float in [bar.position.x - 6.0, bar.end.x + 6.0]:
+		var tip := Vector2(end, bar.get_center().y)
+		var points := PackedVector2Array([tip + Vector2(0, -7), tip + Vector2(5 * signf(end - center.x), 0), tip + Vector2(0, 7), tip + Vector2(-5 * signf(end - center.x), 0)])
+		draw_colored_polygon(points, Color(GOLD, 0.8 * fade))
+	var font := get_theme_font(&"font", &"Label")
+	var text := foe_name(target)
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	_write(font, Vector2(center.x - wide / 2.0, bar.position.y - 8.0), text, 17, Color(TINT, fade))
+
+
 ## Whoever holds up a weapon right in front of one, or null.
 func _facing() -> Unit:
 	var best: Unit = null
@@ -326,6 +411,19 @@ func _draw_bar(center: Vector2, side: int, away: float, color: Color) -> void:
 	var ends := [center + out * away + out.orthogonal() * 22.0, center + out * away - out.orthogonal() * 22.0]
 	draw_line(ends[0], ends[1], Color(0, 0, 0, 0.8), 11.0)
 	draw_line(ends[0], ends[1], color, 7.0)
+
+
+## Only while some of it is gone; says whether it was drawn. Out of breath, it flickers until it has come back a little.
+func _draw_stamina(bar: Rect2) -> bool:
+	var led := captain.led()
+	var share := game.characters.stamina(Match.LOCAL_PLAYER) / game.characters.most_stamina(Match.LOCAL_PLAYER)
+	if led == null or led.is_serving() or share >= 1.0:
+		return false
+	var winded := game.characters.is_winded(Match.LOCAL_PLAYER)
+	var color := WINDED if winded and int(Time.get_ticks_msec() / 250) % 2 == 0 else STAMINA
+	draw_rect(bar.grow(1.5), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), color)
+	return true
 
 
 ## Only while there is a spell in hand, or some of it is gone.

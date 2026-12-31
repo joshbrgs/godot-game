@@ -23,6 +23,9 @@ func enter(context: Variant) -> void:
 ## Then they look for something else to do by themselves: another site nearby, or work in what they have just built, or
 ## else where somebody is missing.
 func _go_on(built: Building) -> void:
+	if unit.owner_id == Match.LOCAL_PLAYER:
+		unit.finish_order() # Back to their job, if they have one, or free for the next plan; see [Jobs].
+		return
 	if _repairing or built == null or not unit.data.can_gather() or not unit.data.can_build() or unit.has_plans():
 		unit.finish_order()
 		return

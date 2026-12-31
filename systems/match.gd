@@ -62,8 +62,10 @@ var groves := ElderGroves.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
 var tradesfolk := Tradesfolk.new()
+var impacts := Impacts.new()
 ## Doors and drains at the foot of the ramparts, that nobody goes through. Only for looks.
 var wall_dressing := WallDressing.new()
+var night_lights := NightLights.new()
 @onready var entities: Entities = $Entities
 @onready var combat: CombatSystem = $CombatSystem
 @onready var economy: EconomySystem = $EconomySystem
@@ -178,9 +180,15 @@ func _ready() -> void:
 	tradesfolk.name = "Tradesfolk"
 	add_child(tradesfolk)
 	tradesfolk.setup(self)
+	impacts.name = "Impacts"
+	add_child(impacts)
+	impacts.setup(self)
 	wall_dressing.name = "WallDressing"
 	add_child(wall_dressing)
 	wall_dressing.setup(self)
+	night_lights.name = "NightLights"
+	add_child(night_lights)
+	night_lights.setup(self)
 	night_raids.setup(self)
 	curses.setup(self)
 	commands.setup(self)

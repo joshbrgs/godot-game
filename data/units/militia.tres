@@ -39,4 +39,4 @@ rig_cloth = Color(0.725, 0.678, 0.573, 1)
 weapon = &"spear"
 attack = SubResource("attack")
 cost = SubResource("cost")
-train_time = 4.0
+train_time = 7.0
