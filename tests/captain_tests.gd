@@ -14,7 +14,7 @@ func test_the_captain_walks_where_told() -> void:
 	for i in 30:
 		_steer(unit, Vector3.LEFT, 0.0, true)
 		await _ticks(1)
-	_check(unit.global_position.x < -3.5 and absf(unit.global_position.z - 6.0) < 0.5, "walks sideways, %v" % unit.global_position)
+	_check(unit.global_position.x < -2.5 and absf(unit.global_position.z - 6.0) < 0.5, "walks sideways, %v" % unit.global_position)
 	_check(absf(unit.rotation.y) < 0.01, "and still looks ahead")
 	var before := unit.global_position
 	_steer(unit, Vector3.ZERO, 0.0)

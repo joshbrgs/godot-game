@@ -6,11 +6,12 @@ extends UnitState
 ## Share of its speed for those who don't run, and for those behind a raised weapon.
 const WALK := 0.68
 ## On foot one walks slower than a squad marches, and comes up to speed and stops over a moment rather than at once:
-## so much of a full stride gained, or lost, each second.
-const STROLL := 0.5
-const SPEEDING_UP := 2.6
-const SLOWING := 4.2
-const GUARDED := 0.45
+## so much of a full stride gained, or lost, each second. Running is short of a full stride too: one is somebody, not a squad.
+const STROLL := 0.3
+const RUN := 0.68
+const SPEEDING_UP := 2.0
+const SLOWING := 3.6
+const GUARDED := 0.28
 ## The same for going backwards, or else one could always just back away from a fight.
 const BACKWARDS := 0.65
 ## How many soldiers' worth of harm a full blow of the captain does, and the least and most that the swing makes of it.
@@ -405,7 +406,7 @@ func physics_update(delta: float) -> void:
 		var runs := _runs and not _guards and _direction.length() > 0.1
 		if runs and (_mind().is_winded(unit.owner_id) or _mind().tire(unit.owner_id, RUN_COST * delta) < 1.0):
 			runs = false
-		var pace := GUARDED if _guards else 1.0 if runs else STROLL
+		var pace := GUARDED if _guards else RUN if runs else STROLL
 		if _direction.dot(Vector3.FORWARD.rotated(Vector3.UP, _yaw)) < -0.5 * _direction.length():
 			pace *= BACKWARDS
 		var wish := _around_obstacles(_direction) * pace

@@ -176,6 +176,11 @@ const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
 ## While set, one walks beside this unit and can only look around.
 var guide: Unit
+## Where one sits on the guide's wagon, on the bench up front, and how far one is from there to on one's feet.
+const SEAT := Vector3(0.62, 1.66, -0.95)
+const GETTING_DOWN := 1.6
+var _seated := 0.0
+var _seat_at := Vector3.ZERO
 var mode := Mode.AWAY
 var unit_id := 0
 ## The squad whose captain one was last, also while looking from above. It wears a mark; see [CaptainMark].
@@ -1063,6 +1068,17 @@ func _follow(delta: float) -> void:
 	var gallop := led().gallop() if led() else 0.0
 	var bob := sin(_stride * (4.2 if gallop <= 0.0 else 1.6)) * (0.022 + gallop * 0.05)
 	global_position = at + Vector3.UP * (_height + bob)
+	# Riding on the wagon at the start; one's feet walk along beside it, unseen, for when one gets down.
+	if guide and is_instance_valid(guide):
+		if _seated < 1.0:
+			yaw = guide.global_rotation.y # Facing down the road, to begin with.
+			pitch = -0.08
+		_seated = 1.0
+		_seat_at = guide.get_global_transform_interpolated() * SEAT
+	else:
+		_seated = move_toward(_seated, 0.0, GETTING_DOWN * delta)
+	if _seated > 0.0:
+		global_position = global_position.lerp(_seat_at, smoothstep(0.0, 1.0, _seated))
 	if _engine_id:
 		global_position = at + ENGINE_VIEW.rotated(Vector3.UP, yaw)
 	elif _helm_id:
