@@ -34,7 +34,7 @@ const WORK_CLICK_RADIUS := 4.0
 const LUMBER_YARD_BONUS := 1.5
 const LUMBER_YARD_RADIUS := 22.0
 ## Gold per second everyone gets, so that nobody can spend themselves into a dead end.
-const BASIC_INCOME := 1.0
+const BASIC_INCOME := 0.3
 
 ## Workers a player can have, including those in training. Keep upgrades raise it.
 const WORKER_LIMIT := 14
@@ -43,10 +43,10 @@ const WORKER_LIMIT := 14
 @export var population_limit := 60
 ## So many squads on each section of rampart don't count as part of the army.
 const POSTS := 1
-@export var starting_gold := 200
-@export var starting_wood := 150
-@export var starting_ore := 50
-@export var starting_food := 150
+@export var starting_gold := 120
+@export var starting_wood := 100
+@export var starting_ore := 25
+@export var starting_food := 100
 ## Where there is ore in the ground: x and z are the middle, y is how much, up to 1. Nobody sees it;
 ## the yield shown when placing a mine gives it away.
 @export var deposits := PackedVector3Array()

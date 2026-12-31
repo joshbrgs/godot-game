@@ -128,6 +128,9 @@ func test_ai_brings_something_against_buildings() -> void:
 	await _with(&"orcs")
 	var ai := game.ai_players()[0]
 	ai.set_physics_process(false)
+	ai.account().gold += 2000
+	ai.account().ore += 1000
+	ai.account().food += 1000
 	for i in 10:
 		_unit(&"ravager", 1, ai.home().approach_point(Vector3.ZERO, 3.0))
 	var troll := game.get_unit_data(&"war_troll")

@@ -20,7 +20,7 @@ func test_three_caravans_found_a_keep() -> void:
 	_check(game.economy.account(0).gold >= before, "and costs nothing else")
 	await _until(func() -> bool: return keep.awaits == 0, 30.0)
 	_check(_ids(&"caravan").is_empty(), "they become part of it")
-	await _until(keep.is_complete, 30.0)
+	await _until(keep.is_complete, 100.0)
 	_check(keep.is_complete() and keep.is_ruled(), "it stands, and the settlers brought a lord")
 	_check(keep.trainable().has(game.worker) and keep.trainable().has(game.caravan), "it can train")
 
@@ -66,9 +66,9 @@ func test_founding_survives_saving() -> void:
 
 func test_ai_settles_down() -> void:
 	var ai: AiPlayer = game.find_children("*", "AiPlayer", true, false)[0]
-	await _until(func() -> bool: return ai.home() != null, 90.0)
+	await _until(func() -> bool: return ai.home() != null, 200.0)
 	_check(ai.home() != null and ai.home().is_ruled(), "it has a keep")
-	await _until(func() -> bool: return ai.buildings().size() >= 3, 120.0)
+	await _until(func() -> bool: return ai.buildings().size() >= 3, 360.0)
 	_check(ai.buildings().size() >= 3, "and goes on from there")
 
 

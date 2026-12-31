@@ -17,13 +17,14 @@ func test_upgrade_unlocks_units() -> void:
 	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"ironguard"))
 	await _ticks(2)
 	_check(barracks.producer.queue().is_empty(), "locked before the upgrade")
+	game.economy.account(0).gold += 1000
 	var gold := game.economy.account(0).gold
 	var health := barracks.health.maximum
 	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
 	game.commands.submit(UpgradeCommand.new(0, barracks.entity_id))
 	await _ticks(2)
-	_check(absf(gold - 200.0 - game.economy.account(0).gold) < 1.0, "paid once, in gold")
-	await _until(func() -> bool: return barracks.upgrader.tier == 2, 60.0)
+	_check(absf(gold - 300.0 - game.economy.account(0).gold) < 1.0, "paid once, in gold")
+	await _until(func() -> bool: return barracks.upgrader.tier == 2, 90.0)
 	_check(barracks.title() == "War Hall" and barracks.health.maximum > health, "bigger and stronger")
 	game.commands.submit(TrainCommand.new(0, barracks.entity_id, &"ironguard"))
 	await _ticks(2)

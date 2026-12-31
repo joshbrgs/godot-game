@@ -19,7 +19,7 @@ func start_match() -> void:
 
 func test_ai_builds_an_economy_and_army() -> void:
 	var ai := _ai()
-	await _until(func() -> bool: return false, 3 * MINUTE)
+	await _until(func() -> bool: return false, 8 * MINUTE)
 	_check(ai.account().gold_income >= 2.5, "markets with customers (%s/s)" % ai.account().gold_income)
 	_check(ai.account().ore_income > 0.7, "a mine in a good place (%s/s)" % ai.account().ore_income)
 	_check(game.economy.worker_count(1) >= 6, "most of its workers (%d)" % game.economy.worker_count(1))
@@ -32,7 +32,7 @@ func test_ai_builds_an_economy_and_army() -> void:
 
 
 func test_ai_beats_a_player_who_does_nothing() -> void:
-	await _until(func() -> bool: return _winner != -99, 12 * MINUTE)
+	await _until(func() -> bool: return _winner != -99, 25 * MINUTE)
 	_check(_winner == 1, "the AI finishes the job (%d)" % _winner)
 	_check(_ai().time > _ai().first_attack_time, "but not before its first attack time")
 
@@ -62,8 +62,10 @@ func test_ai_recovers_from_losing_its_workers_and_market() -> void:
 	for building in ai.buildings():
 		if building.data.income > 0.0:
 			game.entities.remove(building.entity_id)
-	await _until(func() -> bool: return ai.account().gold_income >= 3.0, 5 * MINUTE)
-	_check(ai.account().gold_income >= 3.0, "rebuilds (%s/s)" % ai.account().gold_income)
+	# A market back at least, on top of what everyone gets.
+	var back := EconomySystem.BASIC_INCOME + 1.5
+	await _until(func() -> bool: return ai.account().gold_income >= back, 12 * MINUTE)
+	_check(ai.account().gold_income >= back, "rebuilds (%s/s)" % ai.account().gold_income)
 
 
 func test_two_ais_finish_a_match() -> void:

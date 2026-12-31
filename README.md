@@ -496,6 +496,13 @@ They live by rules of their own, each a switch in `Faction` that any other peopl
   once they are gone (`Blight`).
 - **Cruelty impresses them**, and the Orcs as well (`is_cruel`); see [below](#a-name-for-cruelty).
 
+## Pace
+
+An economy takes time to build. Everyone starts with 120 gold, 100 wood, 100 food and 25 ore, and gets 0.3 gold a
+second on top of what they earn. A house takes about 20 seconds for one worker, a barracks 35 and a keep 70; walls,
+stairs, earthworks and bridges go up faster, piece by piece. Soldiers take about twice as long to train as before,
+and the second and third tiers of a building cost half as much again.
+
 ## Starting out: caravans
 
 A new match on a large map opens in first person: a few words in the dark, and then you walk beside your wagons until they reach a place for

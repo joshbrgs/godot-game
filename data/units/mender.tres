@@ -32,6 +32,6 @@ rig_cloth = Color(0.85, 0.82, 0.74, 1)
 rig_headwear = &"cap"
 rig_weapon = &"staff"
 cost = SubResource("cost")
-train_time = 10.0
+train_time = 17.5
 heal_power = 9.0
 heal_reach = 9.0

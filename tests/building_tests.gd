@@ -56,6 +56,8 @@ func _can_reach(map: RID, goal: Vector3) -> bool:
 
 func test_builder_constructs_and_paths_reroute() -> void:
 	var worker := _ids(&"worker").slice(0, 1)
+	game.economy.account(0).gold += 500
+	game.economy.account(0).wood += 500
 	var data := game.get_building_data(&"barracks")
 	var cell := Vector2i(-2, -3)
 	game.commands.submit(BuildCommand.new(0, worker, data.id, cell))
@@ -67,7 +69,7 @@ func test_builder_constructs_and_paths_reroute() -> void:
 	await _until(building.is_started, 10.0)
 	await _navmesh_settled()
 	_check(not _path_crosses(building), "path avoids started building")
-	await _until(building.is_complete, 30.0)
+	await _until(building.is_complete, 80.0)
 	_check(building.is_complete(), "building completes")
 	await _ticks(2)
 	_check(game.entities.get_unit(worker[0]).is_idle() or game.entities.get_unit(worker[0]).order.state == &"Gather", "the builder finds something else to do")

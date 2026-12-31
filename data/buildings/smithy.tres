@@ -20,7 +20,7 @@ ore = 40
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
-gold = 160
+gold = 240
 wood = 0
 
 [sub_resource type="Resource" id="tier_2"]
@@ -33,7 +33,7 @@ health_bonus = 0.25
 
 [sub_resource type="Resource" id="tier_cost_3"]
 script = ExtResource("20")
-gold = 300
+gold = 450
 wood = 0
 
 [sub_resource type="Resource" id="tier_3"]
@@ -55,7 +55,7 @@ scene = ExtResource("2")
 size = Vector2i(2, 2)
 height = 4.0
 max_health = 700.0
-build_time = 10.0
+build_time = 35.0
 max_unevenness = 1.0
 cost = SubResource("cost")
 upgrades = Array[ExtResource("40")]([SubResource("tier_2"), SubResource("tier_3")])

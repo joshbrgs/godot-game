@@ -47,6 +47,6 @@ armor = 4
 averts = Dictionary[int, float]({1: 0.15, 2: -0.15})
 radius = 1.1
 soldiers = 1
-train_time = 22.0
+train_time = 38.5
 population = 3
 stands_for = &"ram"

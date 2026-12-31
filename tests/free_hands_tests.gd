@@ -16,6 +16,8 @@ func test_free_workers_build_what_nobody_was_told_to() -> void:
 	game.commands.submit(StopCommand.new(0, workers))
 	await _ticks(2)
 	_check(FreeHands.count(game, 0) == workers.size(), "%d of %d free" % [FreeHands.count(game, 0), workers.size()])
+	game.economy.account(0).gold += 500
+	game.economy.account(0).wood += 500
 	var gold := game.economy.account(0).gold
 	var data := game.get_building_data(&"barracks")
 	game.commands.submit(BuildCommand.new(0, PackedInt32Array(), data.id, Vector2i(-2, -3)))
@@ -25,7 +27,7 @@ func test_free_workers_build_what_nobody_was_told_to() -> void:
 	_check(game.economy.account(0).gold < gold, "and paid for")
 	var busy := workers.size() - FreeHands.count(game, 0)
 	_check(busy == mini(FreeHands.HANDS, workers.size()), "free workers go to it: %d" % busy)
-	await _until(site.is_complete, 40.0)
+	await _until(site.is_complete, 100.0)
 	_check(site.is_complete(), "and put it up")
 
 

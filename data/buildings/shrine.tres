@@ -19,7 +19,7 @@ wood = 150
 
 [sub_resource type="Resource" id="tier_cost_2"]
 script = ExtResource("20")
-gold = 200
+gold = 300
 wood = 0
 
 [sub_resource type="Resource" id="tier_2"]
@@ -43,7 +43,7 @@ scene = ExtResource("2")
 size = Vector2i(2, 2)
 height = 7.5
 max_health = 400.0
-build_time = 10.0
+build_time = 35.0
 max_unevenness = 1.0
 cost = SubResource("cost")
 trains = Array[ExtResource("30")]([ExtResource("51")])
