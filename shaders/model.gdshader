@@ -10,7 +10,7 @@ global uniform bool surfaces_shown;
 // For wood, stone, thatch, shingles, plaster, canvas, iron, leather, rope, cloth, mail, fur and steel, as in ModelKit.Surface: the metres
 // that each picture covers, how deep its relief is in metres, how rough it is in the hollows and on top, and how much
 // of a metal it is. Its height is in the alpha of the picture.
-const float TILE[13] = {2.2, 3.4, 2.6, 2.8, 4.0, 1.8, 1.4, 0.7, 0.3, 1.2, 0.36, 0.4, 0.6};
+const float TILE[13] = {2.2, 2.8, 1.6, 2.8, 2.6, 0.9, 1.4, 0.5, 0.3, 0.6, 0.36, 0.4, 0.6};
 const float RELIEF[13] = {0.035, 0.1, 0.08, 0.05, 0.02, 0.012, 0.012, 0.012, 0.02, 0.005, 0.006, 0.006, 0.003};
 const float ROUGH_LOW[13] = {0.92, 0.97, 0.98, 0.9, 0.95, 0.95, 0.75, 0.88, 0.97, 0.96, 0.9, 0.98, 0.7};
 const float ROUGH_HIGH[13] = {0.72, 0.68, 0.9, 0.62, 0.85, 0.88, 0.4, 0.58, 0.9, 0.9, 0.5, 0.82, 0.44};

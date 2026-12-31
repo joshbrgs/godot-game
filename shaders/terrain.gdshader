@@ -42,7 +42,7 @@ const float SAND = 4.0;
 const float PAVING = 5.0;
 const float LITTER = 6.0;
 // Metres that each picture covers.
-const float TILE[7] = {4.5, 5.0, 14.0, 9.0, 5.0, 4.0, 3.0};
+const float TILE[7] = {3.2, 4.0, 9.0, 5.0, 8.0, 2.8, 2.6};
 // How deep the seam between two kinds of ground is.
 const float SEAM = 0.25;
 // How much of the facets shows. The rest is smooth.

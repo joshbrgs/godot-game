@@ -1154,6 +1154,13 @@ run it, and import again:
 
     godot --headless --path . -s res://tools/build_textures.gd
 
+Then photographs go over most of them: grass, earth, cliffs, snow, sand, cobbles and dead leaves, and wood, stone,
+thatch, shingles, plaster, canvas, leather, cloth and bark. They are from [Poly Haven](https://polyhaven.com), whose
+assets are all CC0, so there is nobody to ask or name; which ones is listed at the top of the script, and
+`art/textures/LICENSE.txt` says so too. Run it after the other one, or its paintings are what you see:
+
+    python3 tools/build_photo_textures.py
+
 ### Models from Blender
 
 The axe and the pick are Blender files that you can change by hand, or with Claude through [the Blender tools](tools/blender_mcp/README.md).

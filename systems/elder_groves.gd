@@ -66,7 +66,9 @@ func grow_at(keep: Building) -> bool:
 	for i in TRIES:
 		var at := middle + Vector2.from_angle(_random.randf() * TAU) * _random.randf_range(near, far)
 		var cell := Vector2i((at / PlacementSystem.CELL).floor())
-		if _has_room(cell, at, keep.owner_id) and _game.forest.grow(cell, WOOD):
+		# Where it really stands, which may be nearer than where it was meant to.
+		at = (Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL
+		if at.distance_to(middle) >= near and _has_room(cell, at, keep.owner_id) and _game.forest.grow(cell, WOOD):
 			return true
 	return false
 

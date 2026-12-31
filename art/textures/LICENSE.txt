@@ -1,0 +1,24 @@
+The photographed layers of ground.png, ground_hd.png, surfaces.png, surfaces_hd.png and bark.png are made from these
+textures of Poly Haven (https://polyhaven.com/textures), which are CC0 1.0 (public domain,
+https://creativecommons.org/publicdomain/zero/1.0/), by tools/build_photo_textures.py:
+
+bark_brown_02
+brown_leather
+cliff_side
+coast_sand_01
+cobblestone_floor_08
+dry_ground_rocks
+forest_leaves_03
+grey_plaster_02
+hessian_230
+leafy_grass
+medieval_blocks_05
+pine_bark
+rock_boulder_dry
+roof_slates_02
+rough_linen
+snow_02
+thatch_roof_angled
+weathered_planks
+
+Everything else here is painted by the scripts in tools/.
