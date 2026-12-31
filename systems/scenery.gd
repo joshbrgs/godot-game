@@ -25,6 +25,7 @@ const VISIBLE_RANGE := 130.0
 const TALL_MODELS: Dictionary[StringName, String] = {&"fern": "fern", &"bush": "bush", &"daisies": "daisies", &"poppies": "poppies", &"bluebells": "bluebells", &"rock": "rock"}
 const BARK := preload("res://art/woods/bark_fogged.tres")
 const LEAVES := preload("res://art/woods/leaves_fogged.tres")
+const SCANNED := preload("res://shaders/scan.gdshader")
 
 ## Which ground has been built on, one pixel for each cell. For [Undergrowth].
 var bare: Image
@@ -112,6 +113,8 @@ func _dress(visual: MultiMeshInstance3D, kind: StringName) -> void:
 ## These follow the fog of war on their own, unlike trees.
 func _fogged(mesh: Mesh) -> Mesh:
 	for i in mesh.get_surface_count():
+		if mesh.surface_get_material(i).shader == SCANNED:
+			continue
 		mesh.surface_set_material(i, LEAVES if mesh.surface_get_material(i).resource_path.contains("leaves") else BARK)
 	return mesh
 

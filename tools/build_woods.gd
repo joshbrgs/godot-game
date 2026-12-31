@@ -25,7 +25,7 @@ func _initialize() -> void:
 	for kind: String in ["pine", "spruce", "birch", "oak", "dead_tree"]:
 		for far in [false, true]:
 			_grow(kind + ("_far" if far else ""), "_" + kind, far)
-	for kind: String in ["fern", "bush", "daisies", "poppies", "bluebells", "rock", "sapling"]:
+	for kind: String in ["fern", "bush", "daisies", "poppies", "bluebells", "sapling"]:
 		_grow(kind, "_" + kind, false)
 	for blades: Array in [["grass", 9, 2, 0.02], ["grass_far", 6, 1, 0.045]]:
 		_save_grass(blades[0], blades[1], blades[2], blades[3])
@@ -200,25 +200,6 @@ func _flowers(petals: Color, heart: Color, count: int, size: float, open: float)
 
 
 ## Boulders, half sunk in.
-func _rock(_far: bool) -> void:
-	_bend = 0.0
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.9
-	for stone: Array in [[Vector3(0, 0.02, 0), 0.5], [Vector3(0.55, -0.02, 0.2), 0.24], [Vector3(-0.3, -0.03, 0.5), 0.17]]:
-		var sphere := SphereMesh.new()
-		sphere.radial_segments = 12
-		sphere.rings = 7
-		var arrays := sphere.get_mesh_arrays()
-		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		for index: int in arrays[Mesh.ARRAY_INDEX]:
-			var way := points[index].normalized()
-			var at: Vector3 = way * stone[1] * (1.0 + 0.55 * noise.get_noise_3dv(way * 1.3 + stone[0] * 9.0)) * Vector3(1.15, 0.72, 0.9)
-			# Cut off flat here and there.
-			at.y = minf(at.y, stone[1] * 0.46 + at.x * 0.2)
-			_point(0, at + stone[0], way, Vector2(way.x + way.z, way.y) * 0.8, Bark.STONE, Color("d8d8d2").lerp(Color("8a9a62"), smoothstep(0.5, 1.0, way.y) * 0.7))
-		_triangles += arrays[Mesh.ARRAY_INDEX].size() / 3
-
-
 ## Blades in a clump. The colour is only how far up it is: undergrowth.gdshader does the rest.
 func _save_grass(id: String, count: int, parts: int, wide: float) -> void:
 	_random.seed = 5

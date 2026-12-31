@@ -1161,6 +1161,8 @@ assets are all CC0, so there is nobody to ask or name; which ones is listed at t
 
     python3 tools/build_photo_textures.py
 
+The boulders of first person are a photo scan from there too; `tools/build_scans.gd` says how to add more.
+
 ### Models from Blender
 
 The axe and the pick are Blender files that you can change by hand, or with Claude through [the Blender tools](tools/blender_mcp/README.md).

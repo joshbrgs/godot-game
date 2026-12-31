@@ -21,4 +21,9 @@ snow_02
 thatch_roof_angled
 weathered_planks
 
+scans/ holds the pictures of these models of Poly Haven (https://polyhaven.com/models), CC0 too, which
+tools/build_scans.gd makes art/models/woods/rock.res from:
+
+boulder_01
+
 Everything else here is painted by the scripts in tools/.
