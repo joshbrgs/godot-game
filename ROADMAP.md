@@ -58,8 +58,9 @@ The castles, their villages and the nights are [done](README.md#the-dark-lands),
 
 ## People to talk to, to build
 
-- **Notice boards** at every tavern and village with quests to take on.
-- **Dialogue**: people with a name and something to say, who hand out quests, trade, and remember what one did.
+- ~~**Notice boards** at every tavern and village with quests to take on~~, done.
+- ~~**Dialogue**: people with a name and something to say, who hand out quests, trade, and remember what one did~~, done. Left: villagers in
+  the street, one's own soldiers and lords, and errands with more than one step.
 
 ## Skelerealms, to add
 

@@ -9,6 +9,8 @@ extends Node3D
 signal passing_through(title: String, kind: StringName, go: Callable, is_there: Callable)
 ## One trades with whoever keeps that building; see [TradeSystem].
 signal trading(seller: Building)
+## One talks to whoever keeps that building; see [TalkView].
+signal talking(with: Building)
 ## One goes through a heap of spoils by hand; see [LootView].
 signal searching
 
@@ -733,9 +735,9 @@ func at_hand() -> Array:
 	var gate := gate_at_hand()
 	if gate:
 		return ["%s the gate" % ("bar" if gate.gate == Building.Gate.OPEN else "open"), _use_gate]
-	var seller := _game.trade.seller_near(own_unit)
-	if seller and seller.data.id != &"smithy" and _flat(_game.tradesfolk.place_of(seller)) < _flat(_game.interiors.door_of(seller)):
-		return ["trade with the %s" % Tradesfolk.keeper_name(seller), trading.emit.bind(seller)]
+	var keeper := _game.folk.near(own_unit)
+	if keeper and keeper.data.id not in [&"smithy", &"stable"] and _flat(_game.tradesfolk.place_of(keeper)) < _flat(_game.interiors.door_of(keeper)):
+		return [_talk_text(keeper), talking.emit.bind(keeper)]
 	for building in _game.placement.buildings_around(_place, HAND_REACH):
 		if _game.interiors.trouble(Match.LOCAL_PLAYER, building) == "" and _game.interiors.door_of(building).distance_to(_place) < HAND_REACH:
 			return ["go inside the %s" % building.title(), go_inside.bind(building)]
@@ -745,15 +747,31 @@ func at_hand() -> Array:
 	var chore := _game.outlaw.at_leisure(own_unit)
 	if chore:
 		return [chore[0], _be_an_outlaw.bind(chore[1])]
-	if _game.tradesfolk.keeper_near(Match.LOCAL_PLAYER, _place, &"smithy"):
-		return ["trade with the smith", trading.emit.bind(seller)] if seller else ["talk to the smith about weapons, armour and shields", _controller.army_requested.emit]
+	if keeper and keeper.data.id != &"stable":
+		return [_talk_text(keeper), talking.emit.bind(keeper)]
 	match RideCommand.way_for(_game, own_unit):
 		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
 		RideCommand.Way.BUY: return ["buy horses from the stable master (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
+	if keeper:
+		return [_talk_text(keeper), talking.emit.bind(keeper)]
 	if heap and _game.spoils.can_carry(own_unit) and not own_unit.data.is_caravan:
 		return [_search_text(heap), searching.emit] # Nothing they could take, but room can be made.
 	return []
+
+
+## Looks that way, for a conversation. Not at somebody one stands in.
+func turn_to(point: Vector3) -> void:
+	var eyes := camera.global_position if camera.is_inside_tree() else _place + Vector3.UP * 1.5
+	var away := point - Vector3(_place.x, eyes.y, _place.z)
+	var flat := Vector2(away.x, away.z).length()
+	if flat > 0.6:
+		create_tween().tween_method(func(t: float) -> void: yaw = lerp_angle(yaw, atan2(-away.x, -away.z), t), 0.0, 1.0, 0.35)
+		create_tween().tween_property(self, ^"pitch", clampf(atan2(away.y, flat), -0.6, 0.3), 0.35)
+
+
+func _talk_text(keeper: Building) -> String:
+	return "talk to %s" % (_game.folk.title_of(keeper) if _game.folk.has_met(keeper) else "the %s" % Tradesfolk.keeper_name(keeper))
 
 
 func _flat(at: Vector3) -> float:

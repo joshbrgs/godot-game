@@ -5,6 +5,8 @@ extends Node
 ## whoever sits at the screen; computer players live by their own plans.
 
 signal changed
+## Somebody finished it, or gave it back.
+signal ended(player_id: int, quest: Quest, is_done: bool)
 
 ## Buildings with a board beside them; see [TownDressing].
 const BOARDS: Array[StringName] = [&"tavern", &"wayside_tavern", &"village"]
@@ -118,6 +120,7 @@ func drop(player_id: int, id: int) -> void:
 	_taken[player_id].erase(quest)
 	quest.done = 0
 	_pin(player_id, quest)
+	ended.emit(player_id, quest, false)
 	changed.emit()
 
 
@@ -235,7 +238,7 @@ func _think_of(player_id: int, board: Building) -> Quest:
 	_last_id += 1
 	quest.id = _last_id
 	quest.board = board.entity_id
-	quest.giver = GIVERS[_random.randi() % GIVERS.size()]
+	quest.giver = GIVERS[_random.randi() % GIVERS.size()] if _random.randf() < 0.4 else _game.folk.title_of(board)
 	var others: Array = pinned(player_id) + taken(player_id)
 	# They ask more of somebody who has done a lot for them, and pay more for it.
 	var harder := 1.0 + minf(_finished * 0.12, 1.5)
@@ -353,6 +356,7 @@ func _on_harmed(attacker: Unit, target: Health, felled: int) -> void:
 func _finish(player_id: int, quest: Quest) -> void:
 	_taken[player_id].erase(quest)
 	_finished += 1
+	ended.emit(player_id, quest, true)
 	_game.economy.account(player_id).add(Account.Kind.GOLD, quest.gold)
 	_game.characters.earn(player_id, LESSON)
 	_game.renown.add(player_id, RenownSystem.Deed.QUEST)

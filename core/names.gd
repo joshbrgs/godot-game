@@ -16,3 +16,12 @@ static func random(faction: Faction = null) -> String:
 	var first := faction.first_names if faction and faction.first_names else FIRST
 	var bynames := faction.bynames if faction and faction.bynames else BYNAMES
 	return "%s %s" % [first[randi() % first.size()], bynames[randi() % bynames.size()]]
+
+
+## The same one for the same [param number].
+static func of(number: int, faction: Faction = null) -> String:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(number)
+	var first := faction.first_names if faction and faction.first_names else FIRST
+	var bynames := faction.bynames if faction and faction.bynames else BYNAMES
+	return "%s %s" % [first[dice.randi() % first.size()], bynames[dice.randi() % bynames.size()]]

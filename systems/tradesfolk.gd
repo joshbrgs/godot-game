@@ -16,6 +16,7 @@ const KEEPERS: Dictionary[StringName, String] = {
 	&"wayside_tavern": "innkeeper",
 	&"mill": "farmer",
 	&"boathouse": "fisher",
+	&"village": "elder",
 }
 ## What each one wears over a worker's clothes, and in which colour; see [Outfits]. The smith's leather apron goes over a shirt.
 const DRESS: Dictionary[StringName, Array] = {
@@ -26,6 +27,7 @@ const DRESS: Dictionary[StringName, Array] = {
 	&"wayside_tavern": [&"apron", Color("d9cdb4")],
 	&"mill": [&"padded", Color("a08a4e")],
 	&"boathouse": [&"padded", Color("3d5a66")],
+	&"village": [&"padded", Color("5a5148")],
 }
 ## A little to the side of the door, out of the way.
 const ASIDE := 1.4
@@ -81,6 +83,16 @@ func keeper_near(player_id: int, at: Vector3, kind := &"") -> Building:
 				nearest = building
 				closest = gap
 	return nearest
+
+
+## Turns the one who keeps it to [param point], or for [constant Vector3.INF] back to whoever may come.
+func look_at_point(building: Building, point := Vector3.INF) -> void:
+	for stand: Node3D in get_children():
+		if stand.get_meta(&"building", 0) != building.entity_id or stand.is_queued_for_deletion():
+			continue
+		var way := building.front() if point == Vector3.INF else (point - stand.global_position) * Vector3(1, 0, 1)
+		if way.length() > 0.3:
+			stand.create_tween().tween_property(stand, ^"rotation:y", stand.rotation.y + angle_difference(stand.rotation.y, atan2(way.x, way.z)), 0.4)
 
 
 func is_open(building: Building) -> bool:

@@ -69,6 +69,7 @@ var company := CompanySystem.new()
 var feats := Feats.new()
 var ravens := Ravens.new()
 var marches := Marches.new()
+var folk := Folk.new()
 var sections := Sections.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
@@ -192,7 +193,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -212,6 +213,7 @@ func _ready() -> void:
 	powder.setup(self)
 	renown.setup(self)
 	quests.setup(self)
+	folk.setup(self)
 	tradesfolk.name = "Tradesfolk"
 	add_child(tradesfolk)
 	tradesfolk.setup(self)
@@ -367,6 +369,7 @@ func save_state() -> Dictionary:
 		powder = powder.save_state(),
 		renown = renown.save_state(),
 		quests = quests.save_state(),
+		folk = folk.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
@@ -412,6 +415,7 @@ func _load_pending() -> bool:
 	powder.load_state(state.get("powder", []))
 	renown.load_state(state.get("renown", {}))
 	quests.load_state(state.get("quests", {}))
+	folk.load_state(state.get("folk", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)
 	dark_lands.load_state(state.get("dark_lands", []))

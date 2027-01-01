@@ -957,6 +957,16 @@ Every ruler has a name, from *Merciful* to *Feared* (`RenownSystem`). It is at t
 - Keeps, villages and towers take in a **garrison**, which shoots or fights from inside and comes out when
   told to, or when the building falls (`Garrison`).
 
+### People to talk to
+
+In person, go up to whoever stands at the door of a tavern, market, smithy, stable, mill, boathouse or village and talk to them. Each
+has a **name of their own** in the way of their people, says who they are, sells what they have, and tells **news** of what they have heard: a beast's
+lair, an old door in the rock, a castle nobody comes back from. What they tell of is then on your map.
+
+Innkeepers and village elders hand out the work from their board and take what you bring. They **remember**: whoever did something for them is a friend, and pays
+up to 20% less there; whoever gave it back hears about it. They also notice a curse, a bad name, a burnt roof and the hour of the night.
+1 to 9, a click, or the D-pad and A choose an answer; Esc or B leaves. `Folk` holds what they say and remember, `TalkView` shows it.
+
 ### Notice boards
 
 Every tavern and village has a board with up to two notices (`QuestSystem`): clear out a camp, free a place from the brutes who hold it, bring something out

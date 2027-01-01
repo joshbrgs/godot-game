@@ -71,7 +71,7 @@ func deals_in(building: Building, what: String) -> bool:
 ## In gold, for [param amount] of some goods, or for a thing.
 func price(building: Building, what: String, item: Dictionary, amount: int, buying: bool) -> int:
 	var whole := float(GOODS[building.data.id][what][1]) * amount if what in SpoilsSystem.KINDS else worth(item)
-	return maxi(ceili(whole), 1) if buying else floori(whole * PAYS)
+	return maxi(ceili(whole * _game.folk.discount(building)), 1) if buying else floori(whole * PAYS)
 
 
 static func worth(item: Dictionary) -> float:

@@ -13,7 +13,7 @@ func test_a_captain_buys_food_and_sells_arms() -> void:
 	var captain := await _lead_beside(market)
 	_check(game.trade.seller_near(captain) == market, "the merchant is there")
 	var hand := controller.captain.at_hand()
-	_check(not hand.is_empty() and hand[0] == "trade with the merchant", "and one can trade: %s" % [hand])
+	_check(not hand.is_empty() and hand[0] == "talk to the merchant", "and one can talk: %s" % [hand])
 	var account := game.economy.account(0)
 	account.gold = 100.0
 	_trade(captain, market, "food", true)
@@ -55,7 +55,7 @@ func test_the_page_shows_what_they_have() -> void:
 	var captain := await _lead_beside(market)
 	captain.set_haul({wood = 20.0})
 	var view: LootView = get_tree().root.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c is LootView).front()
-	(controller.captain.at_hand()[1] as Callable).call()
+	controller.captain.trading.emit(game.trade.seller_near(controller.captain.unit()))
 	await _ticks(2)
 	var rows: Array = view.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	_check(view.visible and view.seller() == market and "60 food" in rows and "20 wood" in rows, "theirs and ours: %s" % [rows])
