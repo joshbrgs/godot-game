@@ -91,15 +91,6 @@ const MIST := 0.62
 const BEAMS := 0.16
 ## Metres to walk before trees further on are drawn in full.
 const WOODS_STEP := 4.0
-const DAY_SKY := Color("3f7cc8")
-const DUSK_SKY := Color("4a3a80")
-const DAY_MIST := Color("a9cbe6")
-const DUSK_MIST := Color("f09a7a")
-const NIGHT_SKY := Color("0d1033")
-const NIGHT_MIST := Color("54509a")
-const DAY_CLOUDS: Array[Color] = [Color("fffaf0"), Color("a8bde0")]
-const DUSK_CLOUDS: Array[Color] = [Color("ffc08a"), Color("8a5a8e")]
-const NIGHT_CLOUDS: Array[Color] = [Color("4a4c8c"), Color("23265a")]
 ## The share of the sky that is covered, which comes and goes over the hours.
 const LEAST_CLOUDS := 0.34
 const MOST_CLOUDS := 0.5
@@ -192,6 +183,8 @@ const ELBOWROOM := 0.22
 const FEELING := 0.14
 ## Nearer than this one would only see the inside of one's own head.
 const TOO_CLOSE := 0.75
+## How thick trees are above their roots, from the middle.
+const TRUNK := 0.45
 ## One aims at whatever is in the middle of the view within this many metres, and no closer than that unless it is an enemy.
 const AIM_FAR := 45.0
 const AIM_NEAR := 4.0
@@ -1183,16 +1176,19 @@ func _look_from_behind(delta: float) -> void:
 	if not _helm_id:
 		wanted *= clampf(own_unit.figure_height() / 1.7, 0.75, 1.6)
 	camera.fov = lerpf(SHOULDER_VIEW, SHOULDER_VIEW_AIMED, aiming)
-	var way := Basis.from_euler(Vector3(pitch, yaw, 0)) * wanted
-	# The higher one looks, the lower the camera: never so far that one's own body is in the way.
-	var length := way.length()
-	way /= length
+	# First over to the side and then back, so that one's own head isn't in the middle when there is little room behind.
+	var turned := Basis.from_euler(Vector3(pitch, yaw, 0))
+	var aside := turned * Vector3(wanted.x, wanted.y, 0)
+	if _is_in_the_way(global_position + aside):
+		aside = Vector3.ZERO
+	var way := turned.z
+	var length := wanted.z
 	var free := 0.0
-	while free < length and not _is_in_the_way(global_position + way * minf(free + FEELING, length)):
+	while free < length and not _is_in_the_way(global_position + aside + way * minf(free + FEELING, length)):
 		free += FEELING
 	free = minf(free, length)
 	_boom = free if free < _boom else move_toward(_boom, free, BACKING * delta) if delta > 0.0 else free
-	camera.position = way * _boom
+	camera.position = (aside if _boom >= TOO_CLOSE else Vector3.ZERO) + way * _boom
 	_torch.global_position = global_position + Vector3(-0.35, 0.1, -0.35).rotated(Vector3.UP, yaw)
 	_show_self()
 
@@ -1207,11 +1203,20 @@ func _is_in_the_way(at: Vector3) -> bool:
 		var top := building.global_position.y + (building.data.walkway if building.data.walkway > 0.0 else building.data.height)
 		if at.y < top and building.distance_to(at) < ELBOWROOM and building.distance_to(_place) > 0.3:
 			return true
-	var cell := Vector2i((Vector2(at.x, at.z) / PlacementSystem.CELL).floor())
-	if not _game.forest.has_tree(cell):
-		return false
-	var trunk := _game.forest.position_of(cell) - at
-	return Vector2(trunk.x, trunk.z).length() < ELBOWROOM + 0.15
+	return _is_at_a_trunk(at, ELBOWROOM + TRUNK)
+
+
+func _is_at_a_trunk(at: Vector3, room: float) -> bool:
+	var flat := Vector2(at.x, at.z)
+	var first := Vector2i(((flat - Vector2.ONE * room) / PlacementSystem.CELL).floor())
+	var last := Vector2i(((flat + Vector2.ONE * room) / PlacementSystem.CELL).floor())
+	for x in range(first.x, last.x + 1):
+		for z in range(first.y, last.y + 1):
+			if _game.forest.has_tree(Vector2i(x, z)):
+				var trunk := _game.forest.position_of(Vector2i(x, z))
+				if flat.distance_to(Vector2(trunk.x, trunk.z)) < room:
+					return true
+	return false
 
 
 ## What is in the middle of the view is to one side of where one's own eyes look, so one turns to it.
@@ -1708,20 +1713,18 @@ func _match_weather() -> void:
 	if unit() and unit().curse and unit().curse.is_turned():
 		_surroundings.ambient_light_energy *= 1.0 + NIGHT_EYES * _game.day_night.darkness()
 	var dark := _game.day_night.darkness()
-	var low := 1.0 - absf(dark * 2.0 - 1.0)
-	var mist := DAY_MIST.lerp(NIGHT_MIST, dark).lerp(DUSK_MIST, low * 0.6)
+	var colors := SkyColors.at(_game.day_night.hour())
+	var mist := colors.horizon
 	_surroundings.fog_light_color = mist
 	_surroundings.background_color = mist
 	var sun := _game.day_night.sun_direction()
 	RenderingServer.global_shader_parameter_set(&"sunward", _game.day_night.light_direction())
 	if _undergrowth:
-		_undergrowth.set_beams(BEAMS * (1.0 - dark * 0.8), DayNight.SUN.lerp(DayNight.MOON, dark).lerp(DayNight.LOW_SUN, low * 0.6))
+		_undergrowth.set_beams(BEAMS * (1.0 - dark * 0.8), colors.light)
 	var hours := _game.time_played / DayNight.DAY_LENGTH * 24.0
 	var cover := lerpf(LEAST_CLOUDS, MOST_CLOUDS, sin(hours * 0.37) * 0.5 + 0.5)
-	for parameter: Array in [[&"zenith", DAY_SKY.lerp(NIGHT_SKY, dark).lerp(DUSK_SKY, low * 0.8)], [&"horizon", mist], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
-			[&"lit", DAY_CLOUDS[0].lerp(NIGHT_CLOUDS[0], dark).lerp(DUSK_CLOUDS[0], low * 0.8)],
-			[&"shaded", DAY_CLOUDS[1].lerp(NIGHT_CLOUDS[1], dark).lerp(DUSK_CLOUDS[1], low * 0.7)],
-			[&"sun_color", DayNight.SUN.lerp(DayNight.MOON, dark).lerp(DayNight.LOW_SUN, low * 0.75)]]:
+	for parameter: Array in [[&"zenith", colors.zenith], [&"horizon", mist], [&"glow", colors.glow], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
+			[&"lit", colors.lit], [&"shaded", colors.shaded], [&"sun_color", colors.light]]:
 		(_sky.material_override as ShaderMaterial).set_shader_parameter(parameter[0], parameter[1])
 
 

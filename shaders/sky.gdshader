@@ -8,6 +8,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_dis
 uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
 uniform vec3 zenith : source_color;
 uniform vec3 horizon : source_color;
+// Of the sky over the land where the sun comes up or goes down.
+uniform vec3 glow : source_color;
 uniform vec3 lit : source_color;
 uniform vec3 shaded : source_color;
 uniform vec3 sun_color : source_color;
@@ -41,6 +43,8 @@ void fragment() {
 	float height = max(ray.y, 0.0);
 	vec3 color = mix(horizon, zenith, 1.0 - pow(1.0 - height, 3.0));
 	float towards = max(dot(ray, to_sun), 0.0);
+	float beside = dot(normalize(ray.xz + 0.0001), normalize(to_sun.xz + 0.0001)) * 0.5 + 0.5;
+	color = mix(color, glow, pow(beside, 4.0) * pow(1.0 - height, 5.0) * (1.0 - smoothstep(0.35, 0.8, to_sun.y)) * 0.85);
 	// A glow around it, and the disc itself.
 	color += sun_color * (pow(towards, 6.0) * 0.12 + pow(towards, 60.0) * 0.25) * (1.0 - dark * 0.7);
 	float off = acos(clamp(dot(ray, to_sun), -1.0, 1.0));

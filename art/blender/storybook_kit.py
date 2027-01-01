@@ -42,8 +42,8 @@ def along(path, t):
 
 
 # What a face of a person can be dyed as, in their own colours; its own colour is then only how light it is. The number of
-# it, in sixteenths, is in UV.x. See shaders/person.gdshader.
-DYES = ["", "skin", "shirt", "sleeves", "trousers", "boots", "team", "hair", "eyes", "cloak"]
+# it, in sixteenths, is in UV.x. See shaders/person.gdshader. Buildings only have team, stone and wood (tools/bake_storybook.gd).
+DYES = ["", "skin", "shirt", "sleeves", "trousers", "boots", "team", "hair", "eyes", "cloak", "stone", "wood"]
 
 
 class Model:

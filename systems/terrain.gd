@@ -18,7 +18,7 @@ const DECK_LEVEL := -0.1
 enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP }
 
 const COLORS: Dictionary[Ground, Color] = {
-	Ground.GRASS: Color("5c8f5c"),
+	Ground.GRASS: Color("62953f"),
 	Ground.ROAD: Color("a87f62"),
 	Ground.ROCK: Color("6f6d86"),
 	Ground.SNOW: Color("dfe6f5"),

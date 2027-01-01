@@ -63,7 +63,6 @@ func _initialize() -> void:
 	for tier in [1, 2, 3]:
 		# Keeps are made in Blender: the plain one in art/blender/town_buildings.py, every other people's in art/blender/peoples.py.
 		_save("buildings/archery_range_%d" % tier, _archery_range(tier))
-		_save("buildings/wall_%d" % tier, _wall(tier))
 		_save("buildings/gate_%d" % tier, _gate(tier, 0))
 		for goes_on in [1, 2, 3]:
 			_save("buildings/joined/gate_%d_%d" % [tier, goes_on], _gate(tier, goes_on))
@@ -75,16 +74,12 @@ func _initialize() -> void:
 	# art/blender/outbuildings.py.
 	for id: String in ["road", "old_mine", "forgotten_shrine", "bridge", "dig_camp", "cemetery", "effigy", "earthwork"]:
 		_save("buildings/%s_1" % id, call("_" + id))
-	for joined in 16:
-		_save("buildings/joined/rampart_%d" % joined, _rampart(joined))
-	_save("buildings/rampart_1", _rampart(3))
-	for goes_on in 4:
-		_save("buildings/joined/gateway_%d" % goes_on, _gateway(goes_on))
+	# Walls, ramparts with their stairs and gates, what stands on them, and the keep are storybook models now:
+	# art/blender/storybook_castle.py, baked by tools/bake_storybook.gd. What follows is how they looked before.
 	for goes_on in [1, 2, 3]:
 		_save("buildings/joined/rampart_gate_%d" % goes_on, _rampart_gate(goes_on))
 		_save("buildings/joined/archer_post_%d" % goes_on, _archer_gallery(goes_on))
 	_save("buildings/doors/rampart_gate", _gate_leaf(RAMPART_TOP + 0.6, true))
-	_save("buildings/stairs_1", _stairs())
 	for id: String in ["arrow_tower", "crossbow_tower", "ballista_tower", "archer_post", "cauldron", "wall_catapult", "rampart_gate"]:
 		_save("buildings/%s" % id, call("_" + id))
 	for id: String in ["pine", "spruce", "birch", "oak", "dead_tree", "rock", "tuft", "fern", "bush", "reeds", "dry_grass",

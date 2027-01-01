@@ -1075,6 +1075,8 @@ made in Blender in the [storybook look](#the-storybook-look):
 - `tools/bake_figures.gd` puts the same parts together into the small figures, `art/models/units/<kind>.res`. Run it again
   after changing any of them: `godot --headless --path . -s res://tools/bake_figures.gd`.
 
+The parts from before this look are still in `art/models/people`, `art/people/outfits` and the older scripts of `art/blender`, but nothing uses them.
+
 Everyone has a look of their own, rolled once from their unit and their place in it (`components/features.gd`), so they
 look the same every time they are drawn and when they fall. `rig_folk` gives each folk its own skins, hair, heads and
 beards; `rig_outfit`, `rig_helmet`, `rig_headwear`, `rig_hair`, `rig_bare` and others set them for a whole kind, and `rig_height` is
@@ -1100,7 +1102,12 @@ footprint, so that they tower over one in first person: see `TALLER` in `build_m
 instead: a rampart's walkway is 3.6 m up (`RAMPART_TOP`), as high as its stairs can climb within the slope that the
 navmesh allows; ladders reach the walls, and a siege tower stands a little above them.
 
-Some models are made in Blender instead, at full size: the Siege Ram and Catapult; the caravan, siege ladder, siege tower,
+**The castle** is in the [storybook look](#the-storybook-look): walls, ramparts, stairs, gates, the archers' roof, the arrow and crossbow towers and the
+keep come from `art/blender/storybook_castle.py`, block by block and tile by tile, and `tools/bake_storybook.gd` turns them into `art/models/buildings`. Every
+part keeps the measures of the one it replaced, so walls are manned, climbed and joined as before. `gates.py`, the keep in `town_buildings.py` and the
+wall fittings in `siege.py` are how these looked before.
+
+Some other models are made in Blender as well, at full size: the Siege Ram and Catapult; the caravan, siege ladder, siege tower,
 steam cannon, mantlet, trebuchet, cauldron of boiling oil, and the wall fittings (arrow, crossbow and ballista towers, the
 wall catapult's mangonel and the archer posts' hoardings, with their rows), from `art/blender/siege.py`; the Siege Works,
 from `art/blender/siege_works.py`; the gates (timber, stone and fortified, alone or in rows, with their leaves) and the rampart gatehouse, from
@@ -1143,6 +1150,10 @@ They are only seen with "Ground and walls" set to Photographed: painted ones sui
 
 How the whole game is meant to look: low poly, but round and soft, sweet and a little dark. Woods, plants, ground, sky,
 water and mountains have it in matches; buildings and animals follow. A scene to judge it by:
+
+**The sky has its own colours for every hour** (`systems/sky_colors.gd`): rose and violet before sunrise, gold in the morning, blue by day, orange as the
+sun goes down where it can be seen to, and violet twilight until the stars and northern lights come out. The sun crosses the sky from one side to the
+other, and its light goes with it (`DayNight`).
 
     godot --path . res://maps/storybook.tscn
 

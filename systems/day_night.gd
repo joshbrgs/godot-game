@@ -20,11 +20,12 @@ const NIGHT_VISION := 0.78
 const NEAR_SHADOWS := 200.0
 const FAR_SHADOWS := 110.0
 
-const SUN := Color(1.0, 0.93, 0.79)
-const LOW_SUN := Color(1.0, 0.6, 0.42)
-const MOON := Color(0.66, 0.72, 1.0)
-const DAY_SKY := Color(0.66, 0.68, 0.86)
-const LOW_SKY := Color(0.58, 0.42, 0.72)
+## The sun rises and sets so far to each side of where it is at noon, in radians. Its light never falls lower than this
+## share of its height at noon, since shadows would get too long.
+const RISING := 1.15
+const LOWEST_LIGHT := 0.34
+## How much of its light is left while the sun has just gone and the moon isn't there yet.
+const BETWEEN := 0.3
 ## The light of the sky in the shade, by day and by night: enough that walls out of the sun keep their colour, which
 ## ambient occlusion then takes away again where light could not reach.
 const AMBIENT_DAY := 0.52
@@ -99,12 +100,25 @@ func vision() -> float:
 	return snappedf(lerpf(1.0, NIGHT_VISION, darkness()), 0.02)
 
 
-## Towards the sun, or towards the moon at night. It looks lower in the morning and evening than its light falls,
-## since shadows would get too long.
+## Towards the sun, or towards the moon at night. Each is below the land while it is half dark, when they change places.
 func sun_direction() -> Vector3:
-	var from_noon := clampf(absf(hour() - 12.5) / 7.5, 0.0, 1.0) * (1.0 - darkness())
-	var towards := _sun.global_basis.z
-	return Vector3(towards.x, towards.y * (1.0 - 0.8 * from_noon * from_noon), towards.z).normalized()
+	return _towards(0.0)
+
+
+## Of whichever is up, its height at least that share of how high it gets.
+func _towards(lowest: float) -> Vector3:
+	var dark := darkness()
+	var noon := _noon.z
+	var turn := clampf((hour() - 12.5) / 7.1, -1.0, 1.0) # Sets when it is half dark.
+	var height := 1.0 - pow(absf(turn), 2.2)
+	if dark > 0.5:
+		turn = (1.0 - dark) * (-2.0 if hour() > 12.0 else 2.0) # The moon rises where the sun did.
+		height = smoothstep(0.5, 1.0, dark)
+	elif dark > 0.0:
+		height = minf(height, 0.3 * (0.5 - dark) * 2.0) - 0.06 * smoothstep(0.3, 0.5, dark)
+	height = maxf(height, lowest)
+	var flat := (noon * Vector3(1, 0, 1)).rotated(Vector3.UP, -turn * RISING)
+	return (flat + Vector3.UP * noon.y * height).normalized()
 
 
 ## Where the light comes from that casts shadows.
@@ -152,15 +166,13 @@ func _exit_tree() -> void:
 func _update_light() -> void:
 	var dark := darkness()
 	_sun.visible = not indoors
-	# Warm and low when it is half dark, the moon after that.
-	var low := 1.0 - absf(dark * 2.0 - 1.0)
-	_sun.light_color = SUN.lerp(MOON, dark).lerp(LOW_SUN, low * 0.75)
-	_sun.light_energy = lerpf(1.1, 0.85, dark) + low * 0.15
-	# Shadows wander during the day. The moon stands where the sun does at noon.
-	var turn := clampf((hour() - 12.5) / 7.5, -1.0, 1.0) * (1.0 - dark)
-	_sun.basis = Basis(Vector3.UP, -turn * 0.7) * _noon
-	_environment.ambient_light_color = DAY_SKY.lerp(NIGHT_SKY, dark).lerp(LOW_SKY, low * 0.7)
+	var colors := SkyColors.at(hour())
+	_sun.light_color = colors.light
+	# Nearly gone while the sun and the moon change places, so that nobody sees the shadows jump.
+	_sun.light_energy = lerpf(1.15, 0.85, dark) * lerpf(BETWEEN, 1.0, smoothstep(0.0, 0.6, absf(dark * 2.0 - 1.0)))
+	_sun.basis = Basis.looking_at(-_towards(LOWEST_LIGHT))
+	_environment.ambient_light_color = colors.shade
 	_environment.ambient_light_energy = lerpf(AMBIENT_DAY, AMBIENT_NIGHT, dark)
-	_environment.fog_light_color = _fog_color.lerp(NIGHT_SKY.darkened(0.2), dark).lerp(LOW_SKY, low * 0.6)
+	_environment.fog_light_color = _fog_color.lerp(NIGHT_SKY.darkened(0.2), dark).lerp(colors.horizon, 0.5)
 	_environment.background_color = _background.lerp(Color(0.02, 0.03, 0.06), dark)
 	RenderingServer.global_shader_parameter_set(&"night", 1.0 if indoors else dark)
