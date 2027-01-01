@@ -56,8 +56,8 @@ Spot spot_at(vec2 world) {
 			* (1.0 - smoothstep(0.1, 0.5, built))
 			* (1.0 - step(0.3, max(max(a.g, b.g), max(c.g, d.g))))
 			* (1.0 - 0.72 * smoothstep(0.3, 1.0, spot.dead));
-	vec2 bed = texture(clay, corner).rg;
-	spot.grass *= (1.0 - 0.94 * smoothstep(0.2, 0.7, bed.r)) * (1.0 - smoothstep(0.1, 0.5, bed.g));
+	vec3 bed = texture(clay, corner).rgb;
+	spot.grass *= (1.0 - smoothstep(0.15, 0.45, bed.b)) * (1.0 - 0.94 * smoothstep(0.2, 0.7, bed.r)) * (1.0 - smoothstep(0.1, 0.5, bed.g));
 	return spot;
 }
 

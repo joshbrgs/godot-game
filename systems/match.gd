@@ -61,6 +61,7 @@ var blight := Blight.new()
 var groves := ElderGroves.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
+var quests := QuestSystem.new()
 var tradesfolk := Tradesfolk.new()
 var impacts := Impacts.new()
 ## Doors and drains at the foot of the ramparts, that nobody goes through. Only for looks.
@@ -92,6 +93,9 @@ var night_lights := NightLights.new()
 @onready var wildlife: Wildlife = $Wildlife
 @onready var victory: VictorySystem = $VictorySystem
 @onready var capture: CaptureSystem = $CaptureSystem
+## What is beyond the map, if that can be seen from above too.
+var vista: Vista
+
 @onready var lords: LordSystem = $LordSystem
 @onready var day_night: DayNight = $DayNight
 @onready var night_raids: NightRaids = $NightRaids
@@ -128,6 +132,10 @@ func _ready() -> void:
 	day_night.setup(self, $Sun, $WorldEnvironment)
 	Settings.follow($Sun, $WorldEnvironment)
 	terrain.setup(plan, MatchSave.pending.get("terrain", {}))
+	if terrain.has_coast():
+		vista = Vista.new()
+		vista.setup(terrain)
+		add_child(vista)
 	earthworks = Earthworks.new(self)
 	scenery.setup(terrain)
 	navigation.setup(terrain, roads)
@@ -168,7 +176,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["PowderSystem", powder], ["RenownSystem", renown]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -177,6 +185,7 @@ func _ready() -> void:
 	groves.setup(self)
 	powder.setup(self)
 	renown.setup(self)
+	quests.setup(self)
 	tradesfolk.name = "Tradesfolk"
 	add_child(tradesfolk)
 	tradesfolk.setup(self)
@@ -320,6 +329,7 @@ func save_state() -> Dictionary:
 		groves = groves.save_state(),
 		powder = powder.save_state(),
 		renown = renown.save_state(),
+		quests = quests.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
@@ -364,6 +374,7 @@ func _load_pending() -> bool:
 	groves.load_state(state.get("groves", {}))
 	powder.load_state(state.get("powder", []))
 	renown.load_state(state.get("renown", {}))
+	quests.load_state(state.get("quests", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)
 	lords.load_state(state.get("lords", {}))

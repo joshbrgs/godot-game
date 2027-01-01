@@ -1,14 +1,14 @@
 class_name RenownSystem
 extends Node
 ## What each player is known for, from -100 for mercy to 100 for cruelty. Effigies, broken words, sacked keeps and burnt
-## homes raise it; burials and truces lower it, and it fades. Some peoples respect the one ([member Faction.is_cruel]) and the
+## homes raise it; burials, truces and favours lower it, and it fades. Some peoples respect the one ([member Faction.is_cruel]) and the
 ## rest the other: it shows in the truces they agree to. Vampires stay away from whoever is feared.
 
-enum Deed { EFFIGY, BROKEN_WORD, SACKED, BURNT_HOME, ATE_THE_DEAD, BURIED, TRUCE }
+enum Deed { EFFIGY, BROKEN_WORD, SACKED, BURNT_HOME, ATE_THE_DEAD, BURIED, TRUCE, QUEST }
 
 const WORTH: Dictionary[Deed, float] = {
 	Deed.EFFIGY: 12.0, Deed.BROKEN_WORD: 10.0, Deed.SACKED: 14.0, Deed.BURNT_HOME: 2.0, Deed.ATE_THE_DEAD: 3.0,
-	Deed.BURIED: -5.0, Deed.TRUCE: -6.0,
+	Deed.BURIED: -5.0, Deed.TRUCE: -6.0, Deed.QUEST: -2.0,
 }
 const INTERVAL := 30
 const MOST := 100.0

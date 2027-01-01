@@ -103,11 +103,19 @@ func setup(terrain: Terrain, roads: RoadSystem = null) -> void:
 	var chunks := _chunks_in(terrain.bounds())
 	var meshes: Array[NavigationMesh] = []
 	meshes.resize(chunks.size())
-	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
-		var area := _chunk_area(chunks[i]).grow(BORDER)
-		meshes[i] = create_mesh(area)
-		NavigationServer3D.bake_from_source_geometry_data(meshes[i], create_source(area)), chunks.size())
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	# On threads of its own: in the shared pool only one chunk at a time gets baked, which takes several times as long.
+	var threads: Array[Thread] = []
+	var count := clampi(OS.get_processor_count(), 1, 8)
+	for n in count:
+		threads.append(Thread.new())
+		threads[n].start(func() -> void:
+			for i in range(n, chunks.size(), count):
+				var area := _chunk_area(chunks[i]).grow(BORDER)
+				var mesh := create_mesh(area)
+				NavigationServer3D.bake_from_source_geometry_data(mesh, create_source(area))
+				meshes[i] = mesh)
+	for thread in threads:
+		thread.wait_to_finish()
 	for i in chunks.size():
 		var region := NavigationRegion3D.new()
 		# Godot 4.8 drops a navmesh that is assigned while the region's previous async

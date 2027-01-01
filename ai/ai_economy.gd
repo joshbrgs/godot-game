@@ -493,7 +493,13 @@ func _place_mine(data: BuildingData) -> Variant:
 
 
 func _place_in_base(data: BuildingData) -> Variant:
-	return _placer.find_cell_near(data, _ai.home().global_position, _is_avoided)
+	var home := _ai.home()
+	var cell: Variant = _placer.find_cell_near(data, home.global_position, _is_avoided)
+	if cell == null: # Homes and shops have taken the best places: further out, and then where trees have to go.
+		cell = _placer.find_cell_near(data, home.global_position, _is_avoided, home.build_radius())
+	if cell == null:
+		cell = _placer.find_cell_near(data, home.global_position, _is_avoided, home.build_radius(), true)
+	return cell
 
 
 func _place_at_water(data: BuildingData) -> Variant:

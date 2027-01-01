@@ -40,12 +40,13 @@ func _ready() -> void:
 	%ArmyButton.pressed.connect(%ArmyPanel.toggle)
 	%CaptainButton.pressed.connect(%CaptainPanel.toggle)
 	%CourtButton.pressed.connect(%CourtPanel.toggle)
+	%QuestsButton.pressed.connect(%QuestPanel.toggle)
 	%MenuButton.pressed.connect(%PauseMenu.open)
 	%SleepButton.pressed.connect(func() -> void: game.rest.sleep())
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	# In the order of their tabs, whichever of them are shown; see [BookPage].
-	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel]
+	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel, %QuestPanel]
 	for page in pages:
 		page.bind_to(pages)
 		game.ready.connect(page.setup.bind(game, controller))

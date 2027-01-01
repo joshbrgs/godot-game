@@ -13,7 +13,7 @@ signal searching
 enum Mode { AWAY, LEADING, FALLEN }
 
 ## The inputs that open a page of the book; see [BookPage].
-const BOOK: Array[StringName] = [&"army", &"skills", &"captain", &"court"]
+const BOOK: Array[StringName] = [&"army", &"skills", &"captain", &"court", &"quests"]
 const LOOK_SPEED := 0.0024
 const STICK_SPEED := 2.6
 const STEEPEST := 1.35
@@ -548,7 +548,9 @@ func take_over(next: Unit) -> void:
 	# Sharper shadows close by, where one now looks from, and finer pictures on everything.
 	_game.day_night.set_shadow_splits(true)
 	Settings.show_close(true)
-	if _vista == null:
+	if _vista == null and _game.vista:
+		_vista = _game.vista
+	elif _vista == null:
 		_vista = Vista.new()
 		_vista.setup(_game.terrain)
 		_game.add_child(_vista)
@@ -1760,7 +1762,7 @@ func _leave_body() -> void:
 	_game.day_night.set_shadow_splits(false)
 	Settings.show_close(false)
 	if _vista:
-		_vista.hide()
+		_vista.visible = _vista == _game.vista
 	if _undergrowth:
 		_undergrowth.hide()
 	_game.forest.show_from_above()

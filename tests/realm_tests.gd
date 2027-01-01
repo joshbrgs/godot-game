@@ -288,7 +288,7 @@ func test_plateaus_falls_and_canyons() -> void:
 
 
 func test_saved_land_stays_as_it_was() -> void:
-	var before := MapPlan.new(256, 2, 9, false, false)
+	var before := MapPlan.new(256, 2, 9, false, false, false)
 	_check(before.forms == null and before.falls.is_empty() and Array(before.clay).max() == 0.0, "no plateaus where there were none")
 	var settings := MatchSettings.new()
 	_check(settings.land and settings.save_state().land, "new matches have them")
@@ -296,3 +296,37 @@ func test_saved_land_stays_as_it_was() -> void:
 	old.erase("land")
 	settings.load_state(old)
 	_check(not settings.land, "matches saved before don't")
+
+
+## Whoever walks to the edge of the land gets to the sea or to the foot of mountains, never to the end of the map.
+func test_the_world_ends_in_sea_and_mountains() -> void:
+	var kinds := {}
+	for map_seed in range(1, 7):
+		var plan := MapPlan.new(256, 2, map_seed)
+		_check(plan.size == 256 + Coast.MARGIN * 2, "the coast is around the land")
+		var row := plan.size / Terrain.SPACING + 1
+		for n in row:
+			for at: Vector2i in [Vector2i(n, 0), Vector2i(n, row - 1), Vector2i(0, n), Vector2i(row - 1, n)]:
+				var i := at.y * row + at.x
+				var is_sea := plan.heights[i] < Terrain.WATER_LEVEL + 0.2
+				var is_range := plan.rises[i] > Terrain.MOUNTAIN
+				kinds["sea" if is_sea else "range" if is_range else "open"] = true
+				if not is_sea and not is_range:
+					_check(false, "map %d is open at %s" % [map_seed, at])
+					return
+		_check(plan.beach.find(1.0) >= 0, "there is a beach")
+		for place in plan.starts + Array(plan.ore) + Array(plan.camps):
+			_check(plan.beach[(roundi((place.z + plan.size / 2.0) / Terrain.SPACING)) * row + roundi((place.x + plan.size / 2.0) / Terrain.SPACING)] < 0.5, "nobody lives on the beach")
+	_check(kinds.has("sea") and kinds.has("range"), "there is both")
+
+
+## A match from before there was a coast keeps the map that it was played on.
+func test_older_maps_just_end() -> void:
+	var settings := MatchSettings.new()
+	_check(settings.coast, "new ones have a coast")
+	var state := settings.save_state()
+	state.erase("coast")
+	settings.load_state(state)
+	_check(not settings.coast, "older ones don't")
+	var plan := MapPlan.new(256, 2, 3, false, true, false)
+	_check(plan.size == 256 and plan.coast == null and Array(plan.beach).max() == 0.0, "and end where they did")

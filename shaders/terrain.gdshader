@@ -188,6 +188,9 @@ void fragment() {
 
 	vec4 color = vec4(0.0);
 	float sand = 1.0 - smoothstep(water_level + 0.05, water_level + 0.25, at.y + ragged * 0.3);
+	vec3 bed = texture(clay, (world / cell_size + cells * 0.5 + 0.5) / (cells + 1.0)).rgb;
+	// Beaches go further up than the sand along rivers, and get brighter away from the water.
+	sand = max(sand, smoothstep(0.25, 0.6, bed.b + (patches - 0.5) * 0.35 + ragged * 0.4) * smoothstep(0.8, 0.93, up.y));
 	float snow = smoothstep(snow_from, snow_line, at.y + ragged * 2.0);
 	float rock = smoothstep(0.08, 0.15, 1.0 - up.y + ragged * 0.05) * (1.0 - sand);
 	if (rise > 0.0) {
@@ -222,7 +225,7 @@ void fragment() {
 	}
 	if (sand > 0.0) {
 		vec4 layer = picture(SAND, world, across.xz, down.xz);
-		layer.rgb *= mix(deep_color, sand_color, smoothstep(wading_level, water_level, at.y)) * shade;
+		layer.rgb *= mix(deep_color, sand_color, smoothstep(wading_level, water_level, at.y)) * shade * mix(1.0, 1.22, bed.b * smoothstep(water_level, water_level + 0.5, at.y));
 		lay(color, layer, sand);
 	}
 	if (snow > 0.0) {
@@ -236,7 +239,6 @@ void fragment() {
 		lay(color, layer, rock);
 	}
 
-	vec2 bed = texture(clay, (grid + 0.5) / (cells + 1.0)).rg;
 	float earthen = smoothstep(0.3, 0.6, bed.r + (patches - 0.5) * 0.5 + ragged * 0.3) * (1.0 - sand);
 	if (earthen > 0.0) {
 		float whole = at.y + rise * (1.0 - tall);

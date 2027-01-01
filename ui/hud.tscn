@@ -21,6 +21,8 @@
 
 [ext_resource type="Script" path="res://ui/army_panel.gd" id="army_panel"]
 [ext_resource type="Script" path="res://ui/court_panel.gd" id="court_panel"]
+[ext_resource type="Script" path="res://ui/quest_panel.gd" id="quest_panel"]
+[ext_resource type="Texture2D" path="res://art/icons/symbols/quests.svg" id="quests"]
 [ext_resource type="Script" path="res://ui/captain_panel.gd" id="captain_panel"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/captain.svg" id="captain"]
 [ext_resource type="Texture2D" path="res://art/icons/symbols/court.svg" id="court"]
@@ -299,6 +301,20 @@ tooltip_text = "Your lords, feasts and truces (K)"
 icon_alignment = 0
 text = "K"
 icon = ExtResource("court")
+expand_icon = true
+
+[node name="QuestsButton" type="Button" parent="Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"Tile"
+theme_override_font_sizes/font_size = 16
+custom_minimum_size = Vector2(46, 30)
+tooltip_text = "Notices on the boards of taverns and villages (O)"
+icon_alignment = 0
+text = "O"
+icon = ExtResource("quests")
 expand_icon = true
 
 [node name="UpgradesButton" type="Button" parent="Top/Row"]
@@ -731,6 +747,14 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("court_panel")
+
+[node name="QuestPanel" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("quest_panel")
 
 [node name="PauseMenu" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true

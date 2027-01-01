@@ -7,7 +7,7 @@ const ICONS := "res://art/icons/%s"
 const ALL: Dictionary[StringName, Array] = {
 	&"stop": ["Stop digging", "Everyone puts down their shovels. What was found stays at the camp, and they can go on later.", "hold", 0, 0, 0],
 	&"dig": ["Dig on", "Deeper down there is more to find, and more that would rather not be found.", "hammer", 0, 0, 0],
-	&"break_camp": ["Break camp", "Loads all that was found onto both wagons. It is yours once they reach one of your keeps, so give them an escort.", "units/caravan.png", 0, 0, 0],
+	&"break_camp": ["Break camp", "Loads all that was found onto both wagons. It is yours once they reach one of your keeps, so give them an escort.", "units/ox_wagon.png", 0, 0, 0],
 	&"open": ["Break the seal", "Go in as you are. Whatever is in there comes out. The dead can't stand the sun, so noon is better than midnight.", "attack", 0, 0, 0],
 	&"fire": ["Burn it out", "Fill the chamber with burning pitch first. Bones don't like that. Someone who can turn into mist only gets angry.", "fire", 0, 150, 0],
 	&"silver": ["Silver and chains", "Silver on every blade and across the door. It wounds a vampire and holds it here. The other dead don't care.", "ward", 250, 0, 0],

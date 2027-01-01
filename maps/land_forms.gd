@@ -70,7 +70,7 @@ func _init(plan: MapPlan, map_seed: int) -> void:
 
 ## Looks for room. Whatever is added to the map afterwards keeps away; see [method leaves_room].
 func place(players: int) -> void:
-	var area := float(_plan.size * _plan.size) / players
+	var area := float(_plan.land_size * _plan.land_size) / players
 	for n in maxi(roundi(area / AREA_PER_CANYON), 1):
 		_add_canyon()
 	for n in maxi(roundi(area / AREA_PER_FALLS), 1):
@@ -97,7 +97,7 @@ func _suits(at: Vector2, reach: float, near: float) -> bool:
 
 
 func _add_canyon() -> void:
-	var radius := lerpf(CANYON_RADII.x, CANYON_RADII.y, clampf((_plan.size - 256.0) / 512.0, 0.0, 1.0)) * _dice.randf_range(0.92, 1.05)
+	var radius := lerpf(CANYON_RADII.x, CANYON_RADII.y, clampf((_plan.land_size - 256.0) / 512.0, 0.0, 1.0)) * _dice.randf_range(0.92, 1.05)
 	var count := clampi(roundi(radius / 6.5), 5, 7)
 	var waves := PackedFloat32Array([_dice.randf() * TAU, _dice.randf() * TAU])
 	var sizes := PackedFloat32Array()
@@ -128,7 +128,7 @@ func _add_canyon() -> void:
 
 func _add_plateau(falls: bool) -> void:
 	var radius := _dice.randf_range(15.0, 19.0) if falls else _dice.randf_range(17.0, 24.0)
-	if _plan.size < 400:
+	if _plan.land_size < 400:
 		radius *= 0.8
 	var waves := PackedFloat32Array([_dice.randf() * TAU, _dice.randf() * TAU])
 	var first := _dice.randf() * TAU

@@ -73,8 +73,8 @@ func _yield(data: BuildingData, cell: Vector2i) -> float:
 			_ai.game.placement.cells_to_world(Rect2i(cell, data.size)), _ai.player_id) / data.income
 
 
-## The best place within [param radius] metres of a spot.
-func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable, radius := 21.0) -> Variant:
+## The best place within [param radius] metres of a spot. They need the wood, so trees only make way with [param among_trees].
+func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable, radius := 21.0, among_trees := false) -> Variant:
 	var enemy := _ai.intel.enemy_home()
 	var to_enemy := (enemy.position - center).normalized() if enemy else Vector3.ZERO
 	var candidates: Array[Vector2i] = []
@@ -85,9 +85,9 @@ func find_cell_near(data: BuildingData, center: Vector3, avoided: Callable, radi
 			var direction := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + ring * 0.5) / spots)
 			var point := center + direction * (6.0 + ring * 5.0)
 			var cell := _cell_at(data, point)
-			if scores.has(cell) or avoided.call(point) or not _is_free(data, cell):
+			if scores.has(cell) or avoided.call(point) or not _is_free(data, cell, among_trees):
 				continue
-			if not _has_room_around(data, cell) or _is_near_site(point) or is_dangerous(point):
+			if not _has_room_around(data, cell, among_trees) or _is_near_site(point) or is_dangerous(point):
 				continue
 			# Close in; things that shoot in front, everything else behind.
 			var facing := direction.dot(to_enemy) * (4.0 if data.attack else -2.0)
@@ -136,17 +136,17 @@ func _cell_at(data: BuildingData, point: Vector3) -> Vector2i:
 	return _ai.game.placement.cells_at(data, point, 0).position
 
 
-func _is_free(data: BuildingData, cell: Vector2i) -> bool:
+func _is_free(data: BuildingData, cell: Vector2i, among_trees := false) -> bool:
 	return (_ai.game.placement.check(data, cell, 0, _ai.player_id) == PlacementSystem.Result.OK
-			and not _ai.game.placement.has_trees(Rect2i(cell, data.size))) # They need the wood.
+			and (among_trees or not _ai.game.placement.has_trees(Rect2i(cell, data.size))))
 
 
 ## Leaves a lane around every building, so that a base never walls itself in.
-func _has_room_around(data: BuildingData, cell: Vector2i) -> bool:
+func _has_room_around(data: BuildingData, cell: Vector2i, among_trees := false) -> bool:
 	var around := Rect2i(cell, data.size).grow(1)
 	for y in range(around.position.y, around.end.y):
 		for x in range(around.position.x, around.end.x):
-			if _ai.game.placement.check_cell(Vector2i(x, y), _ai.player_id) != PlacementSystem.Result.OK or _ai.game.forest.has_tree(Vector2i(x, y)):
+			if _ai.game.placement.check_cell(Vector2i(x, y), _ai.player_id) != PlacementSystem.Result.OK or (not among_trees and _ai.game.forest.has_tree(Vector2i(x, y))):
 				return false
 	return true
 

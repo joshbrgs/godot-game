@@ -7,6 +7,7 @@
 # Doors are towards -y (the game's +z). A cell is two metres, and nothing may reach much beyond the cells a building has.
 import math
 import os
+import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -847,6 +848,10 @@ def lodge(name):
 	m.finish(VILLAGE, reach=0.9, angle=35)
 
 
+# For the elves to paint over.
+ROOFING = TILES
+
+
 def lumber_yard(name):
 	"""Two cells by one: a saw under a roof, and heaps of logs."""
 	m = Model(name, 311)
@@ -861,7 +866,7 @@ def lumber_yard(name):
 	mesh.faces.new([mesh.verts.new(lean(u, v, -0.03)) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))])
 	mesh.faces.new([mesh.verts.new(lean(u, v, -0.06)) for u, v in ((0, 1), (1, 1), (1, 0), (0, 0))])
 	m.add(mesh, "6a302a")
-	tiles(m, lean, 6, lambda v: 7, TILES)
+	tiles(m, lean, 6, lambda v: 7, ROOFING)
 	# The bench with a log on it and a blade standing in it.
 	for x in (-1.5, -0.2):
 		m.beam((x - 0.1, -0.3, 0), (x + 0.1, 0.3, 0.6), 0.09, WOOD)
@@ -1096,6 +1101,31 @@ def signpost(name):
 	m.finish(PROPS, reach=0.4, angle=35)
 
 
+PAPER = ("d8bf8c", "fff0cc")
+
+
+def notice_board(name):
+	m = Model(name, 408)
+	d = random.Random(408)
+	for s in (-1, 1):
+		m.tube([(s * 0.78, 0, -0.1, 0.09), (s * 0.76, 0.01, 0.9, 0.075), (s * 0.78, 0, 1.95, 0.065)], TIMBER, sides=7, rings=4, rough=0.05)
+		for k in range(3):
+			a = TAU * k / 3 + s
+			m.ball(0.12, (s * 0.78 + math.cos(a) * 0.13, math.sin(a) * 0.13, 0.04), STONE, fine=1, rough=0.3, dye="stone")
+	for k in range(4):
+		m.box((1.5, 0.05, 0.26), (d.uniform(-0.02, 0.02), 0, 0.78 + k * 0.27), PLANK, turn=(0, d.uniform(-1.2, 1.2), 0), bevel=0.15)
+	for z in (0.62, 1.76):
+		m.beam((-0.8, -0.02, z), (0.8, -0.02, z + 0.02), 0.09, WOOD)
+	gable(m, -0.95, 0.95, 0.3, 1.86, 2.2, TILES, over=0.1)
+	# Notices, pinned on over each other and curling up.
+	for x, z, w, h, turn in ((-0.5, 1.42, 0.34, 0.42, 5), (-0.08, 1.33, 0.3, 0.5, -4), (0.36, 1.46, 0.38, 0.32, 3), (-0.42, 0.95, 0.4, 0.3, -7), (0.1, 0.9, 0.28, 0.34, 8), (0.5, 1.0, 0.3, 0.42, -3)):
+		m.box((w, 0.018, h), (x, -0.05, z), PAPER, turn=(d.uniform(-5, 1), turn, 0), bevel=0)
+		for line in range(3):
+			m.box((w * (0.68 if line < 2 else 0.4), 0.008, 0.018), (x, -0.066, z + h * (0.2 - line * 0.18)), "6a4a3c", turn=(0, turn, 0), bevel=0)
+		m.ball(0.028, (x, -0.075, z + h * 0.42), "c8343c", fine=1)
+	m.finish(PROPS, reach=0.5, angle=35)
+
+
 def things(name, build, seed):
 	m = Model(name, seed)
 	build(m)
@@ -1158,7 +1188,7 @@ def street_lamp(name):
 
 # How high the flame is, as DOOR_LIGHT in systems/night_lights.gd.
 LAMP_AT = 1.62
-THINGS = {"well": well, "lantern_post": post, "garden": garden, "fence": fence_run, "signpost": signpost, "torch_post": street_lamp,
+THINGS = {"well": well, "lantern_post": post, "garden": garden, "fence": fence_run, "signpost": signpost, "notice_board": notice_board, "torch_post": street_lamp,
 	"barrels": lambda n: things(n, _barrels, 411), "crates": lambda n: things(n, _crates, 412), "sacks": lambda n: things(n, _sacks, 413), "bench": lambda n: things(n, _bench, 414)}
 
 if __name__ == "__main__":

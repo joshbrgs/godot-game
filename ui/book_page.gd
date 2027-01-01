@@ -1,7 +1,7 @@
 class_name BookPage
 extends Control
-## A page of the book over the match. There are two books: from above, the realm's (army, upgrades, court, captain), and
-## in person one's own (inventory, equipment, skills, army, court). A page can be in both. All are the same size and have
+## A page of the book over the match. There are two books: from above, the realm's (army, upgrades, court, notices, captain), and
+## in person one's own (inventory, equipment, skills, army, court, notices). A page can be in both. All are the same size and have
 ## the tabs in the same place, so that turning them moves nothing.
 
 const CHOSEN := Color("ffd97a")

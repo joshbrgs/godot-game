@@ -9,9 +9,10 @@ const SIZES: Dictionary[String, int] = {
 	"Huge (days)": 1024,
 	"Vast (a week)": 1536,
 	"Endless (weeks)": 2048,
+	"Boundless (months)": 3072,
 }
 ## Per player, by map size.
-const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 1024: 200, 1536: 240, 2048: 240}
+const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 1024: 200, 1536: 240, 2048: 240, 3072: 280}
 const MAX_OPPONENTS := 5
 ## Files in data/factions, in the order of the menu.
 const FACTIONS: Array[StringName] = [
@@ -33,6 +34,8 @@ var map_seed := 1
 var isles := false
 ## With plateaus, waterfalls and canyons. Matches saved before there were any go on without.
 var land := true
+## With beaches, sea and mountains around the land, rather than just an edge. The same goes for these.
+var coast := true
 var nights := NightRaids.Danger.NORMAL
 var curses := CurseSystem.Spread.RARE
 ## The player's own.
@@ -40,7 +43,7 @@ var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, curses = curses}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, curses = curses}
 
 
 func load_state(state: Dictionary) -> void:
@@ -51,6 +54,7 @@ func load_state(state: Dictionary) -> void:
 	nights = state.nights
 	isles = state.get("isles", false)
 	land = state.get("land", false)
+	coast = state.get("coast", false)
 	curses = state.get("curses", CurseSystem.Spread.RARE)
 	faction = state.get("faction", FACTIONS[0])
 

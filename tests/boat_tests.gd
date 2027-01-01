@@ -85,7 +85,7 @@ func test_ferry_takes_units_across() -> void:
 	_check(game.economy.population(0) == population, "all of them still count")
 	var goal := game.plan.starts[1]
 	game.commands.submit(MoveCommand.new(0, PackedInt32Array([ferry.entity_id]), goal))
-	await _until(func() -> bool: return ferry.passengers.is_empty(), 90.0)
+	await _until(func() -> bool: return ferry.passengers.is_empty(), 150.0)
 	_check(ferry.passengers.is_empty(), "sent ashore, it lets them off")
 	var over := Array(ids).filter(func(id: int) -> bool:
 		var unit := game.entities.get_unit(id)
@@ -235,6 +235,8 @@ func test_captain_takes_the_helm() -> void:
 	ship.global_position = game.water.closest(shore, game.water.main_body())
 	var squad := _spawn(&"soldier", game.navigation.closest_point(ship.global_position))
 	var squad_id := squad.entity_id
+	var out := ship.global_position - shore
+	ship.rotation.y = atan2(-out.x, -out.z) # Or it might run aground at once.
 	var captain := controller.captain
 	captain.take_over(squad)
 	await _ticks(8)

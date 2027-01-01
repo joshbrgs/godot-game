@@ -12,10 +12,12 @@ const WATER_LEVEL := -0.45
 const WADING_LEVEL := -1.0
 ## Metres past the edge where rooms begin, with a level floor. See [InteriorSystem].
 const ROOMS := 600.0
+## How far the sea goes on around the map, where nobody can go.
+const OPEN_SEA := 520.0
 ## How high the planks of a bridge are.
 const DECK_LEVEL := -0.1
 
-enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP, CLAY }
+enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP, CLAY, BEACH }
 
 const COLORS: Dictionary[Ground, Color] = {
 	Ground.GRASS: Color("62953f"),
@@ -25,6 +27,7 @@ const COLORS: Dictionary[Ground, Color] = {
 	Ground.SAND: Color("c9ac86"),
 	Ground.DEEP: Color("2f5566"),
 	Ground.CLAY: Color("c9825a"),
+	Ground.BEACH: Color("dcc49a"),
 }
 const PAVED_COLOR := Color("9a968c")
 ## Between these heights grass gives way to snow.
@@ -61,6 +64,8 @@ var _woods := PackedFloat32Array()
 ## How much of it is clay, and where a brook runs. Empty without any; see [LandForms].
 var _clay := PackedFloat32Array()
 var _wet := PackedFloat32Array()
+## And how much is a beach; see [Coast].
+var _beach := PackedFloat32Array()
 var _clay_texture: ImageTexture
 var _dirt_texture: ImageTexture
 var _land: ImageTexture
@@ -85,11 +90,12 @@ func setup(plan: MapPlan = null, reshaped: Dictionary = {}) -> void:
 		_heights = plan.heights.duplicate()
 		_roads = plan.roads
 		_woods = plan.woods
-		if plan.mountains or (plan.forms and plan.forms.canyons):
+		if plan.mountains or plan.coast or (plan.forms and plan.forms.canyons):
 			_rises = plan.rises
-		if plan.forms:
+		if plan.forms or plan.coast:
 			_clay = plan.clay
 			_wet = plan.wet
+			_beach = plan.beach
 	_quads = size / SPACING
 	if plan == null:
 		_generate_valley()
@@ -191,6 +197,12 @@ func _is_steep(ix: int, iz: int) -> bool:
 	return maxf(maxf(_rises[at], _rises[at + 1]), maxf(_rises[at + _quads + 1], _rises[at + _quads + 2])) > MOUNTAIN
 
 
+## The same as it looks in first person, mountains in full.
+func full_height_at(x: float, z: float) -> float:
+	var corner := Vector2i(((Vector2(x, z) + Vector2.ONE * size / 2.0) / SPACING).round()).clampi(0, _quads)
+	return ground_height_at(x, z) + (_rises[corner.y * (_quads + 1) + corner.x] if _rises else 0.0)
+
+
 ## Lowest (x) and highest (y) ground in a grid-aligned area.
 func height_range(area: Rect2) -> Vector2:
 	var result := Vector2(INF, -INF)
@@ -214,6 +226,11 @@ func show_paved(cell: Vector2i, paved: bool) -> void:
 	var at := cell + Vector2i.ONE * (_quads / 2)
 	_paved.set_pixel(at.x, at.y, Color.WHITE if paved else Color.BLACK)
 	_paved_texture.update(_paved)
+
+
+## Whether the map ends in sea and mountains.
+func has_coast() -> bool:
+	return not _beach.is_empty()
 
 
 func has_water() -> bool:
@@ -287,6 +304,8 @@ func ground_at(x: float, z: float) -> Ground:
 		return Ground.SAND
 	if _clay and _clay[quad.y * (_quads + 1) + quad.x] > 0.5:
 		return Ground.CLAY
+	if _beach and _beach[quad.y * (_quads + 1) + quad.x] > 0.5:
+		return Ground.BEACH
 	return Ground.SNOW if height > (SNOW_FROM + SNOW_LINE) / 2.0 else Ground.GRASS
 
 
@@ -331,6 +350,8 @@ func _tint(ix: int, iz: int, normal: Vector3) -> Color:
 		return COLORS[Ground.ROCK].lerp(COLORS[Ground.SNOW], smoothstep(SNOWCAP * 0.7, SNOWCAP * 1.3, _rises[iz * (_quads + 1) + ix]))
 	if normal.y < 0.88:
 		return COLORS[Ground.ROCK]
+	if _beach and _beach[iz * (_quads + 1) + ix] > 0.5:
+		return COLORS[Ground.BEACH]
 	return COLORS[Ground.GRASS].lerp(COLORS[Ground.SNOW], smoothstep(SNOW_FROM, SNOW_LINE, height))
 
 
@@ -370,11 +391,13 @@ func _prepare_roads() -> void:
 		material.set_shader_parameter(&"wooded", _wooded())
 	if _clay:
 		var both := PackedByteArray()
-		both.resize(_clay.size() * 2)
+		both.resize(_clay.size() * 3)
 		for i in _clay.size():
-			both[i * 2] = int(_clay[i] * 255.0)
-			both[i * 2 + 1] = int(_wet[i] * 255.0)
-		_clay_texture = ImageTexture.create_from_image(Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RG8, both))
+			if _clay[i] + _wet[i] + _beach[i] > 0.0:
+				both[i * 3] = int(_clay[i] * 255.0)
+				both[i * 3 + 1] = int(_wet[i] * 255.0)
+				both[i * 3 + 2] = int(_beach[i] * 255.0)
+		_clay_texture = ImageTexture.create_from_image(Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RGB8, both))
 		material.set_shader_parameter(&"clay", _clay_texture)
 
 
@@ -542,10 +565,10 @@ func _smooth_normal(ix: int, iz: int, in_full := false) -> Vector3:
 	return (south - north).cross(east - west).normalized()
 
 
-## One sheet for the whole map; the land hides most of it.
+## One sheet for the whole map and the sea beyond it; the land hides most of it.
 func _add_water() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * size
+	plane.size = Vector2.ONE * (size + (OPEN_SEA * 2.0 if _beach else 0.0))
 	plane.material = water_material
 	var visual := MeshInstance3D.new()
 	visual.name = "Water"

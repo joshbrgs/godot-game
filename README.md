@@ -29,6 +29,7 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Look at a keep, or your caravans | H, or click the minimap | Press left stick |
 | Menu (pauses) | Esc with nothing selected, F10 | Start |
 | Upgrades | T or the button | Press right stick |
+| Notices: what the boards of the towns ask for | O or the button | |
 | Army, armoury and wagons, also in person | I or the button | LT + press right stick; in person, press right stick |
 | Explain what is selected | N, or click its panel | LT + press left stick |
 | Repair (with a worker) | Right-click a damaged building | X |
@@ -113,13 +114,21 @@ while there is still time to step aside. Workers who fell trees know how, and ar
 
 `MapPlan` generates a map from a size, a number of players and a seed. Every player gets the same
 slice of land around the centre: home resources, expansions, woods, a few open fields and small lakes. Only the
-hills differ. Sizes go from 256 m, for an evening, to 2 km, meant for weeks of play across saves. Rivers run between the slices from a lake in the middle, and armies cross them at
+hills differ. Sizes go from 256 m, for an evening, to 3 km, meant for months of play across saves. The largest needs about 3 GB of memory and a minute to load. Rivers run between the slices from a lake in the middle, and armies cross them at
 fords. With **Land** set to **Isles** under New match, the rivers are wide and have no fords, so nobody
 gets to the others without boats or bridges. `realm_tests` checks that everything can be reached for several sizes and seeds.
 
 **Mountains** stand in every slice, and nobody can cross or build on them. In first person they rise 50 to 130 m, with more ranges beyond the
 edge of the map (`Vista`) and a sky with clouds, sun, moon and stars (`sky.gdshader`). From above only a fifth of that height is shown, or they would hide the
 battlefield: `MapPlan.rises` holds the rest, and the shader parameter `tall` adds it.
+
+**The world ends in sea and mountains.** Around the land lies a strip where nobody builds (`Coast`, 32 or 64 m wide): beaches that go down into the
+sea, or ranges too steep for anyone. Each player's slice ends the same way, and rivers run out into the sea. What lies beyond the map, open water with
+far isles or more mountains, is only for the eye (`Vista`). Matches saved before this keep the map they had.
+
+**Water** (`water.gdshader`) is clear and turquoise where it is shallow, with a net of light on its bed, and deep blue further out.
+
+**Buildings, walls and roads clear the ground they stand on**: trees and stones in their way are gone for good.
 
 The small valley (`maps/skirmish.tscn`, `maps/sandbox.tscn`) is laid out by hand.
 
@@ -493,7 +502,8 @@ standard unit it counts as, so upgrades and abilities for that one work for it t
 
 - **An Elder Tree** (`grows_woods`, `keep_name`) grows where they found a keep, and the keep is inside of it. Over the next three minutes the woods close in
   around the town, at the edge of what the keep reaches, and leave roads, buildings and fields alone. Trees that are cut come back, slowly
-  (`ElderGroves`). Homes are trees as well.
+  (`ElderGroves`). Their homes are of ivory stone, with
+  turquoise roofs, and their first watchtower is a platform in a living tree.
 - **Wounds close by themselves** (`mends_alone`), away from keeps, campfires and menders: 8 seconds after the last blow, at half the pace of resting near a
   keep, and just as fast among trees. The fallen stay dead.
 - **At home in the woods** (`woodcraft`). When they sneak, others have to come 40% closer to see them, and they lose less speed. Their traps take 8 wood instead
@@ -807,6 +817,13 @@ Every ruler has a name, from *Merciful* to *Feared* (`RenownSystem`). It is at t
 - Keeps, villages and towers take in a **garrison**, which shoots or fights from inside and comes out when
   told to, or when the building falls (`Garrison`).
 
+### Notice boards
+
+Every tavern and village has a board with up to two notices (`QuestSystem`): clear out a camp, free a place from the brutes who hold it, bring something out
+of a mine or temple, or deliver supplies. The Notices page (O) lists them. From above you can take any of them; in person you have to stand at the board.
+Three can be under way at once, and gold rings on the minimap show where they lead. They pay in gold, and your captain learns from them and becomes better
+thought of. To add a kind of quest: `economy/quest.gd` and `QuestSystem._think_of()`.
+
 ## Walls and sieges
 
 Pick the Palisade with a worker, then hold and drag to draw a wall. Walls can stand anywhere. Every
@@ -1107,7 +1124,7 @@ part keeps the measures of the one it replaced, so walls are manned, climbed and
 **The villages** belong together in the same way: crooked timbered houses and their rows, hall, tavern, market, mill, smithy, barracks, archery range, stable,
 lodge, lumber yard, mine, shrine, watchtower and boathouse, and the well, lamps, fences, gardens, signposts, barrels and crates between them all come from
 `art/blender/storybook_village.py`, out of the same few pieces (`storey`, `gable`, `door`, `pane`, `chimney`), and are baked the same way. Roads that are built are cobbles:
-`terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The other peoples keep their own buildings for now.
+`terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The elves have buildings of their own in this look; the other peoples keep their older ones for now.
 
 Some other models are made in Blender as well, at full size: the siege engines, the caravan, the cauldron of boiling oil, and the wall's ballista and mangonel, from
 `art/blender/siege.py`; the Siege Works, from `siege_works.py`; the traps (the pit, the line and the hanging log), from `traps.py`; an outlaw's camp, from
@@ -1150,7 +1167,7 @@ They are only seen with "Ground and walls" set to Photographed: painted ones sui
 ### The storybook look
 
 How the whole game is meant to look: low poly, but round and soft, sweet and a little dark. Woods, plants, ground, sky,
-water and mountains have it in matches; buildings and animals follow. A scene to judge it by:
+water and mountains have it in matches, and so have people, castles, villages and the towns of the elves; animals and the buildings of the other peoples follow. A scene to judge it by:
 
 **The sky has its own colours for every hour** (`systems/sky_colors.gd`): rose and violet before sunrise, gold in the morning, blue by day, orange as the
 sun goes down where it can be seen to, and violet twilight until the stars and northern lights come out. The sun crosses the sky from one side to the
@@ -1162,7 +1179,8 @@ Left and right (LB and RB) go from view to view, up and down (Y) from night to d
 
 - `art/blender/storybook.py` makes the trees, stones, plants, cottage, camp, mountains and castle, and
   `storybook_people.py` the people and what they carry, on the mannequin's skeleton, so that every animation of the game
-  fits them. Both use `storybook_kit.py`, which rounds things, cuts them into facets and paints colours and shade on.
+  fits them. `storybook_castle.py` and `storybook_village.py` make the buildings, and `storybook_elves.py` those of the elves: ivory
+  stone, roofs of turquoise scales that sweep up at the eaves, and golden ridges that end in curls. All use `storybook_kit.py`, which rounds things, cuts them into facets and paints colours and shade on.
 - They need Blender (`blender -b --python art/blender/storybook.py -- . oak cottage`) or its Python module
   (`pip install bpy`, then `python3 art/blender/storybook.py -- . oak cottage`). Without names they make everything.
 - `shaders/storybook.gdshader` is the paint for all of it, with one more each for the sky and the water.

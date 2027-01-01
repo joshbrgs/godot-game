@@ -43,6 +43,8 @@ var _game: Match
 var _shown := ""
 ## Each prop by the cell it stands in: kind and owner.
 var _props: Dictionary[Vector2i, Vector2i] = {}
+## Those that look a certain way, as an angle about y.
+var _facing: Dictionary[Vector2i, float] = {}
 var _kinds: Array[StringName] = []
 var _drawn: Array[MultiMeshInstance3D] = []
 
@@ -81,14 +83,17 @@ func _physics_process(_delta: float) -> void:
 ## Dresses the towns again if any of them changed.
 func refresh() -> void:
 	var towns := _towns()
-	var seen := "\n".join(towns.map(func(town: Array) -> String:
+	var seen := ",".join(_lone_inns(towns).map(func(b: Building) -> String: return str(b.entity_id))) + "\n" + "\n".join(towns.map(func(town: Array) -> String:
 		return ",".join(town.map(func(b: Building) -> String: return "%d@%s" % [b.entity_id, b.cells.position]))))
 	if seen == _shown:
 		return
 	_shown = seen
 	_props.clear()
+	_facing.clear()
 	for town: Array in towns:
 		_dress(town)
+	for inn in _lone_inns(towns):
+		_put_board(inn)
 	_draw()
 
 
@@ -126,6 +131,8 @@ func _dress(town: Array) -> void:
 		var many := mini(each + (2 if building == centre else 0), kinds.size())
 		var cells := _around(building.cells, 1)
 		_shuffle(cells, building.cells.position)
+		if building.data.id in QuestSystem.BOARDS:
+			_put_board(building)
 		var placed := 0
 		for cell in cells:
 			if placed >= many:
@@ -161,6 +168,29 @@ func _put(kind: StringName, owner: int, cell: Vector2i) -> bool:
 		index = _kinds.size() - 1
 	_props[cell] = Vector2i(index, owner)
 	return true
+
+
+## Taverns far from any town have a board too.
+func _lone_inns(towns: Array[Array]) -> Array[Building]:
+	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return (b.data.id in QuestSystem.BOARDS and b.is_complete() and b.is_in_view() and not b.health.is_dead()
+				and not towns.any(func(town: Array) -> bool: return town.has(b))))
+
+
+## As close to the middle of the front as there is room, where everybody passes.
+func _put_board(building: Building) -> void:
+	var front := building.global_position + building.global_basis.z * (building.footprint.size.length() / 2.0 + 1.0)
+	for ring: int in [1, 2]:
+		var cells := _around(building.cells, ring)
+		cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _distance(a, front) < _distance(b, front))
+		for cell in cells:
+			if _put(&"notice_board", building.owner_id, cell):
+				_facing[cell] = atan2(building.global_basis.z.x, building.global_basis.z.z)
+				return
+
+
+static func _distance(cell: Vector2i, to: Vector3) -> float:
+	return ((Vector2(cell) + Vector2.ONE * 0.5) * PlacementSystem.CELL).distance_squared_to(Vector2(to.x, to.z))
 
 
 func _put_near(kind: StringName, owner: int, area: Rect2i, from: int) -> void:
@@ -277,4 +307,4 @@ func _place(cell: Vector2i) -> Transform3D:
 	var at := Vector3((cell.x + 0.5) * side + random.randf_range(-0.15, 0.15), 0, (cell.y + 0.5) * side + random.randf_range(-0.15, 0.15))
 	at.y = _game.terrain.height_at(at.x, at.z)
 	var turn := random.randi_range(0, 3) * PI / 2.0 + random.randf_range(-0.2, 0.2)
-	return Transform3D(Basis(Vector3.UP, turn), at)
+	return Transform3D(Basis(Vector3.UP, _facing.get(cell, turn)), at)

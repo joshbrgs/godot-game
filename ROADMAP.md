@@ -25,6 +25,34 @@ New things wait until what is there has been played: an hour by whoever makes it
 4. **Moats**: see below.
 5. **[Skelerealms](#skelerealms-to-add)**: try the addon out for life in first person.
 
+## The dark lands, to build
+
+Wished for, and not started. They come once the remodelling above is done.
+
+- **The vampires' own land**: on larger maps one or two places with an eerie castle and a village around it, instead of vampires in
+  the mountain temples. Steep slate roofs, a tall turret, wrought iron fences, hedges, a graveyard, dead trees, cold fog and a
+  few warm windows; always gloomier than the land around. Lesser vampires live in the village and march as armies, and an
+  ancient ruler holds the castle, who has to be beaten in its hall. The temples keep spiders, the dead and werewolves.
+- **Nights to be afraid of**: darker and bluer, with fog that creeps in, sounds from the woods, torches and windows that matter,
+  and things one hears before one sees them.
+- **Monsters of the deep woods**: single, strong beasts with a lair, each with habits, a weakness to find out and a trophy. They
+  are what the notice boards pay for.
+- **Workers in danger**: builders, farmers and woodcutters can be attacked and killed by whatever roams, and flee to the nearest
+  tavern or keep if they can.
+- **A kraken**: ships that sail for the open sea beyond the map are warned, and then pulled under.
+
+## Battles, to build
+
+- **Formations that fight**: lines, shield walls, wedges and loose order that hold while they advance, meet, and break up into
+  fights between single soldiers, slow enough to follow and to steer.
+- **Artillery with weight**: stones that tear craters into the ground, throw soldiers aside, and knock pieces out of walls
+  where they hit.
+
+## People to talk to, to build
+
+- **Notice boards** at every tavern and village with quests to take on.
+- **Dialogue**: people with a name and something to say, who hand out quests, trade, and remember what one did.
+
 ## Skelerealms, to add
 
 [Skelerealms](https://github.com/SlashScreen/skelerealms) is an addon for Godot 4 with the groundwork of an open world role-playing game in the manner of

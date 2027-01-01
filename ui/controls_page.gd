@@ -38,6 +38,7 @@ const CONTROLS: Dictionary[String, Array] = {
 		["Army, armoury and wagons", "I", "LT + press right stick"],
 		["Captain: level, stats and skills", "L", "LT + press right stick, LB"],
 		["Court: lords, feasts and truces", "K", "LT + press right stick, RB twice"],
+		["Notices: what people pay for", "O", "LT + press right stick, LB twice"],
 		["Explain what is selected", "N, or click its panel", "LT + press left stick"],
 		["Go to a keep", "H, or the minimap", "Press left stick"],
 		["Camera", "Drag the map or WASD, Q and E, wheel", "Sticks"],

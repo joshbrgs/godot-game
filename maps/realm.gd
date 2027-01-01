@@ -15,7 +15,7 @@ var _goals: Dictionary[int, Vector3] = {}
 
 func _ready() -> void:
 	var settings := MatchSettings.current
-	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land)
+	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast)
 	player_count = plan.starts.size()
 	rebel_seats = REBEL_SEATS
 	($EconomySystem as EconomySystem).deposits = plan.ore

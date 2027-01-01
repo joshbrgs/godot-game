@@ -2,6 +2,12 @@ shader_type spatial;
 
 // The ranges beyond the edge of the map, which are only there to look at.
 
+#include "fog.gdshaderinc"
+
+global uniform float tall;
+// How much of their height is there from above.
+const float LOW = 0.2;
+
 uniform sampler2DArray ground : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 grass_color : source_color;
 uniform vec3 rock_color : source_color;
@@ -26,7 +32,10 @@ float value_noise(vec2 p) {
 }
 
 void vertex() {
+	float height = VERTEX.y;
+	VERTEX.y *= height > 0.0 ? mix(LOW, 1.0, tall) : 1.0;
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	at.y = height;
 	up = NORMAL;
 	linear = OUTPUT_IS_SRGB ? 1.0 : 2.2;
 }
@@ -44,7 +53,8 @@ void fragment() {
 	color = mix(color, snow_color, snow);
 	vec3 facet = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), 0.9));
-	ALBEDO = color;
+	float seen = fog_light(clamp(at.xz, vec2(-0.5 * fog_map_size + 1.0), vec2(0.5 * fog_map_size - 1.0)));
+	ALBEDO = color * seen;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }

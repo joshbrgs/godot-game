@@ -11,6 +11,7 @@ const PLANTS: Dictionary[Terrain.Ground, Dictionary] = {
 	Terrain.Ground.SNOW: {&"dry_grass": 0.05, &"rock": 0.02},
 	Terrain.Ground.SAND: {&"reeds": 0.24, &"rock": 0.03},
 	Terrain.Ground.ROCK: {&"dry_grass": 0.03, &"rock": 0.025},
+	Terrain.Ground.BEACH: {&"dry_grass": 0.03, &"rock": 0.02},
 	Terrain.Ground.CLAY: {&"dry_grass": 0.07, &"rock": 0.03},
 }
 ## These keep together: only where the noise for them is high, and then so much more often.

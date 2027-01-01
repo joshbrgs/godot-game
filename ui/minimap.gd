@@ -94,6 +94,10 @@ func _draw_dots() -> void:
 	for unit in game.entities.awake_units():
 		if unit.visible and not game.terrain.is_indoors(unit.global_position.x):
 			_dot(unit.global_position, 2.0, game.get_player_color(unit.owner_id).lightened(0.3))
+	for quest in game.quests.taken(Match.LOCAL_PLAYER):
+		if quest.has_place():
+			_dots.draw_arc(_map_at(quest.position), 6.5, 0.0, TAU, 20, Color.BLACK, 4.0)
+			_dots.draw_arc(_map_at(quest.position), 6.5, 0.0, TAU, 20, Color("ffd97a"), 2.0)
 	_draw_own_squad()
 	_draw_alarm()
 	_draw_view()

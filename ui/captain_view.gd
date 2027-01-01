@@ -440,7 +440,7 @@ func _draw_magicka(bar: Rect2) -> void:
 func _draw_ways_out() -> void:
 	var font := get_theme_font(&"font", &"Label")
 	var ways: PackedStringArray = (["Start   Menu", "Back   Map", "Press right stick   Your things"] if controller.using_gamepad
-			else ["Esc   Menu", "Enter   Map", "I   Inventory", "T   Equipment", "L   Skills", "K   Court"])
+			else ["Esc   Menu", "Enter   Map", "I   Inventory", "T   Equipment", "L   Skills", "K   Court", "O   Notices"])
 	if game.outlaw.active:
 		ways.remove_at(1)
 	for i in ways.size():
