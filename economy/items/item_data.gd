@@ -11,6 +11,8 @@ extends Resource
 @export var parts: Array[ItemPart] = []
 ## For great weapons: what a captain who bears it holds in both hands, and what that does then; see [ArmData].
 @export var arm: StringName
+## Well made, but there are many like it: it is found any number of times, and laid down for anything better.
+@export var is_common := false
 
 
 func item() -> Dictionary:

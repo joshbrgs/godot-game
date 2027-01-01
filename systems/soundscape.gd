@@ -17,6 +17,13 @@ const BATTLE_LASTS := 14.0
 ## Otherwise a piece plays for so many seconds when the match starts, and as night falls or day breaks. Then it is quiet.
 const TUNE_LASTS := 75.0
 
+## What one hears in the dark every now and then, from somewhere out there, and where the vampires live even by day:
+## seconds between two, and how far away they seem to be.
+const IN_THE_DARK: Array[StringName] = [&"howl", &"shriek", &"creak", &"raven", &"howl", &"creak"]
+const IN_THE_GLOOM: Array[StringName] = [&"whisper", &"creak", &"raven", &"whisper", &"shriek"]
+const EERIE := Vector2(16.0, 42.0)
+const EERIE_FROM := Vector2(18.0, 42.0)
+
 const WORK_SOUNDS: Dictionary[Account.Kind, StringName] = {Account.Kind.WOOD: &"chop", Account.Kind.ORE: &"pick"}
 
 var _game: Match
@@ -27,6 +34,7 @@ var _over := false
 var _battle_until := -INF
 var _tune := &""
 var _tune_until := -INF
+var _next_eerie := 20.0
 
 
 func setup(game: Match, rig: CameraRig) -> void:
@@ -130,6 +138,21 @@ func _listen() -> void:
 		_battle_until = _game.time_played + BATTLE_LASTS
 	if not _over:
 		Audio.play_music(music())
+	_haunt()
+
+
+## Nothing is there. Mostly.
+func _haunt() -> void:
+	var at := _rig.position
+	if _game.time_played < _next_eerie or _game.terrain.is_indoors(at.x):
+		return
+	var gloom := _game.dark_lands.gloom_at(at)
+	_next_eerie = _game.time_played + randf_range(EERIE.x, EERIE.y) * lerpf(1.0, 0.5, gloom)
+	if gloom < 0.3 and _game.day_night.darkness() < 0.8:
+		return
+	var sound: StringName = (IN_THE_GLOOM if gloom > 0.3 else IN_THE_DARK).pick_random()
+	var near := 5.0 if sound == &"whisper" else randf_range(EERIE_FROM.x, EERIE_FROM.y)
+	Audio.play_at(sound, at + Vector3.BACK.rotated(Vector3.UP, randf() * TAU) * near, -6.0)
 
 
 ## What suits the moment.
@@ -146,12 +169,14 @@ func music() -> StringName:
 func _update_surroundings() -> void:
 	var dark := _game.day_night.darkness()
 	if _game.terrain.is_indoors(_rig.position.x):
-		for outdoors: StringName in [&"day_air", &"night_air", &"water"]:
+		for outdoors: StringName in [&"day_air", &"night_air", &"dread_air", &"water"]:
 			Audio.set_surroundings(outdoors, 0.0)
 		Audio.set_surroundings(&"fire", 0.45)
 		return
-	Audio.set_surroundings(&"day_air", 1.0 - dark)
-	Audio.set_surroundings(&"night_air", dark)
+	var gloom := _game.dark_lands.gloom_at(_rig.position)
+	Audio.set_surroundings(&"day_air", (1.0 - dark) * (1.0 - gloom))
+	Audio.set_surroundings(&"night_air", dark * (1.0 - gloom * 0.6))
+	Audio.set_surroundings(&"dread_air", gloom)
 	# Fainter from high above.
 	var height := clampf(_rig.camera.position.length() / 60.0, 0.0, 1.0)
 	Audio.set_surroundings(&"water", _water_near(_rig.position) * lerpf(1.0, 0.25, height))

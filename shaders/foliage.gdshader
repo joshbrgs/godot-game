@@ -43,7 +43,7 @@ void vertex() {
 	// No two quite the same.
 	COLOR.rgb *= mix(vec3(0.86, 0.9, 0.88), vec3(1.14, 1.08, 0.96), hash(floor(foot.xz * 3.0)));
 	float dead = textureLod(blighted, foot.xz / cell_size / cells + 0.5, 0.0).r;
-	COLOR.rgb = mix(COLOR.rgb, dot(COLOR.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.35, 1.0, 0.58), smoothstep(0.15, 0.7, dead));
+	COLOR.rgb = mix(COLOR.rgb, dot(COLOR.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.08, 0.94, 0.8), smoothstep(0.15, 0.7, dead));
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_linear(COLOR.rgb);
 	}

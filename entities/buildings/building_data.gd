@@ -45,6 +45,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var is_dig := false
 ## Has beds for those who spend the night in this village.
 @export var is_inn := false
+## Full of books. One can walk in and read there; see [InteriorSystem].
+@export var is_library := false
 ## A section of wall: drawn in lines, and only attacked when in the way.
 @export var is_wall := false
 ## A stretch of road: drawn in lines too, and handed to [RoadSystem] once it is finished.
@@ -64,6 +66,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var row_names: Array[String] = []
 ## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
 @export var capturable := false
+## Belongs to the vampires; see [DarkLands].
+@export var is_haunt := false
 ## Whether workers can bring resources here.
 @export var is_drop_off := false
 ## Has to stand at the edge of water that boats can use, and trains those.

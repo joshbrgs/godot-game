@@ -15,7 +15,7 @@ uniform sampler2D clay : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform vec3 dirt_color : source_color = vec3(0.47, 0.41, 0.31);
-uniform vec3 dead_color : source_color = vec3(0.3, 0.22, 0.14);
+uniform vec3 dead_color : source_color = vec3(0.235, 0.205, 0.2);
 uniform vec3 litter_color : source_color = vec3(0.44, 0.36, 0.25);
 uniform vec3 stone_color : source_color = vec3(0.68, 0.61, 0.53);
 // Between the stones of a road.

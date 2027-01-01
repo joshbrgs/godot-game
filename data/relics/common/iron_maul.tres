@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://economy/items/item_data.gd" id="item"]
+[ext_resource type="Script" path="res://economy/items/item_part.gd" id="part"]
+[ext_resource type="Script" path="res://economy/items/keen_part.gd" id="keen"]
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("keen")
+bonus = 0.12
+
+[resource]
+script = ExtResource("item")
+id = &"iron_maul"
+display_name = "Iron-bound Maul"
+description = "Needs no edge."
+kind = 3
+is_common = true
+parts = Array[ExtResource("part")]([SubResource("part0")])

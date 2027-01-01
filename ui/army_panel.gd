@@ -205,7 +205,7 @@ func _show_chosen(unit: Unit) -> void:
 		_embrace.disabled = unit.curse.is_embraced()
 		_embrace.text = "Embraced" if _embrace.disabled else "Embrace the curse"
 		_cure.disabled = unit.curse.choice == Curse.Choice.CURE
-		_cure.text = "Free, near a mender or shrine" if not unit.curse.is_turned() else "At a shrine: %d gold" % game.curses.price(unit)
+		_cure.text = "Free, near a mender or library" if not unit.curse.is_turned() else "At a library: %d gold" % game.curses.price(unit)
 	var home := game.cargo.is_at_armoury(unit)
 	_slots[GearData.Slot.WEAPON].icon = ICONS.get(unit.data.attack.kind)
 	for slot in _slots:

@@ -942,32 +942,82 @@ def mine(name, kind):
 
 
 def shrine(name, kind):
-	"""Round and open, with a crystal that shines under its roof."""
+	"""The library: a round reading room under a dome of slate, with tall windows, a porch, and later a tower to watch the stars from."""
 	m = Model(name, 330 + kind)
-	for i, r in enumerate((1.85, 1.6, 1.38)):
-		m.lathe([(r, 0.14 * i - (0.3 if i == 0 else 0)), (r - 0.03, 0.14 * (i + 1))], PALE if i % 2 else STONE, sides=18, dye="stone")
-	n = 6
-	high = 2.2 if kind == 1 else 2.6
-	for k in range(n):
-		a = TAU * (k + 0.5) / n
-		x, y = math.cos(a) * 1.15, math.sin(a) * 1.15
-		m.lathe([(0.2, 0.4), (0.16, 0.55), (0.13, high - 0.25), (0.21, high - 0.05), (0.21, high)], PALE, sides=9, at=(x, y, 0), dye="stone")
-		if kind == 2:
-			ivy(m, face((x, y - 0.12), (0, -1)), 0, 0.4, 1.6, 0.14)
-	m.lathe([(1.42, high), (1.45, high + 0.08), (1.4, high + 0.28)], PALE, sides=18, dye="stone")
-	for k in range(12):
-		a = TAU * k / 12
-		m.ball((0.07, 0.07, 0.07), (math.cos(a) * 1.44, math.sin(a) * 1.44, high + 0.15), GOLD, fine=1)
-	cone(m, 0, 0, high + 0.26, 1.62, 1.5 if kind == 1 else 1.9, PLUM, sides=14, tip=1.3)
-	m.lathe([(0.42, 0.42), (0.34, 0.55), (0.28, 1.0), (0.4, 1.12)], STONE, sides=8, dye="stone")
-	m.lathe([(0.03, 1.15), (0.2, 1.5), (0.16, 1.75), (0.01, 2.1)], FLAME, sides=6, glow=True)
-	for a in (-0.6, 0.6):
-		m.lathe([(0.07, 0), (0.06, 0.25)], "f6ecd2", sides=7, at=(a * 1.3, -1.25, 0.42))
-		m.ball((0.03, 0.03, 0.06), (a * 1.3, -1.25, 0.73), FLAME, fine=1, glow=True)
+	r, high = 1.42, 2.5 if kind == 1 else 3.1
+	m.lathe([(1.72, -0.3), (1.7, 0.3)], STONE, sides=18, at=(0, 0.2, 0), dye="stone")
+	m.lathe([(1.6, 0.28), (1.56, 0.42)], PALE, sides=18, at=(0, 0.2, 0), dye="stone")
+	m.lathe([(r, 0.3), (r, high)], castle.MORTAR, sides=20, at=(0, 0.2, 0), dye="stone")
+	wall = drum(0, 0.2, r)
+	around = TAU * r
+	glass = [around * k / 8 for k in (-3, -2, -1, 1, 2, 3)]
+	stones(m, wall, (-around / 2, around / 2), (0.4, high), PALE, tall=0.32, long=0.5, deep=0.05, moss=0.1,
+		skip=lambda u, h: any(abs(u - g) < 0.24 for g in glass) and 0.8 < h < high - 0.3 or abs(u) < 0.5 and h < 2.2)
+	for g in glass: # Tall windows between buttresses.
+		a = g / r
+		out = (math.sin(a), -math.cos(a))
+		window(m, face((out[0] * r * 0.97, 0.2 + out[1] * r * 0.97), out), 0, 0.95, 0.42, high - 1.5)
+	for k in range(8):
+		a = TAU * (k + 0.5) / 8
+		out = (math.sin(a), -math.cos(a))
+		x, y = out[0] * (r + 0.1), 0.2 + out[1] * (r + 0.1)
+		m.lathe([(0.17, 0.3), (0.14, 0.6), (0.11, high - 0.1), (0.16, high + 0.05)], STONE, sides=7, at=(x, y, 0), dye="stone")
+		m.ball((0.07, 0.07, 0.1), (x, y, high + 0.38), GOLD, fine=1)
+	m.lathe([(r + 0.22, high), (r + 0.26, high + 0.1), (r + 0.18, high + 0.26)], PALE, sides=20, at=(0, 0.2, 0), dye="stone")
+	rows = 7 # A dome, course by course.
+	for j in range(rows):
+		t0, t1 = math.pi / 2 * j / rows, math.pi / 2 * (j + 1.15) / rows
+		q0, q1 = (r + 0.16) * math.cos(t0), (r + 0.16) * math.cos(min(t1, math.pi / 2))
+		z0, z1 = high + 0.22 + 1.35 * math.sin(t0), high + 0.22 + 1.35 * math.sin(min(t1, math.pi / 2))
+		n = max(6, round(TAU * q0 / 0.34))
+		for i in range(n):
+			a = TAU * (i + 0.5 * (j % 2)) / n
+			c, s = math.cos(a), math.sin(a)
+			wide = TAU * q0 / n * 0.94
+			m.beam((c * (q0 + 0.03), 0.2 + s * (q0 + 0.03), z0), (c * (q1 + 0.0), 0.2 + s * (q1 + 0.0), z1), 0.05, PLUM) if wide < 0.1 else \
+				m.box((0.06, wide, math.hypot(q0 - q1, z1 - z0) + 0.04), (c * (q0 + q1) / 2, 0.2 + s * (q0 + q1) / 2, (z0 + z1) / 2), PLUM,
+					turn=(0, -math.degrees(math.atan2(q0 - q1, z1 - z0)), math.degrees(a)), bevel=0.3)
+	top = high + 1.5
+	m.lathe([(0.3, top - 0.12), (0.32, top + 0.05), (0.27, top + 0.1)], PALE, sides=10, at=(0, 0.2, 0), dye="stone")
+	if kind == 1:
+		m.lathe([(0.2, top + 0.08), (0.2, top + 0.42)], FLAME, sides=8, at=(0, 0.2, 0), glow=True)
+		for k in range(6):
+			a = TAU * k / 6
+			m.beam((math.cos(a) * 0.23, 0.2 + math.sin(a) * 0.23, top + 0.05), (math.cos(a) * 0.23, 0.2 + math.sin(a) * 0.23, top + 0.45), 0.05, IRON)
+		cone(m, 0, 0.2, top + 0.42, 0.36, 0.5, PLUM, sides=8, tip=0.6)
+	else: # Rings of brass around a star.
+		m.ball((0.15, 0.15, 0.15), (0, 0.2, top + 0.62), FLAME, fine=1, glow=True)
+		m.beam((0, 0.2, top), (0, 0.2, top + 0.5), 0.06, GOLD)
+		for tilt, q in (((20, 0, 0), 0.5), ((80, 25, 0), 0.44), ((60, 90, 40), 0.38)):
+			m.lathe([(q, -0.025), (q + 0.035, 0), (q, 0.025)], GOLD, sides=16, at=(0, 0.2, top + 0.62), turn=tilt, close=(False, False))
+		tower(m, 1.32, 1.0, 0.0, high + 1.5, 0.5, 0, wide=0.6, crowned=False, moss=0.2)
+		cone(m, 1.32, 1.0, high + 1.45, 0.74, 1.5, PLUM, sides=9, tip=0.8)
+		window(m, face((1.32 + 0.35, 1.0 - 0.38), (0.68, -0.73)), 0, high + 0.5, 0.3, 0.6)
+	# The porch, with a book over the door.
+	front = face((0, -1.32), (0, -1))
+	door(m, front, 0, 0.42, 0.8, 1.6, TEAL, PALE, steps=2)
 	for s in (-1, 1):
-		banner(m, face((s * 0.62, -1.08), (0, -1)), 0, high - 0.1, 0.3, 0.8, 0.16) if kind == 2 else None
-		bush(m, s * 1.5, -1.35, 0.26, BLOOMS[s + 1])
+		m.lathe([(0.15, 0.2), (0.12, 0.34), (0.1, 1.95), (0.16, 2.08)], PALE, sides=9, at=(s * 0.72, -1.72, 0), dye="stone")
+		lantern(m, face((s * 0.72, -1.82), (0, -1)), 0, 1.25, 0.6)
+		bush(m, s * 1.5, -1.3, 0.24, BLOOMS[s + 1])
+	gable(m, -1.95, -1.0, 0.86, 2.06, 2.78, PLUM, along_y=True, over=0.1)
+	m.add(_triangle(face((0, -1.86), (0, -1)), 0.8, 2.08, 2.72), PALE, dye="stone")
+	for s in (-1, 1):
+		m.box((0.2, 0.05, 0.24), (s * 0.095, -1.9, 2.32), "fff4d8", turn=(0, 0, s * 14), bevel=0.15)
+	m.box((0.44, 0.03, 0.29), (0, -1.875, 2.31), ("54346e", "7c5494"), bevel=0.1)
+	if kind == 2:
+		for s in (-1, 1):
+			a = s * 0.78
+			out = (math.sin(a), -math.cos(a))
+			banner(m, face((out[0] * (r + 0.02), 0.2 + out[1] * (r + 0.02)), out), 0, high - 0.05, 0.3, 0.9, 0.2)
+	ivy(m, drum(0, 0.2, r), -2.9, 0.4, 2.2, 0.3)
 	m.finish(VILLAGE, reach=0.9, angle=35)
+
+
+def _triangle(put, half, low, high):
+	mesh = bmesh.new()
+	mesh.faces.new([mesh.verts.new(put(u, h, 0)) for u, h in ((-half, low), (half, low), (0, high))])
+	return mesh
 
 
 def boathouse(name, kind):

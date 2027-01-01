@@ -100,6 +100,27 @@ func send_pack(player_id: int, strength: float) -> Array[Unit]:
 	return pack
 
 
+## An army of those, from there, after one of the player's buildings. They go back where they came from in the morning. Returns
+## them, or nobody if there is no way.
+func send_host(host: Array[UnitData], from: Vector3, player_id: int) -> Array[Unit]:
+	var sent: Array[Unit] = []
+	var target := _pick_target(player_id)
+	if target == null:
+		return sent
+	var goal := target.approach_point(from, 1.0)
+	var path := _game.navigation.find_path(from, goal)
+	if path.is_empty() or Vector2(path[-1].x - goal.x, path[-1].z - goal.z).length() > 6.0:
+		return sent
+	for i in host.size():
+		var beside := Vector3((i % 4 - 1.5) * 2.4, 0, (i / 4) * 2.6)
+		var unit := _game.entities.spawn_unit(host[i], _game.neutral, _game.navigation.closest_point(from + beside))
+		unit.stance = Unit.Stance.AGGRESSIVE
+		_out[unit.entity_id] = from
+		sent.append(unit)
+		_hunt(unit, target)
+	return sent
+
+
 func save_state() -> Dictionary:
 	return {out = _out, sent = _sent}
 

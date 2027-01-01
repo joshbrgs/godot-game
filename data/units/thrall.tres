@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/thrall.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/thrall.res" id="model"]
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 9.0
+cooldown = 1.0
+reach = 0.8
+multipliers = Dictionary[int, float]({})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 40
+
+[resource]
+script = ExtResource("1")
+id = &"thrall"
+display_name = "Thralls"
+description = "Villagers who have given too much blood to want anything of their own. They do as the castle says."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 5.0
+max_health = 95.0
+armor = 0
+radius = 0.85
+soldiers = 5
+soldier_scale = 0.68
+body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_cloth = Color(0.259, 0.212, 0.294, 1)
+rig_headwear = &"hood"
+weapon = &"spear"
+attack = SubResource("attack")
+cost = SubResource("cost")

@@ -14,6 +14,8 @@ enum Kind {
 	GEAR,
 	## Rolls another table.
 	TABLE,
+	## A good weapon of the kind that there are many of, or something that a smith can make; see [member tier].
+	ARMS,
 }
 
 @export var kind := Kind.GOODS
@@ -28,6 +30,8 @@ enum Kind {
 ## That piece, or if empty any rare piece that nobody found yet. Rare pieces are only found once; others any number of times.
 @export var gear: GearData
 @export var table: LootTable
+## The best a smith has to be to make it.
+@export var tier := 1
 
 
 ## Adds to the haul. False if it had nothing left to give, as when every one of its kind was found.
@@ -61,6 +65,17 @@ func roll(into: Dictionary, with: LootRoll) -> bool:
 			return pieces.size() > 0 and _give(into, with, pieces[with.random.randi() % pieces.size()].item())
 		Kind.TABLE:
 			return table != null and table.roll_into(into, with)
+		Kind.ARMS:
+			var arms: Array[Dictionary] = []
+			for each in Relics.COMMON:
+				if with.weapon == -1 or each.kind == with.weapon:
+					arms.append(each.item())
+			if arms.is_empty() or with.random.randf() < 0.5:
+				for each in CargoSystem.GEAR:
+					if not each.is_rare() and each.tier <= tier:
+						arms.append(each.item())
+			into.weapons = into.get("weapons", []) + [arms[with.random.randi() % arms.size()]]
+			return true
 	return false
 
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/dread_castle_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/dread_castle_1.res" id="m0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"dread_castle"
+display_name = "Castle of the Dead"
+description = "Nobody can take it while its ruler sits in the hall. One would have to go in there in person."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(5, 6)
+height = 18.0
+capturable = true
+is_haunt = true
+income = 3.0
+build_time = 1.0
+max_health = 6000.0
+vision = 20.0
+models = Array[Mesh]([ExtResource("m0")])

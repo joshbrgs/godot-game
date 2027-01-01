@@ -9,9 +9,11 @@ const LEAST := 0.9
 const PATIENCE := 2.0
 const TIPS: Dictionary[StringName, Array] = {
 	Interior.HALL: ["Lords remember who sat with them.", "A lord makes his last stand before the high seat.", "Call a feast here, and drink to every guest."],
+	Interior.LIBRARY: ["The keeper of the books knows where the ruins are.", "An hour with the oldest book makes a captain wiser.", "Spells are not in here. Those who wrote them down took them underground."],
 	Interior.INN: ["A round lifts every squad near the tavern.", "Strangers know what lies buried, and where.", "There are beds upstairs, once it is dark."],
 	&"lost_mine": ["Nobody dug here for a hundred years. Something else did.", "Go around the eggs, or on tiptoe.", "Clear a chamber, and there is time for a fire."],
 	&"temple": ["The dead don't mind the dark.", "Daylight never comes down here. They know.", "What sleeps here only wakes if it hears you."],
+	&"dread": ["Silver holds them. Fire tells you where they are.", "No mirror hangs in the whole house.", "You were expected."],
 	&"": ["Fresh air."],
 }
 

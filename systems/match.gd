@@ -59,6 +59,7 @@ var climbs := ClimbSystem.new()
 var appetite := AppetiteSystem.new()
 var blight := Blight.new()
 var groves := ElderGroves.new()
+var dark_lands := DarkLands.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
 var battles := BattleSystem.new()
@@ -180,13 +181,14 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
 	appetite.setup(self)
 	blight.setup(self)
 	groves.setup(self)
+	dark_lands.setup(self)
 	powder.setup(self)
 	renown.setup(self)
 	quests.setup(self)
@@ -330,6 +332,7 @@ func save_state() -> Dictionary:
 		roads = roads.save_state(),
 		traps = traps.save_state(),
 		blight = blight.save_state(),
+		dark_lands = dark_lands.save_state(),
 		groves = groves.save_state(),
 		powder = powder.save_state(),
 		renown = renown.save_state(),
@@ -381,6 +384,7 @@ func _load_pending() -> bool:
 	quests.load_state(state.get("quests", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)
+	dark_lands.load_state(state.get("dark_lands", []))
 	lords.load_state(state.get("lords", {}))
 	interiors.load_state(state.get("interiors", {}))
 	night_raids.load_state(state.night_raids)
@@ -423,6 +427,8 @@ func get_unit_data(id: StringName) -> UnitData:
 		return wildlife.get_unit_data(id)
 	if digs.get_unit_data(id):
 		return digs.get_unit_data(id)
+	if id == dark_lands.thrall.id:
+		return dark_lands.thrall
 	if delves.get_unit_data(id):
 		return delves.get_unit_data(id)
 	for spell in tomes.spells:
@@ -449,6 +455,7 @@ func _all_building_data() -> Array[BuildingData]:
 	var all := buildings.duplicate()
 	for camp in camps:
 		all.append(camp.building)
+	all.append_array([dark_lands.castle_data, dark_lands.crypt_data] + dark_lands.house_data)
 	return all
 
 

@@ -21,6 +21,8 @@ class Patch:
 	var at := Vector2.ZERO
 	var radius := 0.0
 	var drawn := 0.0
+	## Dead for good; see [DarkLands].
+	var is_doomed := false
 
 
 var patches: Array[Patch] = []
@@ -51,8 +53,18 @@ func is_barren(point: Vector2) -> bool:
 	return at(point) > BARREN
 
 
+## Nothing ever grows there again.
+func doom(point: Vector2, radius: float) -> void:
+	var patch := Patch.new()
+	patch.at = point
+	patch.radius = radius
+	patch.is_doomed = true
+	patches.append(patch)
+	_draw_around(patch)
+
+
 func save_state() -> Array:
-	return patches.map(func(p: Patch) -> Array: return [p.at, p.radius])
+	return patches.filter(func(p: Patch) -> bool: return not p.is_doomed).map(func(p: Patch) -> Array: return [p.at, p.radius])
 
 
 func load_state(state: Array) -> void:
@@ -76,6 +88,8 @@ func _physics_process(delta: float) -> void:
 		if faction and faction.blights_land:
 			goals[_patch_at(keep.footprint.get_center())] = keep.build_radius() * SHARE
 	for patch: Patch in patches.duplicate():
+		if patch.is_doomed:
+			continue
 		var goal: float = goals.get(patch, 0.0)
 		patch.radius = move_toward(patch.radius, goal, (A_DAY if goal > patch.radius else RECOVERY) * days)
 		if patch.radius <= 0.0:

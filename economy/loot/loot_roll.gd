@@ -7,6 +7,8 @@ var random: RandomNumberGenerator
 var scale := 1.0
 ## Names of what may only be found once and already was. What is found while rolling is added.
 var taken: Dictionary = {}
+## The [enum AttackData.Kind] of those who had it, for the weapons among it, or -1 for any.
+var weapon := -1
 
 
 func _init(p_random: RandomNumberGenerator, p_scale := 1.0, p_taken := {}) -> void:

@@ -53,6 +53,7 @@
 [ext_resource type="Resource" path="res://data/units/wolf.tres" id="wolf"]
 [ext_resource type="Resource" path="res://data/units/wight.tres" id="wight"]
 [ext_resource type="Resource" path="res://data/units/werewolf.tres" id="werewolf"]
+[ext_resource type="Resource" path="res://data/units/pale_lord.tres" id="pale_lord"]
 [ext_resource type="Resource" path="res://data/units/vampire.tres" id="vampire"]
 [ext_resource type="Resource" path="res://data/units/troll.tres" id="troll"]
 [ext_resource type="Resource" path="res://data/technologies/broad_axes.tres" id="t0"]
@@ -322,6 +323,8 @@ werewolf = ExtResource("werewolf")
 wight = ExtResource("wight")
 vampire = ExtResource("vampire")
 ancient = ExtResource("ancient_vampire")
+king = ExtResource("barrow_king")
+lord = ExtResource("pale_lord")
 doors = Array[Mesh]([ExtResource("mine_door"), ExtResource("temple_door")])
 
 [node name="CurseSystem" type="Node" parent="."]

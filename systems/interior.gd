@@ -6,6 +6,7 @@ extends Node3D
 
 const HALL := &"great_hall"
 const INN := &"inn"
+const LIBRARY := &"library"
 const LOOK_INTERVAL := 0.4
 ## How far down somebody at a table sits.
 const SEATED := 0.3
@@ -20,9 +21,9 @@ const CANDLE := Color("ffc98a")
 
 ## Everything is in metres. Floors are measured from the middle; where one can't walk is [x, z, width, depth].
 ## How high one can look from, and how thick the walls are.
-const CEILINGS: Dictionary[StringName, float] = {HALL: 4.8, INN: 2.6}
+const CEILINGS: Dictionary[StringName, float] = {HALL: 4.8, INN: 2.6, LIBRARY: 4.5}
 const WALL := 0.35
-const SIZES: Dictionary[StringName, Vector2] = {HALL: Vector2(12.96, 20.16), INN: Vector2(11.52, 10.08)}
+const SIZES: Dictionary[StringName, Vector2] = {HALL: Vector2(12.96, 20.16), INN: Vector2(11.52, 10.08), LIBRARY: Vector2(11.52, 14.4)}
 const BLOCKED: Dictionary[StringName, Array] = {
 	HALL: [
 		[4.18, -6.48, 0.7, 0.7], [4.18, -2.16, 0.7, 0.7], [4.18, 2.16, 0.7, 0.7], [4.18, 6.48, 0.7, 0.7],
@@ -34,6 +35,12 @@ const BLOCKED: Dictionary[StringName, Array] = {
 	INN: [
 		[-2.6, -3.9, 5.8, 2.5], [-1.87, -1.22, 0.3, 0.3], [2.0, -1.22, 0.3, 0.3], [5.3, -2.45, 1.1, 2.4],
 		[-3.3, 1.15, 1.9, 2.5], [3.17, 1.73, 1.9, 2.5], [-4.54, 3.8, 1.1, 1.1], [5.1, 3.6, 1.2, 2.8],
+	],
+	LIBRARY: [
+		# Books along the walls, a ladder on either side, tables with their stools, the lectern, a globe and a tub of scrolls.
+		[5.55, 0, 0.5, 14.4], [-5.55, 0, 0.5, 14.4], [3.6, -6.95, 4.0, 0.55], [-3.6, -6.95, 4.0, 0.55],
+		[2.55, 3.3, 2.1, 2.3], [-2.55, 3.3, 2.1, 2.3], [2.55, -1.1, 2.1, 2.3], [-2.55, -1.1, 2.1, 2.3],
+		[0, -5.5, 2.3, 1.2], [-4.4, 6.2, 0.9, 0.9], [4.45, 6.25, 0.6, 0.6], [4.95, -0.9, 0.7, 0.6], [-4.95, 0.8, 0.7, 0.6],
 	],
 }
 ## Props from art/blender/props.py: [what, where, turned about y, and where one can't walk as [width, depth] or empty].
@@ -63,6 +70,11 @@ const FURNISHINGS: Dictionary[StringName, Array] = {
 		[&"firewood", Vector3(4.7, 0, -4.7), 0.0, [1.9, 0.5]],
 		# A round table with stools under the candles, in the middle of the room.
 		[&"round_table", Vector3(0.9, 0, 0.1), 0.0, [1.9, 1.9]],
+	],
+	LIBRARY: [
+		[&"chandelier", Vector3(0, 4.6, 1.1), 0.0, []], [&"chandelier", Vector3(0, 4.6, -3.0), 0.4, []],
+		[&"chair", Vector3(4.6, 0, 4.9), -PI / 2, [0.5, 0.5]], [&"candle_stand", Vector3(4.75, 0, 4.1), 0.0, [0.4, 0.4]],
+		[&"chest", Vector3(-4.8, 0, -5.9), 0.8, [0.9, 0.9]],
 	],
 }
 ## What may go on a wall or the floor of each room, the likelier ones more than once.
@@ -98,6 +110,7 @@ const DECOR: Dictionary[StringName, Array] = {
 		[Vector3(2.9, 0, -4.5), 0.0, 0.5, FLOOR_INN],
 		[Vector3(0.2, 0, 1.2), PI / 2, 0.5, [&"rug"]], [Vector3(0.0, 0, 3.3), 0.4, 0.5, [&"straw"]],
 	],
+	LIBRARY: [],
 }
 ## Where loose things are in the way, as [width, depth]; anything not here is walked over or hangs on a wall.
 const UNDERFOOT: Dictionary[StringName, Array] = {
@@ -114,6 +127,11 @@ const LIGHTS: Dictionary[StringName, Array] = {
 		[Vector3(4.3, 1.0, -2.4), WARM, 2.8, 8.5], [Vector3(-3.3, 1.35, 1.15), CANDLE, 1.3, 5.5], [Vector3(3.17, 1.35, 1.73), CANDLE, 1.3, 5.5],
 		[Vector3(-0.8, 1.6, -2.7), CANDLE, 1.6, 6.5], [Vector3(0.4, 1.9, 3.4), CANDLE, 0.8, 5.5],
 		[Vector3(5.2, 0.5, -0.75), WARM, 0.6, 3.0],
+	],
+	LIBRARY: [
+		[Vector3(0, 3.4, 1.1), CANDLE, 2.2, 8.5], [Vector3(0, 3.4, -3.0), CANDLE, 1.9, 8.0], [Vector3(0, 2.2, -5.6), WARM, 1.9, 6.5],
+		[Vector3(2.85, 1.3, 3.1), CANDLE, 1.0, 4.5], [Vector3(-2.25, 1.3, 3.1), CANDLE, 1.0, 4.5],
+		[Vector3(2.85, 1.3, -1.3), CANDLE, 1.0, 4.5], [Vector3(-2.25, 1.3, -1.3), CANDLE, 1.0, 4.5], [Vector3(4.6, 1.7, 4.1), CANDLE, 0.8, 4.0],
 	],
 }
 
@@ -285,6 +303,12 @@ func _spots(player_id: int) -> Array[Array]:
 		if _game.day_night.is_night():
 			spots.append([Vector3(4.2, 0, 4.0), "sleep until morning", InteriorSystem.SLEEP])
 		return spots
+	if kind == LIBRARY:
+		if _game.interiors.can_read(home):
+			spots.append([Vector3(0, 0, -4.3), "read in the oldest book (%d gold)" % InteriorSystem.READING, InteriorSystem.READ])
+		if _game.interiors.has_news(home):
+			spots.append([Vector3(1.9, 0, -5.9), "ask the keeper of the books about ruins (%d gold)" % InteriorSystem.NEWS, InteriorSystem.RUMOUR])
+		return spots
 	if home.owner_id != player_id or home.breached:
 		return spots
 	if not home.is_ruled():
@@ -319,7 +343,7 @@ func _dress(home: Building) -> void:
 	var guests: Array = _game.court.guests_at(home) if kind == HALL else []
 	var is_in: bool = not home.garrison.lord.is_empty() and not home.garrison.lord.has("away") and not home.breached
 	var seen := "%s %s %s %s" % [home.owner_id, is_in, home.garrison.lord.get("name", ""), guests.map(func(g: Building) -> int: return g.entity_id)]
-	seen += str(_game.interiors.has_stranger(home), _game.day_night.is_night())
+	seen += str(_game.interiors.has_news(home), _game.day_night.is_night())
 	seen += str(_game.spoils.was_opened(home))
 	if seen == _seen:
 		return
@@ -334,6 +358,9 @@ func _dress(home: Building) -> void:
 			child.material_override = material
 	if kind == INN:
 		_fill_inn(home)
+		return
+	if kind == LIBRARY:
+		_fill_library(home)
 		return
 	_chest.mesh = load("res://art/models/interiors/delve_chest%s.res" % ("_open" if _game.spoils.was_opened(home) else ""))
 	_feast.visible = not guests.is_empty()
@@ -368,6 +395,18 @@ func _fill_inn(home: Building) -> void:
 			[Vector3(2.42, 0, 1.2), -1.0], [Vector3(2.42, 0, 2.3), -1.0], [Vector3(3.92, 0, 1.0), 1.0], [Vector3(3.92, 0, 2.1), 1.0]]:
 		if random.randf() < (0.85 if _game.day_night.is_night() else 0.5):
 			_stand(_game.get_unit_data(&"sellsword") if random.randf() < 0.2 else null, home.owner_id if random.randf() < 0.5 else _game.neutral, seat[0], PI / 2.0 * seat[1], true)
+
+
+func _fill_library(home: Building) -> void:
+	_stand(_game.get_unit_data(&"mender"), home.owner_id, Vector3(2.4, 0, -6.3), PI)
+	var random := RandomNumberGenerator.new()
+	random.seed = building_id
+	for z: float in [3.3, -1.1]:
+		for side: float in [-1.0, 1.0]:
+			for along: float in [-0.55, 0.55]:
+				for which: float in [-1.0, 1.0]:
+					if random.randf() < (0.15 if _game.day_night.is_night() else 0.35):
+						_stand(_game.get_unit_data(&"stormcaller") if random.randf() < 0.4 else null, home.owner_id, Vector3(side * 2.55 + which * 0.82, 0, z + along), PI / 2.0 * which, true)
 
 
 ## Without [param who], somebody from the village.

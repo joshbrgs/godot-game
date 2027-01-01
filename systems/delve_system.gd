@@ -20,6 +20,8 @@ const BASE_THREAT := 40.0
 const PER_LEVEL := 60.0
 const PER_CHAMBER := 14.0
 const MOST_AT_ONCE := 4
+## What the doors are called, by [enum Delve.Kind].
+const FOUND: PackedStringArray = ["A door in the mountain: %s", "A door in the mountain: %s", "A castle: %s"]
 ## Those who sneak are only noticed from this close.
 const LIGHT_SLEEP := 2.6
 ## How close one can come to eggs, and how long a web holds.
@@ -43,6 +45,9 @@ const LESSON := 120.0
 @export var wight: UnitData
 @export var vampire: UnitData
 @export var ancient: UnitData
+## Who sits at the end of a temple, and in the hall of the castle.
+@export var king: UnitData
+@export var lord: UnitData
 ## By [enum Delve.Kind].
 @export var doors: Array[Mesh] = []
 
@@ -89,7 +94,7 @@ func covers(area: Rect2) -> bool:
 
 
 func get_unit_data(id: StringName) -> UnitData:
-	for data: UnitData in [spiders, mother, werewolf, elder, wight, vampire, ancient]:
+	for data: UnitData in [spiders, mother, werewolf, elder, wight, vampire, ancient, king, lord]:
 		if data and data.id == id:
 			return data
 	return null
@@ -125,16 +130,21 @@ func dwellers(delve: Delve, chamber: int) -> Array[UnitData]:
 			for i in range(1, delve.level):
 				who[i] = werewolf if i == 1 else elder
 			return who
-		who = [vampire, wight, wight]
+		if delve.kind == Delve.Kind.CASTLE:
+			who = [lord, vampire]
+			for i in range(1, delve.level):
+				who.append(vampire if i == 1 else ancient)
+			return who
+		who = [king]
 		if delve.level > 1:
-			who = [ancient, wight]
+			who = [king, wight, wight]
 		if delve.level > 2:
-			who = [ancient, vampire, wight, wight]
+			who = [king, elder, wight, wight]
 		return who
 	var random := delve.random(chamber)
 	var left := BASE_THREAT + PER_LEVEL * delve.level + PER_CHAMBER * mini(chamber, delve.layout().last)
 	while who.size() < MOST_AT_ONCE:
-		var strong := werewolf if is_mine else vampire
+		var strong := vampire if delve.kind == Delve.Kind.CASTLE else werewolf
 		var weak := spiders if is_mine else wight
 		var next := strong if left >= strong.cost.total() and random.randf() < 0.7 else weak
 		if next.cost.total() > left and who:
@@ -217,10 +227,10 @@ func _physics_process(_delta: float) -> void:
 			if not player_id in delve.known and _game.fog.is_explored(player_id, delve.position):
 				delve.known.append(player_id)
 				if _game.time_played > 2.0:
-					EventBus.notice.emit(player_id, "A door in the mountain: %s. It looks %s. One would have to go in there in person" % [
-							delve.title(), Delve.HARDNESS[delve.level - 1]])
+					EventBus.notice.emit(player_id, FOUND[delve.kind] % delve.title() + ". It looks %s. One would have to go in there in person" % [
+							 Delve.HARDNESS[delve.level - 1]])
 		delve.model.visible = _game.fog.is_explored(Match.LOCAL_PLAYER, delve.position)
-		if _game.time_played > delve.emptied + REFILLS_AFTER and _game.interiors.room_of(id_of(delve)) == null:
+		if delve.kind != Delve.Kind.CASTLE and _game.time_played > delve.emptied + REFILLS_AFTER and _game.interiors.room_of(id_of(delve)) == null:
 			delve.refill()
 			for player_id in delve.known:
 				EventBus.notice.emit(player_id, "There is light behind the door of %s again. Something moved in" % delve.title())
@@ -322,7 +332,8 @@ func _add(delve: Delve) -> void:
 	var area := Rect2(delve.position.x, delve.position.z, 0, 0).grow(DOOR_SIZE / 2.0)
 	_game.scenery.clear(Rect2i(Vector2i((area.position / PlacementSystem.CELL).floor()), Vector2i.ONE * ceili(DOOR_SIZE / PlacementSystem.CELL)))
 	var made := MeshInstance3D.new()
-	made.mesh = doors[delve.kind]
+	if delve.kind < doors.size(): # The castle is a building.
+		made.mesh = doors[delve.kind]
 	made.material_override = _game.get_player_material(_game.neutral)
 	made.position = delve.position
 	made.rotation.y = delve.facing

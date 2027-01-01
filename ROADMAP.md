@@ -27,25 +27,19 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 ## Asked for, in this order
 
-1. **Remodelling**: siege engines and wagons, horses, riders and animals, effigies, then the interiors.
-2. **The dark lands and the nights**, [below](#the-dark-lands-to-build).
-3. **The fallen lie as they fell**, instead of markers. In person you can search them right away. From above, what a battle and a sacked keep
-   are worth is handed out once it is over. Chests to open. High ranks can be carried home to a cemetery, which is a building of its own.
+1. **Remodelling**: ~~siege engines and wagons, horses, riders and animals, effigies~~ (done), then the interiors and the chests in them.
+2. ~~**The dark lands and the nights**~~, done; [what is left of them](#the-dark-lands-to-build).
+3. ~~**The fallen lie as they fell**~~, done: searched in person, or handed out with the battle, with arms, food and supplies as well as gold.
+   The cemetery is a building of its own.
 4. **Food and trade**: barter with innkeepers, smiths, market sellers, fishermen and farmers, and buy food for your party. Soldiers who are
    badly fed or badly led may leave.
-5. **Places to walk into**: open smithies, and libraries in place of temples. Tomes no longer lie about: they come from digs, temples and mines.
+5. **Places to walk into**: open smithies, and ~~libraries in place of temples. Tomes no longer lie about: they come from digs, temples and mines~~ (done).
 6. **An aviary**, and **buildings that have to be earned** before they can be built.
 
 ## The dark lands, to build
 
-Wished for, and not started. They come once the remodelling above is done.
+The castles, their villages and the nights are [done](README.md#the-dark-lands). Still to come:
 
-- **The vampires' own land**: on larger maps one or two places with an eerie castle and a village around it, instead of vampires in
-  the mountain temples. Steep slate roofs, a tall turret, wrought iron fences, hedges, a graveyard, dead trees, cold fog and a
-  few warm windows; always gloomier than the land around. Lesser vampires live in the village and march as armies, and an
-  ancient ruler holds the castle, who has to be beaten in its hall. The temples keep spiders, the dead and werewolves.
-- **Nights to be afraid of**: darker and bluer, with fog that creeps in, sounds from the woods, torches and windows that matter,
-  and things one hears before one sees them.
 - **Monsters of the deep woods**: single, strong beasts with a lair, each with habits, a weakness to find out and a trophy. They
   are what the notice boards pay for.
 - **Workers in danger**: builders, farmers and woodcutters can be attacked and killed by whatever roams, and flee to the nearest

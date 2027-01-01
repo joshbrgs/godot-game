@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://economy/loot/loot_table.gd" id="table"]
 [ext_resource type="Script" path="res://economy/loot/loot_entry.gd" id="entry"]
@@ -8,7 +8,7 @@
 script = ExtResource("entry")
 kind = 1
 goods = "gold"
-amount = Vector2(112, 168)
+amount = Vector2(80, 130)
 
 [sub_resource type="Resource" id="e1"]
 script = ExtResource("entry")
@@ -18,11 +18,17 @@ table = ExtResource("relics")
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("entry")
+kind = 6
+weight = 40.0
+tier = 3
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("entry")
 kind = 0
-weight = 55.0
+weight = 15.0
 
 [resource]
 script = ExtResource("table")
 always = Array[ExtResource("entry")]([SubResource("e0")])
-entries = Array[ExtResource("entry")]([SubResource("e1"), SubResource("e2")])
+entries = Array[ExtResource("entry")]([SubResource("e1"), SubResource("e2"), SubResource("e3")])
 rolls = 1

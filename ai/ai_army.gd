@@ -369,7 +369,7 @@ func _pick_camp(reserve: Array[Unit]) -> BuildingSighting:
 			continue
 		# Others may take a dig camp from each other, too.
 		var is_free := building.owner_id == _ai.game.neutral or (building.data.is_dig and _ai.intel.is_hostile(building.owner_id))
-		if (not is_free or distance >= best_distance
+		if (not is_free or building.data.is_haunt or distance >= best_distance
 				or _ai.intel.strength_near(building.position, SKIRMISH_RADIUS) * RAID_ODDS > ours):
 			continue
 		if enemy == null or enemy.distance_to(building.position) > distance:

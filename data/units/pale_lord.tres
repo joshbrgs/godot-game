@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
+[ext_resource type="Texture2D" path="res://art/icons/units/pale_lord.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/pale_lord.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 58.0
+cooldown = 1.0
+reach = 0.9
+drain = 0.45
+multipliers = Dictionary[int, float]({})
+hit_sound = &"bite"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 1200
+
+[resource]
+script = ExtResource("1")
+id = &"pale_lord"
+burns_in_daylight = true
+display_name = "The Pale Lord"
+description = "Ruler of the castle, and of everybody near it who still walks. It has sat in that hall for longer than there have been keeps."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 6.4
+max_health = 1900.0
+armor = 0
+averts = Dictionary[int, float]({1: 0.25})
+carries_curse = 1
+radius = 0.6
+soldiers = 1
+soldier_scale = 1.45
+body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_height = 1.78
+rig_outfit = &"robe"
+rig_cloth = Color(0.361, 0.055, 0.098, 1)
+rig_crowned = true
+rig_folk = &"vampire"
+rig_build = Vector3(1.05, 1.05, 1.05)
+attack = SubResource("attack")
+cost = SubResource("cost")

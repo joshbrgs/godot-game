@@ -17,7 +17,7 @@ func _ready() -> void:
 	var settings := MatchSettings.current
 	if not MatchSave.pending:
 		settings.find_bays()
-	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast, settings.bays)
+	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast, settings.bays, settings.gloom)
 	player_count = plan.starts.size()
 	rebel_seats = REBEL_SEATS
 	($EconomySystem as EconomySystem).deposits = plan.ore
@@ -40,12 +40,12 @@ func _ready() -> void:
 		_start_harbour(player_id)
 	for i in plan.camps.size():
 		_place_camp(camps[plan.camp_kinds[i]], plan.camps[i] * Vector3(1, 0, 1), int(plan.camps[i].y))
-	for i in plan.tomes.size():
-		tomes.place(plan.tomes[i] * Vector3(1, 0, 1), tomes.spells[(plan.tome_kinds[i] + settings.map_seed) % tomes.spells.size()], int(plan.tomes[i].y))
 	for i in plan.digs.size():
 		digs.place(plan.dig_kinds[i] as DigSite.Kind, plan.digs[i], hash([settings.map_seed, i]))
 	for i in plan.delves.size():
 		delves.place(plan.delve_kinds[i] as Delve.Kind, plan.delves[i] * Vector3(1, 0, 1), plan.delve_turns[i], int(plan.delves[i].y), hash([settings.map_seed, "delve", i]))
+	for i in plan.haunts.size():
+		dark_lands.place(plan.haunts[i] * Vector3(1, 0, 1), plan.haunt_turns[i], int(plan.haunts[i].y), hash([settings.map_seed, "haunt", i]))
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 	if MatchSettings.opening and not MatchSettings.settled:

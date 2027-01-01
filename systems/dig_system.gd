@@ -502,7 +502,7 @@ func best_bearer(weapon: Dictionary, units: Array[Unit]) -> Unit:
 
 func can_bear(unit: Unit, weapon: Dictionary) -> bool:
 	var slot := CargoSystem.slot_of(weapon)
-	return (unit.relic.is_empty() if slot == GearData.Slot.WEAPON else unit.worn(slot) == null) and suits(unit, weapon)
+	return ((unit.relic.is_empty() or (Relics.is_common(unit.relic) and not Relics.is_common(weapon))) if slot == GearData.Slot.WEAPON else unit.worn(slot) == null) and suits(unit, weapon)
 
 
 ## Whether it would know how to use that.
@@ -520,6 +520,8 @@ func arm(unit: Unit, weapon: Dictionary) -> void:
 		unit.wear(gear.slot, gear)
 		EventBus.notice.emit(unit.owner_id, "%s: %s" % [unit.data.display_name, gear.display_name])
 		return
+	if unit.relic:
+		_game.spoils.drop(unit.global_position, {weapons = [unit.relic]})
 	unit.relic = weapon
 	unit.refresh_stats()
 	unit.squad.introduce(_game.faction_of(unit.owner_id))

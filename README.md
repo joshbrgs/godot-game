@@ -387,7 +387,7 @@ free one waits for the next plan. Hunting lodges take hunters now, like mines an
 
 - Workers **repair** finished buildings for about a third of the price, in proportion to the damage.
 - Units that haven't been hit for a while **rest** near a keep and slowly recover (`RecoverySystem`).
-- **Menders**, trained at the Shrine, heal whoever is worst off nearby, and walk over when idle.
+- **Menders**, trained at the Library, heal whoever is worst off nearby, and walk over when idle.
 - Only wounds close; fallen soldiers don't come back.
 - **Stances** say what idle units do: aggressive ones chase far, defensive ones return after a short
   chase, and those holding position don't take a step.
@@ -436,6 +436,23 @@ looks move; the unit itself stays level.
 A day lasts 12 minutes. At night, packs of wolves, trolls, wights, werewolves and vampires come out of the dark and
 head for the nearest homes. They get stronger with each night and leave at dawn (`NightRaids`).
 
+Nights are dark and blue. In person you see much less far, as the mist closes in, and now and then something howls, creaks or whispers out
+there, near enough to turn around for (`Soundscape.IN_THE_DARK`). Mostly nothing is there.
+
+## The dark lands
+
+From a map of 512 cells on there is one place where **vampires live**, and from 1024 on there are two: a castle of crooked slate towers, a
+village under it, a crypt, graves, dead trees, and mist that doesn't lift by day. They are far from where anybody starts.
+
+- **By day** the villagers stand about, and they are no friends of yours. **At night** the vampires themselves are out.
+- **They march.** Now and then a host leaves the village after nightfall for the nearest homes, a stronger one each time.
+- **The Pale Lord** sits in the last chamber of the castle. Go in by the front door, in person, like into a [mine or a temple](#mines-and-temples).
+  As long as the lord lives, nobody can take anything there.
+- **Once the lord is dead** no more hosts come, and the castle and its houses can be taken like any other neutral place.
+
+`DarkLands` keeps them, `MapPlan` finds the room for them, and a new match can go without (`MatchSettings.gloom`). Everything there is made by
+`art/blender/storybook_gloom.py`, and the inside of the castle by `storybook_rooms.py`.
+
 ## Factions
 
 Choose yours under New match; opponents get different ones as long as there are any left.
@@ -472,7 +489,7 @@ standard unit it counts as, so upgrades and abilities for that one work for it t
   out. No mountains stand in the way there. By computer, they build more boathouses, and sooner.
 - **Bombardiers** carry kegs of powder to walls and buildings, and go up with them. They take the place of the Siege Ram, and **Storm Kegs** make them worse.
 - **Witches** (`UnitData.knows`, `Hex`) heal like Menders, a little less, and lay curses with G or the button, on everyone hostile within 4 m of a spot up to 12 m away.
-  **Winter's Grip** they know from the start: for 9 seconds, half speed, and strikes a third slower. **Ravens' Doom** is learned at the Shrine: for 12 seconds every blow
+  **Winter's Grip** they know from the start: for 9 seconds, half speed, and strikes a third slower. **Ravens' Doom** is learned at the Library: for 12 seconds every blow
   hurts 25% more, wounds don't heal, and they waste away, though never to the last. Shards circle whoever is cursed. Armour against magic makes a curse
   pass sooner, a new one takes the place of the old, and engines and boats don't mind the ravens.
 - **From the sea** (`landfall`, `fishing`). Boats are 20% faster and 25% tougher, are built quicker, and catch 30% more. Whoever comes ashore from one is 20% quicker and hits 20%
@@ -569,7 +586,7 @@ worse, exhausted ones 20%. They sleep it off in half a night, or slowly by day.
 
 ## Tomes and practice
 
-- **Spells** come from ancient tomes that the dead guard, in out-of-the-way places (gold dots on the map once you have found them). Bring a unit
+- **Spells** come from ancient tomes, which are only found in [digs](#dig-sites) and in the chests of [mines and temples](#mines-and-temples). In matches saved earlier some still lie about, guarded by the dead. Bring a unit
   there and beat the guards: from then on, you and all your casters know that spell. Everyone else can still find it elsewhere.
   Fireball, Thunderbolt, Healing Spring, Blink, Vanish, Spirit Wolves, Stone Guardian and Wrath of the North are out there.
 - **Aimed spells** show where they will land: click there, or press A. Press G again for the next spell instead.
@@ -636,33 +653,36 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
 
 ## Spoils
 
-- **Everybody lies where they fell**, for a day, with gold, arrows and now and then a named weapon on them.
+- **Everybody lies where they fell**, for a day, with what they had on them: a few coins, arrows, food, wood or ore,
+  and now and then a good weapon or armour that is still whole (`data/loot/soldier_kit.tres`).
 - **In person** you search them right away with E (X on a gamepad), one by one. That is also a way to refill your quiver.
 - **From above**, a battle is settled once it is over, like in Mount & Blade: when nobody has fallen for a few seconds and no enemies are
   left there, whoever holds the field gets everything the fallen had, straight into the stores and the armoury. A card says who won, who
-  fell and what it was worth. While you lead somebody there in person, the others wait until you have searched what you like.
+  fell and what it was worth. That goes for the chest of a keep
+  that fell in that battle, too. While you lead somebody there in person, the others wait until you have searched what you like.
 - Heaps of **other things**, like wrecked engines and rubble, still have to be fetched: squads that pass by take what they can carry (20
   for each soldier), and a wagon sent there takes everything. It is yours once it reaches a keep, and lost if they are beaten on the way.
 - **Buildings** that are brought down leave a fifth of what they cost, and some gold for everyone who lived there.
 - **Keeps** give much more. Beat the lord, and up to 60% of his master's stores and what lies in the armoury are yours at once: all of
   that if it was the only keep, otherwise its share. The lord's own chest stands in the great hall, behind the high seat, for somebody who
-  comes in person: gold, and sometimes something rare. You can lose all this in the same way.
+  comes in person: gold, food, ore, arms, and sometimes something rare. You can lose all this in the same way.
 - Then **rule or raze**: a keep with a new lord keeps what is there. Razed before that, all that it was worth lies in a heap in front of
   the ruins, with the chest, and has to be brought to another keep. Honourable lords don't like that.
-- **Wild things** keep a hoard: trolls sit on gold and ore and now and then something with a name, bandits carry a purse or a few
-  arrows, wights some grave goods, and a barrow king old armour.
+- **Wild things** keep a hoard: trolls sit on gold and ore and now and then something with a name, bandits carry a purse, food, arrows
+  or arms, wights some grave goods, and a barrow king old armour.
 - The computer's squads take what they find as well, and its wagons fetch what is worth the trip.
 
 `SpoilsSystem` decides what there is and who takes it, `Spoils` is one heap, and `LootCommand` picks it up in person.
 
 What turns up where is in **loot tables** in `data/loot`, made in the inspector rather than in code: a `LootTable` has what is always
-there, and rolls among weighted `LootEntry` lines (goods, arrows, a weapon with a name, a piece of gear, nothing, or another table). What
+there, and rolls among weighted `LootEntry` lines (goods, arrows, a weapon with a name, a piece of gear, arms that there are many of, nothing, or another table). What
 may only be found once makes way for the others when it has been. `relics.tres` is shared by digs, delves and the chests of keeps;
 `UnitData.loot` gives a kind of unit its own.
 
 **Weapons with a name** are made of parts (`ItemData` in `data/relics`, listed in `Relics`): `KeenPart` hits harder, `BanePart` is worse
 for one kind of foe, `SwiftPart` strikes more often, `WardPart` turns some attacks aside. Rare armour and shields can carry parts as well
-(`GearData.parts`). A new weapon is a new resource with a few parts, and a new kind of part is a small script that answers what it is
+(`GearData.parts`). Good weapons without a
+name, like a tempered sword, are in `Relics.COMMON`: soldiers leave them behind, and lay them down for anything better. A new weapon is a new resource with a few parts, and a new kind of part is a small script that answers what it is
 about.
 
 ## You, the captain
@@ -697,9 +717,9 @@ the keep has the rest of your buildings, and everybody hunts you. It ends when y
   from their keeps, look down beside it, and found a keep for 40 wood. Only you build it, it takes a while, and they see the smoke. Once it
   stands you have a few people, a little of everything, and the view from above again.
 
-## Halls and taverns
+## Halls, taverns and libraries
 
-Walk up to the door of a keep or a tavern in first person and press E (X on a gamepad), or select it from above and press **Go inside**.
+Walk up to the door of a keep, a tavern or a library in first person and press E (X on a gamepad), or select it from above and press **Go inside**.
 Those who follow you come along, up to two squads.
 
 - **The great hall** of your keep: talk to the lord before the high seat, call a feast at the tables, and drink to each guest while it lasts.
@@ -708,9 +728,12 @@ Those who follow you come along, up to two squads.
 - **Defend your own hall** the same way: your lord fights beside you, and attackers come in through the door, three squads at a time.
 - **Taverns**: a round for everyone (25 gold) heartens every squad nearby and takes away weariness. A stranger in the corner sells news of
   a tome, a dig site or a keep you haven't found (40 gold, once a day). At night there are beds.
+- **Libraries**: an hour with the oldest book on its lectern (30 gold, once a day) is worth 45 experience to you. The keeper of the books
+  knows where ruins, digs and doors in the mountains are (40 gold, once a day). Spells aren't in there: tomes only turn up in digs, mines and temples.
 
 Rooms are real places beyond the edge of the map, each with a navmesh of its own, so everything that works outside works inside.
-`InteriorSystem` opens and closes them, `Interior` says what is in one, and `tools/build_models.gd` makes them. Whatever asks where a unit
+`InteriorSystem` opens and closes them, `Interior` says what is in one, and `art/blender/storybook_halls.py` makes them,
+with furniture from `storybook_things.py`. Whatever asks where a unit
 is on the map should use `game.interiors.outside(point)`.
 
 ## Mines and temples
@@ -721,7 +744,7 @@ you come along.
 
 - **Abandoned mines** belong to cave spiders and werewolves. Webs across a passage and spider bites slow you down, and eggs hatch if you
   walk past them. A brood mother has the last chamber.
-- **Forgotten temples** belong to wights and vampires, and something older sits at the end.
+- **Forgotten temples** belong to wights and werewolves, and a king under his barrow sits at the end. The vampires have [a castle of their own](#the-dark-lands).
 - They sleep, one chamber at a time, until you walk in. Sneak (C) and you can pass quite close.
 - When a chamber is clear, light the fire there: it binds wounds, once. You can also leave, rest and come back with more people. What you
   cleared stays clear.
@@ -738,7 +761,7 @@ Vampires and werewolves can pass on what they are: those that come at night, tho
 Only people of human blood catch it, the Empire and the Vikingr, and only squads of soldiers on foot. How often is up to **Curses** in the
 setup of a match: none, rare or common. The quick match in the valley has none.
 
-- **The fever.** Bitten squads are a little weaker for a day. Two hours next to a mender or at a shrine, and it is over. Otherwise they
+- **The fever.** Bitten squads are a little weaker for a day. Two hours next to a mender or at a library, and it is over. Otherwise they
   turn, always at night.
 - **Vampires**: pale, with a red-lined cape and eyes that glow. At night they hit 30% harder and run 20% faster, and they heal from whom
   they hit. In the sun they hit like anybody else and are a little slower, but nothing heals them: no rest, no spell and no blood. They can turn into **mist** for a while, fast and unseen. They don't need
@@ -750,12 +773,12 @@ setup of a match: none, rare or common. The quick match in the valley has none.
 - **In person** you see the night with their eyes. G howls, changes or becomes mist; Q (D-pad right) turns a beast back.
 - **What to do about it** is up to you; select the squad or open the army screen:
   - **Embrace it.** They take more care not to pass it on. But honourable lords think less of you each night, and so do other rulers.
-  - **Seek a cure.** Six hours at one of your shrines and 30 gold for each soldier. Or kill an elder, an ancient vampire or the elder
+  - **Seek a cure.** Six hours at one of your libraries and 30 gold for each soldier. Or kill an elder, an ancient vampire or the elder
     werewolf at the end of the worst mines: everyone of yours with its curse is free, unless they embraced it.
 - Either way menders don't tend those who have turned, nobody moves into homes near them, and named weapons, which hurt whatever the sun
   burns, hurt vampires of yours as well.
 - Squads close to them can catch it, so keep them apart. Garrisons don't let in anybody with a fever, nor beasts.
-- The computer sends the bitten to its shrine, and embraces what it is too late for.
+- The computer sends the bitten to its library, and embraces what it is too late for.
 
 `Curse` is what one squad has and what it does to them, `CurseSystem` how it spreads and ends.
 
@@ -960,7 +983,7 @@ Inside, the great hall has fireplaces either side of the door, chandeliers
 over the tables and armour between the pillars, a war table with a map and figures for armies, and braziers either
 side of the high seat. The taproom has a stone fireplace with a stew pot and a stack of firewood, a keg rack, a shelf of
 goods, hams hung over the counter, tankards, bread, a cut cheese and a small keg along it, and a round table with stools
-in the middle (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/props.py`.
+in the middle (`Interior.FURNISHINGS`). The props are made in Blender, from `art/blender/storybook_things.py`.
 
 The old friends who may help an outlaw wait at camps of their own: a tent, a fire with a pot, logs to sit on and packs,
 and beside it what they offer: a covered wagon and harness, a scout's lean-to with a map pinned to a board, or more
@@ -991,7 +1014,7 @@ Buildings are upgraded with gold and ore, one tier at a time; training there pau
 | Mine | Deep Mine: +50% ore | |
 | Mill | Great Mill: +50% wheat | |
 | Tavern | Inn: +50% gold | |
-| Shrine | Sanctum: Stormcaller (needs a Stronghold) | |
+| Library | Great Library: Stormcaller (needs a Stronghold) | |
 | Watchtower | Bastion: +75% health (needs a Stronghold) | |
 | Palisade | Stone Wall: 3x health, resists all but siege | Fortified Wall: 6x health (needs a Stronghold) |
 

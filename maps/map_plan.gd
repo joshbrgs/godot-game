@@ -40,6 +40,12 @@ const CAMP_SPACING := 45.0
 const DELVE_CHANCE := 0.45
 ## How far doors stand out from the rock, so that none of it hangs over them.
 const DOORSTEP := 2.2
+## The vampires' country: how far it reaches, how far it is from where anybody begins, and from how large a land on there is
+## one, and two.
+const HAUNT := 36.0
+const HAUNT_FROM_START := 105.0
+const HAUNTED_FROM := 512
+const TWICE_FROM := 1024
 const AREA_PER_GROVE := 2000.0
 const AREA_PER_LAKE := 26000.0
 const AREA_PER_FIELD := 12000.0
@@ -89,6 +95,9 @@ var roads := PackedFloat32Array()
 var delves := PackedVector3Array()
 var delve_kinds := PackedInt32Array()
 var delve_turns := PackedFloat32Array()
+## Where the vampires live, y being how hard it is there, and which way their castle looks: an angle about y, 0 being -z.
+var haunts := PackedVector3Array()
+var haunt_turns := PackedFloat32Array()
 
 ## Plateaus and canyons. Null on maps from before there were any.
 var forms: LandForms
@@ -121,7 +130,7 @@ var _shapes := PackedInt32Array()
 var _turns := PackedFloat32Array()
 
 
-func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := true, edge := true, with_bays := PackedInt32Array()) -> void:
+func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := true, edge := true, with_bays := PackedInt32Array(), gloom := false) -> void:
 	land_size = p_size
 	size = p_size + (Coast.margin_of(p_size) * 2 if edge else 0)
 	isles = p_isles
@@ -147,6 +156,8 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := t
 	_add_rivers(first + _slice() / 2)
 	for player_id in with_bays:
 		_add_bay(player_id)
+	if gloom:
+		_add_haunts(map_seed) # Before all else that needs room, as they need so much of it.
 	_add_lakes()
 	if land:
 		forms = LandForms.new(self, map_seed)
@@ -160,6 +171,8 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := t
 	_add_fields()
 	_add_groves()
 	_add_delves(map_seed)
+	for haunt in haunts:
+		_cut_pass(Vector2(haunt.x, haunt.z))
 	if edge:
 		coast = Coast.new(self, map_seed, players)
 		coast.place()
@@ -167,9 +180,9 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := t
 	_shape_ground(map_seed)
 
 
-## Whether nothing of [LandForms] is in the way.
+## Whether nothing of [LandForms] is in the way, nor the vampires.
 func _has_room(at: Vector2, margin: float) -> bool:
-	return forms == null or forms.leaves_room(at, margin)
+	return (forms == null or forms.leaves_room(at, margin)) and _distance_to(haunts, at) > HAUNT + margin
 
 
 ## Whether no road or site levelled the ground around there.
@@ -482,6 +495,38 @@ func _add_delve(at: Vector2, way: Vector2, what: int) -> void:
 	delves.append(Vector3(at.x, level, at.y))
 	delve_kinds.append(what)
 	delve_turns.append(atan2(-way.x, -way.y))
+
+
+## As far from everybody as there is room. Has dice of its own as well.
+func _add_haunts(map_seed: int) -> void:
+	if land_size < HAUNTED_FROM:
+		return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash([map_seed, "haunts"])
+	for n in 2 if land_size >= TWICE_FROM else 1:
+		var best := Vector2.INF
+		var furthest := 0.0
+		for attempt in 900:
+			var at := Vector2(dice.randf_range(-0.5, 0.5), dice.randf_range(-0.5, 0.5)) * (land_size - HAUNT * 2.0)
+			# Not at the end of the world either, if it is a large one.
+			var far := minf(minf(_distance_to(PackedVector3Array(starts), at), _distance_to(haunts, at)), 260.0) + dice.randf() * 25.0
+			if far > furthest and is_near_start(at, HAUNT_FROM_START) == false and _suits_haunt(at):
+				furthest = far
+				best = at
+		if best == Vector2.INF:
+			return
+		var to := Vector2.ZERO - best
+		for start in starts:
+			if Vector2(start.x, start.z).distance_to(best) < to.length():
+				to = Vector2(start.x, start.z) - best
+		flatten(best, HAUNT, HAUNT + 16.0)
+		_clear(best, HAUNT * 0.8, HAUNT + 6.0)
+		haunts.append(Vector3(best.x, clampi(int(_distance_to(PackedVector3Array(starts), best) / 100.0), 1, 3), best.y))
+		haunt_turns.append(roundf(atan2(-to.x, -to.y) / (PI / 2.0)) * PI / 2.0)
+
+
+func _suits_haunt(at: Vector2) -> bool:
+	return is_inside(at, HAUNT + 6.0) and shore_at(at) > HAUNT + 4.0
 
 
 func _inside_at(at: Vector2) -> float:

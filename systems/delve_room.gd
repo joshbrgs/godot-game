@@ -14,7 +14,7 @@ const DAYLIGHT := [Color(1.0, 0.93, 0.78), 1.3, 6.0, 0.9]
 ## and what share of them.
 const LANTERN := [Vector3(0, 1.95, -1.13), 0.7, 4.5, 10, 0.45]
 ## Kinds whose first wall piece has a lantern that burns.
-const LANTERNS: Array[StringName] = [&"lost_mine"]
+const LANTERNS: Array[StringName] = [&"lost_mine", &"dread"]
 
 var delve: Delve
 

@@ -90,7 +90,7 @@ func _ready() -> void:
 	_inside.pressed.connect(func() -> void: controller.go_inside())
 	_embrace = _add_action("Embrace the curse", "They live with it. Villagers keep away from them, honourable lords frown, and menders refuse to help")
 	_embrace.pressed.connect(func() -> void: controller.decide_on_curse(Curse.Choice.EMBRACE))
-	_cure = _add_action("Seek a cure", "A mender or a shrine breaks a fever. Those who have turned need a shrine, gold and six hours, or the death of an elder of their kind")
+	_cure = _add_action("Seek a cure", "A mender or a library breaks a fever. Those who have turned need a library, gold and six hours, or the death of an elder of their kind")
 	_cure.pressed.connect(func() -> void: controller.decide_on_curse(Curse.Choice.CURE))
 	tooltip_text = "Click to explain it (N)"
 	hide()

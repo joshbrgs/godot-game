@@ -24,6 +24,15 @@ const ALL: Array[ItemData] = [
 	preload("res://data/relics/hillbreaker.tres"),
 ]
 
+## Good weapons that soldiers leave behind, at least one for each kind of attack.
+const COMMON: Array[ItemData] = [
+	preload("res://data/relics/common/tempered_sword.tres"),
+	preload("res://data/relics/common/bearded_axe.tres"),
+	preload("res://data/relics/common/hunting_bow.tres"),
+	preload("res://data/relics/common/runed_staff.tres"),
+	preload("res://data/relics/common/iron_maul.tres"),
+]
+
 ## What every weapon with a name did before they were made of parts, for one that isn't in the list: how much harder it
 ## hit, and how much on top of that against what comes out at night.
 const PLAIN_BONUS := 0.3
@@ -33,10 +42,15 @@ static var _plain: ItemData
 
 
 static func get_item(id: StringName) -> ItemData:
-	for each in ALL:
+	for each in ALL + COMMON:
 		if each.id == id:
 			return each
 	return null
+
+
+static func is_common(weapon: Dictionary) -> bool:
+	var found := get_item(weapon.get("item", &""))
+	return found != null and found.is_common
 
 
 ## What that weapon is made of. Found by its name if it comes from a match saved before there were parts.

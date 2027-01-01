@@ -47,8 +47,10 @@ func test_doors_in_the_mountains() -> void:
 			kinds[plan.delve_kinds[i]] = true
 	_check(found >= 24 and kinds.size() == 2, "mines and temples on most maps (%d)" % found)
 	await _start_realm(512, 2, 1)
-	_check(game.delves.delves.size() == game.plan.delves.size() and game.delves.delves.size() > 0, "they are there")
+	_check(game.delves.delves.size() == game.plan.delves.size() + game.plan.haunts.size() and game.delves.delves.size() > 0, "they are there")
 	for delve in game.delves.delves:
+		if delve.kind == Delve.Kind.CASTLE:
+			continue # Stands in the open; see dark_tests.gd.
 		var before := delve.position + Vector3.FORWARD.rotated(Vector3.UP, delve.facing) * 1.5
 		var path := game.navigation.find_path(_beside(game.plan.starts[0]), before)
 		_check(path.size() > 0 and _flat_distance(path[-1], before) < 2.0, "%s can be reached" % delve.title())

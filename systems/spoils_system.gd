@@ -12,7 +12,9 @@ extends Node3D
 
 const INTERVAL := 15
 ## Share of the price of a squad that they had on them, and how much more for each rank.
-const PURSE := 0.15
+const PURSE := 0.1
+## What else each of them may have on them: food, supplies, arms.
+const KIT: LootTable = preload("res://data/loot/soldier_kit.tres")
 const PER_RANK := 0.2
 ## How likely armour that a smith can make is still good, for each piece.
 ## Of the wood in a siege engine that lies there once it is broken.
@@ -565,6 +567,8 @@ func _on_fell(count: int, unit: Unit) -> void:
 		if not _game.combat.is_on_wall(at):
 			at.y = _game.terrain.height_at(at.x, at.z)
 		var haul := {gold = roundf(purse / unit.data.soldiers)} if purse > 0.0 else {}
+		if purse > 0.0:
+			merge(haul, _kit(unit, index))
 		var arrows := ARROWS_EACH if purse > 0.0 and unit.data.attack.kind == AttackData.Kind.ARROW else 0
 		just_fell.append(lay_body(portrait(unit, squad.facing(index).get_euler().y), at, haul, arrows))
 	_game.battles.note(unit, just_fell)
@@ -580,6 +584,17 @@ func _purse(unit: Unit) -> float:
 	if unit.data.attack == null or unit.data.has_nothing or unit.data.is_lord or unit.data.meat > 0:
 		return 0.0
 	return unit.data.cost.total() * PURSE * (1.0 + PER_RANK * unit.squad.rank) * _looting_of(unit.health.struck_by)
+
+
+## What one of them had on them besides gold.
+func _kit(unit: Unit, index: int) -> Dictionary:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([unit.entity_id, unit.data.id, index, Engine.get_physics_frames()])
+	var roll := LootRoll.new(random, 1.0 + PER_RANK * unit.squad.rank)
+	roll.weapon = unit.data.attack.kind
+	var found := {}
+	KIT.roll_into(found, roll)
+	return found
 
 
 ## On the last of them, or on the ground if nobody lies there.

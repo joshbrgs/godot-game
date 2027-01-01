@@ -29,7 +29,9 @@ const BETWEEN := 0.3
 ## The light of the sky in the shade, by day and by night: enough that walls out of the sun keep their colour, which
 ## ambient occlusion then takes away again where light could not reach.
 const AMBIENT_DAY := 0.52
-const AMBIENT_NIGHT := 0.6
+const AMBIENT_NIGHT := 0.4
+## Of the moon.
+const MOONLIGHT := 0.62
 const NIGHT_SKY := Color(0.42, 0.43, 0.72)
 
 ## Whether the player looks at a room from the inside: no sun there, and every flame shines.
@@ -169,7 +171,7 @@ func _update_light() -> void:
 	var colors := SkyColors.at(hour())
 	_sun.light_color = colors.light
 	# Nearly gone while the sun and the moon change places, so that nobody sees the shadows jump.
-	_sun.light_energy = lerpf(1.15, 0.85, dark) * lerpf(BETWEEN, 1.0, smoothstep(0.0, 0.6, absf(dark * 2.0 - 1.0)))
+	_sun.light_energy = lerpf(1.15, MOONLIGHT, dark) * lerpf(BETWEEN, 1.0, smoothstep(0.0, 0.6, absf(dark * 2.0 - 1.0)))
 	_sun.basis = Basis.looking_at(-_towards(LOWEST_LIGHT))
 	_environment.ambient_light_color = colors.shade
 	_environment.ambient_light_energy = lerpf(AMBIENT_DAY, AMBIENT_NIGHT, dark)

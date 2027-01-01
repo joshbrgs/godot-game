@@ -36,6 +36,30 @@ func test_tables_roll_what_they_say() -> void:
 	_check(either.roll(random, 1.0, only_blades).weapons[0].kind == AttackData.Kind.BLADE, "with every bow found, a blade instead")
 
 
+func test_soldiers_have_more_than_gold() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 3
+	var roll := LootRoll.new(random)
+	roll.weapon = AttackData.Kind.ARROW
+	var found := {}
+	for i in 200:
+		SpoilsSystem.KIT.roll_into(found, roll)
+	_check(found.food > 50.0 and found.wood > 5.0 and found.ore > 5.0, "food and supplies: %s" % CargoSystem.describe(found))
+	var weapons: Array = found.weapons.filter(func(w: Dictionary) -> bool: return not w.has("gear"))
+	_check(weapons.size() > 3 and weapons.size() < found.weapons.size(), "arms, and armour too")
+	_check(weapons.all(func(w: Dictionary) -> bool: return w.kind == AttackData.Kind.ARROW), "archers leave no swords")
+
+
+func test_something_better_takes_the_place_of_a_common_weapon() -> void:
+	await _clear()
+	var squad := _unit(&"soldier", 0, Vector3.ZERO)
+	game.digs.arm(squad, Relics.get_item(&"tempered_sword").item())
+	_check(not game.digs.can_bear(squad, Relics.get_item(&"bearded_axe").item()), "one is as good as another")
+	_check(game.digs.can_bear(squad, Relics.get_item(&"frostbrand").item()), "but not as good as one with a name")
+	game.digs.arm(squad, Relics.get_item(&"frostbrand").item())
+	_check(squad.relic.item == &"frostbrand" and game.spoils.heaps[0].haul.weapons[0].item == &"tempered_sword", "the old one is laid down")
+
+
 func test_weapons_are_made_of_parts() -> void:
 	await _clear()
 	var wight := _unit(&"wight", game.neutral, Vector3(30, 0, 30))

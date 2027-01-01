@@ -9,7 +9,8 @@ const FROM := "res://art/models/storybook/"
 ## Where the models of each folder go.
 const TO: Dictionary[String, String] = {
 	"castle": "res://art/models/buildings/", "village": "res://art/models/buildings/", "elves": "res://art/models/buildings/", "vikingr": "res://art/models/buildings/", "props": "res://art/models/props/",
-	"engines": "res://art/models/units/", "fittings": "res://art/models/buildings/", "beasts": "res://art/models/units/", "mounts": "res://art/models/mounts/",
+	"engines": "res://art/models/units/", "fittings": "res://art/models/buildings/", "beasts": "res://art/models/units/", "mounts": "res://art/models/mounts/", "rooms": "res://art/models/interiors/", "halls": "res://art/models/interiors/",
+	"gloom": "res://art/models/buildings/", "gloomprops": "res://art/models/props/", "graves": "res://art/models/nature/",
 }
 ## As DYES in art/blender/storybook_kit.py.
 const TEAM := 6

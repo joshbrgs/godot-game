@@ -1,6 +1,6 @@
 class_name InteriorSystem
 extends Node3D
-## Rooms that captains go into: the great halls of keeps, and taverns. While a keep is breached its lord makes his stand
+## Rooms that captains go into: the great halls of keeps, taverns, and libraries. While a keep is breached its lord makes his stand
 ## in the hall if somebody is there in person to see it through. A room only exists while it is needed.
 
 const INTERVAL := 15
@@ -37,9 +37,13 @@ const FEAST := &"feast"
 const DRINKS := &"drinks"
 const RUMOUR := &"rumour"
 const SLEEP := &"sleep"
+const READ := &"read"
 ## Gold for drinks, and for what somebody in a dark corner knows.
 const ROUND := 25
 const NEWS := 40
+## What an hour with the oldest book in a library costs, and what a captain learns from it.
+const READING := 30
+const WISDOM := 45.0
 ## Drinks take away this much weariness, for everyone this close to the tavern.
 const REFRESHES := 0.35
 const TREATS := 35.0
@@ -64,7 +68,7 @@ func setup(game: Match) -> void:
 
 ## Which room a building has, or empty.
 func kind_of(building: Building) -> StringName:
-	return Interior.HALL if building.data.is_base else Interior.INN if building.data.is_inn else &""
+	return Interior.HALL if building.data.is_base else Interior.INN if building.data.is_inn else Interior.LIBRARY if building.data.is_library else &""
 
 
 func room_of(building_id: int) -> Interior:
@@ -224,6 +228,7 @@ func visit(unit: Unit, what: StringName) -> void:
 		DRINKS: _treat(unit, building)
 		RUMOUR: _tell(unit.owner_id, building)
 		SLEEP: _game.rest.sleep()
+		READ: _read(unit, building)
 		SpoilsSystem.CHEST: _game.spoils.open_chest(unit, building)
 
 
@@ -232,7 +237,24 @@ func round_trouble(inn: Building, _player_id: int) -> String:
 
 
 func has_stranger(inn: Building) -> bool:
-	return kind_of(inn) == Interior.INN and _game.time_played >= _told.get(inn.entity_id, -INF) + NEXT_STRANGER
+	return kind_of(inn) == Interior.INN and has_news(inn)
+
+
+## Whether somebody in there knows something: the stranger in a tavern, or the keeper of the books in a library.
+func has_news(building: Building) -> bool:
+	return kind_of(building) in [Interior.INN, Interior.LIBRARY] and _game.time_played >= _told.get(building.entity_id, -INF) + NEXT_STRANGER
+
+
+func can_read(library: Building) -> bool:
+	return _game.time_played >= _treated.get(library.entity_id, -INF) + NEXT_STRANGER
+
+
+func _read(unit: Unit, library: Building) -> void:
+	if not can_read(library) or not _pay(unit.owner_id, READING):
+		return
+	_treated[library.entity_id] = _game.time_played
+	EventBus.notice.emit(unit.owner_id, "An hour with the oldest book here. You see some things more clearly")
+	_game.characters.earn(unit.owner_id, WISDOM)
 
 
 func _treat(unit: Unit, inn: Building) -> void:
@@ -257,6 +279,8 @@ func _tell(player_id: int, inn: Building) -> void:
 			_game.outlaw.hear_of_another()
 		return
 	var secrets := _secrets(player_id)
+	if kind_of(inn) == Interior.LIBRARY: # Books say more of what is old.
+		secrets = secrets.filter(func(secret: Array) -> bool: return secret[2])
 	if secrets.is_empty():
 		EventBus.notice.emit(player_id, "Keep your gold. You know more than I do")
 		return
@@ -277,15 +301,15 @@ func _secrets(player_id: int) -> Array[Array]:
 	var found: Array[Array] = []
 	for tome in _game.tomes.all():
 		if not _game.tomes.knows(player_id, tome.spell):
-			found.append([tome.position, "The dead guard an old book"])
+			found.append([tome.position, "The dead guard an old book", true])
 	for site in _game.digs.sites:
 		if site.phase != DigSite.Phase.DONE:
-			found.append([site.position, "Something lies buried"])
+			found.append([site.position, "Something lies buried", true])
 	for delve in _game.delves.delves:
-		found.append([delve.position, "They call it %s, a door in the mountain" % delve.title()])
+		found.append([delve.position, ("They call it %s, and nobody goes there twice" if delve.kind == Delve.Kind.CASTLE else "They call it %s, a door in the mountain") % delve.title(), true])
 	for building in _game.entities.all_buildings():
 		if building.data.is_base and building.owner_id != player_id:
-			found.append([building.global_position, "A keep of %s" % _game.diplomacy.name_of(building.owner_id)])
+			found.append([building.global_position, "A keep of %s" % _game.diplomacy.name_of(building.owner_id), false])
 	return found.filter(func(secret: Array) -> bool: return not _game.fog.is_explored(player_id, secret[0]))
 
 

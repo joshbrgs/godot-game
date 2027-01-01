@@ -57,7 +57,7 @@ func infect(unit: Unit, kind: Curse.Kind) -> void:
 	if kind == Curse.Kind.NONE or not can_catch(unit):
 		return
 	unit.set_curse(Curse.of(kind))
-	EventBus.notice.emit(unit.owner_id, "A squad (%s) was bitten and has a fever. They turn within a day, unless a mender or a shrine helps" % unit.data.display_name)
+	EventBus.notice.emit(unit.owner_id, "A squad (%s) was bitten and has a fever. They turn within a day, unless a mender or a library helps" % unit.data.display_name)
 
 
 ## At once, without a fever.
@@ -113,7 +113,7 @@ func choose(unit: Unit, choice: Curse.Choice) -> void:
 		return
 	unit.curse.choice = choice
 	if choice == Curse.Choice.CURE and unit.curse.is_turned():
-		EventBus.notice.emit(unit.owner_id, "They have to stay at a shrine for %d hours (%d gold). Or kill an elder of their kind" % [CURE_HOURS, price(unit)])
+		EventBus.notice.emit(unit.owner_id, "They have to stay at a library for %d hours (%d gold). Or kill an elder of their kind" % [CURE_HOURS, price(unit)])
 	elif choice == Curse.Choice.EMBRACE:
 		EventBus.notice.emit(unit.owner_id, "They embrace it. Villagers and honourable lords won't like that")
 

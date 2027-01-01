@@ -196,6 +196,34 @@ func test_taverns() -> void:
 	_check(not game.interiors.has_stranger(inn), "and leaves")
 
 
+func test_libraries() -> void:
+	await _clear()
+	var library := _build(&"shrine", 0, Vector3.ZERO)
+	await _navmesh_settled()
+	var captain := await _lead(&"soldier", 0, game.interiors.door_of(library))
+	game.commands.submit(EnterCommand.new(0, captain.entity_id, library.entity_id))
+	await _until(func() -> bool: return game.interiors.room_at(captain.global_position) != null, 2.0)
+	var room := game.interiors.room_at(captain.global_position)
+	_check(room.kind == Interior.LIBRARY, "among the books")
+	game.economy.account(0).gold = 100.0
+	captain.global_position = room.to_global(Vector3(0, 0, -4.3))
+	await _ticks(2)
+	_check(room.at_hand(captain)[1] == InteriorSystem.READ, "the oldest one lies open")
+	var learned := game.characters.of(0).experience
+	game.commands.submit(VisitCommand.new(0, captain.entity_id, InteriorSystem.READ))
+	await _ticks(2)
+	_check(game.characters.of(0).experience >= learned + InteriorSystem.WISDOM and game.economy.account(0).gold < 72.0, "one learns from it, for gold")
+	_check(room.at_hand(captain).is_empty() or room.at_hand(captain)[1] != InteriorSystem.READ, "once a day")
+	game.economy.account(0).gold = 100.0
+	game.digs.place(DigSite.Kind.BARROW, Vector3(50, 0, 50), 3)
+	game.fog.enabled = true
+	captain.global_position = room.to_global(Vector3(1.9, 0, -5.4))
+	await _ticks(2)
+	game.commands.submit(VisitCommand.new(0, captain.entity_id, InteriorSystem.RUMOUR))
+	await _ticks(FogSystem.INTERVAL + 2)
+	_check(game.fog.is_explored(0, Vector3(50, 0, 50)), "the keeper knows of the barrow (%s)" % [room.at_hand(captain)])
+
+
 func test_rooms_are_saved() -> void:
 	await _clear()
 	var keep := _build(&"keep", 0, Vector3.ZERO)

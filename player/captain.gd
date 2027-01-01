@@ -88,6 +88,10 @@ const DIMMEST := 0.62
 ## Mist gets thicker over this distance in metres, and hides this much at most, so that mountains still stand out.
 const MIST_REACH := 260.0
 const MIST := 0.62
+## At night, and where the vampires live, one sees less far, and nothing at all beyond that.
+const NIGHT_MIST_REACH := 85.0
+const NIGHT_MIST := 0.94
+const GLOOM := Color("4a4460")
 const BEAMS := 0.16
 ## Metres to walk before trees further on are drawn in full.
 const WOODS_STEP := 4.0
@@ -1720,7 +1724,11 @@ func _match_weather() -> void:
 		_surroundings.ambient_light_energy *= 1.0 + NIGHT_EYES * _game.day_night.darkness()
 	var dark := _game.day_night.darkness()
 	var colors := SkyColors.at(_game.day_night.hour())
-	var mist := colors.horizon
+	var gloom := _game.dark_lands.gloom_at(_place)
+	var mist := colors.horizon.darkened(0.45 * dark).lerp(GLOOM.darkened(0.55 * dark), gloom * 0.8)
+	var thick := maxf(dark, gloom * 0.75)
+	_surroundings.fog_depth_end = lerpf(MIST_REACH, NIGHT_MIST_REACH, thick)
+	_surroundings.fog_density = lerpf(MIST, NIGHT_MIST, thick)
 	_surroundings.fog_light_color = mist
 	_surroundings.background_color = mist
 	var sun := _game.day_night.sun_direction()
@@ -1729,7 +1737,8 @@ func _match_weather() -> void:
 		_undergrowth.set_beams(BEAMS * (1.0 - dark * 0.8), colors.light)
 	var hours := _game.time_played / DayNight.DAY_LENGTH * 24.0
 	var cover := lerpf(LEAST_CLOUDS, MOST_CLOUDS, sin(hours * 0.37) * 0.5 + 0.5)
-	for parameter: Array in [[&"zenith", colors.zenith], [&"horizon", mist], [&"glow", colors.glow], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
+	cover = lerpf(cover, 1.0, gloom)
+	for parameter: Array in [[&"zenith", colors.zenith.lerp(mist.darkened(0.3), gloom * 0.7)], [&"horizon", mist], [&"glow", colors.glow], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
 			[&"lit", colors.lit], [&"shaded", colors.shaded], [&"sun_color", colors.light]]:
 		(_sky.material_override as ShaderMaterial).set_shader_parameter(parameter[0], parameter[1])
 

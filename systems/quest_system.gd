@@ -249,7 +249,7 @@ func _think_of(player_id: int, board: Building) -> Quest:
 				quest.gold = _round(SUPPLIES[quest.what].y * harder * 1.3)
 			Quest.Kind.FREE:
 				var place := _nearest(board, _game.entities.all_buildings().filter(func(b: Building) -> bool:
-					return b.owner_id == _game.neutral and b.data.capturable and b.is_complete() and not _is_asked_for(others, kind, b.entity_id))) as Building
+					return b.owner_id == _game.neutral and b.data.capturable and not b.data.is_haunt and b.is_complete() and not _is_asked_for(others, kind, b.entity_id))) as Building
 				if place == null:
 					continue
 				quest.what = place.data.id

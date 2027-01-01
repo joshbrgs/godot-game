@@ -101,7 +101,7 @@ func test_the_last_chamber_and_its_chest() -> void:
 	var room := game.interiors.room_at(captain.global_position) as DelveRoom
 	var last := delve.layout().last
 	_strengthen(captain)
-	_check(game.entities.get_unit(delve.guards[last][0]).data.id == &"ancient_vampire", "something old sits there")
+	_check(game.entities.get_unit(delve.guards[last][0]).data.id == &"barrow_king", "something old sits there")
 	captain.global_position = room.to_global(delve.layout().chests[last]) + Vector3(0.7, 0, 0)
 	await _ticks(2)
 	_check(room.at_hand(captain).is_empty(), "on the chest")

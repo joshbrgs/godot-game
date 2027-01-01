@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/crypt_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/crypt_1.res" id="m0"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"crypt"
+display_name = "Crypt"
+description = "Left ajar, from the inside."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(2, 2)
+height = 4.0
+is_haunt = true
+build_time = 1.0
+max_health = 1200.0
+models = Array[Mesh]([ExtResource("m0")])

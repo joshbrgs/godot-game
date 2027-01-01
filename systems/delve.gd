@@ -1,16 +1,17 @@
 class_name Delve
 extends RefCounted
-## A door in the rock: an abandoned mine, or a forgotten temple. What is behind it follows from [member secret], and is only
+## A door in the rock: an abandoned mine, or a forgotten temple. Or that of the castle in the [DarkLands]. What is behind it follows from [member secret], and is only
 ## there while somebody is inside; see [DelveSystem].
 
-enum Kind { MINE, TEMPLE }
+enum Kind { MINE, TEMPLE, CASTLE }
 
-const ROOMS: Array[StringName] = [&"lost_mine", &"temple"]
+const ROOMS: Array[StringName] = [&"lost_mine", &"temple", &"dread"]
 const HARDNESS: PackedStringArray = ["hard", "deadly", "hopeless for most"]
 const NAMES: Array[Array] = [
 	["Hollow Shaft", "Widow's Gallery", "Blackvein", "The Long Dark", "Ninefathom", "Old Copperdeep", "The Silent Cut", "Webdeep"],
 	["Temple of the Last Candle", "Moonless Halls", "The Drowned Choir", "House of Ash", "Temple of the Third Oath", "Vault of Quiet Kings",
 		"The Red Chapel", "Stair of Bones"],
+	["Castle Morvane", "Nachtfell", "Castle Ostrava", "Vargholt", "Castle Sanguine", "Rabenstein", "The Crooked Crown"],
 ]
 const MOST := 3
 

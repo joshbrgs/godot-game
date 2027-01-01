@@ -310,6 +310,48 @@ def howl():
     return room((voice + 0.05 * band(noise(seconds), 400, 1500)) * swell(seconds, 0.35, 1.3), 0.55, 1.8)
 
 
+def shriek():
+    """Something in the woods that isn't an owl."""
+    seconds = 1.7
+    t = time(seconds)
+    top = some(1150, 1500)
+    pitch = np.interp(t, [0, 0.12, 0.6, 1.7], [top * 0.6, top, top * 1.08, top * 0.45]) * (1 + 0.05 * band(noise(seconds), 0, 40) * 9)
+    voice = sum(tone(pitch * k, seconds) / k for k in (1, 2, 3)) + 1.1 * band(noise(seconds), 1400, 4200)
+    return room(band(voice, 700, 4200) * swell(seconds, 0.07, 1.1), 1.1, 2.4)
+
+
+def whisper():
+    """Somebody right behind one, who isn't there."""
+    parts = []
+    at = 0.0
+    for _ in range(rng.integers(5, 8)):
+        long = some(0.09, 0.24)
+        low = some(900, 2200)
+        parts.append((at, some(0.5, 1.0) * band(noise(long), low, low * some(1.5, 2.6)) * swell(long, 0.03, 0.06)))
+        at += long * some(0.8, 1.5)
+    return room(mix(at + 0.3, *parts), 0.9, 1.6)
+
+
+def creak():
+    """An old door, or a branch with a weight on it."""
+    seconds = some(1.1, 1.7)
+    t = time(seconds)
+    rate = np.interp(t, [0, seconds * 0.6, seconds], [some(18, 30), some(45, 70), some(14, 22)])
+    clicks = np.diff(np.floor(np.cumsum(rate) / RATE), prepend=0)
+    body = np.convolve(clicks, decay(0.05, 0.007) * band(noise(0.05), 300, 1500), mode="same")
+    return room(body * swell(seconds, 0.2, 0.4), 0.6, 1.4)
+
+
+def raven():
+    parts = []
+    for i in range(rng.integers(2, 4)):
+        long = some(0.2, 0.3)
+        t = time(long)
+        source = np.sign(tone(some(260, 320) * (1 - 0.25 * t / long), long)) * (0.7 + 0.5 * np.sign(tone(62, long)))
+        parts.append((i * some(0.36, 0.46), (band(source, 800, 2300) + 0.25 * band(noise(long), 1000, 3000)) * swell(long, 0.02, 0.1)))
+    return room(mix(1.5, *parts), 0.7, 1.8)
+
+
 def neigh():
     """A horse in pain: high, shaking, and falling."""
     seconds = 1.3
@@ -644,6 +686,21 @@ def night_air():
     return loop(32, wind(34, 0.6, 300), cricket_layer(34))
 
 
+def dread_air():
+    """Where the vampires live: a deep hum that never quite agrees with itself, wind, and a bell nobody rings."""
+    def hum():
+        out = 0
+        for f in (49.0, 51.9, 73.4, 98.5):
+            out = out + tone(f * (1 + 0.004 * np.sin(2 * np.pi * some(0.05, 0.12) * time(34) + some(0, 6))), 34) * (0.35 + 0.65 * wander(34, 9))
+        return 0.5 * out
+    def toll():
+        return mix(34, *[(at, 0.35 * room(ring([130.8, 311, 392, 622], 3.5, 1.3), 1.2, 2.5)) for at in (some(4, 9), some(18, 26))])
+    def moan():
+        f = 330 * 2 ** (np.interp(time(34), np.linspace(0, 34, 18), rng.uniform(-3, 3, 18)) / 12)
+        return 0.07 * (tone(f, 34) + 0.5 * tone(f * 1.5, 34)) * wander(34, 12) ** 2
+    return loop(32, hum, wind(34, 0.8, 260), toll, moan)
+
+
 def water():
     def bubbles():
         parts = []
@@ -672,13 +729,13 @@ EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6), hex: (2, 0.6),
     catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), blast: (2, 0.95), fuse: (1, 0.4), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
-    pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
+    pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), shriek: (3, 0.55), whisper: (3, 0.35), creak: (3, 0.4), raven: (3, 0.45), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),
 }
 LOOPS = {
     # How loud on average.
-    day: 0.1, night: 0.085, battle: 0.13, menu: 0.11, day_air: 0.05, night_air: 0.05, water: 0.06, fire: 0.08,
+    day: 0.1, night: 0.085, battle: 0.13, menu: 0.11, day_air: 0.05, night_air: 0.05, dread_air: 0.07, water: 0.06, fire: 0.08,
 }
 
 
