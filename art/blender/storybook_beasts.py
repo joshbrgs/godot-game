@@ -519,7 +519,49 @@ def beast_lair(name):
 	m.finish(FOLDER["graves"], reach=0.9, angle=38)
 
 
+# What artillery leaves behind -----------------------------------------------------------------------------------------
+def crater(name):
+	"""A metre across to either side: dark earth, thrown up into a ragged rim, and clods all around."""
+	m = Model(name, 996)
+	m.lathe([(0.01, 0.05), (0.45, 0.045), (0.9, 0.07)], ("1e1712", "2c221a"), sides=14, rough=0.05)
+	ring = [(math.cos(TAU * i / 12) * 0.95, math.sin(TAU * i / 12) * 0.95, 0.03 + 0.03 * math.sin(i * 2.6), 0.24 + 0.05 * math.sin(i * 4.1)) for i in range(13)]
+	m.tube(ring, ("3c2e22", "80644a"), sides=6, rings=26, rough=0.14)
+	for i in range(13):
+		a = TAU * (i + 0.37 * math.sin(i * 5.1)) / 13
+		r = 1.05 + 0.5 * abs(math.sin(i * 2.7))
+		k = 0.07 + 0.08 * abs(math.sin(i * 3.9))
+		m.ball((k, k * 0.9, k * 0.8), (math.cos(a) * r, math.sin(a) * r, k * 0.4), (("443528", "80644a"), ("6c6a72", "a8a4a8"))[i % 3 == 0], fine=1, rough=0.35, grain=2)
+	m.finish(FOLDER["graves"], reach=0.5, angle=30)
+
+
+def scar(name):
+	"""Where a stone went into a wall: a dark hole with broken edges, looking along +y."""
+	m = Model(name, 997)
+	m.ball((0.62, 0.1, 0.55), (0, 0, 0), ("15131a", "211e28"), fine=2, rough=0.14, grain=3)
+	for i in range(12):
+		a = TAU * (i + 0.3 * math.sin(i * 4.3)) / 12
+		r = 0.62 + 0.1 * math.sin(i * 2.9)
+		k = 0.13 + 0.06 * abs(math.sin(i * 1.7))
+		m.ball((k * 1.25, 0.12, k), (math.cos(a) * r, 0.03 + 0.03 * math.sin(i * 3.1), math.sin(a) * r * 0.9), ("78747e", "b8b2b4"), dye="stone", fine=1, rough=0.4, grain=2.5)
+	for a, n in ((0.5, 0.7), (2.3, 0.8), (3.6, 0.6), (5.2, 0.9)):
+		x, z = math.cos(a), math.sin(a)
+		m.tube([(x * 0.6, 0.05, z * 0.55, 0.05), (x * (0.6 + n * 0.3) - z * 0.1, 0.045, z * (0.55 + n * 0.3) + x * 0.08, 0.035), (x * (0.6 + n * 0.6), 0.04, z * (0.55 + n * 0.6), 0.004)], ("15131a", "211e28"), sides=4, rings=5)
+	m.finish(FOLDER["graves"], reach=0.4, angle=25)
+
+
+def rubble_heap(name):
+	"""What was in the hole."""
+	m = Model(name, 998)
+	for i in range(17):
+		a = i * 2.4
+		r = 0.17 * math.sqrt(i) * 1.35
+		k = (0.3 - 0.011 * i) * (0.8 + 0.3 * abs(math.sin(i * 3.3)))
+		m.ball((k * 1.2, k, k * 0.85), (math.cos(a) * r * 1.3, math.sin(a) * r * 0.8, max(k * 0.35, 0.3 - r * 0.35)), ("74707a", "b4aeb0"), dye="stone", fine=1, rough=0.42, grain=2.2, turn=(i * 31, i * 17, i * 47))
+	m.finish(FOLDER["graves"], reach=0.4, angle=25)
+
+
 MODELS = {
+	"crater": crater, "scar": scar, "rubble_heap": rubble_heap,
 	"mossback": mossback, "hollow_hart": hollow_hart, "fenwyrm": fenwyrm, "kraken_arm": kraken_arm, "kraken_head": kraken_head, "beast_lair": beast_lair,
 	"horse": horse, "charger": lambda n: horse(n, True), "stag": lambda n: deer(n, True), "deer": deer, "boar": boar,
 	"wolf": wolf, "spirit_wolf": lambda n: wolf(n, "spirit"), "cave_spiders": spider, "brood_mother": lambda n: spider(n, True), "stone_guardian": guardian,

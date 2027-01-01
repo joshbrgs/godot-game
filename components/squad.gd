@@ -388,6 +388,8 @@ func _draw_ranks() -> void:
 	for i in alive:
 		var one := _ranks.ones[i]
 		_set_place(i, back * one.was.lerp(one.at, share) + lift(i), turned + lerp_angle(one.was_turned, one.turn, share) + (_leader_turn if i == 0 else 0.0))
+		if one.tipped > 0.0:
+			_tip(i, one.tips, one.tipped)
 		var does := Color(clampf(one.pace * 0.6, 0.0, 1.0), 0.0, _ranks.raised(i), 1.0)
 		for layer in layers:
 			if layer.multimesh.use_custom_data:
@@ -605,6 +607,28 @@ func _set_place(index: int, at: Vector3, turn: float) -> void:
 		var seen := 0.001 if not _has_mount(index) else _size_of(index) if _riding == Unit.Horses.RIDDEN else _data.soldier_scale
 		var ground := at - lift(index) + way * (Vector3.BACK * REINS * _data.soldier_scale if _riding == Unit.Horses.LED else Vector3.ZERO)
 		_horses.multimesh.set_instance_transform(index, Transform3D(way.scaled(Vector3.ONE * seen * HORSE_SIZE), ground))
+
+
+## Lays that one over, around their feet, [param share] of the way down. [param axis] is as they see it.
+func _tip(index: int, axis: Vector3, share: float) -> void:
+	for layer in _layers():
+		var stands := layer.multimesh.get_instance_transform(index)
+		var size := stands.basis.get_scale()
+		var turned := stands.basis.orthonormalized()
+		stands.basis = turned * Basis(axis.normalized(), share * PI * 0.47) * Basis.from_scale(size)
+		stands.origin.y += 0.12 * share
+		layer.multimesh.set_instance_transform(index, stands)
+	_members[index] = multimesh.get_instance_transform(index)
+
+
+## A blast nearby. Throws each of them who is within [param radius], unless they are too heavy for that.
+func blast(from: Vector3, radius: float) -> void:
+	if _ranks == null or _company or _is_beast or _data.is_cavalry():
+		return
+	for i in alive:
+		var away := Vector2(stands_at(i).x - from.x, stands_at(i).z - from.z).length()
+		if away < radius:
+			_ranks.throw(i, from, lerpf(1.0, 0.35, away / radius))
 
 
 ## Where one of them stands, seen from the middle of the unit.

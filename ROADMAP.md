@@ -52,8 +52,8 @@ The castles, their villages and the nights are [done](README.md#the-dark-lands),
 
 - **Formations that fight**: lines, shield walls, wedges and loose order that hold while they advance, meet, and break up into
   fights between single soldiers, slow enough to follow and to steer.
-- **Artillery with weight**: stones that tear craters into the ground, throw soldiers aside, and knock pieces out of walls
-  where they hit.
+- ~~**Artillery with weight**: stones that tear craters into the ground, throw soldiers aside, and knock pieces out of walls
+  where they hit~~, done.
 
 ## People to talk to, to build
 

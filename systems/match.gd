@@ -75,6 +75,7 @@ var battles := BattleSystem.new()
 var quests := QuestSystem.new()
 var tradesfolk := Tradesfolk.new()
 var impacts := Impacts.new()
+var scars := Scars.new()
 ## Doors and drains at the foot of the ramparts, that nobody goes through. Only for looks.
 var wall_dressing := WallDressing.new()
 var night_lights := NightLights.new()
@@ -215,6 +216,9 @@ func _ready() -> void:
 	impacts.name = "Impacts"
 	add_child(impacts)
 	impacts.setup(self)
+	scars.name = "Scars"
+	add_child(scars)
+	scars.setup(self)
 	wall_dressing.name = "WallDressing"
 	add_child(wall_dressing)
 	wall_dressing.setup(self)

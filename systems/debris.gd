@@ -264,7 +264,7 @@ func _on_landed(attack: AttackData, target: Health, at: Vector3) -> void:
 	dust(at, 1.0)
 
 
-func _on_blasted(at: Vector3, radius: float) -> void:
+func _on_blasted(at: Vector3, radius: float, _owner_id: int) -> void:
 	if _is_seen(at) and not _game.terrain.is_indoors(at.x):
 		burst(at, 8, EARTH, Vector3(0.6, 0.1, 0.6) * radius * 0.6, Vector3.UP * 1.5, 0.18)
 

@@ -137,6 +137,12 @@ while there is still time to step aside. Workers who fell trees know how, and ar
   arrows. In person you have your own shield, which wears each time it stops a blow; parrying in time costs it nothing. Rest near a keep or
   at a camp to mend them. Shields that you had made for a squad are gone for good. The Oathwall never breaks.
 
+**Artillery has weight** (`systems/scars.gd`). Stones and blasts dig craters, which fill up after some minutes. They throw enemy
+soldiers off their feet, the harder the closer they stood; those lie there for a moment, then get up and walk back to their
+place. Riders, large beasts and whoever you lead in person stay on their feet. Every hit by a ram or an engine can knock a hole
+into stone walls where it lands, with a heap of stones below, until the wall is repaired. Holes are only to look at: nobody gets through
+before the wall is down.
+
 ## Layout
 
     core/        event bus, commands, state machine

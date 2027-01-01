@@ -438,10 +438,15 @@ func _listen() -> void:
 			_stroke_at = at
 		else:
 			_show_stroke(what, at))
-	_game.debris.crashed.connect(func(at: Vector3, weight: float) -> void:
-		var near := 1.0 - at.distance_to(_place) / TREMOR
-		if unit() and near > 0.0:
-			_shake(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * JOLT_HURT * near * minf(weight / 5.0, 1.5), near, 0.3))
+	_game.debris.crashed.connect(_tremble)
+	_game.combat.blasted.connect(func(at: Vector3, radius: float, _owner_id: int) -> void: _tremble(at, radius * 1.5))
+
+
+## Something heavy comes down over there.
+func _tremble(at: Vector3, weight: float) -> void:
+	var near := 1.0 - at.distance_to(_place) / TREMOR
+	if unit() and near > 0.0:
+		_shake(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * JOLT_HURT * near * minf(weight / 5.0, 1.5), near, 0.3)
 
 
 ## Holds the world still for a moment, as a blow bites. Never while sleeping speeds time up, nor in a test.

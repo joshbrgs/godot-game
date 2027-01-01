@@ -19,7 +19,7 @@ signal captain_fell(captain: Unit)
 ## The shields of a squad, or only that of its captain, fell to pieces.
 signal shield_broke(unit: Unit, is_captains: bool)
 ## A stone or a bomb came down there.
-signal blasted(at: Vector3, radius: float)
+signal blasted(at: Vector3, radius: float, owner_id: int)
 ## Somebody raises a weapon against a captain, and strikes after so many seconds.
 signal winding_up(attacker: Unit, captain: Unit, seconds: float)
 ## A captain was hurt: by whom, or null, for which share of all health, and whether a raised weapon took part of it.
@@ -686,7 +686,7 @@ func _splash(projectile: Projectile) -> void:
 		return
 	if projectile.attack.kind == AttackData.Kind.CRUSHING and not projectile.attack.pours:
 		_game.forest.blast(projectile.to, radius)
-		blasted.emit(projectile.to, radius)
+		blasted.emit(projectile.to, radius, projectile.owner_id)
 	var targets: Dictionary[Health, bool] = {}
 	for unit in units_near(projectile.to, radius):
 		targets[unit.health] = true
@@ -703,7 +703,7 @@ func _splash(projectile: Projectile) -> void:
 ## Everything there that is hostile to that player, the less the further away.
 func explode(attack: AttackData, at: Vector3, radius: float, owner_id: int, attacker_id := 0) -> void:
 	_game.forest.blast(at, radius)
-	blasted.emit(at, radius)
+	blasted.emit(at, radius, owner_id)
 	var targets: Array[Health] = []
 	for unit in units_near(at, radius):
 		targets.append(unit.health)

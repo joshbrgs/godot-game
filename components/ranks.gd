@@ -52,6 +52,14 @@ const JUMP := 4.0
 const SCATTER := 2.4
 ## A charge lasts so long: the first blow of each within it has its force.
 const BURST := 1.5
+## Thrown by a blast: how fast somebody right beside it goes sideways and up, and how long they lie there before they get up,
+## in seconds. On a wall they stay on it.
+const FLUNG := 6.0
+const FLUNG_UP := 5.5
+const GRAVITY := 11.0
+const LIES := Vector2(0.7, 1.9)
+const TOPPLES := 0.3
+const RISES := 0.45
 ## Looking about while nothing happens: seconds, and radians.
 const IDLE := Vector2(2.5, 9.0)
 const GLANCE := 0.5
@@ -79,6 +87,12 @@ class One:
 	var spent := 0
 	## Ground given to blows, which they win back slowly.
 	var given := Vector3.ZERO
+	## In the air after a blast, or on the ground since, for so many more seconds; and how far over, from 0 to 1, which way.
+	var flung := Vector3.ZERO
+	var flies := false
+	var lies := 0.0
+	var tipped := 0.0
+	var tips := Vector3.RIGHT
 	var flinch := 0.0
 	var glance := 0.0
 	var glances_in := 0.0
@@ -210,6 +224,9 @@ func _live(one: One, index: int, delta: float, pace: float) -> bool:
 	one.was = one.at
 	one.was_turned = one.turn
 	one.ready_in = maxf(one.ready_in - delta, 0.0)
+	if one.flies or one.lies > 0.0:
+		_tumble(one, delta)
+		return false
 	if one.blow >= 0.0:
 		_strike_on(one, delta)
 	var foe := _unit.game.entities.get_unit(one.foe) if one.foe else null
@@ -263,6 +280,52 @@ func _live(one: One, index: int, delta: float, pace: float) -> bool:
 		looks += one.glance
 	one.turn = rotate_toward(one.turn, looks, TURN * delta)
 	return not moving and one.blow < 0.0 and one.given == Vector3.ZERO and absf(angle_difference(one.turn, looks)) < 0.01
+
+
+## A blast at [param from] takes that one off their feet, harder the closer they were; [param strength] is from 0 to 1.
+func throw(index: int, from: Vector3, strength: float) -> void:
+	var one := of(index)
+	if one == null or one.flies:
+		return
+	var away := (one.at - from) * Vector3(1, 0, 1)
+	if away.length() < 0.05:
+		away = Vector3.BACK.rotated(Vector3.UP, one.temper * TAU)
+	away = away.normalized()
+	var on_wall := _unit.game.combat.is_on_wall(one.at)
+	one.flung = away * FLUNG * strength * (0.0 if on_wall else 0.7 + 0.6 * one.temper) + Vector3.UP * FLUNG_UP * strength * (0.5 if on_wall else 0.75 + 0.5 * one.temper)
+	one.flies = true
+	one.lies = 0.0
+	one.blow = -1.0
+	one.pace = 0.0
+	one.tips = Basis(Vector3.UP, one.turn).inverse() * Vector3.UP.cross(away)
+	_settled = false
+
+
+func _tumble(one: One, delta: float) -> void:
+	if one.flies:
+		one.flung.y -= GRAVITY * delta
+		var next := one.at + one.flung * delta
+		if not _is_free(one.at, next):
+			next = Vector3(one.at.x, next.y, one.at.z)
+			one.flung = Vector3(0, one.flung.y, 0)
+		one.at = next
+		one.tipped = minf(one.tipped + delta / TOPPLES, 1.0)
+		var ground := _ground(one.at)
+		if one.at.y <= ground and one.flung.y < 0.0:
+			one.at.y = ground
+			one.flies = false
+			one.lies = lerpf(LIES.x, LIES.y, one.temper)
+		return
+	one.lies = maxf(one.lies - delta, 0.0)
+	one.tipped = minf(one.tipped, smoothstep(0.0, RISES, one.lies))
+	one.ready_in = maxf(one.ready_in, 0.3)
+
+
+## Nobody is thrown through walls or into the lake.
+func _is_free(from: Vector3, to: Vector3) -> bool:
+	var placement := _unit.game.placement
+	var there := placement.building_id_at(to)
+	return _unit.game.terrain.height_at(to.x, to.z) > Terrain.WADING_LEVEL and (there == 0 or there == placement.building_id_at(from))
 
 
 func _stand(one: One) -> void:

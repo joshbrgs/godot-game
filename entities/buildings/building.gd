@@ -375,6 +375,10 @@ func _parts() -> Array[MeshInstance3D]:
 	return parts
 
 
+func visible_parts() -> Array[MeshInstance3D]:
+	return _parts().filter(func(part: MeshInstance3D) -> bool: return part.visible and part.mesh != null)
+
+
 ## What it looks like right now, on its own.
 func likeness() -> Node3D:
 	var whole := Node3D.new()
