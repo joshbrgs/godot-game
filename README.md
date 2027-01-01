@@ -181,11 +181,10 @@ build or manage anything from there.
 led in place of the squad, which follows as its crew; a weapon on a wall is a `post_id` of the squad that uses it.
 Everybody's second weapon is in `data/sidearms`, unless `UnitData.sidearm` says otherwise.
 
-**The woods** look different from there: tall pines with bark and cut-out branches, birches and oaks, grass and ferns up to the knees, fallen needles,
-mist, and light that falls through gaps in the leaves. "Woods in person" in the settings chooses between Rich, Light for weaker computers
-and browsers, and Simple, which keeps the trees as they are from above. `Forest` swaps its models, `Undergrowth` moves squares of grass
-along with the player, and `terrain.gdshader` puts needles under the trees. The pictures come from `tools/build_foliage.gd` and the models from
-`tools/build_woods.gd`.
+**The woods** look different from there: trees one walks under, grass and ferns up to the knees, mist, and light that falls through
+gaps in the leaves. "Woods in person" in the settings chooses between Rich, Light for weaker computers and browsers, and Simple,
+which keeps the trees as they are from above. `Forest` swaps its models, and `Undergrowth` moves squares of grass along with the
+player; `tools/build_grass.gd` makes the blades.
 
 ### Alone, or with your squad
 You go in person **alone**. The captain steps out of the squad, and the other five carry on as a squad of their own: they finish what they
@@ -1161,12 +1160,12 @@ assets are all CC0, so there is nobody to ask or name; which ones is listed at t
 
     python3 tools/build_photo_textures.py
 
-The boulders of first person are a photo scan from there too; `tools/build_scans.gd` says how to add more.
+They are only seen with "Ground and walls" set to Photographed: painted ones suit the storybook look better.
 
 ### The storybook look
 
-A trial of another look for the whole game: low poly, but round and soft, sweet and a little dark. It isn't in matches
-yet. See it with
+How the whole game is meant to look: low poly, but round and soft, sweet and a little dark. Woods, plants, ground, sky,
+water and mountains have it in matches; buildings and animals follow. A scene to judge it by:
 
     godot --path . res://maps/storybook.tscn
 

@@ -53,32 +53,38 @@ def roots(m, count, radius, reach, paint):
 			(x * far * 0.7, y * far * 0.7, 0.07, radius * 0.24), (x * far, y * far, -0.08, radius * 0.07)], paint, sides=6, rings=5)
 
 
-def oak(name, seed, dark, light):
+# In matches there are three of each: for somebody who walks past, for the same one further away, and a smaller one for the
+# view from above, where tall trees would hide too much.
+CLOSE, FAR, ABOVE = "", "_far", "_above"
+
+
+def oak(name, seed, dark, light, bark=BARK, scale=1.0, far=False):
 	"""A crooked trunk with its crown in clouds."""
 	m = Model(name, seed)
 	d = m.dice
 	m.tube([(0, 0, -0.2, 0.52), (0.05, 0.0, 0.5, 0.36), (-0.22, 0.1, 1.5, 0.3), (0.12, 0.02, 2.6, 0.27), (0.3, -0.05, 3.7, 0.2)],
-		BARK, sides=9, rings=11, twist=1.1, rough=0.07)
-	roots(m, 6, 0.34, 1.05, BARK)
+		bark, sides=5 if far else 9, rings=4 if far else 11, twist=1.1, rough=0.0 if far else 0.07)
+	if not far:
+		roots(m, 6, 0.34, 1.05, bark)
 	crown = []
 	for i in range(6):
 		a = TAU * i / 6 + d.uniform(-0.3, 0.3)
 		out = d.uniform(1.15, 1.75)
 		high = d.uniform(3.4, 4.5)
 		end = (math.cos(a) * out, math.sin(a) * out, high)
-		m.tube([(0.1, 0, 2.2 + 0.2 * (i % 3), 0.17), (end[0] * 0.5, end[1] * 0.5, high - 0.75, 0.12), (*end, 0.05)], BARK, sides=6, rings=5)
+		m.tube([(0.1, 0, 2.2 + 0.2 * (i % 3), 0.17), (end[0] * 0.5, end[1] * 0.5, high - 0.75, 0.12), (*end, 0.05)], bark, sides=3 if far else 6, rings=2 if far else 5)
 		r = d.uniform(0.75, 1.05)
 		crown.append((end[0] * 1.08, end[1] * 1.08, high + 0.1, (r * 1.1, r * 1.1, r * 0.78)))
 		crown.append((end[0] * 0.55 + 0.1, end[1] * 0.55, high + 0.85, (r, r, r * 0.8)))
 	crown.append((0.25, 0, 5.3, (1.15, 1.15, 0.85)))
 	# Smaller clouds on the big ones.
 	for x, y, z, r in crown[:]:
-		for k in range(3):
+		for k in range(0 if far else 3):
 			a, up = d.uniform(0, TAU), d.uniform(-0.25, 0.8)
 			out = math.sqrt(1 - up * up)
 			crown.append((x + math.cos(a) * out * r[0] * 0.8, y + math.sin(a) * out * r[1] * 0.8, z + up * r[2] * 0.8, r[0] * d.uniform(0.36, 0.5)))
-	m.clump(crown, leafy(dark, light, 2.9, 6.1), 1500, voxel=0.1, rough=0.13, grain=2.4)
-	m.finish(FOLDER, reach=1.5)
+	m.clump(crown, leafy(dark, light, 2.9, 6.1), 260 if far else 1500, voxel=0.1, rough=0.13, grain=2.4)
+	m.finish(FOLDER, reach=1.5, scale=scale)
 
 
 def skirt(m, z, radius, drop, points, paint, lean):
@@ -115,11 +121,13 @@ def skirt(m, z, radius, drop, points, paint, lean):
 	m.add(mesh, paint(z, radius, drop))
 
 
-def spruce(name, seed, dark, light, layers=7, height=7.3, wide=2.15, snow=False):
+def spruce(name, seed, dark, light, layers=7, height=7.3, wide=2.15, snow=False, scale=1.0, far=False, start=0.29, droop=0.8, bark=BARK):
+	"""start is how far up its lowest branches grow: in matches one walks below them."""
 	m = Model(name, seed)
 	bend = m.dice.uniform(-0.25, 0.25)
-	m.tube([(0, 0, -0.2, 0.3), (0, 0, 0.5, 0.19), (bend * 0.5, 0, height * 0.5, 0.12), (bend * 0.9, 0, height * 0.9, 0.03)], BARK, sides=7, rings=7)
-	roots(m, 5, 0.2, 0.6, BARK)
+	m.tube([(0, 0, -0.2, 0.3), (0, 0, 0.5, 0.19), (bend * 0.5, 0, height * 0.5, 0.12), (bend * 0.9, 0, height * (start + 0.06 if far else 0.9), 0.03)], bark, sides=5 if far else 7, rings=2 if far else 7)
+	if not far:
+		roots(m, 5, 0.2, 0.6, bark)
 
 	def paint(z, radius, drop):
 		def colour(at, normal):
@@ -134,31 +142,32 @@ def spruce(name, seed, dark, light, layers=7, height=7.3, wide=2.15, snow=False)
 
 	for i in range(layers):
 		t = i / (layers - 1)
-		z = height * (0.29 + 0.69 * t ** 0.9)
+		z = height * (start + (0.98 - start) * t ** 0.9)
 		r = wide * (1.0 - t) ** 0.9 + 0.34
-		skirt(m, z, r, r * (0.8 + 0.35 * t) + 0.12 + 0.3 * t, max(6, 10 - i // 2), paint, (m.dice.uniform(-0.1, 0.1) * r + bend * t * 0.9, m.dice.uniform(-0.1, 0.1) * r))
-	m.finish(FOLDER, reach=1.0, angle=35)
+		skirt(m, z, r, r * (droop + 0.35 * t) + 0.12 + 0.3 * t, max(5, (6 if far else 10) - i // 2), paint, (m.dice.uniform(-0.1, 0.1) * r + bend * t * 0.9, m.dice.uniform(-0.1, 0.1) * r))
+	m.finish(FOLDER, reach=1.0, angle=35, scale=scale)
 
 
-def dead_tree(name, seed):
+def dead_tree(name, seed, scale=1.0, far=False):
 	m = Model(name, seed)
 	bark = ("1f1b2b", "4a4258")
 	m.tube([(0, 0, -0.2, 0.5), (0.1, 0, 0.6, 0.33), (-0.35, 0.1, 1.9, 0.27), (0.2, 0, 3.2, 0.2), (0.95, -0.1, 4.3, 0.13), (1.25, 0, 5.3, 0.03)],
-		bark, sides=8, rings=14, twist=1.6, rough=0.08)
-	roots(m, 7, 0.34, 1.35, bark)
+		bark, sides=5 if far else 8, rings=5 if far else 14, twist=1.6, rough=0.08)
+	if not far:
+		roots(m, 7, 0.34, 1.35, bark)
 
 	def branch(at, a, size, depth):
 		x, y = math.cos(a) * size, math.sin(a) * size
 		end = (at[0] + x, at[1] + y, at[2] + size * m.dice.uniform(0.35, 0.8))
 		middle = (at[0] + x * 0.55, at[1] + y * 0.55, at[2] + size * m.dice.uniform(-0.05, 0.2))
 		thick = 0.085 * size
-		m.tube([(*at, thick), (*middle, thick * 0.75), (*end, 0.012 if depth == 0 else thick * 0.4)], bark, sides=5, rings=6)
+		m.tube([(*at, thick), (*middle, thick * 0.75), (*end, 0.012 if depth == 0 else thick * 0.4)], bark, sides=3 if far else 5, rings=2 if far else 6)
 		# A claw at its end.
 		for k in range(2 if depth else 0):
 			branch(end if k else middle, a + (0.9 if k else -0.8) * m.dice.uniform(0.6, 1.2), size * 0.55, depth - 1)
 	for at, a, size in [((-0.25, 0.1, 2.1), 2.7, 1.5), ((0.0, 0, 2.8), 4.6, 1.25), ((0.4, 0, 3.5), 1.2, 1.3), ((0.8, -0.05, 4.0), -0.3, 1.2), ((1.0, 0, 4.5), 2.6, 0.9)]:
-		branch(at, a, size, 2)
-	m.finish(FOLDER)
+		branch(at, a, size, 1 if far else 2)
+	m.finish(FOLDER, scale=scale)
 
 
 # Stones and plants -----------------------------------------------------------------------------------------------------
@@ -283,6 +292,105 @@ def bush(name, seed, dark="1d3c46", light="5d9670", berries="ff7a8a"):
 		a, z = m.dice.uniform(0, TAU), m.dice.uniform(0.3, 0.75)
 		m.ball(0.042, (math.cos(a) * 0.68, math.sin(a) * 0.64, z), berries, fine=1)
 	m.finish(FOLDER, reach=0.5)
+
+
+# What grows all over a map, so with few facets --------------------------------------------------------------------------
+
+def tuft(name, seed, paint=("2c5548", "8fbf6e"), blades=8, long=0.46, wide=0.06):
+	m = Model(name, seed)
+	for i in range(blades):
+		a = TAU * i / blades + m.dice.uniform(-0.4, 0.4)
+		r = m.dice.uniform(0.02, 0.16)
+		size = long * m.dice.uniform(0.6, 1.15)
+		blade(m, (math.cos(a) * r, math.sin(a) * r, -0.03), a, size, wide, size * m.dice.uniform(0.3, 0.8), paint, 2)
+	m.finish(FOLDER, shade=0.4, reach=0.3, angle=20)
+
+
+def small_fern(name, seed):
+	m = Model(name, seed)
+	for i in range(7):
+		a = TAU * i / 7 + m.dice.uniform(-0.2, 0.2)
+		long = m.dice.uniform(0.6, 0.85)
+		x, y = math.cos(a), math.sin(a)
+		for k in range(1, 6):
+			t = k / 6
+			at = (x * long * t, y * long * t, 0.05 + long * (1.5 * t - 1.25 * t * t))
+			size = 0.42 * long * math.sin(math.pi * (0.16 + 0.8 * t)) ** 0.8
+			for side in (-1, 1):
+				blade(m, at, a + side * 0.95, size * 0.1, 0.085, size, ("1f4a47", "6cb074"), 1)
+	m.finish(FOLDER, shade=0.5, reach=0.35, angle=20)
+
+
+def small_bush(name, seed, dark="1d4246", light="6aa870", berries="ff7a8a"):
+	m = Model(name, seed)
+	balls = [(0, 0, 0.4, 0.45)] + [(math.cos(i * 1.26) * 0.4, math.sin(i * 1.26) * 0.36, 0.25 + 0.1 * (i % 3), m.dice.uniform(0.26, 0.38)) for i in range(5)]
+	m.clump(balls, leafy(dark, light, 0, 0.95), 170, voxel=0.06, rough=0.06, grain=4.5)
+	for i in range(7):
+		a, z = m.dice.uniform(0, TAU), m.dice.uniform(0.3, 0.7)
+		m.ball(0.05, (math.cos(a) * 0.66, math.sin(a) * 0.62, z), berries, fine=1)
+	m.finish(FOLDER, reach=0.5)
+
+
+def flowers(name, seed, petals, heart="ffd76a"):
+	"""Round faces on thin stems, looking up every which way."""
+	m = Model(name, seed)
+	for i in range(6):
+		a = TAU * i / 6 + m.dice.uniform(-0.3, 0.3)
+		out, high = m.dice.uniform(0.08, 0.32), m.dice.uniform(0.24, 0.42)
+		x, y = math.cos(a) * out, math.sin(a) * out
+		m.tube([(x * 0.4, y * 0.4, -0.02, 0.012), (x, y, high, 0.01)], "3c6e52", sides=3, rings=1)
+		lean = (m.dice.uniform(-28, 28), m.dice.uniform(-28, 28), 0)
+		m.lathe([(0.02, -0.02), (0.1, 0.012), (0.03, 0.02)], petals, sides=6, at=(x, y, high), turn=lean, close=(True, False))
+		m.ball((0.034, 0.034, 0.022), (x, y, high + 0.02), heart, fine=1)
+	for i in range(5):
+		blade(m, (0, 0, -0.02), i * 1.26, 0.2, 0.05, 0.16, ("2c5548", "7fb56c"), 2)
+	m.finish(FOLDER, shade=0.3, reach=0.2, angle=30)
+
+
+def small_bells(name, seed):
+	m = Model(name, seed)
+	for i in range(5):
+		a = TAU * i / 5 + 0.3
+		long = m.dice.uniform(0.42, 0.66)
+		x, y = math.cos(a), math.sin(a)
+		tip = (x * long * 0.55, y * long * 0.55, long * 0.78)
+		m.tube([(x * 0.03, y * 0.03, -0.02, 0.014), (x * long * 0.25, y * long * 0.25, long * 0.8, 0.012), (*tip, 0.01)], "35604f", sides=3, rings=2)
+		m.lathe([(0.03, 0.0), (0.06, -0.06), (0.095, -0.14)], ("5b6fe0", "b7c4ff"), sides=5, at=tip, close=(True, False), glow=True)
+	for i in range(5):
+		blade(m, (0, 0, -0.02), i * 1.26, 0.26, 0.05, 0.2, ("23424a", "5f9a68"), 2)
+	m.finish(FOLDER, shade=0.4, reach=0.2, angle=30)
+
+
+def small_mushrooms(name, seed, cap=("7a3f9c", "d28af0"), glow="b9fff0"):
+	m = Model(name, seed)
+	for x, y, high, r in [(0, 0, 0.5, 0.27), (0.3, -0.1, 0.3, 0.18), (-0.22, 0.2, 0.36, 0.16)]:
+		m.tube([(x, y, -0.04, r * 0.32), (x, y, high, r * 0.2)], ("b9a9c9", "efe2f2"), sides=5, rings=1)
+		m.lathe([(r * 0.25, 0.0), (r * 0.9, -0.1 * r)], glow, sides=8, at=(x, y, high), close=(False, False), glow=True)
+		m.lathe([(r * 0.9, -0.1 * r), (r, 0.04 * r), (r * 0.7, 0.5 * r), (r * 0.1, 0.72 * r)], cap, sides=8, at=(x, y, high), rough=0.03, close=(False, True))
+		for i in range(3):
+			a = TAU * i / 3 + 0.4
+			m.ball((r * 0.14, r * 0.14, r * 0.07), (x + math.cos(a) * r * 0.6, y + math.sin(a) * r * 0.6, high + r * 0.52), "f7e9ff", fine=1)
+	m.finish(FOLDER, reach=0.4)
+
+
+def small_rock(name, seed):
+	m = Model(name, seed)
+	m.clump([(0, 0, 0.2, (0.5, 0.4, 0.34)), (0.3, -0.16, 0.1, (0.28, 0.26, 0.2)), (-0.2, 0.15, 0.32, (0.24, 0.22, 0.2))], mossy(STONE, from_z=0.7), 90, voxel=0.05, rough=0.12, grain=3)
+	m.ball((0.13, 0.11, 0.09), (-0.5, -0.25, 0.04), mossy(STONE), fine=1, rough=0.3)
+	m.finish(FOLDER, reach=0.5)
+
+
+def reeds(name, seed):
+	m = Model(name, seed)
+	for i in range(9):
+		a = TAU * i / 9
+		blade(m, (math.cos(a) * 0.16, math.sin(a) * 0.16, -0.05), a, m.dice.uniform(0.8, 1.35), 0.06, m.dice.uniform(0.1, 0.35), ("2c5548", "b0c070"), 2)
+	for i in range(4):
+		a = TAU * i / 4 + 0.5
+		x, y, high = math.cos(a) * 0.14, math.sin(a) * 0.14, m.dice.uniform(1.1, 1.6)
+		m.tube([(x, y, -0.05, 0.014), (x * 1.5, y * 1.5, high, 0.01)], "6f8f58", sides=3, rings=1)
+		m.lathe([(0.012, -0.16), (0.045, -0.13), (0.045, 0.06), (0.01, 0.1)], ("5a3430", "8e5a44"), sides=6, at=(x * 1.5, y * 1.5, high))
+	m.finish(FOLDER, shade=0.4, reach=0.3, angle=30)
 
 
 # What people make ------------------------------------------------------------------------------------------------------
@@ -707,6 +815,33 @@ MODELS = {
 	"mountains_far": lambda n: mountains(n, 8, 260, 90, 78, -8, ("3a4270", "7d83b4"), 0.4),
 	"land": lambda n: land(n, 1),
 }
+
+PALE = ("8d8494", "efe6e2")
+WARM = ("57404a", "a07c6c")
+for end, close, above in ((CLOSE, True, False), (FAR, False, False), (ABOVE, False, True)):
+	def size(tall, low, above=above):
+		return low if above else tall
+	MODELS.update({
+		"tree_oak" + end: lambda n, f=not close, s=size(1.35, 0.66): oak(n, 3, "1f4a4a", "86b86a", WARM, s, f),
+		"tree_plum" + end: lambda n, f=not close, s=size(1.3, 0.64): oak(n, 8, "5a2750", "e8748c", WARM, s, f),
+		"tree_birch" + end: lambda n, f=not close, s=size(1.25, 0.62): oak(n, 14, "a5552f", "ffc860", PALE, s, f),
+		"tree_spruce" + end: lambda n, f=not close, s=size(1.35, 0.6): spruce(n, 4, "173a44", "5c9c78", 5 if f else 7, 8.8, 2.3, False, s, f, 0.44, 0.66, WARM),
+		"tree_snowy" + end: lambda n, f=not close, s=size(1.35, 0.6): spruce(n, 9, "173444", "4f8a7c", 5 if f else 8, 9.0, 2.25, True, s, f, 0.44, 0.66, WARM),
+		"tree_dead" + end: lambda n, f=not close, s=size(1.25, 0.6): dead_tree(n, 5, s, f),
+	})
+MODELS.update({
+	"tuft": lambda n: tuft(n, 1),
+	"dry_grass": lambda n: tuft(n, 4, ("6a5a48", "d8bf86"), 7, 0.5),
+	"small_fern": lambda n: small_fern(n, 3),
+	"small_bush": lambda n: small_bush(n, 3),
+	"daisies": lambda n: flowers(n, 2, ("d8d4f0", "ffffff")),
+	"poppies": lambda n: flowers(n, 5, ("c8344c", "ff7a5e"), "3a2038"),
+	"bluebells": lambda n: small_bells(n, 2),
+	"small_mushrooms": lambda n: small_mushrooms(n, 2),
+	"small_mushrooms_red": lambda n: small_mushrooms(n, 5, ("8e2636", "f0604e"), "ffd9a0"),
+	"small_rock": lambda n: small_rock(n, 2),
+	"reeds": lambda n: reeds(n, 2),
+})
 
 if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [os.getcwd()]

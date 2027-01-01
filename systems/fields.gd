@@ -4,7 +4,7 @@ extends MultiMeshInstance3D
 ## it. It shows how much open ground a mill has, which is what it earns by.
 
 const WHEAT := preload("res://art/models/nature/wheat.res")
-const MATERIAL := preload("res://art/scenery.tres")
+const MATERIAL := preload("res://art/crops.tres")
 ## How far fields reach from a mill, in cells, at its first tier and for each one after.
 const REACH := 4
 const REACH_PER_TIER := 2

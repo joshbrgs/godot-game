@@ -20,15 +20,16 @@ const NIGHT_VISION := 0.78
 const NEAR_SHADOWS := 200.0
 const FAR_SHADOWS := 110.0
 
-const SUN := Color(1.0, 0.9, 0.75)
-const LOW_SUN := Color(1.0, 0.58, 0.32)
-const MOON := Color(0.5, 0.66, 1.0)
-const DAY_SKY := Color(0.56, 0.66, 0.86)
+const SUN := Color(1.0, 0.93, 0.79)
+const LOW_SUN := Color(1.0, 0.6, 0.42)
+const MOON := Color(0.66, 0.72, 1.0)
+const DAY_SKY := Color(0.66, 0.68, 0.86)
+const LOW_SKY := Color(0.58, 0.42, 0.72)
 ## The light of the sky in the shade, by day and by night: enough that walls out of the sun keep their colour, which
 ## ambient occlusion then takes away again where light could not reach.
-const AMBIENT_DAY := 0.6
-const AMBIENT_NIGHT := 0.5
-const NIGHT_SKY := Color(0.3, 0.4, 0.72)
+const AMBIENT_DAY := 0.52
+const AMBIENT_NIGHT := 0.6
+const NIGHT_SKY := Color(0.42, 0.43, 0.72)
 
 ## Whether the player looks at a room from the inside: no sun there, and every flame shines.
 var indoors := false
@@ -154,12 +155,12 @@ func _update_light() -> void:
 	# Warm and low when it is half dark, the moon after that.
 	var low := 1.0 - absf(dark * 2.0 - 1.0)
 	_sun.light_color = SUN.lerp(MOON, dark).lerp(LOW_SUN, low * 0.75)
-	_sun.light_energy = lerpf(1.0, 0.42, dark) - low * 0.1
+	_sun.light_energy = lerpf(1.1, 0.85, dark) + low * 0.15
 	# Shadows wander during the day. The moon stands where the sun does at noon.
 	var turn := clampf((hour() - 12.5) / 7.5, -1.0, 1.0) * (1.0 - dark)
 	_sun.basis = Basis(Vector3.UP, -turn * 0.7) * _noon
-	_environment.ambient_light_color = DAY_SKY.lerp(NIGHT_SKY, dark)
+	_environment.ambient_light_color = DAY_SKY.lerp(NIGHT_SKY, dark).lerp(LOW_SKY, low * 0.7)
 	_environment.ambient_light_energy = lerpf(AMBIENT_DAY, AMBIENT_NIGHT, dark)
-	_environment.fog_light_color = _fog_color.lerp(NIGHT_SKY.darkened(0.55), dark)
+	_environment.fog_light_color = _fog_color.lerp(NIGHT_SKY.darkened(0.2), dark).lerp(LOW_SKY, low * 0.6)
 	_environment.background_color = _background.lerp(Color(0.02, 0.03, 0.06), dark)
 	RenderingServer.global_shader_parameter_set(&"night", 1.0 if indoors else dark)

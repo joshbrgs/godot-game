@@ -15,10 +15,9 @@ const SMOOTHING: PackedStringArray = ["Off", "2x", "4x", "Temporal"]
 ## By [member effects]: how big the map of the sun's shadows is, in texels.
 const SHADOW_SIZES: PackedInt32Array = [2048, 4096, 4096, 8192]
 
-## How much light the picture takes in, under AgX, which keeps the middle tones far darker than Filmic did. In person,
-## a little more, as eyes open in the shade of streets and rooms.
-const EXPOSURE := 1.9
-const EXPOSURE_IN_PERSON := 2.0
+## How much light the picture takes in, from above and in person.
+const EXPOSURE := 1.0
+const EXPOSURE_IN_PERSON := 1.0
 ## What models and the ground are painted with: as drawn from above, and four times finer for up close, where one
 ## is near enough to see it. See tools/build_textures.gd.
 const SURFACES := ["res://art/textures/surfaces.png", "res://art/textures/surfaces_hd.png"]
@@ -39,7 +38,8 @@ var effects := 2
 var scenery := 1
 ## In first person: the simple woods, or full ones with less or more of everything.
 var woods := 2
-var textures := 1
+## Whether ground and buildings are covered in photographed surfaces rather than painted ones.
+var photographs := 0
 var volume := 4
 var music := 2
 var effects_volume := 4
@@ -114,15 +114,12 @@ func follow(sun: DirectionalLight3D, surroundings: WorldEnvironment) -> void:
 ## Turns on what [member effects] asks for in [param surroundings]. In person, one is close enough to things for
 ## light that bounces, reflections and light falling through the mist to be worth what they cost.
 func dress(surroundings: Environment, in_person: bool) -> void:
-	# AgX: bright sun and fire roll off to white the way film does instead of clipping, and colours stay true in the
-	# shade, which the old Filmic curve muddied. Costs nothing, so at every level.
-	surroundings.tonemap_mode = Environment.TONE_MAPPER_AGX
+	# Filmic, which keeps painted colours as bright and full as they were painted.
+	surroundings.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	surroundings.tonemap_exposure = EXPOSURE_IN_PERSON if in_person else EXPOSURE
-	surroundings.tonemap_agx_white = 10.0
-	surroundings.tonemap_agx_contrast = 1.5
-	# AgX leans grey; this gives back the colour of thatch and painted shutters.
+	surroundings.tonemap_white = 2.2
 	surroundings.adjustment_enabled = true
-	surroundings.adjustment_saturation = 1.3
+	surroundings.adjustment_saturation = 1.08
 	surroundings.glow_enabled = effects > 0
 	surroundings.glow_intensity = 0.35 if effects < 2 else 0.45
 	surroundings.glow_bloom = 0.04
@@ -162,7 +159,7 @@ func dress(surroundings: Environment, in_person: bool) -> void:
 
 
 func _apply_to_window() -> void:
-	RenderingServer.global_shader_parameter_set(&"surfaces_shown", textures > 0)
+	RenderingServer.global_shader_parameter_set(&"surfaces_shown", photographs > 0)
 	var window := get_window()
 	window.scaling_3d_scale = RENDER_SCALES[render_scale]
 	window.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_DISABLED][smooth_edges]
@@ -201,7 +198,7 @@ func _apply_textures() -> void:
 
 
 func _sharp() -> bool:
-	return _close and effects >= 1 and textures > 0 and ResourceLoader.exists(SURFACES[1]) and ResourceLoader.exists(GROUND[1])
+	return _close and effects >= 1 and photographs > 0 and ResourceLoader.exists(SURFACES[1]) and ResourceLoader.exists(GROUND[1])
 
 
 func _texture(paths: Array) -> TextureLayered:
@@ -229,4 +226,4 @@ func _apply_quality() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "textures", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "aimed_guard", "play_log", "lessons", "longest_alone"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "photographs", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "aimed_guard", "play_log", "lessons", "longest_alone"]

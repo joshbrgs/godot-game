@@ -16,6 +16,12 @@ uniform vec3 rim_color : source_color = vec3(0.62, 0.72, 1.0);
 uniform float rim = 0.3;
 // No two plants or stones quite the same colour.
 uniform float variety = 0.0;
+// Trees carry what the player sees of them in their own colour instead; see Forest.
+uniform bool fogged = true;
+// Where everything has died; see Blight.
+uniform sampler2D blighted : filter_linear, repeat_disable, hint_default_black;
+uniform float cells = 64.0;
+uniform float cell_size = 2.0;
 instance uniform vec4 tint : source_color = vec4(1.0);
 
 varying vec2 world;
@@ -44,6 +50,10 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
 	world = at.xz;
 	COLOR.rgb *= mix(vec3(1.0), mix(vec3(0.82, 0.9, 1.05), vec3(1.2, 1.06, 0.86), hash(floor(foot.xz * 3.0))), variety);
+	if (variety > 0.0) {
+		float dead = textureLod(blighted, foot.xz / cell_size / cells + 0.5, 0.0).r;
+		COLOR.rgb = mix(COLOR.rgb, dot(COLOR.rgb, vec3(0.3, 0.55, 0.15)) * vec3(1.35, 1.0, 0.58), smoothstep(0.15, 0.7, dead));
+	}
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = to_linear(COLOR.rgb);
 	}
@@ -55,7 +65,7 @@ void fragment() {
 	flat_one *= sign(dot(flat_one, VIEW));
 	// Facing away from the eye only happens to soft ones, at the edge.
 	NORMAL = normalize(mix(soft, flat_one, facets));
-	float light = fog_light(world);
+	float light = fogged ? fog_light(world) : 1.0;
 	vec3 color = COLOR.rgb * tint.rgb;
 	float glows = 1.0 - COLOR.a;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);

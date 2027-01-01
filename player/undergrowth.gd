@@ -83,11 +83,9 @@ func _add(model: String, shader: Shader, count: int, from: float, reach: float) 
 	layer.material.set_shader_parameter(&"bare", _game.scenery.bare_texture)
 	layer.material.set_shader_parameter(&"reach", reach)
 	layer.material.set_shader_parameter(&"from", from)
-	if shader == FERNS:
-		layer.material.set_shader_parameter(&"leaves", preload("res://art/textures/leaves.png"))
 	layer.clumps = MultiMesh.new()
 	layer.clumps.transform_format = MultiMesh.TRANSFORM_3D
-	layer.clumps.mesh = QuadMesh.new() if shader == BEAMS else load("res://art/models/woods/%s.res" % model)
+	layer.clumps.mesh = QuadMesh.new() if shader == BEAMS else StorybookModels.mesh("small_fern") if shader == FERNS else load("res://art/models/woods/%s.res" % model)
 	layer.clumps.instance_count = count
 	var random := RandomNumberGenerator.new()
 	random.seed = count

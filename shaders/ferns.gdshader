@@ -4,9 +4,6 @@ render_mode cull_disabled, specular_disabled;
 
 #include "growing.gdshaderinc"
 
-uniform sampler2DArray leaves : source_color, filter_linear_mipmap, repeat_disable;
-
-varying flat float picture;
 varying vec2 world_at;
 
 void vertex() {
@@ -21,19 +18,19 @@ void vertex() {
 	vec2 bend = blown(foot, out_of.y, TIME, 0.35) * 0.25 * out_of.y * out_of.y;
 	vec3 at = vec3(foot.x, spot.height - 0.03, foot.y) + out_of + vec3(bend.x, 0.0, bend.y);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz;
-	picture = UV2.x;
 	world_at = foot;
 	COLOR.rgb *= mix(vec3(0.8, 0.9, 0.8), vec3(1.2, 1.05, 0.8), hash(foot));
+	if (!OUTPUT_IS_SRGB) {
+		COLOR.rgb = to_linear(COLOR.rgb);
+	}
 }
 
 void fragment() {
-	vec4 seen = texture(leaves, vec3(UV, picture));
-	vec2 texels = max(abs(dFdx(UV)), abs(dFdy(UV))) * 512.0;
-	float blur = max(log2(max(max(texels.x, texels.y), 0.001)), 0.0);
+	vec3 facet = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	facet *= sign(dot(facet, VIEW));
+	NORMAL = normalize(mix(facet, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.5));
 	float light = fog_light(world_at);
-	ALBEDO = seen.rgb * COLOR.rgb * light;
-	BACKLIGHT = ALBEDO * vec3(0.8, 0.9, 0.4);
+	ALBEDO = COLOR.rgb * light;
+	BACKLIGHT = ALBEDO * vec3(0.5, 0.6, 0.3);
 	ROUGHNESS = 0.85;
-	ALPHA = seen.a * (1.0 + blur * 0.1);
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

@@ -199,7 +199,7 @@ class Model:
 
 	# Done --------------------------------------------------------------------------------------------------------------
 
-	def finish(self, folder, shade=1.0, reach=1.2, ground=True, angle=50.0, armature=None):
+	def finish(self, folder, shade=1.0, reach=1.2, ground=True, angle=50.0, armature=None, scale=1.0):
 		"""Paints the shade on, and writes folder/<name>.glb."""
 		data = bpy.data.meshes.new(self.name)
 		data.from_pydata(self.points, [], self.faces)
@@ -211,6 +211,8 @@ class Model:
 				d = dark[data.loops[k].vertex_index] * shade if colour[3] > 0.5 else 0.0
 				layer.data[k].color = (*(c * (1.0 - d * (1.0 - s)) for c, s in zip(colour, SHADE)), colour[3])
 		data.color_attributes.active_color = layer
+		if scale != 1.0:
+			data.transform(Matrix.Scale(scale, 4))
 		obj = bpy.data.objects.new(self.name, data)
 		bpy.context.collection.objects.link(obj)
 		_only(obj)

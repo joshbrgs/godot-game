@@ -4,9 +4,9 @@ render_mode cull_disabled, specular_disabled;
 
 #include "growing.gdshaderinc"
 
-uniform vec3 foot_color : source_color = vec3(0.13, 0.17, 0.08);
-uniform vec3 tip_color : source_color = vec3(0.36, 0.42, 0.2);
-uniform vec3 dry_color : source_color = vec3(0.5, 0.44, 0.26);
+uniform vec3 foot_color : source_color = vec3(0.13, 0.28, 0.26);
+uniform vec3 tip_color : source_color = vec3(0.53, 0.72, 0.42);
+uniform vec3 dry_color : source_color = vec3(0.8, 0.72, 0.46);
 
 varying vec3 color;
 varying vec2 world_at;

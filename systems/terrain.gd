@@ -18,12 +18,12 @@ const DECK_LEVEL := -0.1
 enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP }
 
 const COLORS: Dictionary[Ground, Color] = {
-	Ground.GRASS: Color("56663f"),
-	Ground.ROAD: Color("8a7a5a"),
-	Ground.ROCK: Color("5d646b"),
-	Ground.SNOW: Color("bcc8d2"),
-	Ground.SAND: Color("8b8468"),
-	Ground.DEEP: Color("33454a"),
+	Ground.GRASS: Color("5c8f5c"),
+	Ground.ROAD: Color("a87f62"),
+	Ground.ROCK: Color("6f6d86"),
+	Ground.SNOW: Color("dfe6f5"),
+	Ground.SAND: Color("c9ac86"),
+	Ground.DEEP: Color("2f5566"),
 }
 const PAVED_COLOR := Color("9a968c")
 ## Between these heights grass gives way to snow.
@@ -325,7 +325,7 @@ func _prepare_ground() -> void:
 
 
 func _apply_settings() -> void:
-	material.set_shader_parameter(&"textured", Settings.textures > 0)
+	material.set_shader_parameter(&"textured", Settings.photographs > 0)
 
 
 ## Roads are drawn by the shader from two small pictures, so building one needs no new meshes.
@@ -356,7 +356,7 @@ func show_blight(picture: ImageTexture) -> void:
 	_blight_texture = picture
 	for plants in _described:
 		plants.set_shader_parameter(&"blighted", picture)
-	for each: ShaderMaterial in [material, preload("res://art/scenery.tres")]:
+	for each: ShaderMaterial in [material, preload("res://art/scenery.tres"), preload("res://art/stones.tres"), preload("res://art/crops.tres")]:
 		each.set_shader_parameter(&"blighted", picture)
 		each.set_shader_parameter(&"cells", float(_quads))
 		each.set_shader_parameter(&"cell_size", float(SPACING))

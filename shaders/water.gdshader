@@ -3,9 +3,9 @@ render_mode depth_draw_never;
 
 #include "fog.gdshaderinc"
 
-uniform vec3 shallow : source_color = vec3(0.27, 0.52, 0.53);
-uniform vec3 deep : source_color = vec3(0.10, 0.27, 0.38);
-uniform vec3 foam : source_color = vec3(0.86, 0.92, 0.93);
+uniform vec3 shallow : source_color = vec3(0.36, 0.72, 0.72);
+uniform vec3 deep : source_color = vec3(0.13, 0.33, 0.5);
+uniform vec3 foam : source_color = vec3(0.95, 0.98, 1.0);
 // Height of the ground, one pixel for each corner of a cell. Set by Terrain.
 uniform sampler2D heights : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;

@@ -28,7 +28,7 @@ func _ready() -> void:
 	_add("Smooth edges", Settings.SMOOTHING, &"smooth_edges")
 	_add("Shadows", OFF_ON, &"shadows")
 	_add("Effects", Settings.EFFECTS, &"effects")
-	_add("Textures", OFF_ON, &"textures")
+	_add("Ground and walls", ["Painted", "Photographed"], &"photographs")
 	_add("Plants and stones", OFF_ON, &"scenery")
 	_add("Woods in person", ["Simple", "Light", "Rich"], &"woods")
 	_list()

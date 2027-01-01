@@ -91,17 +91,18 @@ const MIST := 0.62
 const BEAMS := 0.16
 ## Metres to walk before trees further on are drawn in full.
 const WOODS_STEP := 4.0
-const DAY_SKY := Color("3f6ea6")
-const DAY_MIST := Color("8ea6bd")
-const DUSK_MIST := Color("c08a6a")
-const NIGHT_SKY := Color("060a16")
-const NIGHT_MIST := Color("121b2b")
-const DAY_CLOUDS: Array[Color] = [Color("f3f1ea"), Color("7f8d9e")]
-const DUSK_CLOUDS: Array[Color] = [Color("f0a878"), Color("5f5468")]
-const NIGHT_CLOUDS: Array[Color] = [Color("2b3850"), Color("0d1322")]
+const DAY_SKY := Color("3f7cc8")
+const DUSK_SKY := Color("4a3a80")
+const DAY_MIST := Color("a9cbe6")
+const DUSK_MIST := Color("f09a7a")
+const NIGHT_SKY := Color("0d1033")
+const NIGHT_MIST := Color("54509a")
+const DAY_CLOUDS: Array[Color] = [Color("fffaf0"), Color("a8bde0")]
+const DUSK_CLOUDS: Array[Color] = [Color("ffc08a"), Color("8a5a8e")]
+const NIGHT_CLOUDS: Array[Color] = [Color("4a4c8c"), Color("23265a")]
 ## The share of the sky that is covered, which comes and goes over the hours.
-const LEAST_CLOUDS := 0.4
-const MOST_CLOUDS := 0.62
+const LEAST_CLOUDS := 0.34
+const MOST_CLOUDS := 0.5
 
 ## Where each weapon is held, and how it is turned in degrees: at rest, drawn back, at the end of a blow, and
 ## raised to ward one off. The grip is at the origin and the rest points up.
@@ -1460,7 +1461,7 @@ func _match_weather() -> void:
 		_undergrowth.set_beams(BEAMS * (1.0 - dark * 0.8), DayNight.SUN.lerp(DayNight.MOON, dark).lerp(DayNight.LOW_SUN, low * 0.6))
 	var hours := _game.time_played / DayNight.DAY_LENGTH * 24.0
 	var cover := lerpf(LEAST_CLOUDS, MOST_CLOUDS, sin(hours * 0.37) * 0.5 + 0.5)
-	for parameter: Array in [[&"zenith", DAY_SKY.lerp(NIGHT_SKY, dark)], [&"horizon", mist], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
+	for parameter: Array in [[&"zenith", DAY_SKY.lerp(NIGHT_SKY, dark).lerp(DUSK_SKY, low * 0.8)], [&"horizon", mist], [&"to_sun", sun], [&"dark", dark], [&"cover", cover],
 			[&"lit", DAY_CLOUDS[0].lerp(NIGHT_CLOUDS[0], dark).lerp(DUSK_CLOUDS[0], low * 0.8)],
 			[&"shaded", DAY_CLOUDS[1].lerp(NIGHT_CLOUDS[1], dark).lerp(DUSK_CLOUDS[1], low * 0.7)],
 			[&"sun_color", DayNight.SUN.lerp(DayNight.MOON, dark).lerp(DayNight.LOW_SUN, low * 0.75)]]:

@@ -21,12 +21,15 @@ const SPARE := 16
 const BLOCK := 16
 const LIT := Color.WHITE
 const DIMMED := Color(0.62, 0.62, 0.62)
-const MODELS: Dictionary[Kind, Mesh] = {
-	Kind.PINE: preload("res://art/models/nature/pine.res"),
-	Kind.SPRUCE: preload("res://art/models/nature/spruce.res"),
-	Kind.BIRCH: preload("res://art/models/nature/birch.res"),
-	Kind.OAK: preload("res://art/models/nature/oak.res"),
-	Kind.DEAD: preload("res://art/models/nature/dead_tree.res"),
+## Models of the storybook look (see [StorybookModels]), each in three: as here up close, with "_far" further away, and
+## with "_above" a smaller one for the view from above.
+const MODELS: Dictionary[Kind, String] = {
+	Kind.PINE: "tree_snowy",
+	Kind.SPRUCE: "tree_spruce",
+	Kind.BIRCH: "tree_birch",
+	Kind.OAK: "tree_oak",
+	Kind.DEAD: "tree_dead",
+	Kind.PLUM: "tree_plum",
 }
 ## Above this only pines grow, with snow on them.
 const TREE_LINE := 2.4
@@ -34,14 +37,6 @@ const TREE_LINE := 2.4
 const DEAD_TREES := 23
 const MATERIAL := preload("res://art/tree.tres")
 
-## For first person: up close, and further away.
-const TALL_MODELS: Dictionary[Kind, Array] = {
-	Kind.PINE: ["spruce", "spruce_far"],
-	Kind.SPRUCE: ["pine", "pine_far"],
-	Kind.BIRCH: ["birch", "birch_far"],
-	Kind.OAK: ["oak", "oak_far"],
-	Kind.DEAD: ["dead_tree", "dead_tree_far"],
-}
 ## How far away they change, for each choice of [member Settings.woods].
 const CLOSE_BY: Array[float] = [0.0, 48.0, 80.0]
 const TALLEST := 16.0
@@ -55,7 +50,7 @@ const VISIBLE_RANGE := 260.0
 enum Model { SIMPLE, NEAR, FAR }
 enum Look { HIDDEN, DIMMED, LIT }
 ## Only for looks: the wood is the same.
-enum Kind { PINE, SPRUCE, BIRCH, OAK, DEAD }
+enum Kind { PINE, SPRUCE, BIRCH, OAK, DEAD, PLUM }
 
 
 class Block:
@@ -135,7 +130,7 @@ func _add_trees(block: Block, kind: Kind, count_of_them: int, area: AABB) -> voi
 	var trees := MultiMesh.new()
 	trees.transform_format = MultiMesh.TRANSFORM_3D
 	trees.use_colors = true
-	trees.mesh = _simple(kind)
+	trees.mesh = model_of(kind)
 	trees.instance_count = count_of_them
 	block.trees[kind] = trees
 	var visual := MultiMeshInstance3D.new()
@@ -187,16 +182,11 @@ func _change_model(block: Block, model: Model) -> void:
 		return
 	block.model = model
 	for kind in block.trees:
-		block.trees[kind].mesh = _mesh(kind, model)
+		block.trees[kind].mesh = model_of(kind, model)
 
 
-static func _mesh(kind: Kind, model: Model) -> Mesh:
-	return _simple(kind) if model == Model.SIMPLE else load("res://art/models/woods/%s.res" % TALL_MODELS[kind][model - 1])
-
-
-## With its material, since a tall one has several of its own.
-static func _simple(kind: Kind) -> Mesh:
-	var mesh := MODELS[kind]
+static func model_of(kind: Kind, model := Model.SIMPLE) -> Mesh:
+	var mesh := StorybookModels.mesh(MODELS[kind] + ["_above", "", "_far"][model])
 	mesh.surface_set_material(0, MATERIAL)
 	return mesh
 
@@ -211,7 +201,7 @@ func kind_of(cell: Vector2i) -> Kind:
 	if position_of(cell).y > TREE_LINE + luck / 101.0:
 		return Kind.PINE
 	var part := _mixture.get_noise_2d(cell.x, cell.y) + (luck / 101.0 - 0.5) * 0.22
-	return Kind.BIRCH if part > 0.17 else Kind.OAK if part < -0.2 else Kind.SPRUCE
+	return Kind.BIRCH if part > 0.25 else Kind.PLUM if part < -0.36 else Kind.OAK if part < -0.14 else Kind.SPRUCE
 
 
 func trees_near(at: Vector3, radius: float) -> int:
@@ -315,7 +305,7 @@ func _make_room(cell: Vector2i) -> void:
 		var side := BLOCK * PlacementSystem.CELL
 		var area := AABB(Vector3(key.x * side, position_of(cell).y - TALLEST, key.y * side), Vector3(side, TALLEST * 3.0, side))
 		_add_trees(block, kind, 0, area.grow(5.0))
-		block.trees[kind].mesh = _mesh(kind, block.model)
+		block.trees[kind].mesh = model_of(kind, block.model)
 	var trees := block.trees[kind]
 	var taken: Dictionary[int, bool] = {}
 	for other in block.indices:

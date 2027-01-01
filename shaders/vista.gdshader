@@ -35,7 +35,7 @@ void fragment() {
 	float patches = value_noise(at.xz * 0.05) * 0.6 + value_noise(at.xz * 0.3) * 0.4;
 	vec2 side = abs(up.x) > abs(up.z) ? at.zy : at.xy;
 	vec3 stone = texture(ground, vec3(mix(side, at.xz, step(0.8, up.y)) / 40.0, 2.0)).rgb * 2.0;
-	stone = pow(stone, vec3(linear));
+	stone = vec3(mix(0.85, 1.15, patches));
 	vec3 woods = grass_color * mix(0.35, 0.8, patches);
 	vec3 color = mix(grass_color * mix(0.8, 1.2, patches), woods, smoothstep(2.0, 9.0, at.y));
 	float rock = max(smoothstep(0.86, 0.72, up.y + (patches - 0.5) * 0.2), smoothstep(36.0, 60.0, at.y + patches * 20.0));
@@ -43,7 +43,7 @@ void fragment() {
 	float snow = smoothstep(78.0, 120.0, at.y + (patches - 0.5) * 70.0) * smoothstep(0.5, 0.68, up.y + (patches - 0.5) * 0.3);
 	color = mix(color, snow_color, snow);
 	vec3 facet = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), 0.5));
+	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), 0.9));
 	ALBEDO = color;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;

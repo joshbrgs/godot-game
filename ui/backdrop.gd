@@ -104,7 +104,7 @@ func _place(model: String, at: Vector3, degrees := 0.0) -> void:
 func _plant() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 3
-	var kinds: Array[Mesh] = [Forest.MODELS[Forest.Kind.SPRUCE], Forest.MODELS[Forest.Kind.PINE], Forest.MODELS[Forest.Kind.BIRCH]]
+	var kinds: Array[Mesh] = [Forest.model_of(Forest.Kind.SPRUCE), Forest.model_of(Forest.Kind.OAK), Forest.model_of(Forest.Kind.PLUM)]
 	for kind in kinds.size():
 		var trees := MultiMesh.new()
 		trees.transform_format = MultiMesh.TRANSFORM_3D

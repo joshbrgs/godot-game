@@ -33,7 +33,7 @@ uniform float wading_level = -1.0;
 
 // Made by tools/build_textures.gd. Grey in the middle, to multiply with the colours above; alpha is height.
 uniform sampler2DArray ground : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform bool textured = true;
+uniform bool textured = false;
 const float GRASS = 0.0;
 const float DIRT = 1.0;
 const float ROCK = 2.0;
@@ -124,7 +124,10 @@ void fragment() {
 	vec3 down = dFdy(at);
 	// Wide patches, and tufts up close.
 	float patches = value_noise(world * 0.09) * 0.6 + value_noise(world * 0.9) * 0.4;
-	float shade = mix(0.72, 1.28, patches);
+	// Painted, every facet has a shade of its own, as the models have.
+	vec2 corner = world / cell_size + cells * 0.5;
+	float facet_shade = hash(floor(corner) + step(fract(corner.x), fract(corner.y)) * 0.37);
+	float shade = textured ? mix(0.72, 1.28, patches) : mix(0.8, 1.16, patches) * mix(0.965, 1.035, facet_shade);
 	// Uneven edges.
 	float ragged = (value_noise(world * 1.7) - 0.5) * 0.45;
 
@@ -140,7 +143,9 @@ void fragment() {
 	if (sand < 1.0 && snow < 1.0 && rock < 1.0) {
 		color = picture(GRASS, world, across.xz, down.xz);
 		color.rgb *= grass_color * shade;
-		color.r *= mix(1.12, 0.92, value_noise(world * 0.05 + 40.0));
+		// From meadows in the sun to cool, mossy green.
+		float cool = value_noise(world * 0.05 + 40.0);
+		color.rgb *= textured ? vec3(mix(1.12, 0.92, cool), 1.0, 1.0) : mix(vec3(1.32, 1.1, 0.82), vec3(0.62, 0.86, 1.1), cool);
 	}
 	vec2 grid = world / cell_size + cells * 0.5;
 	float under_trees = texture(wooded, (grid + 0.5) / (cells + 1.0)).r * (1.0 - sand) * (1.0 - snow);
@@ -195,7 +200,7 @@ void fragment() {
 	}
 
 	vec3 facet = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), FACETS * (1.0 - tall)));
+	NORMAL = normalize(mix(NORMAL, facet * sign(dot(facet, NORMAL)), textured ? FACETS * (1.0 - tall) : mix(0.55, 0.7, rock)));
 	if (tall > 0.0 && textured) {
 		// What sticks out catches the light, close by.
 		vec3 beside = dFdx(VERTEX);
