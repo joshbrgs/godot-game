@@ -1,8 +1,8 @@
 class_name Kraken
 extends Node3D
 ## What keeps ships from sailing off the map. Along the edge of the sea the water is too deep for anybody's good: who stays
-## there is warned, and then something comes up around the ship and takes it down with everybody aboard. Boats that find
-## their own way keep out of it where they can; see [WaterSystem].
+## there is warned, and then something comes up around the ship and takes it down with everybody aboard. Those who only pass
+## through on their way to somewhere else are left alone.
 
 const INTERVAL := 10
 ## Seconds out there until the warning, and until it comes. Time in safe water counts back twice as fast.
@@ -74,7 +74,7 @@ func is_held(boat_id: int) -> bool:
 
 func _watch(boat: Unit, seconds: float) -> void:
 	var id := boat.entity_id
-	if not is_open_sea(boat.global_position):
+	if not is_open_sea(boat.global_position) or _is_passing(boat):
 		if _dared.has(id):
 			_dared[id] -= seconds * 2.0
 			if _dared[id] <= 0.0:
@@ -89,6 +89,11 @@ func _watch(boat: Unit, seconds: float) -> void:
 			Audio.play_at(&"creak", boat.global_position, 4.0)
 	if _dared[id] > COMES:
 		seize(boat)
+
+
+## Whether it was sent somewhere that isn't out there.
+func _is_passing(boat: Unit) -> bool:
+	return boat.led() == null and boat.order != null and (boat.order.state == &"Attack" or not is_open_sea(boat.order.position))
 
 
 func seize(boat: Unit) -> void:

@@ -43,21 +43,19 @@ func test_ships_that_sail_off_are_taken() -> void:
 	_check(game.kraken.grips.is_empty(), "it goes back down")
 
 
-func test_boats_keep_out_of_it_by_themselves() -> void:
+func test_who_only_passes_is_left_alone() -> void:
 	for shoal in game.water.shoals:
 		_check(not game.kraken.is_open_sea(shoal), "no fishing out there")
-	var inside := PackedVector3Array()
-	for cell: Vector2i in game.water._bodies:
-		var at := game.water._middle_of(cell)
-		if game.water.is_main_water(at) and not game.kraken.is_open_sea(at):
-			inside.append(at)
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 5
-	var through := 0
-	for i in 20:
-		var path := game.water.find_path(inside[dice.randi() % inside.size()], inside[dice.randi() % inside.size()])
-		through += int(Array(path).any(func(p: Vector3) -> bool: return game.kraken.is_open_sea(p)))
-	_check(through <= 2, "ways lead around it (%d of 20 don't)" % through)
+	var ferry := game.entities.spawn_unit(game.get_unit_data(&"ferry"), 0, _open_sea())
+	ferry.issue_order(UnitOrder.move(game.water.closest(Vector3.ZERO, game.water.main_body())))
+	ferry.mover.speed = 0.01
+	ferry.mover.max_speed = 0.01
+	await _ticks(150)
+	_check(game.kraken.is_open_sea(ferry.global_position) and game.kraken._dared.is_empty(), "on the way home")
+	ferry.issue_order(UnitOrder.move(_open_sea()))
+	ferry.clear_orders()
+	await _ticks(30)
+	_check(not game.kraken._dared.is_empty(), "but not who stays")
 
 
 func test_lairs_are_far_from_everybody() -> void:

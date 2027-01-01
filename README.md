@@ -540,7 +540,7 @@ somewhere do so whatever is there. `Refuge` sends them, for computer players as 
 ### The kraken
 
 The outermost part of the sea is too deep for anybody's good. A ship there gets a warning after a few seconds; if it stays for about ten more, the
-**kraken** comes up around it and takes it down with everybody aboard. Ships that find their own way go around that part where they can.
+**kraken** comes up around it and takes it down with everybody aboard. Ships that only pass through on their way to somewhere else are left alone.
 
 ## Factions
 
