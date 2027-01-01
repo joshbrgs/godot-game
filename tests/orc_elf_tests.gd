@@ -110,12 +110,15 @@ func test_woods_close_in_around_an_elder_tree() -> void:
 	_check(keep.title() == "Elder Tree" and game._place_finished(&"keep", 1, Vector3(-40, 0, 40)).title() == "Keep", keep.title())
 	var middle := keep.footprint.get_center()
 	var other := game._place_finished(&"keep", 1, Vector3(40, 0, 40))
-	var before := game.forest.count_near(middle, keep.build_radius() * ElderGroves.FROM)
+	var before := game.forest.count_near(middle, keep.build_radius() * ElderGroves.THICK_FROM)
+	var inside := game.forest.count_near(middle, keep.build_radius() * ElderGroves.FROM)
 	var all := game.forest.count()
 	await _ticks(300)
 	var grown := game.forest.count() - all
 	_check(grown >= 10, "%d new trees" % grown)
-	_check(game.forest.count_near(middle, keep.build_radius() * ElderGroves.FROM) <= before, "with room for a town")
+	_check(game.forest.count_near(middle, keep.build_radius() * ElderGroves.FROM) <= inside, "not on the doorstep")
+	var in_town := game.forest.count_near(middle, keep.build_radius() * ElderGroves.THICK_FROM) - before
+	_check(in_town > 0 and in_town < grown * 0.8, "a few of them between the houses, %d of %d" % [in_town, grown])
 	_check(game.groves._grown.has(keep.entity_id) and not game.groves._grown.has(other.entity_id), "only for Elves")
 	for block: Forest.Block in game.forest._blocks.values():
 		var seen: Dictionary[Array, bool] = {}

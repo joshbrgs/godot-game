@@ -22,13 +22,17 @@ from storybook_castle import FLAME, GOLD, HOLLOW, SIDES, banner, block, drum, fa
 from storybook_kit import TAU, Model
 
 SCALES = ("17687c", "6fe0cc")
-DUSK = ("2f4f8c", "86b4ee")
+FERN = ("2a6444", "93d086")
 IVORY = ("cdb890", "fff2d2")
 SHELL = ("dccba8", "fff8e6")
 ROOTS = ("a4906f", "d8c6a0")
 SILVERWOOD = ("8d7a68", "cdb99c")
 BARK = ("6a5048", "a5856a")
 VIOLET = ("4a3c7c", "8a78c8")
+LEAVES = ("2c6e48", "9ad878")
+BLOSSOM = ("c0709c", "ffc4dc")
+MOSS = ("3c7040", "98c864")
+LIVING = ("6a5446", "b49c78")
 BLOOMS = ("ff8fc0", "ffe08a", "c9a0ff", "ffffff", "8fe8ff")
 OUT = "art/models/storybook/elves"
 
@@ -47,6 +51,41 @@ def curl(m, at, way, size=0.4, thick=0.05, up=1.0):
 		path.append((p.x, p.y, p.z, thick * (1 - 0.45 * t)))
 	m.tube([(at[0], at[1], at[2], thick)] + path[::2], GOLD, sides=4, rings=12)
 	m.ball(thick * 1.5, path[-1][:3], GOLD, fine=1)
+
+
+def crown(m, balls, paint=LEAVES, thick=1.0):
+	"""Of leaves: a mass, and tufts all over it, lighter towards the top."""
+	m.clump([(*b[:3], b[3] * 0.9) for b in balls], paint, max(40, round(sum(b[3] ** 2 for b in balls) * 90 * thick)), rough=0.3)
+	for x, y, z, r in balls:
+		for i in range(round((5 + 15 * r) * thick)):
+			a, h = m.dice.uniform(0, TAU), m.dice.uniform(-0.55, 1.0)
+			w = math.sqrt(max(0.0, 1 - h * h))
+			size = r * m.dice.uniform(0.22, 0.36)
+			m.ball((size, size, size * 0.72), (x + math.cos(a) * w * r * 0.88, y + math.sin(a) * w * r * 0.88, z + h * r * 0.86), paint, fine=1, rough=0.5)
+
+
+def trunk(m, x, y, low, high, r, roots=7, spread=1.7, twist=0.8):
+	"""Alive: with roots that hold on to the ground, and ridges that wind up it."""
+	m.tube([(x, y, low - 0.3, r * 1.45), (x, y, low + r * 0.7, r * 1.08), (x + r * 0.06, y, (low + high) / 2, r * 0.96), (x, y, high, r * 1.06)], LIVING, sides=14, rings=12, rough=0.045, twist=twist)
+	for i in range(roots):
+		a = TAU * (i + 0.3) / roots
+		c, s = math.cos(a), math.sin(a)
+		m.tube([(x + c * r * 0.75, y + s * r * 0.75, low + r * 1.5, r * 0.26), (x + c * r * 1.15, y + s * r * 1.15, low + r * 0.45, r * 0.3), (x + math.cos(a + 0.2) * r * spread, y + math.sin(a + 0.2) * r * spread, low + 0.02, r * 0.2),
+			(x + math.cos(a + 0.35) * r * spread * 1.35, y + math.sin(a + 0.35) * r * spread * 1.35, low - 0.15, r * 0.07)], LIVING, sides=7, rings=7)
+		b = a + 0.5
+		m.tube([(x + math.cos(b + k * 0.28) * r * 1.0, y + math.sin(b + k * 0.28) * r * 1.0, low + 0.2 + (high - low - 0.3) * k / 5, r * 0.13) for k in range(6)], LIVING, sides=5, rings=10)
+
+
+def bough(m, start, end, r, ball, paint=LEAVES):
+	"""A branch that ends in a crown of leaves."""
+	s, e = Vector(start), Vector(end)
+	mid = s.lerp(e, 0.55) + Vector((0, 0, -0.12 * (e - s).length))
+	m.tube([(*s, r), (*mid, r * 0.72), (*e, r * 0.4)], LIVING, sides=7, rings=6)
+	crown(m, [(e.x, e.y, e.z + ball * 0.3, ball), (e.x + ball * 0.62, e.y + ball * 0.2, e.z + ball * 0.05, ball * 0.68), (e.x - ball * 0.6, e.y - ball * 0.15, e.z + ball * 0.12, ball * 0.7),
+		(e.x + ball * 0.05, e.y - ball * 0.6, e.z - ball * 0.02, ball * 0.62), (e.x, e.y + ball * 0.55, e.z + ball * 0.1, ball * 0.64)], paint)
+	# Something that shines hangs from it.
+	m.beam((e.x, e.y, e.z - ball * 0.3), (e.x, e.y, e.z - ball * 0.75), 0.02, GOLD, bevel=0)
+	m.lathe([(0.02, 0.0), (0.085, 0.1), (0.07, 0.2), (0.01, 0.3)], FLAME, sides=6, at=(e.x, e.y, e.z - ball * 0.75 - 0.28), glow=True)
 
 
 def spear(m, x, y, z, size=1.0):
@@ -115,6 +154,17 @@ def sweep(m, x0, x1, half, eaves, ridge, paint=SCALES, over=0.3, along_y=False, 
 				path = [(*over_it(end, v, side, 0.06), 0.06) for v in (0.0, 0.1, 0.25, 0.5, 0.75, 1.0)]
 				m.tube(path[::-1], GOLD, sides=5, rings=10)
 				curl(m, path[0][:3], turned(0, side, 0) - turned(0, 0, 0), 0.3, 0.05)
+	# Moss in patches, and a vine that has climbed over the eaves at one end.
+	for i in range(round(long * half * 1.3)):
+		u, v, s = m.dice.random(), m.dice.triangular(0.02, 0.9, 0.1), m.dice.choice((-1, 1))
+		m.ball((m.dice.uniform(0.12, 0.3), m.dice.uniform(0.12, 0.26), 0.09), over_it(u, v, s, 0.08), MOSS, fine=1, rough=0.4)
+	if half > 0.8:
+		k = m.dice.choice((0.06, 0.94))
+		for i in range(7):
+			p = over_it(k + 0.05 * math.sin(i * 1.7), i * 0.12, -1, 0.1)
+			m.ball((0.24 - 0.018 * i, 0.22 - 0.018 * i, 0.16), p, LEAVES, fine=1, rough=0.45)
+			if i % 2:
+				m.ball(0.06, p + Vector((0.05, -0.1, 0.13)), m.dice.choice(BLOOMS), fine=1)
 	m.tube([(*over_it(i / 6, 1.0, 1, 0.07), 0.085) for i in range(7)], GOLD, sides=6, rings=12)
 	for i in range(1, max(3, round(long / 0.5))):
 		p = over_it(i / max(3, round(long / 0.5)), 1.0, 1, 0.16)
@@ -189,10 +239,14 @@ def portal(m, put, u, sill, wide=1.0, tall=2.1, paint=VIOLET, steps=3, lamps=Tru
 		m.lathe([(1.0, -0.2), (1.02, 0.05), (0.97, 0.09)], SHELL, sides=16, at=at, stretch=(r, r * 0.85), dye="stone")
 
 
-def keepsafe(m, x, y, low, high, r, roof, paint=SCALES, windows=(), tip=1.0, wide=1.0, ribs=6, foot=True):
+def keepsafe(m, x, y, low, high, r, roof, paint=SCALES, windows=(), tip=1.0, wide=1.0, ribs=6, foot=True, living=False):
 	"""A slim round tower that widens under its roof. windows: (height, degrees from the front)."""
-	m.lathe([(r, low), (r - 0.03, high - 0.5), (r + 0.16, high - 0.1), (r + 0.18, high + 0.02)], ROOTS[1], sides=14, at=(x, y, 0), dye="stone")
-	stones(m, drum(x, y, r - 0.02), (-math.pi * r, math.pi * r), (low + (0.4 if foot else 0), high - 0.55), IVORY, long=0.62 * wide, tall=0.42, deep=0.05, moss=0.12 if low < 1 else 0)
+	if living:
+		foot = False
+		trunk(m, x, y, low, high - 0.1, r, 7 if low < 1 else 0)
+	else:
+		m.lathe([(r, low), (r - 0.03, high - 0.5), (r + 0.16, high - 0.1), (r + 0.18, high + 0.02)], ROOTS[1], sides=14, at=(x, y, 0), dye="stone")
+		stones(m, drum(x, y, r - 0.02), (-math.pi * r, math.pi * r), (low + (0.4 if foot else 0), high - 0.55), IVORY, long=0.62 * wide, tall=0.42, deep=0.05, moss=0.12 if low < 1 else 0)
 	if foot:
 		m.lathe([(r + 0.22, low - 0.3), (r + 0.14, low + 0.26), (r + 0.02, low + 0.5)], ROOTS, sides=14, at=(x, y, 0), rough=0.03, dye="stone")
 	for h, k in ((high - 0.56, 0.05), (high - 0.06, 0.2)):
@@ -224,7 +278,7 @@ def walls(m, x0, x1, y0, y1, z0, z1, sides=(0, 1, 2, 3), moss=0.12, skip=None):
 	for x, i in ((x0, 1), (x1, 0)):
 		for y in (y0, y1):
 			if i in sides:
-				m.tube([(x, y, z0 - 0.3, 0.2), (x, y, z0 + 0.5, 0.12), (x, y, z1, 0.1)], SHELL, sides=7, rings=4, dye="stone")
+				m.tube([(x, y - 0.06, z0 - 0.3, 0.26), (x, y, z0 + 0.5, 0.15), (x, y, z0 + (z1 - z0) * 0.6, 0.11), (x, y, z1, 0.14)], LIVING, sides=7, rings=6, rough=0.03, twist=0.6)
 	return found
 
 
@@ -284,7 +338,7 @@ def house(name, kind, joined):
 	lantern(m, put[2], 0.16 - middle, 1.35, 0.8)
 	eye(m, put[3], -0.7, 0.9, 0.5, 1.05)
 	eye(m, put[3], 0.7, 0.9, 0.5, 1.05)
-	roof = SCALES if kind == 1 else DUSK  # The same for a whole row.
+	roof = SCALES if kind == 1 else FERN  # The same for a whole row.
 	over = 0.22
 	sweep(m, x0 + (over if joined & 1 else 0), x1 - (over if joined & 2 else 0), half, eaves, ridge, roof, over, middle=mid, boards=(not joined & 1, not joined & 2))
 	for i, x, way in ((0, x1, 1), (1, x0, -1)):
@@ -297,9 +351,17 @@ def house(name, kind, joined):
 	# A turret at the corner, or a gable over the door further along the row.
 	if joined != 3:
 		x = 1.28 if joined != 2 else -1.28
-		keepsafe(m, x, -1.2, 0.0, eaves + 0.75, 0.56, 1.9, DUSK if roof is SCALES else SCALES, ((1.0, 0), (eaves - 0.75, 0)), 0.75, 0.8, 5)
+		keepsafe(m, x, -1.2, 0.0, eaves + 0.75, 0.56, 1.9, FERN if roof is SCALES else SCALES, ((1.0, 0), (eaves - 0.75, 0)), 0.75, 0.8, 5, living=True)
+		s = 1 if x > 0 else -1
+		bough(m, (x, -1.0, eaves * 0.8), (x + s * 0.85, -0.75, eaves + 0.35), 0.13, 0.52)
 	else:
 		eye(m, put[2], 0.95 - middle, 0.9, 0.55, 1.15)
+	# The tree that it was built against.
+	back = -0.9 if not joined & 1 else 0.3
+	trunk(m, back, y1 + 0.35, 0, ridge - 0.5, 0.3, 5)
+	paint = BLOSSOM if (kind * 2 + joined) % 3 == 0 else LEAVES
+	bough(m, (back, y1 + 0.35, ridge - 0.9), (back + 0.3, y1 + 0.1, ridge + 0.7), 0.2, 0.85, paint)
+	bough(m, (back, y1 + 0.35, ridge - 1.3), (back - 0.7, y1 + 0.6, ridge - 0.1), 0.15, 0.62, paint)
 	if kind == 2:
 		eye(m, put[2], -0.45 - middle, 2.55, 0.62, 1.1, balcony=True)
 		if joined == 3:
@@ -340,13 +402,14 @@ def keep(name, kind):
 			eye(m, side, y, 1.7, 0.56, 1.9)
 		for y in (-0.72, 0.72):
 			# Buttresses that bow out like roots.
-			m.tube([(*side(y, -0.1, 0.62), 0.24), (*side(y, 1.3, 0.34), 0.17), (*side(y, eaves - 0.7, 0.04), 0.12)], SHELL, sides=7, rings=7, dye="stone")
+			m.tube([(*side(y, -0.1, 0.62), 0.24), (*side(y, 1.3, 0.34), 0.17), (*side(y, eaves - 0.7, 0.04), 0.12)], LIVING, sides=7, rings=7, rough=0.03)
 			p = side(y, 1.5, 0.45)
 			m.lathe([(0.11, 0), (0.13, 0.08), (0.01, 0.5)], GOLD, sides=6, at=p)
 	# Towers in front, never quite the same.
 	for s in (-1, 1):
 		high = eaves + (0.7, 1.5, 2.2)[kind - 1] + (0.7 if s > 0 else 0.0)
-		keepsafe(m, s * 2.85, front + 0.2, 0.1, high, 0.74, 2.7 + 0.35 * kind, DUSK if s > 0 else SCALES, ((1.1, 0), (high - 2.0, 0), (high - 2.0, s * 90)), 1.0, ribs=6)
+		keepsafe(m, s * 2.85, front + 0.2, 0.1, high, 0.74, 2.7 + 0.35 * kind, FERN if s > 0 else SCALES, ((1.1, 0), (high - 2.0, 0), (high - 2.0, s * 90)), 1.0, ribs=6, living=True)
+		bough(m, (s * 3.3, front + 0.5, high - 2.4), (s * 3.55, front + 1.5, high - 0.9), 0.2, 0.72, BLOSSOM if s < 0 else LEAVES)
 		if kind > 1:
 			banner(m, face((s * 2.85, front + 0.2 - 0.76), (0, -1)), 0.0, high - 2.3, 0.56, 1.5, 0.1)
 			pennant(m, s * 2.85, front + 0.2, high + 3.7 + 0.35 * kind, 0.8, 25)
@@ -355,7 +418,12 @@ def keep(name, kind):
 	roof = (4.6, 5.8, 7.0)[kind - 1]
 	r = 1.3
 	x, y = 0.0, 2.3
-	keepsafe(m, x, y, 0.1, top, r, roof, SCALES, [(top - 1.9, a) for a in (0, 60, 120, 180, 240, 300)] + [(h, a) for h in ((2.2, 4.6) if kind == 1 else (2.2, 4.6, 7.4)) for a in (180, 130, 230)], 1.5, 1.2, 8)
+	keepsafe(m, x, y, 0.1, top, r, roof, SCALES, [(top - 1.9, a) for a in (0, 60, 120, 180, 240, 300)] + [(h, a) for h in ((2.2, 4.6) if kind == 1 else (2.2, 4.6, 7.4)) for a in (180, 130, 230)], 1.5, 1.2, 8, living=True)
+	# It is the Elder Tree: its boughs hold up the sky.
+	for i, (a, h, far, ball) in enumerate(((95, -1.3, 3.1, 1.6), (-95, -1.7, 3.2, 1.65), (150, -0.7, 2.7, 1.55), (-150, -1.2, 2.9, 1.6), (55, -2.6, 2.6, 1.15), (-58, -3.0, 2.7, 1.15), (180, -2.9, 2.7, 1.5), (112, -3.9, 3.0, 1.2), (-116, -4.3, 3.1, 1.25))[:5 + 2 * kind - (kind == 3) * 2]):
+		b = math.radians(a)
+		c, s = math.sin(b), -math.cos(b)
+		bough(m, (x + c * r * 0.8, y + s * r * 0.8, top + h - 0.9), (x + c * far, y + s * far, top + h + 0.5), 0.42, ball * (1 + 0.1 * kind))
 	if kind > 1:
 		out = (0, -1)
 		eye(m, face((x, y - r), out), 0, top - 3.9, 0.7, 1.3, balcony=True)
@@ -365,10 +433,10 @@ def keep(name, kind):
 		b = math.radians(a)
 		tx, ty = x + math.sin(b) * (r + 0.35), y - math.cos(b) * (r + 0.35)
 		m.lathe([(0.04, -1.3), (0.2, -0.95), (0.52, -0.1), (0.54, 0.0)], SHELL, sides=10, at=(tx, ty, h - 1.2), dye="stone")
-		keepsafe(m, tx, ty, h - 1.2, h + 0.5, 0.48, 1.9, DUSK, ((h - 0.9, a),), 0.7, 0.7, 5, foot=False)
+		keepsafe(m, tx, ty, h - 1.2, h + 0.5, 0.48, 1.9, FERN, ((h - 0.9, a),), 0.7, 0.7, 5, foot=False)
 	if kind == 3:
 		for s in (-1, 1):
-			keepsafe(m, s * 2.75, 2.75, 0.1, eaves + 1.6 + 0.6 * s, 0.7, 2.9, DUSK if s < 0 else SCALES, ((2.2, 180), (eaves - 0.2, 180), (2.2, s * 90)), 0.9)
+			keepsafe(m, s * 2.75, 2.75, 0.1, eaves + 1.6 + 0.6 * s, 0.7, 2.9, FERN if s < 0 else SCALES, ((2.2, 180), (eaves - 0.2, 180), (2.2, s * 90)), 0.9)
 	else:
 		silver_tree(m, -3.05, 2.9, 2.6, 0.8)
 		if kind == 1:
@@ -400,15 +468,18 @@ def heart(name, kind):
 	up = 0.0 if kind == 1 else 1.5
 	# The first roof, a ring of windows, and the second.
 	spire(m, x, y, eaves, r + 0.55, 2.5, SCALES, 18, 0.01, 9)
-	m.lathe([(0.92, 0.0), (0.9, 1.5 + up)], ROOTS[1], sides=12, at=(x, y, eaves + 0.75), dye="stone")
-	stones(m, drum(x, y, 0.9), (-math.pi * 0.9, math.pi * 0.9), (eaves + 0.9, eaves + 2.25 + up), IVORY, tall=0.36, long=0.5)
+	trunk(m, x, y, eaves + 0.5, eaves + 2.25 + up, 0.88, 0)
+	for i in range(5):
+		a = TAU * (i + 0.15) / 5
+		c, s = math.cos(a), math.sin(a)
+		bough(m, (x + c * 0.7, y + s * 0.7, eaves + 1.4 + up * 0.6), (x + c * 1.85, y + s * 1.85, eaves + 1.9 + up + 0.25 * (i % 2)), 0.2, 0.72 + 0.1 * kind)
 	for a in range(0, 360, 60):
 		b = math.radians(a)
 		out = (math.sin(b), -math.cos(b))
 		eye(m, face((x + out[0] * 0.92, y + out[1] * 0.92), out), 0, eaves + 1.2 + up, 0.4, 0.9)
-	spire(m, x, y, eaves + 2.2 + up, 1.35, 2.5 + 0.3 * kind, DUSK, 12, 1.0, 6)
+	spire(m, x, y, eaves + 2.2 + up, 1.35, 2.5 + 0.3 * kind, FERN, 12, 1.0, 6)
 	pennant(m, x, y, eaves + 5.9 + up * 1.2, 0.8)
-	keepsafe(m, 1.75, -0.35, 0.0, 3.5 + up, 0.58, 2.0, DUSK, ((1.2, 20), (2.4 + up, 20)), 0.8, 0.8, 5)
+	keepsafe(m, 1.75, -0.35, 0.0, 3.5 + up, 0.58, 2.0, FERN, ((1.2, 20), (2.4 + up, 20)), 0.8, 0.8, 5)
 	silver_tree(m, 2.3, 2.1, 2.5, 0.72, ("c070a0", "ffc8e0"))
 	silver_tree(m, -2.5, -1.6, 1.9, 0.5)
 	# A little pool.
@@ -461,7 +532,7 @@ def watchtower(name, kind):
 		if i % 2:
 			m.tube([(c * 0.94, s * 0.94, floor + 0.7, 0.05), (c * 0.98, s * 0.98, floor + 1.3, 0.045), (c * 0.86, s * 0.86, floor + 1.95, 0.06)], SHELL, sides=6, rings=5)
 	m.tube([(math.cos(TAU * i / 16) * 0.98, math.sin(TAU * i / 16) * 0.98, floor + 0.74, 0.045) for i in range(17)], GOLD, sides=5, rings=24)
-	spire(m, 0, 0, floor + 1.9, 0.98, 2.0, SCALES if kind == 1 else DUSK, 12, 0.7, 6)
+	spire(m, 0, 0, floor + 1.9, 0.98, 2.0, SCALES if kind == 1 else FERN, 12, 0.7, 6)
 	m.lathe([(0.1, 0.0), (0.14, 0.14), (0.1, 0.28)], FLAME, sides=6, at=(0, 0, floor + 1.35), glow=True)
 	m.beam((0, 0, floor + 1.6), (0, 0, floor + 2.3), 0.03, GOLD, bevel=0)
 	bed(m, 0.8, -0.65, 0.2, 4)
@@ -482,7 +553,7 @@ def shrine(name, kind):
 	for i in range(n):
 		a = TAU * (i + 0.5) / n
 		c, s = math.cos(a), math.sin(a)
-		m.tube([(c * 1.2, s * 1.2, 0.4, 0.17), (c * 1.12, s * 1.12, 0.9, 0.09), (c * 1.14, s * 1.14, high - 0.5, 0.08), (c * 1.0, s * 1.0, high + 0.1, 0.13)], SHELL, sides=7, rings=8, dye="stone")
+		m.tube([(c * 1.2, s * 1.2, 0.4, 0.17), (c * 1.12, s * 1.12, 0.9, 0.09), (c * 1.14, s * 1.14, high - 0.5, 0.09), (c * 1.0, s * 1.0, high + 0.1, 0.13)], LIVING, sides=7, rings=8, twist=0.8)
 		m.lathe([(0.12, -0.05), (0.16, 0.0), (0.12, 0.05)], GOLD, sides=8, at=(c * 1.12, s * 1.12, 0.95))
 		b = a + TAU / n
 		arch_ = []
@@ -492,7 +563,10 @@ def shrine(name, kind):
 			arch_.append((math.cos(e) * 1.12, math.sin(e) * 1.12, high - 0.55 + 0.62 * (1 - abs(2 * t - 1) ** 1.6), 0.05))
 		m.tube(arch_, SHELL, sides=5, rings=10, dye="stone")
 	m.lathe([(1.2, 0.0), (1.28, 0.08), (1.2, 0.16)], GOLD, sides=18, at=(0, 0, high))
-	spire(m, 0, 0, high + 0.12, 1.6, 2.1 if kind == 1 else 2.8, SCALES if kind == 1 else DUSK, 16, 0.9, 6)
+	spire(m, 0, 0, high + 0.12, 1.6, 2.1 if kind == 1 else 2.8, SCALES if kind == 1 else FERN, 16, 0.9, 6)
+	for i in range(n):
+		a = TAU * (i + 0.5) / n
+		crown(m, [(math.cos(a) * 1.3, math.sin(a) * 1.3, high + 0.32, 0.36), (math.cos(a + 0.35) * 1.36, math.sin(a + 0.35) * 1.36, high + 0.22, 0.26)], BLOSSOM if i % 3 == 0 else LEAVES, 1.6)
 	m.lathe([(0.42, 0.4), (0.3, 0.62), (0.24, 0.9), (0.36, 1.0)], SHELL, sides=10, dye="stone")
 	m.lathe([(0.02, 1.02), (0.24, 1.38), (0.2, 1.7), (0.01, 2.05)], "f6c83c", sides=6, glow=True)
 	for i in range(5):
@@ -509,7 +583,7 @@ def shrine(name, kind):
 def camp(name):
 	"""Tents like upturned flowers around a fire."""
 	m = Model(name, 590)
-	for x, y, r, paint in ((-1.1, 0.75, 1.0, SCALES), (1.15, 0.85, 0.9, DUSK)):
+	for x, y, r, paint in ((-1.1, 0.75, 1.0, SCALES), (1.15, 0.85, 0.9, FERN)):
 		n = 8
 		mesh = bmesh.new()
 		rings = []
@@ -555,7 +629,7 @@ def in_their_way(build):
 			part.STONE, part.PALE, part.FOOT, part.WOOD = IVORY, SHELL, ROOTS, SILVERWOOD
 		village.TIMBER, village.PLASTER, village.CREAM, village.TEAL, village.RED = SILVERWOOD, IVORY, IVORY, ("1d5a78", "3fa0b4"), VIOLET
 		village.TILES = village.ROSE = castle.TILES = SCALES
-		village.PLUM = village.MOSSY = DUSK
+		village.PLUM = village.MOSSY = FERN
 		village.door = lambda m, put, u, sill, wide=0.86, tall=1.75, paint=VIOLET, around=None, steps=1: portal(m, put, u, sill, wide, tall, paint, steps, False)
 		village.pane = lambda m, put, u, h, wide=0.62, tall=0.72, shutters=None, box=False: eye(m, put, u, h - 0.04, min(wide, 0.8) * 0.85, tall * 1.12)
 		village.VILLAGE = FOLDER
