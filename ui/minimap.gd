@@ -80,6 +80,9 @@ func _draw_dots() -> void:
 	for delve in game.delves.delves:
 		if delve.model.visible:
 			_dot(delve.position, 4.0, Color("ff8a5c") if delve.emptied == INF else Color("8a6a5c"))
+	for beast in game.beasts.all:
+		if beast.model.visible:
+			_dot(beast.lair, 4.0, Color("d8503c") if beast.unit_id else Color("6a5048"))
 	for fallen in game.burials.lying:
 		if fallen.is_seen():
 			_cross(fallen.position, game.get_player_color(fallen.owner_id).lightened(0.5))

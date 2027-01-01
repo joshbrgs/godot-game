@@ -511,6 +511,37 @@ village under it, a crypt, graves, dead trees, and mist that doesn't lift by day
 `DarkLands` keeps them, `MapPlan` finds the room for them, and a new match can go without (`MatchSettings.gloom`). Everything there is made by
 `art/blender/storybook_gloom.py`, and the inside of the castle by `storybook_rooms.py`.
 
+## Monsters of the deep woods
+
+Where the woods are thickest, far from where anybody starts, something old has its **lair** under rocks and roots. A map has one for every 256 metres
+that the land is wide, each of another kind. A lair shows as a red dot on the map once you have found it.
+
+| | Out | Habit | Hardly feels | Can't stand |
+|---|---|---|---|---|
+| **Mossback** | By day | Among trees its hide averts nearly half of everything more, and mends | Arrows | Spells, and open ground |
+| **Hollow Hart** | At night | Calls two wolves, frightens soldiers, and is back in its lair when it is losing, once a night | Arrows | Heavy blows, and daylight, when it can't do any of that |
+| **Fenwyrm** | From late afternoon to morning | Spits from nine metres away, which slows people down; its wounds close unless there are new ones | Spells and heavy blows | Arrows |
+
+- Outside its hours a beast sleeps, until somebody comes within eight metres or hurts it. It doesn't go far from its lair.
+- From the second night on it comes for workers who are too close.
+- Six squads of the right kind can kill one; six of the wrong kind can't. Fighting it tells you which are which, and so do the [notice boards](#notice-boards),
+  which pay 450 gold for it and mark the lair.
+- Whoever kills it finds its hoard, which often has a weapon with a name in it, and keeps a **trophy** for the rest of the match: 8% more health
+  for the army, 6% more speed, or 12% more damage for archers.
+
+`Beasts` keeps them. Trophies are `Technology` resources that no building teaches.
+
+### Workers in danger
+
+Workers can't fight. When an enemy who can comes within eleven metres, they drop their work and run to the nearest tavern, home, village or keep, and
+stay inside until it is quiet both there and where they work. Then they go on with what they were doing. Whoever is caught on the way is caught. Workers who were told to walk
+somewhere do so whatever is there. `Refuge` sends them, for computer players as well.
+
+### The kraken
+
+The outermost part of the sea is too deep for anybody's good. A ship there gets a warning after a few seconds; if it stays for about ten more, the
+**kraken** comes up around it and takes it down with everybody aboard. Ships that find their own way go around that part where they can.
+
 ## Factions
 
 Choose yours under New match; opponents get different ones as long as there are any left.

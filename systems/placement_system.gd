@@ -258,7 +258,7 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 		return Result.UNEXPLORED
 	if _occupied.has(cell) and _occupied[cell] != ignoring:
 		return Result.OCCUPIED
-	if _game.digs.covers(area) or _game.delves.covers(area):
+	if _game.digs.covers(area) or _game.delves.covers(area) or _game.beasts.covers(area):
 		return Result.OCCUPIED
 	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL or _game.terrain.is_brook(cell):
 		return Result.WATER

@@ -59,6 +59,8 @@ func can_see(player_id: int, point: Vector3) -> bool:
 
 ## False for those who hide, too.
 func can_see_unit(player_id: int, unit: Unit) -> bool:
+	if unit.sheltered:
+		return false # Not even to their own: they are inside.
 	return unit.owner_id == player_id or not unit.is_hidden() and can_see(player_id, unit.global_position) \
 			and (not unit.sneaking or _game.combat.is_noticed(unit, player_id))
 

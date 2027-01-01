@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 3
+amount = 0.06
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("1")
+id = &"hollow_hart_trophy"
+display_name = "Hollow Hart's crown"
+description = "the army walks 6% faster"
+shared = true
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

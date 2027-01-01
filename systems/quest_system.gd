@@ -18,6 +18,8 @@ const STAYS := 2.5
 ## How close to a board one has to be in person to read it, in metres.
 const READING := 9.0
 const LESSON := 30.0
+## For one of the [Beasts].
+const BOUNTY := 450
 ## What can be hunted, with the gold for each and how many at first. The first ones come first.
 const PREY: Dictionary[StringName, Vector2i] = {&"wolf": Vector2i(9, 8), &"bandit": Vector2i(11, 8), &"goblin": Vector2i(10, 8), &"troll": Vector2i(70, 2)}
 const SUPPLIES: Dictionary[StringName, Vector2i] = {&"food": Vector2i(150, 90), &"wood": Vector2i(150, 80), &"ore": Vector2i(100, 95)}
@@ -147,6 +149,8 @@ func title_of(quest: Quest) -> String:
 			return "Free the %s" % _game.get_building_data(quest.what).display_name.to_lower()
 		Quest.Kind.DELVE:
 			return "Clear %s" % _game.delves.get_delve(quest.target).title()
+		Quest.Kind.SLAY:
+			return "Slay the %s" % _game.get_unit_data(quest.what).display_name
 	return "Wanted: %s" % quest.what
 
 
@@ -158,6 +162,8 @@ func text_of(quest: Quest) -> String:
 			return "It used to be ours. Drive out whoever sits there now, and keep it in better hands."
 		Quest.Kind.DELVE:
 			return "My brother went in with a lantern and a rope. Go in yourself, down to the last chamber."
+		Quest.Kind.SLAY:
+			return Beasts.RUMOURS[_game.beasts.all[quest.target].kind]
 	return ERRANDS.get(quest.what, "")
 
 
@@ -233,7 +239,7 @@ func _think_of(player_id: int, board: Building) -> Quest:
 	var others: Array = pinned(player_id) + taken(player_id)
 	# They ask more of somebody who has done a lot for them, and pay more for it.
 	var harder := 1.0 + minf(_finished * 0.12, 1.5)
-	var kinds: Array[Quest.Kind] = [Quest.Kind.HUNT, Quest.Kind.SUPPLY, Quest.Kind.FREE, Quest.Kind.DELVE]
+	var kinds: Array[Quest.Kind] = [Quest.Kind.HUNT, Quest.Kind.SUPPLY, Quest.Kind.FREE, Quest.Kind.DELVE, Quest.Kind.SLAY]
 	for attempt in kinds.size():
 		var kind: Quest.Kind = kinds.pop_at(_random.randi() % kinds.size())
 		quest.kind = kind
@@ -267,6 +273,18 @@ func _think_of(player_id: int, board: Building) -> Quest:
 				quest.target = _game.delves.id_of(closest)
 				quest.position = closest.position
 				quest.gold = 150 + 100 * closest.level
+			Quest.Kind.SLAY:
+				var nearest := -1
+				for i in _game.beasts.all.size():
+					var beast := _game.beasts.all[i]
+					if beast.unit_id and not _is_asked_for(others, kind, i) and (nearest < 0 or board.distance_to(beast.lair) < board.distance_to(_game.beasts.all[nearest].lair)):
+						nearest = i
+				if nearest < 0:
+					continue
+				quest.target = nearest
+				quest.what = Beasts.IDS[_game.beasts.all[nearest].kind]
+				quest.position = _game.beasts.all[nearest].lair
+				quest.gold = BOUNTY
 		if not others.any(func(q: Quest) -> bool: 
 				return q.kind == quest.kind and (kind == Quest.Kind.SUPPLY or (q.what == quest.what and q.target == quest.target))):
 			return quest
@@ -293,6 +311,8 @@ static func _round(amount: float) -> int:
 func _is_open(_player_id: int, quest: Quest) -> bool:
 	if quest.kind == Quest.Kind.DELVE:
 		return _game.delves.get_delve(quest.target).emptied == INF
+	if quest.kind == Quest.Kind.SLAY:
+		return _game.beasts.all[quest.target].unit_id != 0
 	var place := _place_of(quest)
 	return place != null and place.owner_id == _game.neutral
 
@@ -309,7 +329,7 @@ func _look_after(player_id: int, quest: Quest) -> void:
 	if not quest.has_place() or _is_open(player_id, quest):
 		return
 	var place := _place_of(quest) if quest.kind == Quest.Kind.FREE else null
-	var is_done := place.owner_id == player_id if place else quest.kind == Quest.Kind.DELVE and player_id in _game.delves.get_delve(quest.target).known
+	var is_done := place.owner_id == player_id if place else _game.beasts.all[quest.target].slain_by == player_id if quest.kind == Quest.Kind.SLAY else quest.kind == Quest.Kind.DELVE and player_id in _game.delves.get_delve(quest.target).known
 	if is_done:
 		_finish(player_id, quest)
 		return

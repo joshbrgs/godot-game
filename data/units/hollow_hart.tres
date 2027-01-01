@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/hollow_hart.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/hollow_hart.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Resource" path="res://data/loot/beast_hoard.tres" id="hoard"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 34.0
+kind = 0
+cooldown = 1.2
+reach = 1.1
+multipliers = Dictionary[int, float]({})
+launch_sound = &"swing"
+hit_sound = &"blade"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 700
+
+[resource]
+script = ExtResource("1")
+id = &"hollow_hart"
+has_nothing = true
+fearless = true
+display_name = "Hollow Hart"
+description = "A stag that died and was not told. Arrows pass between its ribs; hammers break them. It calls wolves, and fades home when it is losing, unless it is day."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+soldiers = 1
+body_mesh = ExtResource("model")
+averts = Dictionary[int, float]({0: 0.2, 1: 0.85, 2: 0.3, 3: -0.6})
+loot = ExtResource("hoard")
+speed = 7.2
+max_health = 560.0
+armor = 0
+radius = 0.9
+soldier_scale = 1.25
+sight = 14.0
+vision = 18.0
+attack = SubResource("attack")
+cost = SubResource("cost")

@@ -23,6 +23,9 @@ const COAST_STEP := 10.0
 const COASTS := 12
 const FISH_SHOWN := 5
 const SHOW_INTERVAL := 30
+## The outermost share of the sea around the land belongs to the [Kraken]. Boats rather go so many times as far than through.
+const OPEN_SEA := 0.3
+const DREADED := 15.0
 const NEIGHBOURS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 var shoals := PackedVector3Array()
@@ -65,6 +68,8 @@ func setup(game: Match) -> void:
 		if free[i]:
 			var cell := Vector2i(i % side, i / side) - Vector2i.ONE * (side / 2)
 			_grid.set_point_solid(cell, false)
+			if is_open_sea(_middle_of(cell)):
+				_grid.set_point_weight_scale(cell, DREADED)
 			_bodies[cell] = 0
 	_label(_bodies)
 	if is_split():
@@ -78,6 +83,14 @@ func exists() -> bool:
 
 func is_sailable(point: Vector3) -> bool:
 	return _bodies.has(_cell_of(point))
+
+
+## Out at the edge of the world.
+func is_open_sea(point: Vector3) -> bool:
+	if not _game.terrain.has_coast():
+		return false
+	var land := Coast.margin_of(_game.plan.land_size)
+	return not _game.terrain.bounds().grow(-land * OPEN_SEA).has_point(_flat(point))
 
 
 ## Which water that is, or 0 for land.
@@ -135,7 +148,7 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var at := 0
 	while at < points.size() - 1:
 		var next := at + 1
-		while next + 1 < points.size() and _is_open(points[at], points[next + 1]):
+		while next + 1 < points.size() and _is_open(points[at], points[next + 1]) and not (is_open_sea(points[next + 1]) and not is_open_sea(points[at])):
 			next += 1
 		path.append(points[next])
 		at = next
@@ -303,7 +316,7 @@ func _add_shoals() -> void:
 	for attempt in cells.size() / 2:
 		var cell: Vector2i = cells[random.randi() % cells.size()]
 		var at := _middle_of(cell)
-		if NEIGHBOURS.all(func(step: Vector2i) -> bool: return _bodies.has(cell + step)) and not Array(shoals).any(
+		if NEIGHBOURS.all(func(step: Vector2i) -> bool: return _bodies.has(cell + step)) and not is_open_sea(at) and not Array(shoals).any(
 				func(other: Vector3) -> bool: return other.distance_to(at) < SHOAL_SPACING):
 			shoals.append(at)
 	_fish.multimesh = MultiMesh.new()

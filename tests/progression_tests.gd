@@ -167,6 +167,9 @@ func test_technologies_are_sound() -> void:
 	for technology in research.technologies:
 		_check(not seen.has(technology.id), "%s is there once" % technology.id)
 		seen[technology.id] = true
+		if Beasts.IDS.any(func(id: StringName) -> bool: return technology.id == StringName("%s_trophy" % id)):
+			_check(technology.building == &"" and not technology.effects.is_empty(), "%s is taught nowhere" % technology.id)
+			continue
 		_check(kinds.has(technology.building), "%s has a building" % technology.id)
 		_check(technology.tier <= kinds[technology.building].upgrades.size() + 1, "%s has a tier" % technology.id)
 		_check(technology.cover > 0.0 or technology.is_gate or technology.attack != null or technology.trains != null or technology.ability != null or not technology.effects.is_empty(), "%s does something" % technology.id)

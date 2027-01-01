@@ -27,7 +27,7 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 ## Asked for, in this order
 
-1. **Remodelling**: ~~siege engines and wagons, horses, riders and animals, effigies~~ (done), then the interiors and the chests in them.
+1. ~~**Remodelling**: siege engines and wagons, horses, riders and animals, effigies, the interiors and the chests in them~~, done.
 2. ~~**The dark lands and the nights**~~, done; [what is left of them](#the-dark-lands-to-build).
 3. ~~**The fallen lie as they fell**~~, done: searched in person, or handed out with the battle, with arms, food and supplies as well as gold.
    The cemetery is a building of its own.
@@ -41,13 +41,12 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 ## The dark lands, to build
 
-The castles, their villages and the nights are [done](README.md#the-dark-lands). Still to come:
+The castles, their villages and the nights are [done](README.md#the-dark-lands), and so are the
+[monsters of the deep woods](README.md#monsters-of-the-deep-woods), [workers who run from danger](README.md#workers-in-danger) and the
+[kraken](README.md#the-kraken). Still to come:
 
-- **Monsters of the deep woods**: single, strong beasts with a lair, each with habits, a weakness to find out and a trophy. They
-  are what the notice boards pay for.
-- **Workers in danger**: builders, farmers and woodcutters can be attacked and killed by whatever roams, and flee to the nearest
-  tavern or keep if they can.
-- **A kraken**: ships that sail for the open sea beyond the map are warned, and then pulled under.
+- **More monsters**, and a place in the hall for their trophies.
+- **A way to drive the kraken off**, for warships that are brave enough.
 
 ## Battles, to build
 

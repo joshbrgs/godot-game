@@ -308,7 +308,219 @@ def guardian(name):
 	m.finish(FOLDER["beasts"], reach=0.7, angle=35)
 
 
+# The deep woods and the deep sea -----------------------------------------------------------------------------------------
+def mossed(low, high, moss=("4c7838", "98c850"), z0=0.4, z1=2.2, share=0.85):
+	"""A hide that the woods have grown over, from above."""
+	def paint(middle, normal):
+		patch = 0.5 + 0.5 * math.sin(middle.x * 7.1 + 1.3) * math.cos(middle.y * 5.3)
+		colour = mix(rgb(low), rgb(high), (middle.z - z0) / (z1 - z0))
+		green = mix(rgb(moss[0]), rgb(moss[1]), rise(0.3, 1.0, normal.z))
+		return mix(colour, green, rise(0.25, 0.65, normal.z * 0.8 + patch * 0.25) * share)
+	return paint
+
+
+def mossback(name):
+	"""As big as a hut, and older than the trees around it. It has slept for so long that a sapling grows on it."""
+	m = Model(name, 990)
+	skin = mossed("3c2c2e", "7c5c48")
+	legs(m, 0.95, 0.78, -0.72, 0.5, 0.2, ("33262a", "6e5244"), ("2c2228", "4c3c40"), paws=True, bend=0.1)
+	for x, y, part in ((-0.5, 0.78, "LEG_A"), (0.5, 0.78, "LEG_B"), (-0.5, -0.72, "LEG_B"), (0.5, -0.72, "LEG_A")):
+		m.moving(part, 0.95, y, 0.6)
+		for i in (-1, 0, 1):
+			m.tube([(x + i * 0.11, y + 0.3, 0.13, 0.045), (x + i * 0.13, y + 0.46, 0.12, 0.035), (x + i * 0.13, y + 0.56, 0.01, 0.003)], BONE, sides=5, rings=3)
+	m.moving()
+	m.clump([(0, -0.85, 1.2, 0.58), (0, -0.35, 1.32, 0.66), (0, 0.2, 1.48, 0.74), (0, 0.66, 1.5, 0.66), (0, 0.98, 1.36, 0.5)], skin, 620, voxel=0.1, rough=0.09, grain=3)
+	m.clump([(0, 1.1, 1.38, 0.43), (0, 1.38, 1.28, 0.34), (0, 1.62, 1.16, 0.25), (0, 1.78, 1.12, 0.19)], skin, 260, voxel=0.07, rough=0.03)
+	m.ball((0.11, 0.08, 0.08), (0, 1.97, 1.2), DARKNESS, fine=1)
+	# The lower jaw, and what is in it.
+	m.clump([(0, 1.4, 1.02, 0.2), (0, 1.66, 0.94, 0.14)], ("33262a", "5c4440"), 90, voxel=0.06, rough=0.0)
+	for s in (-1, 1):
+		m.tube([(s * 0.13, 1.76, 0.96, 0.045), (s * 0.19, 1.84, 1.12, 0.035), (s * 0.17, 1.86, 1.3, 0.004)], BONE, sides=6, rings=4)
+		m.tube([(s * 0.22, 1.55, 0.98, 0.035), (s * 0.27, 1.58, 1.16, 0.003)], BONE, sides=5, rings=2)
+		# Roots for antlers.
+		m.tube([(s * 0.24, 1.12, 1.7, 0.1), (s * 0.5, 1.1, 1.98, 0.08), (s * 0.78, 1.22, 2.12, 0.06), (s * 0.98, 1.46, 2.34, 0.01)], ("4a3430", "9a7454"), sides=6, rings=8, rough=0.1)
+		m.tube([(s * 0.52, 1.1, 2.0, 0.06), (s * 0.56, 0.96, 2.3, 0.045), (s * 0.74, 0.9, 2.56, 0.006)], ("4a3430", "9a7454"), sides=5, rings=5, rough=0.1)
+		m.tube([(s * 0.78, 1.22, 2.12, 0.045), (s * 1.0, 1.1, 2.32, 0.03), (s * 1.08, 1.06, 2.5, 0.004)], ("4a3430", "9a7454"), sides=5, rings=4, rough=0.1)
+		m.ball((0.13, 0.13, 0.1), (s * 0.99, 1.44, 2.36), ("4c8848", "b0dc70"), fine=2, rough=0.4, grain=2.5)
+	eyes(m, 0.235, 1.46, 1.45, 0.055, "ffcf4a", True)
+	# Plates of stone down the back, toadstools, and the sapling.
+	for i in range(6):
+		y = 0.75 - 0.3 * i
+		z = 2.12 - 0.045 * i * i * 0.6
+		for s in (-1, 1):
+			m.ball((0.2, 0.17, 0.2), (s * (0.3 + 0.04 * (i % 2)), y, z - 0.1), ("6a6a7c", "b8b8bc"), fine=1, rough=0.35, grain=2)
+	for x, y, z, r in ((0.55, -0.15, 1.72, 0.12), (0.62, 0.05, 1.66, 0.09), (-0.52, 0.45, 1.98, 0.11), (-0.5, -0.75, 1.52, 0.13)):
+		m.lathe([(0.035, -0.1), (0.03, 0.12)], ("e8dcc8", "fffaf0"), sides=6, at=(x, y, z))
+		m.lathe([(r, 0.0), (r * 0.75, r * 0.55), (0.01, r * 0.85)], ("b83a3c", "f0705c"), sides=8, at=(x, y, z + 0.1))
+	m.tube([(0.05, -0.5, 1.8, 0.07), (0.0, -0.55, 2.2, 0.05), (0.08, -0.52, 2.6, 0.03)], ("6a4630", "a9774c"), sides=6, rings=5)
+	m.clump([(0.08, -0.52, 2.75, 0.34), (-0.18, -0.6, 2.6, 0.24), (0.3, -0.42, 2.6, 0.22), (0.1, -0.5, 3.02, 0.2)], ("3c7844", "a4d85c"), 150, voxel=0.08, rough=0.12, grain=3)
+	for i in range(7):
+		a = TAU * i / 7
+		m.tube([(math.cos(a) * 0.5, 0.3 + math.sin(a) * 0.9, 1.05, 0.05), (math.cos(a) * 0.56, 0.3 + math.sin(a) * 0.95, 0.62 + 0.1 * (i % 3), 0.005)], ("5c8840", "9cc858"), sides=4, rings=3)
+	m.ball((0.16, 0.14, 0.14), (0, -1.38, 1.3), skin, fine=2)
+	m.finish(FOLDER["beasts"], reach=0.8, angle=38)
+
+
+def hollow_hart(name):
+	"""A stag that died in the woods and was not told. Something green burns between its ribs."""
+	m = Model(name, 991)
+	glow = "7cffb0"
+	hide = coat("2c3038", "6c7480", "4c5460", 1.0, 2.0, "20242c")
+	legs(m, 1.25, 0.55, -0.55, 0.22, 0.072, ("242830", "59626e"), HOOF, bend=0.1)
+	m.clump([(0, 0.5, 1.5, 0.3), (0, 0.62, 1.68, 0.24), (0, 0.3, 1.58, 0.24)], hide, 220, voxel=0.06, rough=0.05, grain=4)
+	m.clump([(0, -0.52, 1.48, 0.27), (0, -0.68, 1.42, 0.2), (0, -0.3, 1.58, 0.17)], hide, 180, voxel=0.06, rough=0.05, grain=4)
+	# A spine and ribs, and what is in there.
+	m.tube([(0, 0.4, 1.74, 0.07), (0, 0.0, 1.7, 0.06), (0, -0.45, 1.68, 0.07)], BONE, sides=6, rings=7, rough=0.15)
+	for i in range(5):
+		y = 0.3 - 0.13 * i
+		for s in (-1, 1):
+			m.tube([(s * 0.03, y, 1.7, 0.028), (s * 0.23, y + 0.02, 1.6, 0.028), (s * 0.24, y + 0.05, 1.38, 0.024), (s * 0.08, y + 0.08, 1.22, 0.008)], BONE, sides=5, rings=7)
+	for x, y, z, r in ((0, 0.05, 1.45, 0.12), (0.03, 0.16, 1.5, 0.08), (-0.02, -0.1, 1.5, 0.075)):
+		m.ball(r, (x, y, z), glow, fine=1, rough=0.25, glow=True)
+	m.clump([(0, 0.66, 1.76, 0.17), (0, 0.82, 2.0, 0.13), (0, 0.9, 2.22, 0.12)], hide, 140, voxel=0.045, rough=0.05)
+	# The skull.
+	m.clump([(0, 0.92, 2.34, 0.145), (0, 1.06, 2.28, 0.105), (0, 1.22, 2.18, 0.075), (0, 1.36, 2.1, 0.06)], BONE, 190, voxel=0.032, rough=0.02)
+	m.clump([(0, 1.05, 2.16, 0.05), (0, 1.26, 2.03, 0.04)], BONE, 50, voxel=0.03, rough=0.0)
+	for s in (-1, 1):
+		m.ball((0.045, 0.05, 0.05), (s * 0.108, 1.04, 2.35), DARKNESS, fine=1)
+		m.ball(0.026, (s * 0.125, 1.07, 2.355), glow, fine=1, glow=True)
+		m.ball((0.016, 0.03, 0.018), (s * 0.03, 1.4, 2.12), DARKNESS, fine=1)
+		# Antlers like dead branches.
+		root = Vector((s * 0.09, 0.9, 2.45))
+		beam = [root, Vector((s * 0.34, 0.74, 2.72)), Vector((s * 0.62, 0.72, 3.02)), Vector((s * 0.66, 0.92, 3.38))]
+		m.tube([(*p, r) for p, r in zip(beam, (0.05, 0.045, 0.034, 0.005))], ANTLER, sides=6, rings=9, rough=0.08)
+		for base, tip in ((1, (0.3, 1.06, 2.96)), (1, (0.52, 0.5, 2.94)), (2, (0.52, 0.98, 3.3)), (2, (0.9, 0.64, 3.28)), (2, (0.86, 0.86, 3.12))):
+			b, t = beam[base], Vector((s * tip[0], tip[1], tip[2]))
+			m.tube([(*b, 0.032), (*b.lerp(t, 0.55), 0.024), (*t, 0.003)], ANTLER, sides=5, rings=4, rough=0.08)
+		for at, drop in (((s * 0.48, 0.73, 2.86), 0.34), ((s * 0.68, 0.74, 3.1), 0.26), ((s * 0.3, 0.77, 2.68), 0.22)):
+			m.tube([(at[0], at[1], at[2], 0.035), (at[0] + 0.02, at[1], at[2] - drop * 0.6, 0.03), (at[0], at[1] + 0.02, at[2] - drop, 0.003)], ("3c6444", "7cac64"), sides=4, rings=3)
+	for i in range(9):
+		a = math.pi * (0.1 + 0.8 * i / 8)
+		m.tube([(math.cos(a) * 0.2, 0.68, 1.6 - math.sin(a) * 0.12, 0.05), (math.cos(a) * 0.22, 0.74, 1.3 - 0.06 * (i % 2), 0.035), (math.cos(a) * 0.2, 0.72, 1.06 - 0.1 * (i % 3), 0.004)], ("20242c", "4c5460"), sides=4, rings=4)
+	tuft(m, [(0, -0.85, 1.5, 0.05), (0, -0.98, 1.36, 0.06), (0, -1.0, 1.14, 0.005)], ("20242c", "4c5460"))
+	m.finish(FOLDER["beasts"], reach=0.6, angle=40)
+
+
+def fenwyrm(name):
+	"""Long, low and wet, with more legs than it needs, and a throat that swells before it spits."""
+	m = Model(name, 992)
+	skin = coat("1e4a50", "4cae94", "e8c878", 0.2, 1.0, "183840")
+	dots = ("e0702c", "ffb454")
+	for i, y in enumerate((0.95, 0.0, -0.95)):
+		for s in (-1, 1):
+			m.moving("LEG_A" if (i + (s > 0)) % 2 else "LEG_B", 0.5, y, 0.5)
+			m.tube([(s * 0.28, y, 0.5, 0.15), (s * 0.62, y + 0.06, 0.56, 0.115), (s * 0.76, y + 0.1, 0.28, 0.08), (s * 0.8, y + 0.16, 0.06, 0.085)], ("1e4a50", "4cae94"), sides=7, rings=8)
+			for k in (-1, 0, 1):
+				m.tube([(s * 0.8 + k * 0.05, y + 0.18, 0.06, 0.035), (s * 0.82 + k * 0.12, y + 0.4 - abs(k) * 0.05, 0.03, 0.02)], ("183840", "3c8c80"), sides=5, rings=2)
+	m.moving()
+	m.clump([(0, 1.1, 0.58, 0.36), (0, 0.65, 0.6, 0.4), (0, 0.15, 0.6, 0.43), (0, -0.4, 0.58, 0.41), (0, -0.95, 0.54, 0.34), (0, -1.35, 0.48, 0.25)], skin, 520, voxel=0.07, rough=0.02)
+	m.tube([(0, -1.35, 0.48, 0.25), (0.1, -1.9, 0.4, 0.18), (0.28, -2.35, 0.3, 0.12), (0.3, -2.8, 0.22, 0.01)], skin, sides=9, rings=12)
+	m.clump([(0, 1.4, 0.78, 0.36), (0, 1.7, 0.86, 0.32), (0.13, 1.95, 0.82, 0.21), (-0.13, 1.95, 0.82, 0.21)], skin, 260, voxel=0.06, rough=0.0)
+	m.clump([(0, 1.5, 0.55, 0.3), (0, 1.78, 0.6, 0.23)], ("d8b060", "ffecb0"), 120, voxel=0.06, rough=0.0)
+	m.tube([(-0.3, 1.86, 0.74, 0.02), (-0.18, 2.1, 0.72, 0.02), (0.18, 2.1, 0.72, 0.02), (0.3, 1.86, 0.74, 0.02)], DARKNESS, sides=4, rings=9)
+	for s in (-1, 1):
+		m.ball((0.12, 0.12, 0.13), (s * 0.24, 1.72, 1.1), skin, fine=2)
+		m.ball(0.085, (s * 0.29, 1.79, 1.13), "ffb02c", fine=2, glow=True)
+		m.ball((0.02, 0.03, 0.065), (s * 0.35, 1.84, 1.14), DARKNESS, fine=1)
+		m.tube([(s * 0.12, 2.06, 0.7, 0.025), (s * 0.13, 2.09, 0.56, 0.002)], BONE, sides=5, rings=2)
+		# Gills like feathers.
+		for k in range(4):
+			a = 0.5 + 0.42 * k
+			root = Vector((s * 0.3, 1.4, 0.86))
+			tip = root + Vector((s * math.sin(a) * 0.55, -0.42, math.cos(a) * 0.55))
+			m.tube([(*root, 0.05), (*root.lerp(tip, 0.5), 0.07), (*tip, 0.005)], ("b0345c", "ff7c8c"), sides=5, rings=4, flat=0.5)
+	# A crest, and spots to warn whoever can read them.
+	for i in range(13):
+		y = 1.25 - 0.27 * i
+		h = 0.34 * math.sin(math.pi * (i + 1.2) / 15)
+		z = 0.98 if i < 8 else 0.98 - 0.11 * (i - 7)
+		x = 0.0 if i < 10 else 0.05 * (i - 9)
+		m.tube([(x, y, z - 0.08, 0.06), (x, y - 0.1, z + h * 0.6, 0.045), (x, y - 0.22, z + h, 0.004)], ("b0345c", "ff7c8c"), sides=4, rings=3, flat=0.4)
+	for i in range(9):
+		for s in (-1, 1):
+			y = 1.0 - 0.28 * i
+			m.ball((0.05, 0.085 - 0.02 * (i % 2), 0.07), (s * (0.36 if i < 6 else 0.33 - 0.05 * (i - 5)), y, 0.74 - 0.02 * (i % 3) - (0.03 * max(0, i - 5))), dots, fine=1)
+	m.finish(FOLDER["beasts"], reach=0.7, angle=42)
+
+
+def kraken_arm(name):
+	"""One of many. It stands in the water and curls over forwards; the game turns it to the ship."""
+	m = Model(name, 993)
+	skin = coat("2c1838", "7c4878", None, 0.0, 6.0)
+	path = [(0, 0, -2.5, 0.62), (0, 0.15, 0.4, 0.56), (0.12, 0.1, 2.6, 0.46), (0.05, 0.5, 4.6, 0.36), (-0.1, 1.5, 5.7, 0.27), (-0.1, 2.7, 5.5, 0.19), (0.05, 3.2, 4.6, 0.13), (0.12, 2.9, 3.9, 0.08), (0.1, 2.4, 3.9, 0.01)]
+	m.tube(path, skin, sides=10, rings=34, rough=0.03)
+	for i in range(13):
+		t = i / 12
+		k = min(int(t * 6), 5)
+		f = t * 6 - k
+		a, b = Vector(path[k + 1][:3]), Vector(path[min(k + 2, 8)][:3])
+		at, r = a.lerp(b, f), path[k + 1][3] * (1 - f) + path[min(k + 2, 8)][3] * f
+		way = (b - a).normalized()
+		out = Vector((0, 1, 0)) - way * way.y
+		out = (out.normalized() if out.length > 0.2 else Vector((0, 0, -1)))
+		if way.z < 0.1:
+			out = Vector((0, 0, -1)) - way * -way.z
+			out.normalize()
+		if way.z < -0.5:
+			out = Vector((0, -1, 0))
+		for s in (-1, 1):
+			spot = at + out * r * 0.72 + Vector((s * r * 0.45, 0, 0))
+			m.ball((r * 0.3, r * 0.3, r * 0.3), spot, ("e8a8b0", "ffe4dc"), fine=1)
+	m.finish(FOLDER["beasts"], reach=0.8, angle=45)
+
+
+def kraken_head(name):
+	"""As much of it as anybody has seen and told about."""
+	m = Model(name, 994)
+	skin = coat("2c1838", "845080", None, 0.0, 4.0)
+	m.clump([(0, 0, 0.2, 1.7), (0, -0.7, 1.3, 1.5), (0, -1.6, 2.3, 1.15), (0, -2.4, 3.1, 0.7), (0, -2.9, 3.6, 0.35)], skin, 560, voxel=0.22, rough=0.08, grain=1.5)
+	for s in (-1, 1):
+		m.ball((0.5, 0.42, 0.45), (s * 1.15, 0.85, 1.15), skin, fine=2)
+		m.ball(0.34, (s * 1.28, 1.1, 1.2), "ffd23a", fine=2, glow=True)
+		m.ball((0.3, 0.07, 0.07), (s * 1.38, 1.38, 1.24), DARKNESS, fine=1)
+		for i in range(4):
+			m.ball((0.16, 0.16, 0.06), (s * (0.5 + 0.1 * (i % 2)), -0.2 - 0.6 * i, 2.35 + 0.42 * i), ("e07c9c", "ffb8c0"), fine=1)
+		m.tube([(s * 0.9, -2.0, 2.2, 0.2), (s * 1.9, -2.5, 2.9, 0.16), (s * 2.0, -3.0, 3.5, 0.02)], skin, sides=5, rings=6, flat=0.4)
+	m.finish(FOLDER["beasts"], reach=0.9, angle=45)
+
+
+def beast_lair(name):
+	"""Rocks that lean on each other under roots, with bones in front. Nobody would mistake it for a good place to sleep."""
+	m = Model(name, 995)
+	rock = mossed("4c4a5c", "a09cab", z0=0.0, z1=3.0, share=0.9)
+	def boulder(at, size, n=90):
+		m.clump([(at[0], at[1], at[2], size), (at[0] + size[0] * 0.3, at[1] - size[1] * 0.2, at[2] + size[2] * 0.25, tuple(k * 0.8 for k in size))], rock, n, voxel=0.16, rough=0.2, grain=1.6)
+	for s in (-1, 1):
+		boulder((s * 1.75, 0.0, 0.9), (0.85, 1.1, 1.15), 130)
+		boulder((s * 1.6, 1.1, 0.5), (0.6, 0.6, 0.7), 80)
+		boulder((s * 2.45, -0.6, 0.45), (0.7, 0.8, 0.6), 80)
+	boulder((0, -0.9, 1.3), (1.5, 0.9, 1.3), 150)
+	boulder((0.1, 0.1, 2.35), (1.75, 1.2, 0.6), 170)
+	m.ball((1.05, 0.5, 1.1), (0, -0.1, 0.75), DARKNESS, fine=2)
+	bark = ("4a3430", "96704e")
+	for x, tip in ((-1.5, (-1.25, 1.5)), (-0.6, (-0.5, 1.2)), (0.5, (0.75, 1.3)), (1.4, (1.9, 1.7))):
+		m.tube([(x * 0.5, -0.5, 2.95, 0.17), (x * 0.9, 0.7, 2.75, 0.13), (x, 1.15, 1.9, 0.1), (tip[0], tip[1], 0.6, 0.075), (tip[0] * 1.15, tip[1] + 0.3, -0.05, 0.05)], bark, sides=6, rings=12, rough=0.12)
+	m.tube([(0, -0.5, 2.7, 0.42), (0.1, -0.6, 3.6, 0.3), (-0.2, -0.5, 4.6, 0.2), (-0.7, -0.3, 5.4, 0.03)], bark, sides=8, rings=10, rough=0.12)
+	m.tube([(0.05, -0.55, 3.9, 0.16), (0.7, -0.4, 4.6, 0.1), (1.3, -0.5, 5.0, 0.01)], bark, sides=6, rings=6, rough=0.12)
+	m.tube([(-0.2, -0.5, 4.5, 0.1), (-0.1, -0.3, 5.1, 0.07), (0.2, -0.2, 5.5, 0.006)], bark, sides=5, rings=4, rough=0.12)
+	# What is left of those who came before.
+	for x, y, a in ((-0.9, 1.9, 0.4), (0.3, 1.75, 1.9), (0.9, 2.2, -0.5), (-0.2, 2.4, 1.1)):
+		c, s = math.cos(a) * 0.3, math.sin(a) * 0.3
+		m.tube([(x - c, y - s, 0.07, 0.075), (x - c * 0.7, y - s * 0.7, 0.07, 0.04), (x + c * 0.7, y + s * 0.7, 0.07, 0.04), (x + c, y + s, 0.07, 0.075)], BONE, sides=6, rings=6)
+	m.ball((0.17, 0.2, 0.17), (0.55, 1.95, 0.15), BONE, fine=2)
+	for s in (-1, 1):
+		m.ball((0.045, 0.04, 0.05), (0.55 + s * 0.07, 2.12, 0.17), DARKNESS, fine=1)
+	for i in range(4):
+		x = -1.95 - 0.13 * i
+		m.tube([(x, 1.7, -0.05, 0.03), (x - 0.05, 1.85, 0.45, 0.03), (x + 0.02, 1.75, 0.8 - 0.06 * i, 0.006)], BONE, sides=5, rings=5)
+	for x, y, r in ((1.5, 1.75, 0.16), (1.75, 1.6, 0.11), (-1.3, 1.6, 0.13)):
+		m.lathe([(0.05, 0.0), (0.04, 0.2)], ("e8dcc8", "fffaf0"), sides=6, at=(x, y, 0))
+		m.lathe([(r, 0.0), (r * 0.75, r * 0.55), (0.01, r * 0.85)], ("7c4cb0", "c89cff"), sides=8, at=(x, y, 0.18))
+	m.finish(FOLDER["graves"], reach=0.9, angle=38)
+
+
 MODELS = {
+	"mossback": mossback, "hollow_hart": hollow_hart, "fenwyrm": fenwyrm, "kraken_arm": kraken_arm, "kraken_head": kraken_head, "beast_lair": beast_lair,
 	"horse": horse, "charger": lambda n: horse(n, True), "stag": lambda n: deer(n, True), "deer": deer, "boar": boar,
 	"wolf": wolf, "spirit_wolf": lambda n: wolf(n, "spirit"), "cave_spiders": spider, "brood_mother": lambda n: spider(n, True), "stone_guardian": guardian,
 	# For the Goblins, and named like the grey one.
@@ -317,7 +529,7 @@ MODELS = {
 
 if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [os.getcwd()]
-	FOLDER = {folder: os.path.join(args[0], OUT, folder) for folder in ("beasts", "mounts")}
+	FOLDER = {folder: os.path.join(args[0], OUT, folder) for folder in ("beasts", "mounts", "graves")}
 	for folder in FOLDER.values():
 		os.makedirs(folder, exist_ok=True)
 	bpy.ops.wm.read_factory_settings(use_empty=True)

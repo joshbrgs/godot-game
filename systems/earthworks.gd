@@ -138,7 +138,7 @@ func _may_move(corner: Vector2i, id: int) -> bool:
 			if building and building.is_started() and not building.data.is_earthwork:
 				return false
 		var area := _game.placement.cells_to_world(Rect2i(cell, Vector2i.ONE))
-		if _game.digs.covers(area) or _game.delves.covers(area):
+		if _game.digs.covers(area) or _game.delves.covers(area) or _game.beasts.covers(area):
 			return false
 	return true
 

@@ -46,6 +46,7 @@ func _ready() -> void:
 		delves.place(plan.delve_kinds[i] as Delve.Kind, plan.delves[i] * Vector3(1, 0, 1), plan.delve_turns[i], int(plan.delves[i].y), hash([settings.map_seed, "delve", i]))
 	for i in plan.haunts.size():
 		dark_lands.place(plan.haunts[i] * Vector3(1, 0, 1), plan.haunt_turns[i], int(plan.haunts[i].y), hash([settings.map_seed, "haunt", i]))
+	beasts.settle(plan, settings.map_seed)
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 	if MatchSettings.opening and not MatchSettings.settled:

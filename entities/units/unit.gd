@@ -137,6 +137,8 @@ var gear: Dictionary[GearData.Slot, StringName] = {}
 var curse: Curse
 ## What a caravan brings home; see [CargoSystem].
 var haul := {}
+## Whether they have run into a building from danger; see [Refuge].
+var sheltered := false
 ## Who is aboard, as they were saved when they got in. See [method take_aboard].
 var passengers: Array[Dictionary] = []
 
@@ -209,7 +211,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	health.damaged.connect(func(attacker_id: int) -> void:
 		last_hurt = game.time_played
 		last_attacker = attacker_id
-		if is_hidden():
+		if is_hidden() and not sheltered:
 			_end_ability()
 		set_sneaking(false))
 	attacker.setup(game.combat, self, entity_id, owner_id, data.attack, data.radius, top * 0.75)
@@ -649,7 +651,7 @@ func take_surprise(target: Health) -> float:
 
 ## From everyone but its owner.
 func is_hidden() -> bool:
-	return active != null and active.hides
+	return sheltered or (active != null and active.hides)
 
 
 ## [param point] is for those that are aimed; the nearest enemy, if left out. A captain who casts it by hand needs no rest
@@ -1004,6 +1006,21 @@ func issue_order(new_order: UnitOrder, queued := false) -> void:
 	if new_order.state == &"Build" and order and order.state == &"Gather":
 		_orders.append(order)
 	_start(new_order)
+
+
+## They run for a building of their own, and go on with what they were doing afterwards.
+func take_shelter(building: Building) -> void:
+	if order:
+		_orders.push_front(order)
+	_start(UnitOrder.shelter(building.entity_id))
+
+
+## Inside: nobody sees them, and nothing reaches them.
+func set_sheltered(value: bool) -> void:
+	if value != sheltered:
+		sheltered = value
+		health.sealed = value
+		visible = not value and (not game.fog.enabled or game.fog.can_see_unit(Match.LOCAL_PLAYER, self))
 
 
 ## Their nerve is gone: they drop everything and run.

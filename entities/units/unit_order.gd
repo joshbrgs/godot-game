@@ -96,6 +96,14 @@ static func follow(leader_id: int) -> UnitOrder:
 	return order
 
 
+## Hide in one of our own buildings until it is quiet again; see [Refuge].
+static func shelter(building_id: int) -> UnitOrder:
+	var order := UnitOrder.new()
+	order.state = &"Shelter"
+	order.target_id = building_id
+	return order
+
+
 static func build(building_id: int) -> UnitOrder:
 	var order := UnitOrder.new()
 	order.state = &"Build"

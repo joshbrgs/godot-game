@@ -61,6 +61,9 @@ var blight := Blight.new()
 var groves := ElderGroves.new()
 var dark_lands := DarkLands.new()
 var stalkers := Stalkers.new()
+var beasts := Beasts.new()
+var refuge := Refuge.new()
+var kraken := Kraken.new()
 var trade := TradeSystem.new()
 var company := CompanySystem.new()
 var feats := Feats.new()
@@ -187,7 +190,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -196,6 +199,9 @@ func _ready() -> void:
 	groves.setup(self)
 	dark_lands.setup(self)
 	stalkers.setup(self)
+	beasts.setup(self)
+	refuge.setup(self)
+	kraken.setup(self)
 	trade.setup(self)
 	company.setup(self)
 	feats.setup(self)
@@ -345,6 +351,8 @@ func save_state() -> Dictionary:
 		blight = blight.save_state(),
 		dark_lands = dark_lands.save_state(),
 		stalkers = stalkers.save_state(),
+		beasts = beasts.save_state(),
+		kraken = kraken.save_state(),
 		trade = trade.save_state(),
 		feats = feats.save_state(),
 		ravens = ravens.save_state(),
@@ -405,6 +413,8 @@ func _load_pending() -> bool:
 	interiors.load_state(state.get("interiors", {}))
 	night_raids.load_state(state.night_raids)
 	stalkers.load_state(state.get("stalkers", {}))
+	beasts.load_state(state.get("beasts", []))
+	kraken.load_state(state.get("kraken", {}))
 	trade.load_state(state.get("trade", {}))
 	feats.load_state(state.get("feats", {}))
 	ravens.load_state(state.get("ravens", []))
@@ -452,6 +462,8 @@ func get_unit_data(id: StringName) -> UnitData:
 		return dark_lands.thrall
 	if stalkers.get_unit_data(id):
 		return stalkers.get_unit_data(id)
+	if beasts.get_unit_data(id):
+		return beasts.get_unit_data(id)
 	if delves.get_unit_data(id):
 		return delves.get_unit_data(id)
 	for spell in tomes.spells:

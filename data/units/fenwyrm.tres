@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/fenwyrm.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/fenwyrm.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Resource" path="res://data/loot/beast_hoard.tres" id="hoard"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 30.0
+kind = 2
+cooldown = 2.2
+reach = 9.0
+projectile_speed = 17.0
+projectile_scale = 2.2
+splash = 1.8
+ensnares = 2.5
+multipliers = Dictionary[int, float]({})
+launch_sound = &"hex"
+hit_sound = &"pour"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 700
+
+[resource]
+script = ExtResource("1")
+id = &"fenwyrm"
+has_nothing = true
+fearless = true
+display_name = "Fenwyrm"
+description = "It lies in wet woods and spits at whatever is too far to bite. Wounds close as one looks on, unless there are always new ones. Its skin is soft: arrows."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+soldiers = 1
+body_mesh = ExtResource("model")
+averts = Dictionary[int, float]({1: -0.4, 2: 0.7, 3: 0.45})
+loot = ExtResource("hoard")
+speed = 5.0
+max_health = 760.0
+armor = 0
+radius = 1.2
+soldier_scale = 1.15
+sight = 14.0
+vision = 18.0
+attack = SubResource("attack")
+cost = SubResource("cost")
