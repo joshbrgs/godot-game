@@ -886,10 +886,20 @@ func _earned_rank() -> int:
 
 
 func _rank_for(points: float) -> int:
+	return rank_for(_data, points)
+
+
+## The rank that so much experience makes of a squad of that kind.
+static func rank_for(data: UnitData, points: float) -> int:
 	var earned := 0
-	while earned + 1 < RANKS.size() and points >= THRESHOLDS[earned + 1] * _data.cost.total():
+	while earned + 1 < RANKS.size() and points >= needed_for(data, earned + 1):
 		earned += 1
 	return earned
+
+
+## The experience that a squad of that kind has at a rank.
+static func needed_for(data: UnitData, for_rank: int) -> float:
+	return THRESHOLDS[for_rank] * data.cost.total()
 
 
 func _count_soldiers() -> void:

@@ -38,6 +38,8 @@ const DRINKS := &"drinks"
 const RUMOUR := &"rumour"
 const SLEEP := &"sleep"
 const READ := &"read"
+## Talk to the master-at-arms about a bout; the rest is [TalkView] and [BoutCommand].
+const BOUT := &"bout"
 ## Gold for drinks, and for what somebody in a dark corner knows.
 const ROUND := 25
 const NEWS := 40
@@ -68,7 +70,7 @@ func setup(game: Match) -> void:
 
 ## Which room a building has, or empty.
 func kind_of(building: Building) -> StringName:
-	return Interior.HALL if building.data.is_base else Interior.INN if building.data.is_inn else Interior.LIBRARY if building.data.is_library else &""
+	return Interior.HALL if building.data.is_base else Interior.INN if building.data.is_inn else Interior.LIBRARY if building.data.is_library else Interior.RING if building.data.is_proving_grounds else &""
 
 
 func room_of(building_id: int) -> Interior:
@@ -162,6 +164,7 @@ func leave(unit: Unit) -> void:
 	var room := room_at(unit.global_position)
 	if room == null:
 		return
+	_game.bouts.call_off(room.building_id)
 	var out: Array[Unit] = [unit]
 	for other in room.units():
 		if other != unit and other.owner_id == unit.owner_id and not other.data.is_lord:
@@ -176,14 +179,22 @@ func hold_hall(keep: Building, lord: Unit, guards: Array[Unit]) -> void:
 	for i in guards.size() + 1:
 		var unit := lord if i == 0 else guards[i - 1]
 		unit.clear_orders()
-		_place(unit, room.place_of_honour(i), PI)
+		put(unit, room.place_of_honour(i), PI)
 
 
 ## Whoever is in the room of that building comes out.
 func clear(building: Building) -> void:
 	var room := room_of(building.entity_id)
 	if room:
+		_game.bouts.call_off(building.entity_id)
 		_put_out(room, room.units())
+
+
+## One of those in a room comes out on their own.
+func send_out(unit: Unit) -> void:
+	var room := room_at(unit.global_position)
+	if room:
+		_put_out(room, [unit])
 
 
 ## Call before a building is gone.
@@ -195,6 +206,7 @@ func on_building_removed(building: Building) -> void:
 
 ## For a building that is about to get another id. Give what this returns to [method attach].
 func detach(building_id: int) -> Interior:
+	_game.bouts.call_off(building_id)
 	var room := room_of(building_id)
 	_rooms.erase(building_id)
 	return room
@@ -387,11 +399,11 @@ func _tend(room: Interior, seconds: float) -> void:
 ## Everyone in there goes for their enemies, whatever they were told outside.
 func _keep_fighting(room: Interior, inside: Array[Unit]) -> void:
 	for unit in inside:
-		if unit.led() or unit.data.attack == null:
+		if unit.led() or unit.data.attack == null or unit.health.sealed:
 			continue
 		if unit.order and (unit.order.state == &"Follow" or (unit.order.state == &"Attack" and inside.any(func(u: Unit) -> bool: return u.entity_id == unit.order.target_id))):
 			continue
-		var enemies := inside.filter(func(u: Unit) -> bool: return _game.diplomacy.are_enemies(u.owner_id, unit.owner_id))
+		var enemies := inside.filter(func(u: Unit) -> bool: return not u.health.sealed and _game.diplomacy.are_enemies(u.owner_id, unit.owner_id))
 		enemies.sort_custom(func(a: Unit, b: Unit) -> bool:
 			return a.global_position.distance_squared_to(unit.global_position) < b.global_position.distance_squared_to(unit.global_position))
 		if enemies and (unit.owner_id != room.building().owner_id or room.visited > COMPOSURE
@@ -413,7 +425,7 @@ func _push_in(room: Interior, inside: Array[Unit]) -> void:
 	pressing.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.distance_squared_to(door) < b.global_position.distance_squared_to(door))
 	_next_push = _game.time_played + PUSH_IN
 	pressing[0].clear_orders()
-	_place(pressing[0], room.entrance(0), 0.0)
+	put(pressing[0], room.entrance(0), 0.0)
 
 
 func _let_in(room: Interior, ids: PackedInt32Array) -> void:
@@ -423,7 +435,7 @@ func _let_in(room: Interior, ids: PackedInt32Array) -> void:
 			unit.set_sneaking(false)
 			if unit.horses == Unit.Horses.RIDDEN:
 				unit.set_horses(Unit.Horses.LED)
-			_place(unit, room.entrance(i), 0.0)
+			put(unit, room.entrance(i), 0.0)
 	room.alone = 0.0
 
 
@@ -433,13 +445,13 @@ func _put_out(room: Interior, who: Array[Unit]) -> void:
 	var door := room.way_out()
 	for i in who.size():
 		var beside := Vector3((i + 1) / 2 * 2.0 * (1 if i % 2 else -1), 0, 0.5 * (i % 3))
-		_place(who[i], _game.navigation.closest_point(door + beside), PI)
+		put(who[i], _game.navigation.closest_point(door + beside), PI)
 		if who[i].led() == null and (who[i].order == null or who[i].order.state != &"Follow"):
 			who[i].clear_orders()
 
 
 ## At once, without forgetting what it was doing.
-func _place(unit: Unit, at: Vector3, yaw: float) -> void:
+func put(unit: Unit, at: Vector3, yaw: float) -> void:
 	unit.mover.stop()
 	unit.global_position = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
 	unit.rotation.y = yaw

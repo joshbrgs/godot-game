@@ -13,6 +13,7 @@ if HERE not in sys.path:
 	sys.path.insert(0, HERE)
 
 import bpy  # Before bmesh, which comes with it.
+import bmesh
 
 import storybook_castle as castle
 import storybook_things as things
@@ -525,7 +526,90 @@ def library(m):
 	great_door(m, walls[3][0], 1.7, 2.4, ("3c4a6e", "6a80a4"))
 
 
-MODELS = {each.__name__: each for each in (great_hall, feast, inn, library)}
+def proving_hall(m):
+	"""A ring of sand under a high roof, a rail around it with fires at the corners, and benches in steps on three sides. In front of the gap in
+	the rail is where one arms oneself."""
+	wide, deep, high = 17.28, 20.16, 5.2
+	cy, r = 2.0, 5.75 # The middle of the ring, and half of how wide it is.
+	boards(m, wide, deep, 0.32, ("5e4234", "93684a"))
+	backing(m, wide, deep, high + 1.4)
+	walls = sides(wide, deep)
+	for i, (put, half) in enumerate(walls):
+		skip = (lambda u, h: abs(u) < 1.3 and h < 3.0) if i == 3 else None
+		castle.stones(m, put, (-half, half), (0, 3.0), STONE, tall=0.5, long=0.95, deep=0.05, skip=skip)
+		n = round(half * 2 / 0.5)
+		for k in range(n): # Boards above.
+			u = -half + 2 * half * (k + 0.5) / n
+			m.beam(put(u, 3.0, 0.05), put(u, high + 1.4, 0.05), village.flat(put, 2 * half / n - 0.02, 0.08), PLANK, bevel=0.1)
+		m.beam(put(-half, 3.04, 0.14), put(half, 3.04, 0.14), 0.26, WOOD)
+		for u in ((-5.4, 0, 5.4) if i != 3 else (-5.0, 5.0)):
+			castle.banner(m, put, u, 5.3, 1.1, 2.1, 0.22)
+		for u in ((-2.7, 2.7) if i < 3 else ()):
+			castle.window(m, put, u, 3.5, 0.9, 1.5)
+	# Sand, well trodden.
+	n = 16
+	w = 2 * r / n
+	high_at = [[(0.0 if 0 in (i, j) or n in (i, j) else m.dice.uniform(0.0, 0.035)) for j in range(n + 1)] for i in range(n + 1)]
+	shade = [[m.dice.uniform(0.0, 1.0) for j in range(n + 1)] for i in range(n + 1)]
+	sand = bmesh.new()
+	points = [[sand.verts.new((-r + w * i, cy - r + w * j, 0.022 + high_at[i][j])) for j in range(n + 1)] for i in range(n + 1)]
+	for i in range(n):
+		for j in range(n):
+			sand.faces.new((points[i][j], points[i + 1][j], points[i + 1][j + 1], points[i][j + 1]))
+
+	def sandy(at, normal):
+		i, j = min(n, max(0, round((at.x + r) / w))), min(n, max(0, round((at.y - cy + r) / w)))
+		return mix(rgb("d0a868"), rgb("ecd098"), shade[i][j])
+	m.add(sand, sandy)
+	for i in range(28): # A circle of pale stones around it.
+		a = TAU * i / 28
+		m.ball((0.15, 0.1, 0.05), (math.cos(a) * 4.9, cy + math.sin(a) * 4.9, 0.05), PALE, fine=1, turn=(0, 0, math.degrees(a) + 90), dye="stone")
+	# The rail.
+	corners = [(-r, cy - r), (-r, cy + r), (r, cy + r), (r, cy - r)]
+	runs = [(corners[0], corners[1]), (corners[1], corners[2]), (corners[2], corners[3]), ((r, cy - r), (1.25, cy - r)), ((-1.25, cy - r), (-r, cy - r))]
+	for (ax, ay), (bx, by) in runs:
+		n = max(2, round(math.hypot(bx - ax, by - ay) / 1.9))
+		for i in range(n + 1):
+			t = i / n
+			x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+			m.box((0.16, 0.16, 1.05), (x, y, 0.52), WOOD, bevel=0.15)
+			m.ball(0.1, (x, y, 1.1), BRASS, fine=1)
+		for h in (0.35, 0.68, 0.98):
+			m.beam((ax, ay, h), (bx, by, h), (0.07, 0.1) if h < 0.9 else 0.11, PLANK)
+	# Benches in steps.
+	for s in (-1, 1):
+		for j in range(3):
+			x = s * (r + 0.65 + 0.85 * j)
+			top = 0.42 + 0.5 * j
+			things.planks(m, x - 0.4, x + 0.4, cy - r, cy + r, top, 3, along="y", thick=0.08)
+			m.box((0.06, 2 * r, top), (x - s * 0.4, cy, top / 2), ("4a3430", "7a5844"), bevel=0)
+	for j in range(2):
+		y = cy + r + 0.6 + 0.85 * j
+		top = 0.42 + 0.5 * j
+		things.planks(m, -wide / 2, wide / 2, y - 0.4, y + 0.4, top, 3, thick=0.08)
+		m.box((wide, 0.06, top), (0, y - 0.4, top / 2), ("4a3430", "7a5844"), bevel=0)
+	# The roof on its trusses.
+	for y in (-8.2, -4.1, 0.0, 4.1, 8.2):
+		m.beam((-wide / 2, y, high), (wide / 2, y, high), 0.32, WOOD)
+		for s in (-1, 1):
+			m.beam((s * wide / 2, y, high + 0.1), (0, y, high + 2.3), 0.26, WOOD)
+			m.beam((s * (wide / 2 - 0.1), y, high - 1.5), (s * (wide / 2 - 1.5), y, high - 0.1), 0.2, WOOD)
+			m.beam((s * 3.4, y, high + 0.1), (s * 3.4, y, high + 1.35), 0.16, WOOD)
+		m.beam((0, y, high), (0, y, high + 2.3), 0.2, WOOD)
+	n = 20
+	for s in (-1, 1):
+		for i in range(n):
+			y = -deep / 2 + deep * (i + 0.5) / n
+			m.beam((s * (wide / 2 + 0.2), y, high + 0.15), (0, y, high + 2.5), (deep / n - 0.02, 0.07) if False else (0.07, deep / n - 0.02), ("4a322a", "6c4a38") if i % 2 else ("422c26", "624434"), bevel=0)
+	# A bench to get ready on, and straw.
+	for s in (-1, 1):
+		things.planks(m, s * 7.6 - 0.22, s * 7.6 + 0.22, -7.6, -5.0, 0.46, 2, along="y")
+		for y in (-7.3, -5.3):
+			m.box((0.36, 0.1, 0.42), (s * 7.6, y, 0.21), WOOD, bevel=0.15)
+	great_door(m, walls[3][0], 2.1, 2.8, ("5a3326", "8e5a3e"))
+
+
+MODELS = {each.__name__: each for each in (great_hall, feast, inn, library, proving_hall)}
 
 if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [os.getcwd()]

@@ -53,6 +53,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var is_inn := false
 ## Full of books. One can walk in and read there; see [InteriorSystem].
 @export var is_library := false
+## Trains squads to higher ranks, and has a ring for the captain; see [Training] and [Bouts].
+@export var is_proving_grounds := false
 ## A section of wall: drawn in lines, and only attacked when in the way.
 @export var is_wall := false
 ## A stretch of road: drawn in lines too, and handed to [RoadSystem] once it is finished.

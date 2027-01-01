@@ -312,6 +312,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_info.text = game.burials.describe(building) + "\n" + _more(building.data.description)
 	if building.data.is_aviary and own:
 		_info.text = "%s\n%s" % [game.ravens.describe(building), "Send one: point at the ground and give the order to go there"]
+	if building.data.is_proving_grounds and own and building.is_complete():
+		_info.text = "%s\n%s" % [game.training.describe(building), _info.text]
 	if building.awaits > 0:
 		_info.text = "%d of %d caravans are here.\n%s" % [building.founders - building.awaits, building.founders, _info.text]
 	elif not building.is_complete():
@@ -320,6 +322,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_show_work(building.upgrader.project.display_name, building.upgrader.progress())
 	elif own and building.producer.queue():
 		_show_work("Training %s" % building.producer.queue()[0].display_name, building.producer.progress())
+	elif own and game.training.pupil(building):
+		_show_work(game.training.describe(building), game.training.progress(building))
 	_info.visible = not _work.visible
 	return building.producer.queue() if own else ([] as Array[UnitData])
 

@@ -43,7 +43,7 @@ New things wait until what is there has been played: an hour by whoever makes it
 
 The castles, their villages and the nights are [done](README.md#the-dark-lands), and so are the
 [monsters of the deep woods](README.md#monsters-of-the-deep-woods), [workers who run from danger](README.md#workers-in-danger) and the
-[kraken](README.md#the-kraken). Still to come:
+[kraken](README.md#the-kraken), and the [swamps with their drowners](README.md#swamps-and-drowners). Still to come:
 
 - **More monsters**, and a place in the hall for their trophies.
 - **A way to drive the kraken off**, for warships that are brave enough.
@@ -330,7 +330,7 @@ Any squad can be led in person, on foot or on horseback, with aimed blows, block
 - **Ships in person**: at the helm, and at the ballista of a warship.
 - Computer opponents that buy horses for squads on foot. They only replace what their cavalry lost.
 - **Blows from the left, right and above**, which have to be blocked the same way.
-- Ranks that show in person: a captain can rise further, or start lower and earn it.
+- ~~Ranks that one earns in person~~, done: [bouts in the proving grounds](README.md#proving-grounds).
 - Named weapons and armour that a captain keeps, from digs, markets and fallen lords.
 - **From close by**: faces and cloth, and footsteps.
 - **More weight in fights**: archers that one sees draw, single soldiers who strike rather than the whole squad at once, dust and sparks.

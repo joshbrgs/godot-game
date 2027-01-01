@@ -11,6 +11,8 @@ signal passing_through(title: String, kind: StringName, go: Callable, is_there: 
 signal trading(seller: Building)
 ## One talks to whoever keeps that building; see [TalkView].
 signal talking(with: Building)
+## The master-at-arms of those proving grounds has bouts to offer.
+signal challenging(where: Building)
 ## One goes through a heap of spoils by hand; see [LootView].
 signal searching
 
@@ -331,6 +333,10 @@ func setup(game: Match, controller: PlayerController) -> void:
 	Settings.changed.connect(_on_settings_changed)
 	_far = camera.far
 	_arrow_turn = _arrow.rotation
+	game.bouts.began.connect(func(who: int) -> void:
+		if who == unit_id and mode == Mode.LEADING:
+			yaw = steered().rotation.y
+			pitch = 0.0)
 	_torch.position = Vector3(-0.35, 0.15, -0.2)
 	_torch.light_color = TORCH
 	_torch.omni_range = TORCH_REACH
@@ -697,6 +703,8 @@ func at_hand() -> Array:
 		return []
 	if _room:
 		var spot := _room.at_hand(own_unit)
+		if spot and spot[1] == InteriorSystem.BOUT:
+			return [spot[0], challenging.emit.bind(_room.building())]
 		return [] if spot.is_empty() else [spot[0], _leave_room if spot[1] == InteriorSystem.LEAVE else _visit.bind(spot[1])]
 	if _helm_id:
 		return ["go ashore", _helm.bind(0)]

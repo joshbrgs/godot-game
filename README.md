@@ -858,6 +858,38 @@ Rooms are real places beyond the edge of the map, each with a navmesh of its own
 with furniture from `storybook_things.py`. Whatever asks where a unit
 is on the map should use `game.interiors.outside(point)`.
 
+## Proving grounds
+
+Once you have a barracks, workers can put up **proving grounds** (220 gold, 240 wood). They do two things.
+
+**Squads** are trained to higher ranks. Right-click the building with squads to send them in; three find room, five once it is a Hall of Blades. One squad at a time
+is taught, the others wait their turn.
+
+| To | Takes | Costs |
+|---|---|---|
+| Corporal | 100 seconds | 20 gold |
+| Sergeant | 200 seconds | 40 gold |
+| Lieutenant, only in the Hall of Blades | 340 seconds | 70 gold |
+
+Captains are made in battle and nowhere else. Who has learned all they can comes out by themselves. Computer players train squads there too.
+
+**You** have to fight for it. Go inside in person and talk to the **master-at-arms**. Each kind of bout opens with a win in the one before:
+
+| Bout | Gold | Of the way to your next rank |
+|---|---|---|
+| 1 against 1 | 20 | a third |
+| 2 against 2 | 25 | two fifths |
+| 3 against 3 | 30 | half |
+| 1 against 2 | 60 | two thirds |
+| 1 against 3 | 120 | all of it |
+
+- The blades are blunt. Everybody starts fresh, it is over when you or all of them have yielded, and afterwards you are exactly as well as before. Nobody dies.
+- Those you fight are as good as your own rank. Red bars are theirs, green ones your comrades'.
+- The first win of each kind in a day counts in full. More on the same day are practice, for a quarter of the experience.
+- Whoever followed you waits outside. Walking out of the door gives up.
+
+`Training` teaches the squads, `Bouts` runs the ring (the table is at its top), `BoutCommand` starts one, and the room is `Interior.RING`.
+
 ## Mines and temples
 
 There are doors in the rock at the foot of some mountains. Once you have found one it shows on the minimap, and strangers in taverns sell

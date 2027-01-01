@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/buildings/proving_grounds_2.png" id="icon_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/proving_grounds_1.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/proving_grounds_1.res" id="proving_grounds_0"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/proving_grounds_2.res" id="proving_grounds_1"]
+[ext_resource type="Script" path="res://entities/buildings/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/buildings/building.tscn" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Script" path="res://progression/building_tier.gd" id="40"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 220
+wood = 240
+
+[sub_resource type="Resource" id="tier_cost_2"]
+script = ExtResource("20")
+gold = 300
+wood = 0
+
+[sub_resource type="Resource" id="tier_2"]
+script = ExtResource("40")
+cost = SubResource("tier_cost_2")
+display_name = "Hall of Blades"
+icon = ExtResource("icon_2")
+time = 30.0
+base_tier = 2
+health_bonus = 0.25
+
+[resource]
+script = ExtResource("1")
+id = &"proving_grounds"
+is_proving_grounds = true
+needs = Array[StringName]([&"barracks"])
+display_name = "Proving Grounds"
+description = "Trains the squads you send in to higher ranks, slowly, one at a time. Go in yourself to earn yours in the ring."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+size = Vector2i(4, 4)
+height = 4.5
+max_health = 700.0
+build_time = 45.0
+max_unevenness = 1.0
+garrison = 3
+cost = SubResource("cost")
+upgrades = Array[ExtResource("40")]([SubResource("tier_2")])
+models = Array[Mesh]([ExtResource("proving_grounds_0"), ExtResource("proving_grounds_1")])

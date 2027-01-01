@@ -26,6 +26,11 @@ func show_progress(amount: float) -> void:
 		set_instance_shader_parameter(&"fill", amount)
 
 
+## Red from the start, where it isn't plain who is on whose side.
+func mark_foe() -> void:
+	set_instance_shader_parameter(&"foe", 1.0)
+
+
 func _refresh() -> void:
 	visible = _selectable.visible or _health.current < _health.maximum
 	set_instance_shader_parameter(&"fill", _health.fraction())

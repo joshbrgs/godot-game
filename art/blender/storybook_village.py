@@ -672,6 +672,122 @@ def target(m, x, y, high=0.95, r=0.46):
 		m.box((0.02, 0.13, 0.1), at + Vector((0, -0.47, 0.075)), "fff6e0", bevel=0)
 
 
+def dummy(m, x, y, turn=0.0):
+	"""Of straw on a post, with a shield in the owner's colour."""
+	a = math.radians(turn)
+	c, s = math.cos(a), math.sin(a)
+	m.beam((x, y, 0), (x, y, 1.25), 0.08, WOOD)
+	m.beam((x - c * 0.36, y - s * 0.36, 0.98), (x + c * 0.36, y + s * 0.36, 1.02), 0.065, WOOD)
+	m.ball((0.19, 0.16, 0.28), (x, y, 0.8), ("b8904a", "f0d080"), fine=2, rough=0.12)
+	m.ball(0.13, (x, y, 1.26), ("b8904a", "f0d080"), fine=2, rough=0.08)
+	m.lathe([(0.15, 0), (0.13, 0.08), (0.01, 0.2)], ("6a6678", "a8a6b6"), sides=9, at=(x, y, 1.3))
+	m.lathe([(0.19, 0), (0.17, 0.03), (0.02, 0.06)], ("d8d8d8", "f4f4f4"), sides=11, at=(x + c * 0.36 + s * 0.08, y + s * 0.36 - c * 0.08, 0.96), turn=(90, 0, turn), dye="team")
+
+
+def proving_grounds(name, kind):
+	"""A ring of sand with a rail around it and a stand for those who watch, dummies to hit, and the house where the master-at-arms keeps
+	the blunted weapons. The better one has a stand of stone with a roof, and a tower."""
+	m = Model(name, 310 + kind)
+	ring_x, ring_y, r = 0.75, -0.75, 2.2
+	m.lathe([(3.05, -0.25), (3.0, 0.05), (r + 0.1, 0.09)], ("7d7466", "b4a68e"), sides=24, at=(ring_x, ring_y, 0), rough=0.03, dye="stone")
+	m.lathe([(r + 0.12, 0.1), (r * 0.6, 0.115), (0.01, 0.12)], ("d0a868", "f0d8a0"), sides=24, at=(ring_x, ring_y, 0), rough=0.03)
+	posts = 14
+	for i in range(posts):
+		a, b = TAU * (i + 0.5) / posts, TAU * (i + 1.5) / posts
+		p = (ring_x + math.cos(a) * (r + 0.12), ring_y + math.sin(a) * (r + 0.12))
+		q = (ring_x + math.cos(b) * (r + 0.12), ring_y + math.sin(b) * (r + 0.12))
+		m.beam((*p, 0), (*p, 0.78), 0.11, TIMBER, dye="wood")
+		m.ball(0.075, (*p, 0.8), GOLD if i % 2 else PALE, fine=1)
+		if i == 9: # Where one goes in.
+			continue
+		for h in (0.36, 0.64):
+			m.beam((*p, h), (*q, h), 0.06, PLANK)
+	# Two at it, or rather their marks in the sand, and what they dropped.
+	for i in range(9):
+		a = i * 2.4
+		q = 0.35 + 0.17 * i
+		m.ball((0.12, 0.07, 0.012), (ring_x + math.cos(a) * q, ring_y + math.sin(a) * q, 0.122), "b48c54", fine=1, turn=(0, 0, i * 47))
+	m.beam((ring_x - 0.5, ring_y + 0.3, 0.15), (ring_x + 0.25, ring_y + 0.55, 0.15), 0.05, ("b09474", "dcc09a"), bevel=0)
+	m.beam((ring_x - 0.35, ring_y + 0.22, 0.155), (ring_x - 0.25, ring_y + 0.5, 0.155), 0.05, WOOD, bevel=0)
+	# The stand, at the back.
+	x0, x1 = (-0.9, 3.55)
+	steps = 3
+	for j in range(steps):
+		y = 1.85 + 0.55 * j
+		top = 0.5 + 0.48 * j
+		if kind == 1:
+			m.box((x1 - x0, 0.5, 0.09), ((x0 + x1) / 2, y, top), PLANK, bevel=0.1)
+			for i in range(5):
+				x = x0 + 0.2 + (x1 - x0 - 0.4) * i / 4
+				m.beam((x, y, 0), (x, y, top), 0.1, TIMBER, dye="wood")
+		else:
+			solid(m, (x0, y - 0.27, 0), (x1, y + 0.3, top - 0.02))
+			stones(m, face(((x0 + x1) / 2, y - 0.27), (0, -1)), (-(x1 - x0) / 2, (x1 - x0) / 2), (max(0.0, top - 0.5), top), STONE, tall=0.25, long=0.5)
+			m.box((x1 - x0 + 0.06, 0.6, 0.09), ((x0 + x1) / 2, y, top + 0.03), PALE, bevel=0.1, dye="stone")
+	back = 3.4
+	high = 2.7 if kind == 1 else 3.3
+	for i in range(4):
+		x = x0 + 0.1 + (x1 - x0 - 0.2) * i / 3
+		m.beam((x, back, 0), (x, back, high + 0.35), 0.15, TIMBER, dye="wood")
+		if kind == 2:
+			m.beam((x, 1.62, 0), (x, 1.62, high - 0.45), 0.14, TIMBER, dye="wood")
+			m.lathe([(0.16, 0), (0.12, 0.2)], STONE, sides=7, at=(x, 1.62, 0), dye="stone")
+	if kind == 1: # A cloth over the last row, in stripes.
+		n = 8
+		for i in range(n):
+			x = x0 + (x1 - x0) * (i + 0.5) / n
+			m.beam((x, back + 0.1, high + 0.32), (x, 2.05, high - 0.28), ((x1 - x0) / n, 0.035), ("d4d4d4", "f2f2f2") if i % 2 else ("e8dcc0", "fff4dc"), bevel=0, dye="" if i % 2 == 0 else "team")
+			m.lathe([(0.2, 0), (0.02, -0.16)][::-1], ("d4d4d4", "f2f2f2") if i % 2 else ("e8dcc0", "fff4dc"), sides=5, at=(x, 2.05, high - 0.29), stretch=(1.2, 0.15), dye="" if i % 2 == 0 else "team")
+		for s in (x0 + 0.1, x1 - 0.1):
+			m.beam((s, 2.05, 0.4), (s, 2.05, high - 0.3), 0.1, TIMBER, dye="wood")
+	else:
+		half = 0.5 * (back - 1.62) + 0.1
+		gable(m, x0 - 0.1, x1 + 0.1, half + 0.15, high - 0.45, high + 0.95, TILES, middle=(back + 1.62) / 2, over=0.2)
+		for s, x in ((-1, x0), (1, x1)):
+			gable_wall(m, x, half, high - 0.45, high + 0.9, s, middle=(back + 1.62) / 2)
+	behind = face(((x0 + x1) / 2, back - 0.06), (0, -1))
+	for u in (-1.35, 0, 1.35):
+		banner(m, behind, u, high - 0.1 if kind == 1 else high - 0.6, 0.5, 0.95, 0.06)
+	# The house.
+	hx0, hx1, hy0, hy1 = -3.7, -1.75, 0.35, 3.5
+	footing(m, hx0, hx1, hy0, hy1, 0.45)
+	walls = storey(m, hx0, hx1, hy0, hy1, 0.45, 2.3, (2, 4), ((1,), (1, 2), (0, 1), (1,)), gaps={2: [(-0.25, 0.46)], 0: [(0, 0.33)], 1: [(0, 0.33)]})
+	door(m, walls[2], -0.25, 0.38, 0.82, 1.6, RED, steps=2)
+	lantern(m, walls[2], 0.55, 1.5, 0.8)
+	pane(m, walls[1], 0, 1.05)
+	for s, y in ((-1, hy0), (1, hy1)):
+		gable_wall(m, y, (hx1 - hx0) / 2, 2.3, 4.0, s, along_y=True, middle=(hx0 + hx1) / 2)
+	gable(m, hy0, hy1, (hx1 - hx0) / 2 + 0.02, 2.3, 4.0, TILES, along_y=True, middle=(hx0 + hx1) / 2, over=0.25)
+	chimney(m, -3.0, 2.6, 2.8, 4.7)
+	crossed = face(((hx0 + hx1) / 2, hy0 - 0.05), (0, -1))
+	m.lathe([(0.3, 0.0), (0.28, 0.05), (0.05, 0.12)], ("d0d0d0", "f4f4f4"), sides=12, at=crossed(0, 2.9, 0.08), turn=(90, 0, 0), dye="team")
+	for s in (-1, 1):
+		m.beam(crossed(-0.42 * s, 2.5, 0.16), crossed(0.42 * s, 3.3, 0.16), (0.07, 0.03), ("a8a6b8", "e4e2ee"), bevel=0)
+		m.beam(crossed(-0.38 * s - 0.1, 2.66, 0.18), crossed(-0.38 * s + 0.12, 2.46, 0.18), 0.05, GOLD, bevel=0)
+	# In the yard before it.
+	dummy(m, -2.3, -1.0, 15)
+	dummy(m, -3.1, -1.9, -20)
+	dummy(m, -2.35, -2.9, 10)
+	m.beam((-3.65, -0.45, 0.85), (-2.75, -0.45, 0.85), 0.07, WOOD)
+	for i, x in enumerate((-3.6, -3.35, -3.1, -2.85)):
+		m.beam((x, -0.65, 0), (x + 0.04, -0.4, 1.5 + 0.1 * (i % 2)), 0.045, PLANK)
+		m.ball(0.06, (x + 0.04, -0.4, 1.54 + 0.1 * (i % 2)), ("c8b48c", "f0e0bc"), fine=1)
+	barrel(m, -3.55, -3.2, 0, 0.24, 0.58)
+	for i in range(4):
+		a = i * 1.7
+		m.beam((-3.55 + math.cos(a) * 0.06, -3.2 + math.sin(a) * 0.06, 0.3), (-3.55 + math.cos(a) * 0.17, -3.2 + math.sin(a) * 0.17, 1.0 + 0.1 * i), 0.045, ("b09474", "dcc09a"), bevel=0)
+	# Two poles at the way in.
+	for x in (-1.35, 2.85):
+		m.beam((x, -3.45, 0), (x, -3.45, 3.3), 0.12, TIMBER, dye="wood")
+		m.lathe([(0.24, 0), (0.18, 0.25)], STONE, sides=8, at=(x, -3.45, 0), dye="stone")
+		pennant(m, x, -3.45, 3.25, 1.0)
+	if kind == 2:
+		tower(m, -3.05, 3.0, 0.0, 5.0, 0.72, 1.9, moss=0.15)
+		pennant(m, -3.05, 3.0, 7.9, 0.9)
+		window(m, face((-3.05, 3.0 - 0.76), (0, -1)), 0, 3.9, 0.32, 0.8)
+	m.finish(VILLAGE, reach=1.0, angle=35)
+
+
 def archery_range(name, kind):
 	"""The bowyer's house, and beside it a lane with targets."""
 	m = Model(name, 275 + kind)
@@ -1238,7 +1354,7 @@ MODELS = {"lodge_1": lodge, "lumber_yard_1": lumber_yard, "stable_1": stable}
 for kind in (1, 2):
 	for joined in range(4):
 		MODELS["house/house_%d_%d" % (kind, joined)] = lambda n, k=kind, j=joined: house(n, k, j)
-	for name, build in (("village", hall), ("tavern", tavern), ("market", market), ("mill", mill), ("barracks", barracks), ("watchtower", watchtower), ("mine", mine),
+	for name, build in (("village", hall), ("tavern", tavern), ("market", market), ("mill", mill), ("barracks", barracks), ("proving_grounds", proving_grounds), ("watchtower", watchtower), ("mine", mine),
 			("shrine", shrine), ("boathouse", boathouse)):
 		MODELS["%s_%d" % (name, kind)] = lambda n, k=kind, b=build: b(n, k)
 for kind in (1, 2, 3):

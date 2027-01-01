@@ -1,7 +1,7 @@
 class_name TalkView
 extends Control
 ## A conversation in person, below the middle of the view so that one still sees whom one talks to: who they are, what they
-## say, and what one can answer. 1 to 9, a click, or the D-pad and A choose; Esc or B leaves. See [Folk].
+## say, and what one can answer. The master-at-arms in the proving grounds offers bouts the same way; see [Bouts]. 1 to 9, a click, or the D-pad and A choose; Esc or B leaves. See [Folk].
 
 const WIDTH := 720.0
 ## Ends once one is this much further away than one can talk.
@@ -12,6 +12,8 @@ const FACE := 0.5
 var game: Match
 var controller: PlayerController
 var _building_id := 0
+## Whether it is the master-at-arms inside, rather than whoever keeps the door.
+var _is_master := false
 ## What can be answered now: [words, what happens].
 var _answers: Array[Array] = []
 var _name := Label.new()
@@ -55,6 +57,7 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	game = p_game
 	controller = p_controller
 	controller.captain.talking.connect(open)
+	controller.captain.challenging.connect(open_master)
 
 
 func building() -> Building:
@@ -63,6 +66,7 @@ func building() -> Building:
 
 func open(with: Building) -> void:
 	_building_id = with.entity_id
+	_is_master = false
 	_name.text = game.folk.title_of(with)
 	show()
 	controller.menu_open = true
@@ -73,10 +77,42 @@ func open(with: Building) -> void:
 	_ask()
 
 
+## The master-at-arms, in the room of that building.
+func open_master(with: Building) -> void:
+	_building_id = with.entity_id
+	_is_master = true
+	_name.text = "%s, the master-at-arms" % game.folk.name_of(with)
+	_regard.text = ""
+	show()
+	controller.menu_open = true
+	controller.captain.turn_to(_place(with) + Vector3.UP * FACE)
+	var me := Match.LOCAL_PLAYER
+	if game.bouts.wins(me, Bouts.Kind.ONE_THREE):
+		_tell("You again. Three of them asked me for the day off.")
+	elif game.bouts.wins(me, Bouts.Kind.DUEL):
+		_tell("Back for more? The sand's dry and the blades are blunt. Who do you want?")
+	else:
+		_tell("Blunt blades, no biting, and it's over when one yields. Beat one of mine and we'll see about two.")
+	var can: Array[Array] = []
+	for kind: int in Bouts.Kind.values():
+		var trouble := game.bouts.trouble(me, kind as Bouts.Kind)
+		if trouble:
+			can.append(["%s. (%s)" % [Bouts.NAMES[kind], trouble], _tell.bind("Not yet. Walk before you run, and stand before you walk.")])
+		else:
+			can.append(["%s. (%s)" % [Bouts.NAMES[kind], "%d gold, and a good step to your next rank" % Bouts.PURSES[kind] if game.bouts.is_fresh(me, kind as Bouts.Kind) else "won today, for practice"],
+				func() -> void:
+					var who := controller.captain.unit_id
+					close()
+					game.commands.submit(BoutCommand.new(me, who, kind as Bouts.Kind))])
+	can.append(["How does this work?", _tell.bind("Send me your squads and I make soldiers of them, one squad at a time. You, I can't teach behind a desk. Win in the ring and you'll rise. Each kind counts once a day.")])
+	can.append(["Another time.", close])
+	_offer(can)
+
+
 func close() -> void:
 	if visible:
 		hide()
-		if building():
+		if building() and not _is_master:
 			game.tradesfolk.look_at_point(building())
 		_building_id = 0
 		controller.menu_open = false
@@ -99,8 +135,20 @@ func _submit(act: TalkCommand.Act) -> void:
 	game.commands.submit(TalkCommand.new(Match.LOCAL_PLAYER, controller.captain.unit_id, _building_id, act))
 
 
-func _say(text: String) -> void:
+func _tell(text: String) -> void:
 	_text.text = "“%s”" % text
+
+
+## Where whoever one talks to stands.
+func _place(with: Building) -> Vector3:
+	if not _is_master:
+		return game.tradesfolk.place_of(with)
+	var room := game.interiors.room_of(with.entity_id)
+	return room.to_global(Interior.MASTER_AT) if room else Vector3.INF
+
+
+func _say(text: String) -> void:
+	_tell(text)
 	var favour := game.folk.favour_of(building())
 	_regard.text = "a friend" if game.folk.is_friend(building()) else "holds it against you" if favour < 0.0 else ""
 
@@ -204,7 +252,7 @@ func _process(_delta: float) -> void:
 		return
 	var who := controller.captain.unit()
 	var with := building()
-	if who == null or with == null or ((game.tradesfolk.place_of(with) - who.global_position) * Vector3(1, 0, 1)).length() > Tradesfolk.TALK_REACH + LEEWAY:
+	if who == null or with == null or ((_place(with) - who.global_position) * Vector3(1, 0, 1)).length() > Tradesfolk.TALK_REACH + LEEWAY:
 		close()
 
 

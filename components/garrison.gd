@@ -126,6 +126,26 @@ func member_ids() -> PackedInt32Array:
 	return PackedInt32Array(_members.map(func(m: Member) -> int: return m.state.id))
 
 
+## The one with that id, or null.
+func member(id: int) -> Member:
+	for each in _members:
+		if each.state.id == id:
+			return each
+	return null
+
+
+## Sends one of them out, to the front of the building.
+func release_one(id: int) -> void:
+	var one := member(id)
+	if one == null:
+		return
+	_members.erase(one)
+	_refresh()
+	one.state.position = _game.navigation.closest_point(_building.door(one.data.radius + 1.0))
+	one.state.orders = []
+	_game.entities.restore_unit(one.state)
+
+
 ## Sends everyone out. When they [param flee], they are hurt.
 func release(flee := false) -> void:
 	var members := _members.duplicate()

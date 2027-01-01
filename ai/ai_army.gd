@@ -272,6 +272,8 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 		elif (building.garrison.has_room() and building.garrison.size() < GUARDS and reserve.size() > MIN_RESERVE
 				and building.data.build_radius > 0.0 and building != _ai.home()):
 			choices = reserve.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.projectile_speed > 0.0 and u.can_garrison())
+		elif building.data.is_proving_grounds and building.is_complete() and building.garrison.size() == 0 and reserve.size() > MIN_RESERVE:
+			choices = reserve.filter(func(u: Unit) -> bool: return u.can_garrison() and Training.can_learn(building, u.data, u.squad.experience))
 		if choices:
 			var at := building.global_position
 			choices.sort_custom(func(a: Unit, b: Unit) -> bool:

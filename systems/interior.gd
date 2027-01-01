@@ -7,6 +7,8 @@ extends Node3D
 const HALL := &"great_hall"
 const INN := &"inn"
 const LIBRARY := &"library"
+## Where bouts are fought, in the proving grounds; see [Bouts].
+const RING := &"proving_hall"
 const LOOK_INTERVAL := 0.4
 ## How far down somebody at a table sits.
 const SEATED := 0.3
@@ -21,9 +23,9 @@ const CANDLE := Color("ffc98a")
 
 ## Everything is in metres. Floors are measured from the middle; where one can't walk is [x, z, width, depth].
 ## How high one can look from, and how thick the walls are.
-const CEILINGS: Dictionary[StringName, float] = {HALL: 4.8, INN: 2.6, LIBRARY: 4.5}
+const CEILINGS: Dictionary[StringName, float] = {HALL: 4.8, INN: 2.6, LIBRARY: 4.5, RING: 5.0}
 const WALL := 0.35
-const SIZES: Dictionary[StringName, Vector2] = {HALL: Vector2(12.96, 20.16), INN: Vector2(11.52, 10.08), LIBRARY: Vector2(11.52, 14.4)}
+const SIZES: Dictionary[StringName, Vector2] = {HALL: Vector2(12.96, 20.16), INN: Vector2(11.52, 10.08), LIBRARY: Vector2(11.52, 14.4), RING: Vector2(17.28, 20.16)}
 const BLOCKED: Dictionary[StringName, Array] = {
 	HALL: [
 		[4.18, -6.48, 0.7, 0.7], [4.18, -2.16, 0.7, 0.7], [4.18, 2.16, 0.7, 0.7], [4.18, 6.48, 0.7, 0.7],
@@ -42,7 +44,16 @@ const BLOCKED: Dictionary[StringName, Array] = {
 		[2.55, 3.3, 2.1, 2.3], [-2.55, 3.3, 2.1, 2.3], [2.55, -1.1, 2.1, 2.3], [-2.55, -1.1, 2.1, 2.3],
 		[0, -5.5, 2.3, 1.2], [-4.4, 6.2, 0.9, 0.9], [4.45, 6.25, 0.6, 0.6], [4.95, -0.9, 0.7, 0.6], [-4.95, 0.8, 0.7, 0.6],
 	],
+	RING: [
+		# The steps on three sides, the rail in front with a gap in the middle, benches, and the master-at-arms.
+		[7.25, -2.0, 3.3, 11.8], [-7.25, -2.0, 3.3, 11.8], [0, -9.05, 17.3, 2.8], [3.55, 3.75, 4.6, 0.4], [-3.55, 3.75, 4.6, 0.4],
+		[7.6, 6.3, 0.7, 2.8], [-7.6, 6.3, 0.7, 2.8], [2.7, 5.3, 0.7, 0.7],
+	],
 }
+## Around the middle of the ring, this far to each side, is sand.
+const SAND := 5.75
+const SAND_AT := Vector3(0, 0, -2.0)
+const MASTER_AT := Vector3(2.7, 0, 5.3)
 ## Props from art/blender/props.py: [what, where, turned about y, and where one can't walk as [width, depth] or empty].
 ## They face +z unturned; wall pieces have their backs to the wall.
 const FURNISHINGS: Dictionary[StringName, Array] = {
@@ -75,6 +86,13 @@ const FURNISHINGS: Dictionary[StringName, Array] = {
 		[&"chandelier", Vector3(0, 4.6, 1.1), 0.0, []], [&"chandelier", Vector3(0, 4.6, -3.0), 0.4, []],
 		[&"chair", Vector3(4.6, 0, 4.9), -PI / 2, [0.5, 0.5]], [&"candle_stand", Vector3(4.75, 0, 4.1), 0.0, [0.4, 0.4]],
 		[&"chest", Vector3(-4.8, 0, -5.9), 0.8, [0.9, 0.9]],
+	],
+	RING: [
+		[&"chandelier", Vector3(0, 4.3, -2.0), 0.0, []], [&"brazier", Vector3(6.3, 0, 4.7), 0.0, [0.7, 0.7]], [&"brazier", Vector3(-6.3, 0, 4.7), 0.0, [0.7, 0.7]],
+		[&"weapon_rack", Vector3(4.6, 0, 9.4), PI, [1.6, 0.8]], [&"weapon_rack", Vector3(-4.6, 0, 9.4), PI, [1.6, 0.8]],
+		[&"training_dummy", Vector3(-5.2, 0, 6.6), 0.6, [0.7, 0.7]], [&"training_dummy", Vector3(-3.4, 0, 7.4), -0.3, [0.7, 0.7]],
+		[&"armour_stand", Vector3(6.6, 0, 9.3), PI, [0.6, 0.6]], [&"armour_stand", Vector3(-6.6, 0, 9.3), PI, [0.6, 0.6]],
+		[&"stool", Vector3(4.0, 0, 5.5), 0.0, [0.4, 0.4]],
 	],
 }
 ## What may go on a wall or the floor of each room, the likelier ones more than once.
@@ -111,6 +129,7 @@ const DECOR: Dictionary[StringName, Array] = {
 		[Vector3(0.2, 0, 1.2), PI / 2, 0.5, [&"rug"]], [Vector3(0.0, 0, 3.3), 0.4, 0.5, [&"straw"]],
 	],
 	LIBRARY: [],
+	RING: [],
 }
 ## Where loose things are in the way, as [width, depth]; anything not here is walked over or hangs on a wall.
 const UNDERFOOT: Dictionary[StringName, Array] = {
@@ -133,6 +152,10 @@ const LIGHTS: Dictionary[StringName, Array] = {
 		[Vector3(2.85, 1.3, 3.1), CANDLE, 1.0, 4.5], [Vector3(-2.25, 1.3, 3.1), CANDLE, 1.0, 4.5],
 		[Vector3(2.85, 1.3, -1.3), CANDLE, 1.0, 4.5], [Vector3(-2.25, 1.3, -1.3), CANDLE, 1.0, 4.5], [Vector3(4.6, 1.7, 4.1), CANDLE, 0.8, 4.0],
 	],
+	RING: [
+		[Vector3(0, 4.0, -2.0), CANDLE, 4.6, 13.0], [Vector3(6.3, 1.7, 4.7), WARM, 2.0, 8.0], [Vector3(-6.3, 1.7, 4.7), WARM, 2.0, 8.0],
+		[Vector3(5.5, 3.4, -7.0), CANDLE, 1.6, 8.0], [Vector3(-5.5, 3.4, -7.0), CANDLE, 1.6, 8.0], [Vector3(0, 3.2, 7.6), CANDLE, 1.3, 7.5],
+	],
 }
 
 var kind: StringName
@@ -153,6 +176,8 @@ var _lights: Array[OmniLight3D] = []
 var _feast: MeshInstance3D
 var _chest: MeshInstance3D
 var _decor: Array = []
+## Those who have yielded, and watch from the rail now.
+var _aside: Node3D
 
 
 func setup(game: Match, building: Building, in_slot: int) -> void:
@@ -293,6 +318,10 @@ func _spots(player_id: int) -> Array[Array]:
 	var spots: Array[Array] = [[Vector3(0, 0, size().y / 2.0 - 0.6), "go outside", InteriorSystem.LEAVE]]
 	if home == null:
 		return spots
+	if kind == RING:
+		if _game.bouts.bout_at(building_id) == null:
+			spots.append([MASTER_AT, "talk to the master-at-arms", InteriorSystem.BOUT])
+		return spots
 	if kind == INN:
 		var trouble := _game.interiors.round_trouble(home, player_id)
 		if trouble == "":
@@ -362,6 +391,9 @@ func _dress(home: Building) -> void:
 	if kind == LIBRARY:
 		_fill_library(home)
 		return
+	if kind == RING:
+		_fill_ring(home)
+		return
 	_chest.mesh = load("res://art/models/interiors/delve_chest%s.res" % ("_open" if _game.spoils.was_opened(home) else ""))
 	_feast.visible = not guests.is_empty()
 	if is_in:
@@ -407,6 +439,54 @@ func _fill_library(home: Building) -> void:
 				for which: float in [-1.0, 1.0]:
 					if random.randf() < (0.15 if _game.day_night.is_night() else 0.35):
 						_stand(_game.get_unit_data(&"stormcaller") if random.randf() < 0.4 else null, home.owner_id, Vector3(side * 2.55 + which * 0.82, 0, z + along), PI / 2.0 * which, true)
+
+
+## The master-at-arms, and those who have nothing better to do than watch.
+func _fill_ring(home: Building) -> void:
+	_stand(_game.get_unit_data(&"ironguard"), home.owner_id, MASTER_AT, PI)
+	var random := RandomNumberGenerator.new()
+	random.seed = building_id
+	var night := _game.day_night.is_night()
+	for step in 2:
+		for i in 5:
+			for side: float in [-1.0, 1.0]:
+				if random.randf() < (0.2 if night else 0.42):
+					_watcher(home, random, Vector3(side * (SAND + 0.65 + 0.85 * step), 0.05 + 0.5 * step, -6.6 + 2.1 * i + random.randf_range(-0.5, 0.5)), PI / 2.0 * side)
+		for i in 6:
+			if random.randf() < (0.2 if night else 0.42):
+				_watcher(home, random, Vector3(-5.5 + 2.2 * i + random.randf_range(-0.5, 0.5), 0.05 + 0.5 * step, -8.35 - 0.85 * step), PI)
+
+
+func _watcher(home: Building, random: RandomNumberGenerator, at: Vector3, yaw: float) -> void:
+	_stand(_game.own_unit(_game.soldier, home.owner_id) if random.randf() < 0.35 else null, home.owner_id, at, yaw, true)
+
+
+## Somebody has yielded: they walk over to the rail and stand there.
+func stand_aside(unit: Unit) -> void:
+	if _aside == null:
+		_aside = Node3D.new()
+		add_child(_aside)
+	var from := to_local(unit.global_position)
+	var at := Vector3((SAND - 0.55) * (1.0 if from.x > 0.0 else -1.0), 0, clampf(from.z, SAND_AT.z - SAND + 1.2, SAND_AT.z + SAND - 1.5))
+	for other: Node3D in _aside.get_children(): # Not on somebody's feet.
+		if other.get_meta(&"goes", Vector3.INF).distance_to(at) < 0.9:
+			at.z += 1.1 if at.z < SAND_AT.z else -1.1
+	var figure := Bystander.of(unit.data, _game.get_player_material(unit.owner_id), unit.entity_id, 0, &"", Color.WHITE, &"Walk")
+	figure.set_meta(&"goes", at)
+	figure.position = from
+	var way := at - from
+	figure.rotation.y = atan2(-way.x, -way.z)
+	_aside.add_child(figure)
+	var walk := figure.create_tween()
+	walk.tween_property(figure, ^"position", at, maxf(way.length() / 1.5, 0.1))
+	walk.tween_callback(figure.do.bind(&"Idle"))
+	walk.tween_property(figure, ^"rotation:y", PI / 2.0 * signf(at.x), 0.4)
+
+
+func clear_ring() -> void:
+	if _aside:
+		_aside.queue_free()
+		_aside = null
 
 
 ## Without [param who], somebody from the village.

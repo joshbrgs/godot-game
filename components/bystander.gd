@@ -42,6 +42,11 @@ static func of(data: UnitData, material: Material, id: int, number: int, outfit 
 	return made
 
 
+## From now on they do that.
+func do(what: StringName) -> void:
+	_does = what
+
+
 ## Whether they move at all, for when nobody is near to see it.
 func set_awake(value: bool) -> void:
 	set_process(value)
