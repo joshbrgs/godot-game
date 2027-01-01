@@ -15,6 +15,7 @@ const CONTROLS: Dictionary[String, Array] = {
 		["Stance of units / open or bar a gate", "V", "D-pad up"],
 		["Abilities; again for the next spell", "G", "LT + D-pad down"],
 		["Sneak", "C", "LT + B"],
+		["Night watch around a keep or village", "U, or the button", "LT + RB"],
 		["Ladder at an enemy wall, trap on a road or in woods, or powder", "J, or the button", "LT + LB"],
 		["Lead in person / let go", "Enter", "LT + Y / Back"],
 		["Stop / cancel training / send garrison out", "X", "D-pad down"],

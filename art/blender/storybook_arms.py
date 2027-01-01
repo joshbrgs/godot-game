@@ -173,6 +173,19 @@ def bow(m):
 	m.lathe([(0.028, -0.06), (0.03, 0.0), (0.028, 0.06)], ("d0d0d0", "ffffff"), sides=7, dye="team")
 
 
+def crossbow(m):
+	"""The stock along z, pointing up like everything else, its upper side towards -y, where whoever aims it looks along it."""
+	m.tube([(0, 0.05, -0.34, 0.032), (0, 0.03, -0.2, 0.024), (0, 0.006, -0.05, 0.024), (0, 0.0, 0.16, 0.027), (0, 0.0, 0.42, 0.024)], WOOD, sides=6, rings=14)
+	m.beam((0, -0.022, -0.02), (0, -0.022, 0.42), (0.016, 0.01), ("b07a4c", "d8a870"), wobble=0)
+	for s in (-1, 1):
+		m.tube([(0, -0.01, 0.38, 0.02), (0.13 * s, -0.01, 0.375, 0.018), (0.26 * s, -0.01, 0.32, 0.013), (0.34 * s, -0.01, 0.235, 0.007)], STEEL, sides=5, rings=10)
+		m.tube([(0.337 * s, -0.014, 0.24, 0.004), (0, -0.03, 0.075, 0.004)], "efe4cc", sides=3, rings=1)
+	m.lathe([(0.03, 0.34), (0.034, 0.38), (0.03, 0.42)], ("d0d0d0", "ffffff"), sides=7, dye="team")
+	m.tube([(-0.035, 0, 0.42, 0.006), (-0.04, 0, 0.5, 0.006), (0.04, 0, 0.5, 0.006), (0.035, 0, 0.42, 0.006)], IRON, sides=5, rings=8) # To stand in while spanning it.
+	m.ball((0.018, 0.024, 0.018), (0, -0.026, 0.07), IRON, fine=1)
+	m.tube([(0, 0.02, 0.05, 0.006), (0, 0.06, 0.02, 0.006), (0, 0.07, -0.08, 0.005)], IRON, sides=5, rings=6)
+
+
 def bulge(x, z, wide, tall, deep):
 	return 0.02 + deep * max(1.0 - (x / wide) ** 2 * 0.9 - (z / tall) ** 2 * 0.35, 0.0)
 
@@ -250,7 +263,7 @@ def arrow(m):
 
 
 ARMS = {"sword": sword, "dagger": dagger, "greatsword": greatsword, "axe": axe, "great_axe": great_axe, "hammer": hammer, "maul": maul, "spear": spear,
-	"staff": staff, "club": club, "torch": torch, "bow": bow, "shield": shield, "kite": kite, "tower": tower, "oathwall": oathwall, "arrow": arrow}
+	"staff": staff, "club": club, "torch": torch, "bow": bow, "crossbow": crossbow, "shield": shield, "kite": kite, "tower": tower, "oathwall": oathwall, "arrow": arrow}
 
 if __name__ == "__main__":
 	args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [os.getcwd()]

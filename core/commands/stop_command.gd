@@ -11,4 +11,5 @@ func _init(p_player_id: int, p_unit_ids: PackedInt32Array) -> void:
 
 func execute(game: Match) -> void:
 	for unit in own_units(game, unit_ids):
+		game.watch.relieve(unit)
 		unit.clear_orders()

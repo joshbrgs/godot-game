@@ -21,7 +21,7 @@ func physics_update(_delta: float) -> void:
 	elif building.distance_to(unit.global_position) <= unit.data.radius + REACH:
 		if building.needs_lord() and unit.data.attack:
 			building.garrison.promote(unit)
-		elif building.garrison.has_room():
+		elif building.is_complete() and not building.breached and building.garrison.room(unit) > 0:
 			building.garrison.admit(unit)
 		else:
 			unit.finish_order()

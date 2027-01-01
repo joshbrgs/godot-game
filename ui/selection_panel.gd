@@ -33,6 +33,7 @@ var _embrace: Button
 var _cure: Button
 var _sneak: Button
 var _ride: Button
+var _watch: Button
 var _lead: Button
 var _ladder: Button
 var _trap: Button
@@ -65,6 +66,9 @@ func _ready() -> void:
 	_sneak = _add_order(preload("res://art/icons/symbols/sneak.svg"), "Sneak: slower, but only seen from close by, above all in the woods. The first blow hits twice as hard (C)")
 	_sneak.toggle_mode = true
 	_sneak.pressed.connect(func() -> void: controller.sneak())
+	_watch = _add_order(preload("res://art/icons/symbols/watch.svg"), "Night watch: they walk around the nearest keep or village from dusk to dawn with a torch, and leave room for others in the army. Any other order relieves them (U)")
+	_watch.toggle_mode = true
+	_watch.pressed.connect(func() -> void: controller.keep_watch())
 	_ride = _add_order(preload("res://art/icons/symbols/horse.svg"), "")
 	_ride.toggle_mode = true
 	_ride.pressed.connect(func() -> void: controller.ride())
@@ -157,6 +161,9 @@ func _process(_delta: float) -> void:
 	var sneakers := controller.sneakers()
 	_sneak.visible = not sneakers.is_empty()
 	_sneak.set_pressed_no_signal(not sneakers.is_empty() and sneakers.all(func(u: Unit) -> bool: return u.sneaking))
+	var watchers := controller.watchers()
+	_watch.visible = not placing and not watchers.is_empty()
+	_watch.set_pressed_no_signal(not watchers.is_empty() and watchers.all(func(u: Unit) -> bool: return game.watch.has(u)))
 	var horsemen := controller.horsemen()
 	_ride.visible = not horsemen.is_empty()
 	_ride.set_pressed_no_signal(not horsemen.is_empty() and horsemen.all(func(u: Unit) -> bool: return RideCommand.way_for(game, u) == RideCommand.Way.DISMOUNT))
@@ -233,6 +240,8 @@ func _show_unit(unit: Unit) -> void:
 		lines.append("%d damage" % roundi(unit.data.attack.damage * unit.attacker.damage_multiplier))
 		if unit.squad.skill(unit.data.attack.kind) > 0:
 			lines.append("%s %d" % [Squad.CRAFTS[unit.data.attack.kind], unit.squad.skill(unit.data.attack.kind)])
+	if game.watch.has(unit):
+		lines.append(game.watch.describe(unit))
 	if unit.relic:
 		lines.append(unit.relic.name)
 	for slot in unit.gear:
@@ -339,6 +348,12 @@ func _garrison_lines(building: Building) -> String:
 		lines += "Garrison %d of %d: %s\n" % [building.garrison.size(), building.garrison.capacity(), building.garrison.describe()]
 	elif building.garrison.capacity() > 0 and building.is_complete():
 		lines += _more("Room for a garrison of %d\n" % building.garrison.capacity())
+	if building.data.sallies:
+		var out := game.watch.out_of(building).size()
+		if out:
+			lines += "%d out fighting\n" % out
+		elif building.garrison.size() > 0:
+			lines += _more("They come out to fight when something nearby is attacked, and go back in afterwards\n")
 	return lines
 
 

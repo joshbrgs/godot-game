@@ -48,6 +48,13 @@ const DRAW_BOW := 0.85
 ## tools/build_models.gd. How far back the arrow is nocked at rest and at a full draw: at a full draw its head lies on the
 ## hand that holds the bow, so the arrow itself shows how far it is drawn.
 const BOW_TIP := Vector3(0, 0.53, 0.145)
+## The same for a crossbow: where the bolt lies on it, how it is turned, and how large it is next to an arrow. How long it
+## takes to bring it up to the shoulder, and where the other hand is.
+const BOLT_AT := Vector3(0, 0.26, 0.04)
+const BOLT_TURN := Vector3(PI / 2, 0, 0)
+const BOLT_SIZE := 0.5
+const SHOULDER_CROSSBOW := 0.28
+const FORE_HAND := Vector3(0, 0.26, -0.02)
 const NOCK_REST := 0.145
 const NOCK_DRAWN := 0.46
 const NOCK_HEIGHT := 0.02
@@ -118,6 +125,9 @@ const POSES: Dictionary[StringName, Array] = {
 		[Vector3(0.12, -0.18, -0.86), Vector3(-87, 5, 0)], [Vector3(0.26, -0.3, -0.42), Vector3(-30, 0, 48)]],
 	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.15, -0.05, -0.6), Vector3(2, 21, -12)],
 		[Vector3(-0.16, -0.06, -0.62), Vector3(-4, 21, -12)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
+	# Aimed from the shoulder; the last is how it is held while loading.
+	&"crossbow": [[Vector3(0.17, -0.25, -0.5), Vector3(-80, 8, 0)], [Vector3(0.06, -0.15, -0.42), Vector3(-90, 0, 0)],
+		[Vector3(0.07, -0.13, -0.34), Vector3(-84, 0, 0)], [Vector3(0.14, -0.3, -0.52), Vector3(-148, 20, 0)]],
 	&"claws": [[Vector3(0.34, -0.34, -0.5), Vector3(24, 14, 10)], [Vector3(0.42, -0.08, -0.34), Vector3(62, 6, -20)],
 		[Vector3(-0.12, -0.34, -0.66), Vector3(-14, 34, 40)], [Vector3(0.16, -0.24, -0.44), Vector3(48, 40, 30)]],
 	# These two rest where a blow begins, since one goes on for a while.
@@ -976,7 +986,7 @@ func _physics_process(_delta: float) -> void:
 		_walk_along()
 		return
 	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw + _aim_eased,
-			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow(),
+			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _aims(),
 			guard_side if Settings.aimed_guard > 0 else Swing.ANY))
 
 
@@ -1039,6 +1049,15 @@ func _is_bow() -> bool:
 	return weapon() == &"bow"
 
 
+func _is_crossbow() -> bool:
+	return weapon() == &"crossbow"
+
+
+## Whether one looks along it before letting go.
+func _aims() -> bool:
+	return _is_bow() or _is_crossbow()
+
+
 ## Which way one just turned, as a side to strike or ward off from.
 func _flicked() -> int:
 	if _flick.length() < FLICK:
@@ -1066,6 +1085,8 @@ func _choose_side(arm: ArmData, left: bool, last: int, starts: bool, how_far: fl
 func _time_to_draw(arm: ArmData, shoots: bool) -> float:
 	if arm.spell:
 		return arm.spell.gather / _game.characters.draw_speed(Match.LOCAL_PLAYER, true)
+	if arm.attack and arm.attack.is_crossbow:
+		return SHOULDER_CROSSBOW
 	return (DRAW_BOW if shoots else DRAW_BLADE) / _game.characters.draw_speed(Match.LOCAL_PLAYER, shoots)
 
 
@@ -1087,9 +1108,9 @@ func _can_afford(arm: ArmData, starts: bool) -> bool:
 ## Holding draws it back, and letting go strikes.
 func _draw_weapon(body: Unit, delta: float) -> void:
 	var drawing := _is_pressed(&"captain_strike")
-	var empty := _is_bow() and body.arrows <= 0
 	if body.led() == null:
 		return
+	var empty := _aims() and body.led().shots_left() <= 0
 	var serves := body.led().is_serving()
 	var arm := body.led().arm()
 	var attack := body.led().attack_in_hand()
@@ -1111,7 +1132,7 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 	if _is_pressed(&"captain_guard") and not body.led().strikes_left():
 		if _flicked() != Swing.ANY:
 			guard_side = _flicked()
-		if drawing and not _was_drawing and not serves and not _is_bow() and not body.is_riding() and ready_in <= 0.0:
+		if drawing and not _was_drawing and not serves and not _aims() and not body.is_riding() and ready_in <= 0.0:
 			_game.commands.submit(BashCommand.new(Match.LOCAL_PLAYER, _steered_id(), _aim.x))
 			Audio.play(&"swing", -9.0)
 			_bashing = 1.0
@@ -1200,7 +1221,7 @@ func _follow(delta: float) -> void:
 	_follow_steed(at)
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * delta))
 	camera.rotation = Vector3(pitch, yaw, 0) + _jolt
-	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _is_bow() else VIEW
+	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _aims() else VIEW
 	_look_from_behind(delta)
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
@@ -1231,7 +1252,7 @@ func _look_from_behind(delta: float) -> void:
 		_show_self()
 		return
 	var own_unit := unit()
-	var aiming := smoothstep(0.2, 1.0, drawn) if _is_bow() else 0.0
+	var aiming := smoothstep(0.2, 1.0, drawn) if _aims() else 0.0
 	var wanted := SHOULDER_AFLOAT if _helm_id else SHOULDER_RIDING if own_unit.is_riding() else SHOULDER.lerp(SHOULDER_AIMED, aiming)
 	if not _helm_id:
 		wanted *= clampf(own_unit.figure_height() / 1.7, 0.75, 1.6)
@@ -1375,11 +1396,15 @@ func _pose_arms(pose: LedPose, body: Node3D, guarding: bool) -> void:
 		pose.twist = clampf((right.origin.x + 0.28) * 1.3, -0.5, 0.6)
 		if _left.visible:
 			pose.twist += clampf((left.origin.x - 0.28) * 1.3, -0.6, 0.5)
-		pose.hands[false] = _gripped(right, Transform3D(CASTING[false], Vector3.ZERO) if casts else RiggedSquad.RIGHT_GRIP)
+		pose.hands[false] = _gripped(right, Transform3D(CASTING[false], Vector3.ZERO) if casts else RiggedSquad.STOCK_GRIP if _is_crossbow() and _tool == &"" else RiggedSquad.RIGHT_GRIP)
 		pose.hands[true] = _gripped(left, Transform3D(CASTING[true], Vector3.ZERO) if Arms.is_spell(_off) else RiggedSquad.LEFT_GRIP)
 		if _tool != &"" or arm and arm.hands == ArmData.Hands.BOTH and not casts:
-			pose.hands[true] = _gripped(right * Transform3D(Basis.IDENTITY, SECOND_HAND), RiggedSquad.LEFT_GRIP)
+			pose.hands[true] = _gripped(right * Transform3D(Basis.IDENTITY, FORE_HAND if _is_crossbow() else SECOND_HAND), RiggedSquad.LEFT_GRIP)
+			if _is_crossbow() and _tool == &"":
+				_arrow.global_transform = Transform3D((body.global_basis * right.basis).orthonormalized() * Basis.from_euler(BOLT_TURN).scaled(Vector3.ONE * BOLT_SIZE * body.scale.y), body.global_transform * (right * BOLT_AT))
 			pose.holds[true] = true
+	if is_outside() and pose.amount < 0.9:
+		_arrow.hide() # The hands are elsewhere.
 	if guarding and _off == Arms.SHIELD:
 		pose.holds[true] = false # See ShieldUp.
 	for i in 2:
@@ -1532,13 +1557,16 @@ func _pose(body: Unit, delta: float) -> void:
 	var from: Array = (WARDS[held_at] if held_at != Swing.ANY else poses[3]) if guarding else poses[0]
 	var place: Vector3 = (from[0] as Vector3).lerp(stroke[0][0], smoothstep(0.0, 1.0, drawn))
 	var turn: Vector3 = (from[1] as Vector3).lerp(stroke[0][1], smoothstep(0.0, 1.0, drawn))
+	if _is_crossbow() and _tool == &"" and _swing >= 1.0 and body.attacker.cooldown_left > 0.15:
+		place = poses[3][0]
+		turn = poses[3][1]
 	if _swing < 1.0:
 		# Out quickly, back slowly.
 		var out := smoothstep(0.0, 0.35, _swing) * (1.0 - smoothstep(0.5, 1.0, _swing))
 		place = place.lerp(stroke[1][0], out)
 		turn = turn.lerp(stroke[1][1], out)
 	var sway := Vector3(sin(_stride * 2.1) * 0.012, absf(cos(_stride * 2.1)) * 0.014, 0)
-	if drawn >= LedState.POWERED and _weapon != &"" and not _is_bow() and not Arms.is_spell(_weapon):
+	if drawn >= LedState.POWERED and _weapon != &"" and not _aims() and not Arms.is_spell(_weapon):
 		sway += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * STRAINING
 	# Out hard, back easily.
 	_bashing = maxf(_bashing - delta / BASH_SHOWN, 0.0)
@@ -1553,11 +1581,11 @@ func _pose(body: Unit, delta: float) -> void:
 	_pose_left(delta, sway, ease)
 	_glow(_orbs[0], _weapon if _tool == &"" else &"", drawn)
 	_glow(_orbs[1], _off, _off_drawn)
-	_arrow.visible = _is_bow() and _tool == &"" and body.arrows > 0 and body.attacker.cooldown_left <= 0.0
+	_arrow.visible = _aims() and _tool == &"" and body.led() != null and body.led().shots_left() > 0 and body.attacker.cooldown_left <= 0.0
 	# The string follows the hand back slowly, and snaps forward at once.
 	var pull := smoothstep(0.0, 1.0, drawn)
 	_pull = pull if pull < _pull else lerpf(_pull, pull, 1.0 - exp(-30.0 * delta))
-	_arrow.position = nock()
+	_arrow.transform = Transform3D(Basis.from_euler(BOLT_TURN).scaled(Vector3.ONE * BOLT_SIZE), BOLT_AT) if _is_crossbow() else Transform3D(Basis.from_euler(_arrow_turn), nock())
 	_string_hand.visible = _is_bow() and _tool == &""
 	_string_hand.position = nock()
 	_show_string()

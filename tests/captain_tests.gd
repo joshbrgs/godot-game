@@ -237,6 +237,10 @@ func test_sneaking_past_a_guard() -> void:
 	_check(is_equal_approx(unit.take_surprise(guard.health), Unit.AMBUSH) and not unit.sneaking, "the first blow is a surprise, and the last")
 	unit.set_sneaking(true)
 	unit.global_position = guard.global_position + Vector3(0, 0, 5)
+	guard.rotation.y = 0.0
+	await _ticks(10)
+	_check(not sees.call(), "behind his back")
+	guard.rotation.y = PI
 	await _ticks(10)
 	_check(sees.call(), "too close")
 	_check(is_equal_approx(unit.take_surprise(guard.health), 1.0), "no surprise then")

@@ -286,12 +286,12 @@ func population(player_id: int) -> int:
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
 			total += building.producer.queued_population()
-	return total - _on_walls(player_id)
+	return total - _on_walls(player_id) - _game.watch.population(player_id)
 
 
-## Who is on guard in buildings and on ramparts.
+## Who is on guard in buildings and on ramparts, and on the night watch.
 func posted(player_id: int) -> int:
-	var total := _on_walls(player_id)
+	var total := _on_walls(player_id) + _game.watch.population(player_id)
 	for building in _game.entities.all_buildings():
 		if building.owner_id == player_id:
 			total += building.garrison.population()
@@ -303,7 +303,7 @@ func _on_walls(player_id: int) -> int:
 	var total := 0
 	var taken: Dictionary[int, int] = {}
 	for unit in _game.entities.units_of(player_id):
-		if unit.data.attack == null or unit.data.is_machine() or unit.mover.is_moving():
+		if unit.data.attack == null or unit.data.is_machine() or unit.mover.is_moving() or _game.watch.has(unit):
 			continue
 		var section := _game.combat.rampart_below(unit.global_position)
 		if section and section.owner_id == player_id and taken.get(section.entity_id, 0) < POSTS:

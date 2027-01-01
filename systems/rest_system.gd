@@ -66,6 +66,8 @@ func tires(unit: Unit) -> bool:
 	var faction := _game.faction_of(unit.owner_id)
 	if faction and faction.never_sleeps and unit.curse == null:
 		return false
+	if _game.watch.has(unit):
+		return false # They sleep by day.
 	return unit.owner_id != _game.neutral and unit.data.attack != null and not unit.data.is_machine() and unit.data.lifetime <= 0.0 and not unit.data.is_lord
 
 

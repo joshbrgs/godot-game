@@ -178,6 +178,8 @@ func _process(delta: float) -> void:
 				parts.append("Left: %s" % Arms.title(led.off_hand()))
 			if captain.weapon() == &"bow":
 				parts.append("%d arrows" % unit.arrows)
+			elif captain.weapon() == &"crossbow":
+				parts.append("%d bolts%s" % [unit.bolts, ", loading" if led.ready_in() > 0.2 else ""])
 			if unit.squad.skill(kind) > 0:
 				parts.append("%s %d" % [Squad.CRAFTS[kind], unit.squad.skill(kind)])
 		if unit.shield_fraction() > 0.0 and unit.shield_fraction() < 0.95:
@@ -222,6 +224,9 @@ func _process(delta: float) -> void:
 			var seen := _watchers(unit) > 0
 			_hidden.text = "Seen" if seen else "Hidden"
 			_hidden.modulate = HURT if seen else Color("9fd49a")
+			if led and led.mark():
+				_hidden.text = "Strike now"
+				_hidden.modulate = GOLD
 	elif _fallen.visible:
 		_next.text = captain.describe_heir()
 		_hint.text = "D-pad: someone else    A: be this one    B: back above the map" if controller.using_gamepad else "A and D: someone else    Enter: be this one    Esc: back above the map"
@@ -257,7 +262,7 @@ func _draw() -> void:
 		draw_line(center + way * gap, center + way * (gap + 7.0), Color.BLACK, 4.0)
 		draw_line(center + way * gap, center + way * (gap + 7.0), TINT, 2.0)
 	# A bow needs no ring: the arrow drawn back shows how far.
-	if captain.drawn > 0.0 and captain.weapon() != &"bow":
+	if captain.drawn > 0.0 and captain.weapon() not in [&"bow", &"crossbow"]:
 		draw_arc(center, 22.0, -PI / 2, -PI / 2 + TAU * captain.drawn, 32, TINT, 3.0, true)
 	if captain.off_drawn() > 0.0:
 		draw_arc(center, 27.0, -PI / 2, -PI / 2 - TAU * captain.off_drawn(), 32, TINT, 3.0, true)

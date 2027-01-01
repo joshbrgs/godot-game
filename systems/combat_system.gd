@@ -29,6 +29,8 @@ signal contact(captain: Unit, at: Vector3, part: HurtBoxes.Part)
 ## A captain killed somebody by hand.
 signal captain_felled(captain: Unit, target: Unit)
 ## After every blow: by whom, or null, and how many soldiers fell.
+## A captain killed somebody who never saw them coming, or wounded someone too great for that.
+signal assassinated(captain: Unit, target: Unit, killed: bool)
 signal harmed(attacker: Unit, target: Health, felled: int)
 signal ability_used(unit: Unit, ability: Ability)
 signal spell_cast(ability: Ability, at: Vector3)
@@ -61,6 +63,9 @@ const MOST_STUCK := 48
 const STUCK_DEPTH := 0.15
 ## How long the box that every projectile is drawn as is; see maps/match.tscn.
 const ARROW_LENGTH := 0.9
+## Nobody with more health than this dies of one dagger in the back. What it takes from them instead.
+const GREAT := 150.0
+const MORTAL_WOUND := 0.35
 ## The middle of a squad may be so much further away than the closest of its bodies.
 const BODY_REACH := 3.0
 const TO_THE_HEAD := 2.5
@@ -175,7 +180,7 @@ func is_noticed(unit: Unit, by_player: int) -> bool:
 	var at := unit.global_position
 	var distance := unit.seen_from()
 	for other in units_near(at, distance + 1.0):
-		if other.owner_id == by_player and other.global_position.distance_to(at) <= distance:
+		if other.owner_id == by_player and other.global_position.distance_to(at) <= distance and other.looks_at(at):
 			return true
 	for building in _buildings_near(at, distance):
 		if building.owner_id == by_player and building.is_complete() and building.distance_to(at) <= distance:
@@ -545,6 +550,18 @@ func strike_part(captain: Unit, unit: Unit, index: int, part: HurtBoxes.Part) ->
 
 
 ## Moves on a shot that was aimed by hand. Returns whether it is over.
+## A dagger in the back of that one: the end, but for lords and great beasts, who lose a good part of their health.
+func assassinate(captain: Unit, unit: Unit, index: int, attack: AttackData) -> void:
+	var squad := unit.squad
+	var kills := not unit.data.is_lord and squad.wounds[index] <= GREAT
+	var harm := squad.wounds[index] + 0.01 if kills else unit.health.maximum * MORTAL_WOUND
+	squad.struck = index
+	squad.struck_mount = false
+	var softened := attack.damage_against(unit.health.armor) * (1.0 - unit.averted(attack.kind)) * (1.0 - unit.health.protection)
+	hit(attack, captain.entity_id, unit.health, harm / maxf(softened, 0.01))
+	assassinated.emit(captain, unit, kills)
+
+
 func _fly(projectile: Projectile, delta: float) -> bool:
 	var before := projectile.position_at(projectile.time)
 	projectile.time += delta

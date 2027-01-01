@@ -18,6 +18,7 @@ const STONE := 10
 const WOOD := 11
 ## What is measured is the worst that happens anywhere, which hardly shows: simpler ones may come sooner than that says.
 const EAGER := 0.25
+const HELD: Array[String] = ["crossbow"]
 const LEAST := 300
 
 
@@ -34,6 +35,11 @@ func _initialize() -> void:
 				var mesh := bake("%s%s/%s.glb" % [FROM, set_of, name])
 				var error := ResourceSaver.save(mesh, TO[set_of] + name + ".res", ResourceSaver.FLAG_COMPRESS)
 				print("%s: %d triangles%s" % [name, mesh.surface_get_array_index_len(0) / 3, "" if error == OK else ", NOT SAVED (%d)" % error])
+	# Seen from up close in one's own hands.
+	for name: String in HELD:
+		if not wanted or name in wanted:
+			ResourceSaver.save(bake("%sarms/%s.glb" % [FROM, name]), "res://art/models/hands/%s.res" % name, ResourceSaver.FLAG_COMPRESS)
+			print("hands/%s" % name)
 	# What is built first, and shown in menus, goes on along x.
 	if not wanted or "joined/rampart_3" in wanted:
 		var castle := TO["castle"]

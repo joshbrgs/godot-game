@@ -429,6 +429,20 @@ Squads on foot can sneak (C). They are slower, but others only see them from 10 
 at night. The first blow out of hiding hits twice as hard. Striking or being hit ends it. Those who follow a captain sneak along.
 The rules are the same for everybody, but the computer doesn't sneak yet.
 
+Nobody sees what goes on **behind their back**, unless they fought within the last 8 seconds. So go round them.
+
+**Assassinations**: in person, with the dagger in either hand, sneak up right behind somebody who hasn't noticed you. Once it says
+*Strike now*, one thrust kills them, and you stay hidden. Their comrades next to them turn round, though. Lords and great beasts
+(more than 150 health) survive it, but lose a third of their health. Riders are out of reach. Everybody has a dagger in their pack:
+put it in a hand on the Equipment page (T). See `LedState.mark()` and `CombatSystem.assassinate()`.
+
+## Crossbows
+
+- **Crossbowmen** are trained at an archery range with a Bowyers' Yard (its second tier). They shoot less than half as often as archers, but twice as
+  hard, and through armour: send them at knights and ironguards.
+- **In person**, a smith makes you a crossbow (90 gold, 40 wood, 30 ore). Hold to aim, let go to shoot. It needs no drawing and always
+  has its full force, its bolts fly flat, and it takes about two and a half seconds to load. You carry 14 **bolts**, apart from your arrows; both are refilled at keeps, walls and camps.
+
 ## Commanding an army
 
 From above, the bar over the selection picks troops by kind and sets how they stand. A formation is used for every
@@ -998,6 +1012,11 @@ Every ruler has a name, from *Merciful* to *Feared* (`RenownSystem`). It is at t
 - Whoever is **on guard doesn't count** towards the size of your army; each place has a limit of its own instead: 6 squads in a keep, 4 in
   a barracks or village hall, 2 in a tower (2 more with each tier), 1 in a section of wall, and 1 standing on each section of rampart. The
   bar at the top shows them as "on guard". They can always march out, but while the army is above its limit you train nobody new.
+- **The night watch** (U, or the button with the lantern) puts squads on guard around the nearest keep or village: 3 at a keep and 2 at a village, and
+  one more for each tier. From dusk to dawn they walk around it with a torch, by day they rest at its gate, and when something nearby is attacked
+  they come running. They don't tire of it, and don't count towards your army. Any other order relieves them.
+- **Barracks and archery ranges turn out**: squads living there come out to fight when anything of yours within 55 m is attacked, and go back
+  in when it is over. Meanwhile their beds are kept, and they still count as on guard. Computer players use both. See `Watch`.
 - Keeps, villages and towers take in a **garrison**, which shoots or fights from inside and comes out when
   told to, or when the building falls (`Garrison`).
 

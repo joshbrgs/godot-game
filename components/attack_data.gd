@@ -16,6 +16,8 @@ const STONE_FACTOR := 0.35
 @export var reach := 0.8
 ## Metres per second. Zero means a melee hit that lands at once.
 @export var projectile_speed := 0.0
+## Shot from a crossbow: bolts rather than arrows, always with all its force, and slow to load.
+@export var is_crossbow := false
 ## Goes for buildings and ignores units.
 @export var siege := false
 ## Projectiles also hurt enemies this close to where they land, for half the damage.

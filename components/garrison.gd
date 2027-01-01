@@ -61,7 +61,13 @@ func size() -> int:
 
 
 func has_room() -> bool:
-	return _building.is_complete() and not _building.breached and _members.size() < capacity()
+	return _building.is_complete() and not _building.breached and room() > 0
+
+
+## How many more fit in. Those who are out fighting keep their places, but for [param returning], who is at the door.
+func room(returning: Unit = null) -> int:
+	var away := _game.watch.out_of(_building) if _building.data.sallies else ([] as Array[Unit])
+	return capacity() - _members.size() - away.size() + int(returning in away)
 
 
 func population() -> int:

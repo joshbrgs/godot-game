@@ -513,6 +513,11 @@ func hold(tool: Mesh) -> void:
 
 
 ## Another body for everybody, so much larger, without anything they wear. Null for their own.
+func carry_torch(value: bool) -> void:
+	if is_rigged():
+		rig().carry_torch(value)
+
+
 func take_shape(body: Mesh, growth := 1.0) -> void:
 	_is_beast = body != null
 	_growth = growth if body else 1.0

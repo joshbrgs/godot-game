@@ -111,7 +111,7 @@ func think() -> void:
 	if _ai.home() == null:
 		return
 	var soldiers := _ai.units().filter(func(u: Unit) -> bool:
-		return u.data.attack != null and not _ai.is_patient(u) and not (u.order and (u.order.state == &"Garrison" or (u.order.state == &"Lay" and not _force.has(u.entity_id)))))
+		return u.data.attack != null and not _ai.game.watch.has(u) and not _ai.is_patient(u) and not (u.order and (u.order.state == &"Garrison" or (u.order.state == &"Lay" and not _force.has(u.entity_id)))))
 	_ai.scout.think(soldiers)
 	soldiers.append_array(_ai.units().filter(func(u: Unit) -> bool: return u.data.heal_power > 0.0 or (u.data.scales_walls and not u.data.is_ladder())))
 	soldiers = soldiers.filter(func(u: Unit) -> bool: return not _ai.scout.is_scout(u))
@@ -274,6 +274,11 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 			choices = reserve.filter(func(u: Unit) -> bool: return u.data.attack and u.data.attack.projectile_speed > 0.0 and u.can_garrison())
 		elif building.data.is_proving_grounds and building.is_complete() and building.garrison.size() == 0 and reserve.size() > MIN_RESERVE:
 			choices = reserve.filter(func(u: Unit) -> bool: return u.can_garrison() and Training.can_learn(building, u.data, u.squad.experience))
+		elif building.data.sallies and building.is_complete() and building.garrison.size() == 0 and building.garrison.has_room() and reserve.size() > MIN_RESERVE + 1:
+			choices = reserve.filter(func(u: Unit) -> bool: return u.can_garrison() and u.data.attack and building.producer.queue().is_empty())
+		elif building.data.is_base and building.is_ruled() and building.is_complete() and reserve.size() > MIN_RESERVE + 1 and _ai.game.watch.watchers_of(building).is_empty():
+			_watch_over(building, reserve)
+			return
 		if choices:
 			var at := building.global_position
 			choices.sort_custom(func(a: Unit, b: Unit) -> bool:
@@ -281,6 +286,14 @@ func _man_buildings(reserve: Array[Unit]) -> void:
 			_ai.submit(GarrisonCommand.new(_ai.player_id, PackedInt32Array([choices[0].entity_id]), building.entity_id))
 			reserve.erase(choices[0])
 			return
+
+
+## One squad that walks around it by night.
+func _watch_over(home: Building, reserve: Array[Unit]) -> void:
+	var able := reserve.filter(func(u: Unit) -> bool: return Watch.may_serve(u) and _ai.game.watch.home_near(_ai.player_id, u.global_position) == home)
+	if able:
+		_ai.submit(WatchCommand.new(_ai.player_id, PackedInt32Array([able[0].entity_id]), true))
+		reserve.erase(able[0])
 
 
 ## On the roads and forest paths that lead home, while nobody is there.

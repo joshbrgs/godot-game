@@ -39,6 +39,7 @@ const LEFT_STRIKE := &"Sword_Attack_Left"
 const STANCES: Dictionary[StringName, Array] = {
 	&"spear": [&"Sword_Idle", &"Punch_Cross"],
 	&"bow": [&"Pistol_Idle", &"Pistol_Shoot"],
+	&"crossbow": [&"Pistol_Idle", &"Pistol_Shoot"],
 }
 ## A flinch this much harder than the last one is a new blow.
 const NEW_BLOW := 0.2
@@ -57,6 +58,8 @@ const RIGHT_GRIP := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vecto
 const LEFT_GRIP := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.03, 0.085, 0.0))
 ## A bow is held the other way round, with the string towards whoever holds it.
 const BOW_GRIP := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3(0.03, 0.085, 0.0))
+## A crossbow points where the fist does.
+const STOCK_GRIP := Transform3D(Basis(), Vector3(-0.02, 0.06, 0.0))
 ## Held like this while thrusting: along the forearm, so that the point goes where the fist goes. Carried otherwise,
 ## where it would drag along the ground.
 const THRUSTS: Dictionary[StringName, Transform3D] = {&"spear": Transform3D(Basis(), Vector3(-0.02, 0.06, 0.0))}
@@ -108,6 +111,7 @@ static var _looks := RandomNumberGenerator.new()
 
 ## Drawn whatever the distance; for tests and for looking at them without a camera.
 var forced := false
+var _torchlit := false
 
 var _squad: Squad
 var _data: UnitData
@@ -185,6 +189,14 @@ func hold(tool: StringName) -> void:
 	_tool = tool
 	for body in _bodies:
 		_equip(body)
+
+
+## The first of them lights the way for the others, as the night watch does.
+func carry_torch(value: bool) -> void:
+	if value != _torchlit:
+		_torchlit = value
+		if _bodies:
+			_equip(_bodies[0])
 
 
 ## Whose cut of helmet they wear: their own, or their folk's.
@@ -411,17 +423,17 @@ func _equip(body: Node3D) -> void:
 			var part := _attach(skeleton, LEFT_HAND, String(off_hand), LEFT_GRIP)
 			var arm := Arms.find(off_hand)
 			if arm and arm.gives_light:
-				var flame := OmniLight3D.new()
-				flame.light_color = TORCHLIGHT
-				flame.omni_range = 7.0
-				flame.light_energy = 1.4
-				flame.position = Vector3(0, 0.5, 0)
-				part.add_child(flame)
+				part.add_child(_flame())
 	elif (_shield or arms) and weapon not in LEFT_HANDED:
 		_attach(skeleton, LEFT_FOREARM, _shield if _shield else "shield", STRAP)
 		shielded = true
 	elif _data.rig_off_hand and not _tool and StorybookModels.exists(ARMS % _data.rig_off_hand):
 		_attach(skeleton, LEFT_HAND, String(_data.rig_off_hand), LEFT_GRIP)
+	if _torchlit and not arms and not _tool and body.get_meta(&"index", -1) == 0:
+		var at_left := weapon not in LEFT_HANDED
+		var torch := _attach(skeleton, LEFT_HAND if at_left else RIGHT_HAND, "torch", LEFT_GRIP if at_left else RIGHT_GRIP)
+		if torch:
+			torch.add_child(_flame())
 	body.set_meta(&"shielded", shielded)
 	var look := body.get_meta(&"look") as Features
 	_wear(skeleton, Outfits.body_of(_outfit, _data.rig_bare, look.furred), look)
@@ -648,6 +660,16 @@ func _attach(skeleton: Skeleton3D, bone: StringName, model: String, where: Trans
 	return _attach_node(skeleton, bone, part, where)
 
 
+## The light of a torch, for where its fire is.
+static func _flame() -> OmniLight3D:
+	var flame := OmniLight3D.new()
+	flame.light_color = TORCHLIGHT
+	flame.omni_range = 7.0
+	flame.light_energy = 1.4
+	flame.position = Vector3(0, 0.5, 0)
+	return flame
+
+
 ## Something made elsewhere, in its own colours.
 func _attach_node(skeleton: Skeleton3D, bone: StringName, part: Node3D, where: Transform3D) -> Node3D:
 	if skeleton.find_bone(bone) < 0:
@@ -853,6 +875,8 @@ func _grip(body: Node3D, thrusting: bool) -> void:
 func _carried(weapon := _data.weapon) -> Transform3D:
 	if weapon == &"bow":
 		return BOW_GRIP
+	if weapon == &"crossbow":
+		return STOCK_GRIP
 	return LEFT_GRIP if weapon in LEFT_HANDED else RIGHT_GRIP
 
 

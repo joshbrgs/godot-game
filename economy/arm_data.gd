@@ -21,6 +21,8 @@ enum Way { CUT, CHOP, THRUST, SHOT, SPELL }
 @export var passes := 1
 ## Seconds by which a full blow sets back whoever it hits.
 @export var staggers := 0.0
+## Kills whoever doesn't know that one stands right behind them; see [method LedState.mark].
+@export var assassinates := false
 ## What holding it up averts on top of what every weapon does.
 @export var guard := 0.0
 @export var gives_light := false
@@ -80,6 +82,8 @@ func describe() -> String:
 		parts.append("breaks guards")
 	if guard > 0.0:
 		parts.append("blocks better")
+	if assassinates:
+		parts.append("kills from behind, unseen")
 	if gives_light:
 		parts.append("gives light")
 	return ("Both hands. " if hands == Hands.BOTH else "One hand. ") + ", ".join(parts)

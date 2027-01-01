@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmData" format=3]
+
+[ext_resource type="Script" path="res://economy/arm_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/sidearms/crossbow.tres" id="2"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="3"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("3")
+gold = 90
+wood = 40
+ore = 30
+
+[resource]
+script = ExtResource("1")
+id = &"crossbow"
+display_name = "Crossbow"
+description = "Needs no drawing: aim, and let go. Its bolts fly flat and go through armour, but it takes a while to load."
+hands = 1
+way = 3
+attack = ExtResource("2")
+swing = 0.32
+sweep = 0.0
+cost = SubResource("cost")
+tier = 1

@@ -132,6 +132,12 @@ def bow():
     return string + 0.55 * band(noise(0.35), 1800, 6000) * swell(0.35, 0.05, 0.28) * 0.6
 
 
+def crossbow():
+    """A knock of wood and a short, hard twang."""
+    knock = tone(glide(some(150, 180), 70, 0.3, 0.02), 0.3) * decay(0.3, 0.03) + 0.5 * band(noise(0.3), 300, 1800) * decay(0.3, 0.012)
+    return 1.1 * knock + 0.6 * tone(glide(some(420, 480), 260, 0.3, 0.02), 0.3) * decay(0.3, 0.025)
+
+
 def arrow_hit():
     return tone(glide(some(320, 420), 140, 0.2, 0.012), 0.2) * decay(0.2, 0.02) + 0.6 * band(noise(0.2), 500, 3000) * decay(0.2, 0.01)
 
@@ -736,7 +742,7 @@ def fire():
 
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
-    blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6), hex: (2, 0.6),
+    blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), crossbow: (3, 0.5), arrow_hit: (3, 0.5), spell: (3, 0.6), hex: (2, 0.6),
     catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), blast: (2, 0.95), fuse: (1, 0.4), pour: (2, 0.6), splash: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
     pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), shriek: (3, 0.55), whisper: (3, 0.35), creak: (3, 0.4), raven: (3, 0.45), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),

@@ -58,6 +58,8 @@ const LADDER_GAP := 0.75
 const SADDLE_VIEW := 1.95
 ## Arrows that a captain carries.
 const QUIVER := 24
+## And bolts for a crossbow.
+const BOLTS := 14
 ## Those who sneak are seen from this close, in the open and among trees. Darkness helps.
 const SEEN_FROM := 10.0
 const SEEN_IN_WOODS := 4.5
@@ -65,6 +67,10 @@ const SEEN_IN_WOODS := 4.5
 const THICKET := 3
 const THICKET_RADIUS := 4.5
 const SNEAKING_SPEED := 0.55
+## Nobody sees what goes on behind their back, further round than this (the cosine of the angle), unless they have been
+## fighting in the last few seconds.
+const BEHIND := -0.3
+const WARY := 8.0
 ## The same for those at home in the woods, and how much closer others have to come to see them.
 const WOODCRAFT_SPEED := 0.8
 const WOODCRAFT_SEEN := 0.6
@@ -120,6 +126,7 @@ var on_their_own := false
 var comrades_id := 0
 ## Only counts while led; see [LedState].
 var arrows := QUIVER
+var bolts := BOLTS
 ## Match time at which it last took damage.
 var last_hurt := -INF
 var last_attacker := 0
@@ -650,6 +657,14 @@ func seen_from() -> float:
 	return (SEEN_IN_WOODS if is_among_trees() else SEEN_FROM) * (WOODCRAFT_SEEN if knows_woods() else 1.0) * lerpf(1.0, 0.7, game.day_night.darkness()) * (TORCHLIT if led() and led().has_light() else 1.0)
 
 
+## Whether it could notice somebody who sneaks over there.
+func looks_at(point: Vector3) -> bool:
+	if game.time_played - last_hurt < WARY or attacker.cooldown_left > 0.0:
+		return true
+	var way := ((point - global_position) * Vector3(1, 0, 1)).normalized()
+	return way.dot(-global_basis.z.normalized()) > BEHIND
+
+
 ## Harder on those who don't know that it is there. Gives itself away.
 func take_surprise(target: Health) -> float:
 	if not sneaking:
@@ -1171,6 +1186,7 @@ func save_state() -> Dictionary:
 		place = [spot, faces],
 		files = [squad.files(), squad.turns()],
 		arrows = arrows,
+		bolts = bolts,
 		horses = horses,
 		mounts = mounts,
 		ability = active.id if active else &"",
@@ -1243,6 +1259,7 @@ func load_state(state: Dictionary) -> void:
 	show_mounts()
 	set_sneaking(state.get("sneaking", false))
 	arrows = state.get("arrows", QUIVER)
+	bolts = state.get("bolts", BOLTS)
 	section = state.get("section", 0)
 	march_at = state.get("march_at", Vector3.ZERO)
 	var files: Array = state.get("files", [])

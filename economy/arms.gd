@@ -10,7 +10,7 @@ const ALL: Array[ArmData] = [
 	preload("res://data/arms/dagger.tres"), preload("res://data/arms/torch.tres"), preload("res://data/arms/sword.tres"),
 	preload("res://data/arms/axe.tres"), preload("res://data/arms/hammer.tres"), preload("res://data/arms/greatsword.tres"),
 	preload("res://data/arms/great_axe.tres"), preload("res://data/arms/maul.tres"), preload("res://data/arms/spear.tres"),
-	preload("res://data/arms/bow.tres"), preload("res://data/arms/staff.tres"), preload("res://data/arms/claws.tres"),
+	preload("res://data/arms/bow.tres"), preload("res://data/arms/crossbow.tres"), preload("res://data/arms/staff.tres"), preload("res://data/arms/claws.tres"),
 	preload("res://data/arms/winterbite.tres"), preload("res://data/arms/long_vigil.tres"), preload("res://data/arms/swiftsorrow.tres"),
 	preload("res://data/arms/hearthcleaver.tres"), preload("res://data/arms/barrowlight.tres"), preload("res://data/arms/hillbreaker.tres"),
 ]

@@ -555,7 +555,7 @@ func _watch(who: Unit) -> void:
 	var sight := who.seen_from() if who.sneaking else SIGHT * _game.day_night.vision()
 	for other in _game.combat.units_near(at, sight):
 		if (other.owner_id != who.owner_id and (other.owner_id != _game.neutral or _hunters.has(other.entity_id))
-				and other.health.distance_to(at) <= sight):
+				and other.health.distance_to(at) <= sight and (not who.sneaking or other.looks_at(at))):
 			_give_away(at)
 			return
 	for building in _game.placement.buildings_around(at, sight):
@@ -790,6 +790,7 @@ func _help(friend: OldFriend, who: Unit) -> void:
 			comrades += 1
 			_account().gold += 40.0
 			who.arrows = _game.characters.quiver(who.owner_id)
+			who.bolts = Unit.BOLTS
 			_say(friend, "We will be there. Take this until then. You need it more than I do.")
 	hear_of_another()
 
@@ -905,7 +906,7 @@ func _wagon_to_take(who: Unit) -> Unit:
 
 func _is_guarded(wagon: Unit, who: Unit) -> bool:
 	return _game.combat.units_near(wagon.global_position, GUARDED).any(func(u: Unit) -> bool:
-		return u.data.attack != null and u.owner_id != who.owner_id and (not who.sneaking or u.global_position.distance_to(who.global_position) <= who.seen_from()))
+		return u.data.attack != null and u.owner_id != who.owner_id and (not who.sneaking or (u.global_position.distance_to(who.global_position) <= who.seen_from() and u.looks_at(who.global_position))))
 
 
 func _take_wagon(wagon: Unit) -> void:

@@ -44,6 +44,7 @@ max_health = 1000.0
 build_time = 35.0
 max_unevenness = 1.0
 garrison = 4
+sallies = true
 cost = SubResource("cost")
 trains = Array[ExtResource("30")]([ExtResource("31")])
 upgrades = Array[ExtResource("40")]([SubResource("tier_2")])

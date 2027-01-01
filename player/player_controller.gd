@@ -430,6 +430,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		lead()
 	elif event.is_action_pressed(&"sneak") or (held and event.is_action_pressed(&"cancel")):
 		sneak()
+	elif event.is_action_pressed(&"night_watch") or (held and event.is_action_pressed(&"select_screen") and event is InputEventJoypadButton):
+		keep_watch()
 	elif event.is_action_pressed(&"raise_ladder") or (held and event.is_action_pressed(&"select_army")):
 		if ladder_wall() and not can_blast():
 			raise_ladder()
@@ -498,9 +500,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"go_home"):
 		_look_at_next_keep()
 	elif event.is_action_pressed(&"select_army"):
-		# Caravans had better not go to war with it.
+		# Caravans had better not go to war with it, and the watch stays at home.
 		var army := _own_units_where(func(_at: Vector2) -> bool: return true, false)
-		selection.replace(army.filter(func(item: Selectable) -> bool: return not (item.entity as Unit).data.is_caravan))
+		selection.replace(army.filter(func(item: Selectable) -> bool: return not (item.entity as Unit).data.is_caravan and not game.watch.has(item.entity as Unit)))
 	elif event.is_action_pressed(&"select_screen"):
 		selection.replace(_own_units_where(func(_at: Vector2) -> bool: return true))
 
@@ -1050,6 +1052,25 @@ func sneak() -> void:
 	var down := not units.all(func(u: Unit) -> bool: return u.sneaking)
 	game.commands.submit(SneakCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), down))
 	EventBus.notice.emit(Match.LOCAL_PLAYER, "Sneaking: slower, and only seen from close by" if down else "On their feet again")
+
+
+## Selected squads that could go on watch around a keep or village.
+func watchers() -> Array[Unit]:
+	var found: Array[Unit] = []
+	for id in selection.unit_ids():
+		var unit := game.entities.get_unit(id)
+		if Watch.may_serve(unit) and game.watch.home_near(Match.LOCAL_PLAYER, unit.global_position):
+			found.append(unit)
+	return found
+
+
+## Everyone selected goes on watch, or is relieved if they all are already.
+func keep_watch() -> void:
+	var units := watchers()
+	if units.is_empty():
+		return
+	var serve := not units.all(func(u: Unit) -> bool: return game.watch.has(u))
+	game.commands.submit(WatchCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), serve))
 
 
 ## Selected squads that have horses, or could catch or buy some where they are.

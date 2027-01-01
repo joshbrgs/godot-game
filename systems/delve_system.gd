@@ -263,7 +263,7 @@ func _is_disturbed(room: DelveRoom, chamber: int, living: Array[Unit], people_in
 	return people_in.any(func(u: Unit) -> bool:
 		if not u.sneaking:
 			return room.delve.layout().chamber_at(room.to_local(u.global_position)) == chamber
-		return living.any(func(who: Unit) -> bool: return who.global_position.distance_to(u.global_position) < LIGHT_SLEEP))
+		return living.any(func(who: Unit) -> bool: return who.global_position.distance_to(u.global_position) < LIGHT_SLEEP and who.looks_at(u.global_position)))
 
 
 func _hunt(living: Array[Unit], people_in: Array) -> void:

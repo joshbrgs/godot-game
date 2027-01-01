@@ -74,6 +74,7 @@ var marches := Marches.new()
 var folk := Folk.new()
 var training := Training.new()
 var bouts := Bouts.new()
+var watch := Watch.new()
 var sections := Sections.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
@@ -197,7 +198,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -222,6 +223,7 @@ func _ready() -> void:
 	folk.setup(self)
 	training.setup(self)
 	bouts.setup(self)
+	watch.setup(self)
 	tradesfolk.name = "Tradesfolk"
 	add_child(tradesfolk)
 	tradesfolk.setup(self)
@@ -381,6 +383,7 @@ func save_state() -> Dictionary:
 		folk = folk.save_state(),
 		training = training.save_state(),
 		bouts = bouts.save_state(),
+		watch = watch.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
@@ -434,6 +437,7 @@ func _load_pending() -> bool:
 	interiors.load_state(state.get("interiors", {}))
 	training.load_state(state.get("training", {}))
 	bouts.load_state(state.get("bouts", {}))
+	watch.load_state(state.get("watch", {}))
 	night_raids.load_state(state.night_raids)
 	stalkers.load_state(state.get("stalkers", {}))
 	beasts.load_state(state.get("beasts", []))

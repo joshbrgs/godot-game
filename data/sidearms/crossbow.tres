@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://components/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+damage = 17.0
+kind = 1
+cooldown = 5.0
+reach = 11.0
+projectile_speed = 32.0
+projectile_scale = 0.6
+is_crossbow = true
+launch_sound = &"crossbow"
+hit_sound = &"arrow_hit"
+multipliers = Dictionary[int, float]({3: 0.3, 4: 1.4})

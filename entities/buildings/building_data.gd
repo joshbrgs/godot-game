@@ -110,6 +110,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var vision := 14.0
 ## How many units can man it. Two more for each tier, if it is more than one.
 @export var garrison := 0
+## Whether they come out to fight when something nearby is attacked; see [Watch].
+@export var sallies := false
 ## Leave empty for buildings that cannot fight.
 @export var attack: AttackData
 ## Largest ground height difference allowed under the footprint, in metres.

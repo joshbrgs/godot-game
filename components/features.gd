@@ -205,7 +205,7 @@ static func roll(data: UnitData, id: int, index: int) -> Features:
 	look.face = _weighted(rng, FACES[folk])
 	if data.rig_style == &"vikingr" and role != Role.VILLAGER:
 		look.gear.append(&"mantle")
-	if data.weapon == &"bow":
+	if data.weapon in [&"bow", &"crossbow"]:
 		look.gear.append(&"quiver")
 	if look.furred:
 		# Their skin is their coat, and so is what shows of their arms; only rags of trousers.

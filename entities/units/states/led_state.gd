@@ -16,6 +16,10 @@ const GUARDED := 0.28
 const BACKWARDS := 0.65
 ## How many soldiers' worth of harm a full blow of the captain does, and the least and most that the swing makes of it.
 const WORTH := 2
+## For a dagger in the back: how close, how far to the side of where one looks, and of where the other one does (cosines).
+const STAB := 1.7
+const AHEAD := 0.75
+const ITS_BACK := 0.5
 const WEAKEST := 0.5
 const STRONGEST := 1.4
 ## Shots led by hand fly faster than those that find their target by themselves.
@@ -301,6 +305,12 @@ func arm() -> ArmData:
 	return found if found else Arms.find(&"sword")
 
 
+## Arrows or bolts for what is in hand.
+func shots_left() -> int:
+	var shot := attack_in_hand()
+	return unit.bolts if shot and shot.is_crossbow else unit.arrows
+
+
 ## Whether the left hand strikes, rather than warding off.
 func strikes_left() -> bool:
 	return Arms.find(off_hand()) != null
@@ -419,6 +429,8 @@ func physics_update(delta: float) -> void:
 		_line_up()
 	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0 and unit.arrows < _mind().quiver(unit.owner_id) and _near_a_store():
 		unit.arrows += 1
+	if (Engine.get_physics_frames() + unit.entity_id) % REFILL_INTERVAL == 0 and unit.bolts < Unit.BOLTS and _near_a_store():
+		unit.bolts += 1
 
 
 ## A blow or a shot in that direction. [param power] is how far it was drawn, from 0 to 1. A blow takes a moment to get
@@ -444,6 +456,7 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 		if strength >= GATHERED:
 			_cast(spell, eyes, direction, left, both and casts_both())
 		return
+	var prey := mark() if attack.projectile_speed <= 0.0 and (Arms.find(off_hand()) if left else arm()).assassinates else []
 	var powered := false
 	if strength >= POWERED and attack.projectile_speed <= 0.0:
 		powered = _mind().spend_stamina(unit.owner_id, power_cost(left))
@@ -453,10 +466,15 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 	var quick := _mind().quickness(unit.owner_id)
 	if attack.projectile_speed > 0.0:
 		if attack.kind == AttackData.Kind.ARROW:
-			if unit.arrows <= 0:
-				EventBus.notice.emit(unit.owner_id, "No arrows left. Refill at a keep, a wall or a camp")
+			if shots_left() <= 0:
+				EventBus.notice.emit(unit.owner_id, "No %s left. Refill at a keep, a wall or a camp" % ("bolts" if attack.is_crossbow else "arrows"))
 				return
-			unit.arrows -= 1
+			if attack.is_crossbow:
+				unit.bolts -= 1
+				strength = 1.0
+				harm = _skill_with(attack, left) * float(mini(WORTH, unit.squad.size)) / unit.squad.alive * STRONGEST
+			else:
+				unit.arrows -= 1
 		attacker.cooldown_left = attack.cooldown / attacker.rate * 0.5 / quick
 		unit.game.combat.shoot(attack, unit, eyes + direction * 0.4, velocity_of(yaw, pitch, strength), harm * _mind().harm_by(unit, attack) * unit.take_surprise(null))
 		return
@@ -482,9 +500,39 @@ func strike(yaw: float, pitch: float, power: float, left := false, side := Swing
 	if swing.side == Swing.Side.THRUST and swing.arm.way != ArmData.Way.THRUST:
 		swing.reach += Swing.LUNGE
 	_swings.append(swing)
+	if prey:
+		swing.passes = 0
+		unit.game.combat.assassinate(unit, prey[0], prey[1], attack)
+		return
 	for other in unit.game.combat.units_near(unit.global_position, swing.reach + SEEN_FROM):
 		if unit.game.diplomacy.are_enemies(unit.owner_id, other.owner_id):
 			other.attacker.see_coming(swing.side, powered)
+
+
+## Somebody right in front of one who hasn't noticed anything, seen from behind, for the dagger: [unit, which of them], or
+## nothing. Only while sneaking.
+func mark() -> Array:
+	if not unit.sneaking or unit.is_riding() or not _has_dagger():
+		return []
+	var look := Vector3.FORWARD.rotated(Vector3.UP, _yaw)
+	var at := unit.global_position
+	var best := []
+	var closest := STAB
+	for other in unit.game.combat.units_near(at, STAB + CombatSystem.BODY_REACH):
+		if not unit.game.combat.are_enemies(unit.owner_id, other.owner_id) or other.data.is_machine() or other.is_hidden():
+			continue
+		for i in other.squad.alive:
+			var way := (other.squad.stands_at(i) - at) * Vector3(1, 0, 1)
+			var away := maxf(way.length() - other.data.radius * float(other.squad.size == 1), 0.0)
+			if away > closest or other.squad.is_mounted(i) or way.normalized().dot(look) < AHEAD or way.normalized().dot(-other.squad.facing(i).z.normalized()) < ITS_BACK:
+				continue
+			closest = away
+			best = [other, i]
+	return best if best and not unit.game.combat.is_noticed(unit, (best[0] as Unit).owner_id) else []
+
+
+func _has_dagger() -> bool:
+	return arm().assassinates or (strikes_left() and Arms.find(off_hand()).assassinates)
 
 
 ## Whether both hands hold the same spell, one that has more force that way: it hurts or heals.

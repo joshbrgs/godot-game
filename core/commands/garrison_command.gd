@@ -40,7 +40,7 @@ func execute(game: Match) -> void:
 	for place in room:
 		if not place.is_complete():
 			continue
-		for i in place.garrison.capacity() - place.garrison.size():
+		for i in place.garrison.room():
 			if next < units.size():
 				units[next].issue_order(UnitOrder.garrison(place.entity_id), queued)
 				next += 1
