@@ -1,28 +1,28 @@
 class_name TownDressing
 extends Node3D
-## Barrels, carts, stalls, benches, torches and banners around the buildings of each town: the free ground around a
+## Gardens, barrels, carts, stalls, benches, lamps and banners around the buildings of each town: the free ground around a
 ## keep or a village fills up as the town grows. Only for looks, like [Fields]: anybody walks through them, and they
-## give way to whatever is built where they stand. Props are made in Blender (art/blender/props.py).
+## give way to whatever is built where they stand. Props are made in Blender (art/blender/props.py and storybook_village.py).
 ##
 ## A town is a keep or village and the finished buildings of the same owner within its build radius. Each building
 ## gets things that go with it beside it, more of them the bigger the town is, and the town as a whole gets fire bowls,
-## a well, signposts, torches along its roads and banners as it passes [constant GROWTH]. Where each one goes follows
+## a well, signposts, lamps along its roads and banners as it passes [constant GROWTH]. Where each one goes follows
 ## from the cell, so the same town always looks the same.
 
 const INTERVAL := 30
 ## What stands beside each kind of building, in turn.
 const BESIDE: Dictionary[StringName, Array] = {
-	&"house": [&"washing_line", &"chopping_block", &"barrels", &"bench", &"beehives", &"crates", &"log_pile", &"sacks"],
+	&"house": [&"garden", &"washing_line", &"fence", &"barrels", &"bench", &"garden", &"chopping_block", &"beehives", &"crates", &"log_pile", &"sacks"],
 	&"tavern": [&"tavern_table", &"barrels", &"round_table", &"bench", &"crates"],
 	&"wayside_tavern": [&"round_table", &"barrels", &"bench"],
 	&"market": [&"stall", &"stall", &"crates", &"sacks", &"stall", &"barrels", &"cart"],
-	&"mill": [&"sacks", &"wheelbarrow", &"cart", &"sacks", &"crates"],
+	&"mill": [&"sacks", &"fence", &"wheelbarrow", &"cart", &"sacks", &"crates"],
 	&"lumber_yard": [&"log_pile", &"chopping_block", &"cart", &"wheelbarrow", &"log_pile"],
 	&"barracks": [&"training_dummy", &"armour_stand", &"weapon_rack", &"arrow_barrel", &"training_dummy", &"sword_rack"],
 	&"archery_range": [&"training_dummy", &"arrow_barrel", &"training_dummy", &"arrow_barrel"],
 	&"smithy": [&"forge", &"anvil", &"grindstone", &"sword_rack", &"armour_stand", &"log_pile"],
 	&"stable": [&"paddock", &"trough", &"hay", &"paddock", &"cart"],
-	&"village": [&"well", &"rune_stone", &"beehives", &"cart", &"trough", &"chopping_block", &"hay", &"washing_line"],
+	&"village": [&"well", &"garden", &"bench", &"rune_stone", &"beehives", &"cart", &"trough", &"chopping_block", &"hay", &"washing_line"],
 	&"lodge": [&"drying_hides", &"log_pile", &"hay", &"drying_hides", &"barrels"],
 	&"mine": [&"cart", &"wheelbarrow", &"crates", &"barrels"],
 	&"shrine": [&"rune_stone", &"bench", &"fire_bowl", &"rune_stone"],
@@ -34,7 +34,7 @@ const PER_EXTRA := 4
 const MOST_BESIDE := 4
 ## How many buildings a town needs for each thing that belongs to it as a whole.
 const GROWTH: Dictionary[StringName, int] = {&"well": 5, &"signpost": 6, &"torch_post": 9, &"banner_pole": 12}
-## Torches stand beside a road every so many cells, once the town has them.
+## Lamps stand beside a road every so many cells, once the town has them.
 const TORCH_EVERY := 5
 const MODELS := "res://art/models/props/%s.res"
 
