@@ -177,6 +177,36 @@ const DRAW_HAND := "res://art/models/hands/draw.res"
 const SHIELD_REST := Vector3(-0.42, -0.42, -0.62)
 const SHIELD_RAISED := Vector3(-0.14, -0.2, -0.5)
 
+## Over the shoulder: how far the camera is to the right of one's head, above it and behind it, and with a bow drawn; on
+## a horse, and behind a boat, it is further away. In metres, for somebody of the usual height.
+const SHOULDER := Vector3(0.6, -0.02, 3.1)
+const SHOULDER_AIMED := Vector3(0.62, 0.1, 2.1)
+const SHOULDER_RIDING := Vector3(0.5, 0.7, 4.6)
+const SHOULDER_AFLOAT := Vector3(0, 3.0, 9.0)
+const SHOULDER_VIEW := 64.0
+const SHOULDER_VIEW_AIMED := 48.0
+## Metres a second at which the camera goes back out once nothing is in its way, and the room that it needs.
+const BACKING := 5.0
+const ELBOWROOM := 0.22
+## The length of each step on the way out, looking for walls.
+const FEELING := 0.14
+## Nearer than this one would only see the inside of one's own head.
+const TOO_CLOSE := 0.75
+## One aims at whatever is in the middle of the view within this many metres, and no closer than that unless it is an enemy.
+const AIM_FAR := 45.0
+const AIM_NEAR := 4.0
+## Seconds that one stays ready after a blow, and how close enemies make one so.
+const READY := 3.0
+const WARY := 8.0
+## From where hands are in front of one's eyes to where they are on one's body: what is added, and then how much of it.
+## In metres of the body at its own size, which looks towards +z.
+const AT_HAND := Vector3(0.0, 1.66, 0.02)
+const AT_HAND_SIZE := Vector3(1.15, 1.35, 0.7)
+## Where on the haft the other hand of a great weapon is.
+const SECOND_HAND := Vector3(0, -0.2, 0)
+## How a hand that casts is turned: the fingers up and the palm ahead. By whether it is the left one.
+const CASTING: Dictionary[bool, Basis] = {false: Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), true: Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))}
+
 ## While set, one walks beside this unit and can only look around.
 var guide: Unit
 ## Where one sits on the guide's wagon, on the bench up front, and how far one is from there to on one's feet.
@@ -267,6 +297,21 @@ var _tools: Dictionary[StringName, Node3D] = {}
 var _stroke := &""
 var _stroke_at := Vector3.ZERO
 
+## How far out the camera is, in metres, and how far it could go; see [method _look_from_behind].
+var _boom := 0.0
+## Where one's body faces, in the world, and how fast and which way one goes.
+var _facing := 0.0
+var _going := Vector3.ZERO
+var _ready_left := 0.0
+var _wary := false
+## Where one aims, as yaw and pitch, and how much of the turn towards it the body has made.
+var _aim := Vector2.ZERO
+var _aim_eased := 0.0
+## Whether the hands in front of one's eyes are to be seen; below zero when that has to be looked at again.
+var _hands_seen := -1
+## How the arrow lies on the held bow.
+var _arrow_turn := Vector3.ZERO
+
 @onready var camera: Camera3D = $Camera3D
 @onready var _sky: MeshInstance3D = $Sky
 @onready var _ears: AudioListener3D = $Camera3D/Ears
@@ -281,6 +326,7 @@ func setup(game: Match, controller: PlayerController) -> void:
 	camera.cull_mask &= ~UNSEEN_LAYER
 	Settings.changed.connect(_on_settings_changed)
 	_far = camera.far
+	_arrow_turn = _arrow.rotation
 	_torch.position = Vector3(-0.35, 0.15, -0.2)
 	_torch.light_color = TORCH
 	_torch.omni_range = TORCH_REACH
@@ -478,10 +524,15 @@ func take_over(next: Unit) -> void:
 	_settling = 5
 	_place = next.global_position
 	_height = next.eye_height()
+	_boom = 0.0
+	_facing = yaw
+	_going = Vector3.ZERO
+	_aim = Vector2(yaw, 0)
+	_aim_eased = 0.0
 	_controller.selection.replace([])
 	_controller.captain_changed()
 	_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true, Settings.alone > 0))
-	next.squad.hide_first(true)
+	_show_self()
 	_mark(next, UNSEEN_LAYER)
 	_arm(next, next.data.weapon)
 	if _steed == null:
@@ -607,6 +658,9 @@ func _control(event: InputEvent) -> void:
 			(hand[1] as Callable).call()
 	elif event.is_action_pressed(&"captain_swap"):
 		swap()
+	elif event.is_action_pressed(&"captain_view"):
+		Settings.change(&"over_shoulder", 1 - Settings.over_shoulder)
+		_boom = 0.0
 
 
 ## One's own gate within reach, the nearest one, or null.
@@ -782,7 +836,7 @@ func _man(id: int) -> void:
 		pitch = 0.0
 	_settling = 5
 	drawn = 0.0
-	unit().squad.hide_first(_engine_id == 0)
+	_show_self()
 
 
 ## Takes the helm of a boat, or leaves it for zero.
@@ -835,7 +889,7 @@ func _physics_process(_delta: float) -> void:
 		if squad:
 			_helm_id = 0
 			_landing = 0
-			squad.squad.hide_first(true)
+			_show_self()
 			_settling = 5
 			return
 	if unit() == null:
@@ -845,7 +899,7 @@ func _physics_process(_delta: float) -> void:
 		if _helm_id: # Let go of somehow; the squad is ashore, or still aboard.
 			_helm_id = 0
 			if unit():
-				unit().squad.hide_first(true)
+				_show_self()
 				_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
 				_settling = 5
 			else:
@@ -853,7 +907,7 @@ func _physics_process(_delta: float) -> void:
 			return
 		if _engine_id: # It broke, or the crew was called away.
 			_engine_id = 0
-			unit().squad.hide_first(true)
+			_show_self()
 			_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
 			_settling = 5
 			return
@@ -865,11 +919,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _is_pressed(&"captain_use") and _game.outlaw.can_swing() and is_chopping():
 		at_hand()[1].call() # Swings as long as one holds it.
+	_take_aim()
 	var wish := Vector2.ZERO if _controller.menu_open or _passing else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
 	if guide:
 		_walk_along()
 		return
-	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw,
+	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw + _aim_eased,
 			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _is_bow(),
 			guard_side if Settings.aimed_guard > 0 else Swing.ANY))
 
@@ -909,6 +964,7 @@ func _process(delta: float) -> void:
 	_draw_left(body, delta)
 	_follow(delta)
 	_pose(body, delta)
+	_pose_self(delta)
 	_hand.set_instance_shader_parameter(&"cursed", unit().curse.pallor() if unit() and unit().curse else 0.0)
 	_show_mark()
 	_torch.visible = led() != null and (_room is DelveRoom or led().has_light())
@@ -1003,13 +1059,13 @@ func _draw_weapon(body: Unit, delta: float) -> void:
 		if _flicked() != Swing.ANY:
 			guard_side = _flicked()
 		if drawing and not _was_drawing and not serves and not _is_bow() and not body.is_riding() and ready_in <= 0.0:
-			_game.commands.submit(BashCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw))
+			_game.commands.submit(BashCommand.new(Match.LOCAL_PLAYER, _steered_id(), _aim.x))
 			Audio.play(&"swing", -9.0)
 			_bashing = 1.0
 		drawn = 0.0 # Changed one's mind.
 		_waiting = -1.0
 	if _waiting >= 0.0 and ready_in <= 0.0:
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _waiting, false, side, _joins(_off_drawn, _off_waiting)))
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), _aim.x, _aim.y, _waiting, false, side, _joins(_off_drawn, _off_waiting)))
 		if not serves and attack and attack.projectile_speed <= 0.0:
 			Audio.play(&"swing", lerpf(-14.0, -7.0, _waiting))
 		if _joins(_off_drawn, _off_waiting):
@@ -1046,7 +1102,7 @@ func _draw_left(body: Unit, delta: float) -> void:
 		_off_waiting = -1.0
 	if _off_waiting >= 0.0 and ready_in <= 0.0:
 		var both := _joins(drawn, _waiting)
-		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), yaw, pitch, _off_waiting, true, off_side, both))
+		_game.commands.submit(BlowCommand.new(Match.LOCAL_PLAYER, _steered_id(), _aim.x, _aim.y, _off_waiting, true, off_side, both))
 		if both:
 			drawn = 0.0
 			_waiting = -1.0
@@ -1063,11 +1119,12 @@ func _follow(delta: float) -> void:
 	var at := body.get_global_transform_interpolated().origin
 	var moved := ((at - _place) * Vector3(1, 0, 1)).length()
 	_stride += moved
+	_going = _going.lerp((at - _place) * Vector3(1, 0, 1) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	_place = at
 	_look_around()
 	_height = lerpf(_height, LYING if led() and led().is_down() else body.eye_height(), 1.0 - exp(-12.0 * delta))
 	var gallop := led().gallop() if led() else 0.0
-	var bob := sin(_stride * (4.2 if gallop <= 0.0 else 1.6)) * (0.022 + gallop * 0.05)
+	var bob := 0.0 if is_outside() else sin(_stride * (4.2 if gallop <= 0.0 else 1.6)) * (0.022 + gallop * 0.05)
 	global_position = at + Vector3.UP * (_height + bob)
 	# Riding on the wagon at the start; one's feet walk along beside it, unseen, for when one gets down.
 	if guide and is_instance_valid(guide):
@@ -1091,8 +1148,203 @@ func _follow(delta: float) -> void:
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * delta))
 	camera.rotation = Vector3(pitch, yaw, 0) + _jolt
 	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _is_bow() else VIEW
+	_look_from_behind(delta)
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
+
+
+## Whether one sees oneself from outside, over the shoulder. Not on the wagon at the start, nor at an engine or a weapon on
+## a wall, which one looks over anyway.
+func is_outside() -> bool:
+	return Settings.over_shoulder > 0 and guide == null and _seated <= 0.0 and _engine_id == 0 and not (led() and led().post())
+
+
+## Shows or hides one's own body, as it should be.
+func _show_self() -> void:
+	var own_squad := _game.entities.get_unit(unit_id)
+	if own_squad == null:
+		return
+	var hidden := _engine_id == 0 and not (is_outside() and _boom >= TOO_CLOSE)
+	if own_squad.squad.is_first_hidden() != hidden:
+		own_squad.squad.hide_first(hidden)
+
+
+## Moves the camera out behind the shoulder, as far as there is room. Call once it is turned.
+func _look_from_behind(delta: float) -> void:
+	camera.position = Vector3.ZERO
+	if not is_outside():
+		_boom = 0.0
+		_torch.position = Vector3(-0.35, 0.15, -0.2)
+		_show_self()
+		return
+	var own_unit := unit()
+	var aiming := smoothstep(0.2, 1.0, drawn) if _is_bow() else 0.0
+	var wanted := SHOULDER_AFLOAT if _helm_id else SHOULDER_RIDING if own_unit.is_riding() else SHOULDER.lerp(SHOULDER_AIMED, aiming)
+	if not _helm_id:
+		wanted *= clampf(own_unit.figure_height() / 1.7, 0.75, 1.6)
+	camera.fov = lerpf(SHOULDER_VIEW, SHOULDER_VIEW_AIMED, aiming)
+	var way := Basis.from_euler(Vector3(pitch, yaw, 0)) * wanted
+	# The higher one looks, the lower the camera: never so far that one's own body is in the way.
+	var length := way.length()
+	way /= length
+	var free := 0.0
+	while free < length and not _is_in_the_way(global_position + way * minf(free + FEELING, length)):
+		free += FEELING
+	free = minf(free, length)
+	_boom = free if free < _boom else move_toward(_boom, free, BACKING * delta) if delta > 0.0 else free
+	camera.position = way * _boom
+	_torch.global_position = global_position + Vector3(-0.35, 0.1, -0.35).rotated(Vector3.UP, yaw)
+	_show_self()
+
+
+## Whether the camera can't be there: in the ground, a wall, a house or a trunk.
+func _is_in_the_way(at: Vector3) -> bool:
+	if _room:
+		return not _room.has_room(at, ELBOWROOM)
+	if at.y < _game.terrain.height_at(at.x, at.z) + ELBOWROOM:
+		return true
+	for building in _game.placement.buildings_around(at, ELBOWROOM):
+		var top := building.global_position.y + (building.data.walkway if building.data.walkway > 0.0 else building.data.height)
+		if at.y < top and building.distance_to(at) < ELBOWROOM and building.distance_to(_place) > 0.3:
+			return true
+	var cell := Vector2i((Vector2(at.x, at.z) / PlacementSystem.CELL).floor())
+	if not _game.forest.has_tree(cell):
+		return false
+	var trunk := _game.forest.position_of(cell) - at
+	return Vector2(trunk.x, trunk.z).length() < ELBOWROOM + 0.15
+
+
+## What is in the middle of the view is to one side of where one's own eyes look, so one turns to it.
+func _take_aim() -> void:
+	_aim = Vector2(yaw, pitch)
+	var own_unit := unit()
+	if own_unit == null or led() == null or not is_outside() or led().is_serving():
+		_aim_eased = 0.0
+		_wary = false
+		return
+	var from := camera.global_position
+	var way := Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
+	# Nothing behind one's own back.
+	var start := maxf((global_position - from).dot(way), 0.0) + 0.3
+	var far := AIM_FAR
+	var ground: Variant = null if _room else _game.terrain.intersect_ray(from, way)
+	if ground != null:
+		far = clampf(from.distance_to(ground), start + AIM_NEAR, AIM_FAR)
+	elif _room and way.y < -0.01:
+		far = clampf((from.y - own_unit.global_position.y) / -way.y, start + AIM_NEAR, AIM_FAR)
+	var met := _game.combat.body_at(Match.LOCAL_PLAYER, from + way * start, from + way * far, 0.1)
+	if met:
+		far = clampf((met[3] as Vector3 - from).dot(way), start + 0.5, far)
+	else:
+		var step := start + AIM_NEAR
+		while step < far:
+			if _game.combat.building_at(Match.LOCAL_PLAYER, from + way * step):
+				far = step
+			step += 1.0
+	var towards := (from + way * far - led().muzzle()).normalized()
+	_aim = Vector2(atan2(-towards.x, -towards.z), clampf(asin(towards.y), -STEEPEST, STEEPEST))
+	_aim_eased = lerpf(_aim_eased, angle_difference(yaw, _aim.x), 0.5)
+	_wary = _game.combat.units_near(_place, WARY).any(func(other: Unit) -> bool:
+		return other.visible and _game.diplomacy.are_enemies(Match.LOCAL_PLAYER, other.owner_id))
+
+
+## Seen from outside, one does with one's body what one's hands do in front of one's eyes, and turns where one goes
+## while there is nobody to fight; so that one can walk around oneself and see one's own face.
+func _pose_self(delta: float) -> void:
+	var outside := is_outside()
+	_show_hands(not outside)
+	var own_unit := unit()
+	if own_unit == null or _helm_id:
+		return
+	var squad := own_unit.squad
+	if not outside:
+		squad.turn_leader(0.0)
+		if squad.rig():
+			squad.rig().lead(false, false)
+			if squad.rig().led_pose():
+				squad.rig().led_pose().amount = 0.0
+				squad.rig().led_pose().gaze = Vector2.ZERO
+		return
+	var guarding := led() != null and led().is_guarding()
+	var busy := drawn > 0.0 or _off_drawn > 0.0 or guarding or _swing < 1.0 or _off_swing < 1.0 or _bashing > 0.0 or _tool != &""
+	_ready_left = READY if busy or _wary else maxf(_ready_left - delta, 0.0)
+	var ready := _ready_left > 0.0 and not own_unit.is_riding() and led() != null and not led().is_down()
+	var faces := own_unit.get_global_transform_interpolated().basis.get_euler().y
+	if ready or own_unit.is_riding():
+		_facing = lerp_angle(_facing, faces, 1.0 - exp(-16.0 * delta))
+	elif _going.length() > 0.4:
+		_facing = lerp_angle(_facing, atan2(-_going.x, -_going.z), 1.0 - exp(-9.0 * delta))
+	squad.turn_leader(wrapf(_facing - faces, -PI, PI) if not own_unit.is_riding() else 0.0)
+	var rig := squad.rig()
+	if rig == null or rig.led_pose() == null:
+		return
+	if not own_unit.data.can_gather():
+		rig.hold(_tool)
+	rig.lead(ready, guarding)
+	var pose := rig.led_pose()
+	pose.amount = move_toward(pose.amount, float(ready), delta * 6.0)
+	# One looks where the player looks, unless that is over one's own back.
+	var aside := angle_difference(_facing, yaw)
+	var turns := clampf(aside, -1.1, 1.1) * (1.0 - smoothstep(1.5, 2.2, absf(aside)))
+	pose.gaze = pose.gaze.lerp(Vector2(turns, clampf(pitch, -0.6, 0.6) * (1.0 - smoothstep(1.5, 2.2, absf(aside)))), 1.0 - exp(-8.0 * delta))
+	pose.lean = pitch * 0.35
+	_pose_arms(pose, rig.first(), guarding)
+
+
+func _pose_arms(pose: LedPose, body: Node3D, guarding: bool) -> void:
+	var right := _from_eyes(_hand.transform)
+	var left := _from_eyes(Transform3D(Basis.FLIP_X * _left.basis * Basis.FLIP_X, _left.position * Vector3(-1, 1, 1)))
+	var arm := Arms.find(_weapon)
+	var casts := Arms.is_spell(_weapon) and _tool == &""
+	pose.holds[false] = weapon() != &""
+	pose.holds[true] = _left.visible
+	if _is_bow() and _tool == &"":
+		# Side-on, the bow held out and the other hand at the string.
+		pose.twist = -lerpf(0.35, 0.75, drawn)
+		var nocked := right * Transform3D(Basis.IDENTITY, nock() / body.scale.y)
+		pose.hands[true] = _gripped(right, RiggedSquad.BOW_GRIP)
+		pose.hands[false] = _gripped(nocked, RiggedSquad.RIGHT_GRIP)
+		pose.holds[true] = true
+		_arrow.global_transform = Transform3D((body.global_basis * right.basis).orthonormalized() * Basis.from_euler(_arrow_turn), body.global_transform * nocked.origin)
+	else:
+		pose.twist = clampf((right.origin.x + 0.28) * 1.3, -0.5, 0.6)
+		if _left.visible:
+			pose.twist += clampf((left.origin.x - 0.28) * 1.3, -0.6, 0.5)
+		pose.hands[false] = _gripped(right, Transform3D(CASTING[false], Vector3.ZERO) if casts else RiggedSquad.RIGHT_GRIP)
+		pose.hands[true] = _gripped(left, Transform3D(CASTING[true], Vector3.ZERO) if Arms.is_spell(_off) else RiggedSquad.LEFT_GRIP)
+		if _tool != &"" or arm and arm.hands == ArmData.Hands.BOTH and not casts:
+			pose.hands[true] = _gripped(right * Transform3D(Basis.IDENTITY, SECOND_HAND), RiggedSquad.LEFT_GRIP)
+			pose.holds[true] = true
+	if guarding and _off == Arms.SHIELD:
+		pose.holds[true] = false # See ShieldUp.
+	for i in 2:
+		_orbs[i].global_position = body.global_transform * (pose.hands[i == 1].origin + pose.hands[i == 1].basis.y * 0.16)
+
+
+## From in front of one's eyes to one's body, which looks the other way.
+static func _from_eyes(held: Transform3D) -> Transform3D:
+	var turned := Basis(Vector3.UP, PI)
+	return Transform3D(turned * held.basis.orthonormalized(), turned * (held.origin * AT_HAND_SIZE) + AT_HAND)
+
+
+## Where the hand is that holds something there in that way.
+static func _gripped(held: Transform3D, grip: Transform3D) -> Transform3D:
+	return held * grip.affine_inverse()
+
+
+## The hands in front of one's eyes are still moved while one looks from outside, as one's body follows them.
+func _show_hands(seen: bool) -> void:
+	if int(seen) == _hands_seen:
+		return
+	_hands_seen = int(seen)
+	for part: VisualInstance3D in camera.find_children("*", "GeometryInstance3D", true, false):
+		if part != _arrow and part not in _orbs:
+			part.layers = 1 if seen else UNSEEN_LAYER
+	_gleam.light_energy = 1.3 if seen else 0.0
+	_arrow.position = Vector3.ZERO
+	_arrow.rotation = _arrow_turn
+	for orb in _orbs:
+		orb.position = ORB
 
 
 ## On deck, aft, rising and rolling with the hull (see [BoatMotion]).
@@ -1106,6 +1358,7 @@ func _stand_at_helm(boat: Unit, at: Vector3) -> void:
 	var tilt := hull.basis * sway.basis * hull.basis.inverse()
 	camera.global_basis = tilt * Basis.from_euler(Vector3(pitch, yaw, 0) + _jolt)
 	camera.fov = VIEW
+	_look_from_behind(get_process_delta_time())
 	_controller.rig.position = at
 
 
@@ -1142,6 +1395,8 @@ func _follow_steed(at: Vector3) -> void:
 	_steed.visible = unit() != null and _engine_id == 0 and unit().is_riding()
 	if not _steed.visible:
 		return
+	if is_outside():
+		_steed.hide() # It is drawn with its rider.
 	var own_unit := unit()
 	_steed.mesh = own_unit.data.steed if own_unit.data.steed else Squad.HORSE
 	var turn := own_unit.get_global_transform_interpolated().basis.get_euler().y
@@ -1263,6 +1518,7 @@ func _show_string() -> void:
 			half.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_hand.add_child(half)
 			_string.append(half)
+		_hands_seen = -1
 	var shown := _is_bow() and _hand.visible and _tool == &""
 	var at := nock()
 	for i in 2:
@@ -1368,6 +1624,7 @@ func _take_tool(tool: StringName) -> void:
 		for part: GeometryInstance3D in _tools[tool].find_children("*", "GeometryInstance3D", true, false):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_hand.add_child(_tools[tool])
+		_hands_seen = -1
 	_tools[tool].show()
 	_hand.mesh = GRIP
 	_gleam.hide()
@@ -1484,6 +1741,14 @@ func _leave_body() -> void:
 	var body := _game.entities.get_unit(unit_id)
 	if body:
 		body.squad.hide_first(false)
+		body.squad.turn_leader(0.0)
+		if body.squad.rig():
+			body.squad.rig().lead(false, false)
+			if not body.data.can_gather():
+				body.squad.rig().hold(&"")
+			if body.squad.rig().led_pose():
+				body.squad.rig().led_pose().amount = 0.0
+				body.squad.rig().led_pose().gaze = Vector2.ZERO
 		_mark(body, 1)
 	unit_id = 0
 	hide()

@@ -15,6 +15,7 @@ var _set := Node3D.new()
 var _model: Node3D
 var _who: Unit
 var _redress_in := 0.0
+var _mood := FaceMood.new()
 
 
 func _init() -> void:
@@ -60,6 +61,9 @@ func pose(who: Unit) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_model) and is_visible_in_tree():
+		_mood.update(delta)
+		_mood.show_on(_model.get_meta(&"face", []))
 	if _redress_in > 0.0 and is_visible_in_tree():
 		_redress_in -= delta
 		if _redress_in <= 0.0:

@@ -67,6 +67,8 @@ var _forming: Tween
 var _formation := Ability.Formation.RING
 ## Whether the first one isn't drawn, for those who look through his eyes.
 var _headless := false
+## How far the first one is turned from where the unit faces, in radians; only for looks.
+var _leader_turn := 0.0
 var _horses: MultiMeshInstance3D
 ## Armour and shields, by slot, drawn over the bodies.
 var _gear: Dictionary[GearData.Slot, MultiMeshInstance3D] = {}
@@ -145,6 +147,12 @@ func is_rigged() -> bool:
 
 func rig() -> RiggedSquad:
 	return _rig
+
+
+## That one's mouth moves while they say it, for those with a face.
+func rig_speaks(index: int, words: String) -> void:
+	if _rig:
+		_rig.speak(index, words)
 
 
 func is_walking() -> bool:
@@ -302,7 +310,7 @@ func _draw_company() -> void:
 	var unit := get_parent() as Node3D
 	var share := Engine.get_physics_interpolation_fraction()
 	var own := unit.get_global_transform_interpolated()
-	_set_place(0, own.origin + lift(0), own.basis.get_euler().y)
+	_set_place(0, own.origin + lift(0), own.basis.get_euler().y + _leader_turn)
 	for i in range(1, size):
 		var one := _company.mate(i)
 		if one == null:
@@ -355,7 +363,7 @@ func height_of(index: int) -> float:
 		return minf(_data.foot_mesh.get_aabb().end.y, TALLEST) * _data.soldier_scale
 	if size == 1 or _is_beast or _data.is_cavalry():
 		return height()
-	return minf(_data.body_mesh.get_aabb().end.y, TALLEST) * _data.soldier_scale + lift(index).y
+	return _data.stature() * _data.soldier_scale + lift(index).y
 
 
 ## How high up that one sits.
@@ -372,7 +380,8 @@ func show_gear(slot: GearData.Slot, piece: GearData) -> void:
 	if _gear.has(slot):
 		_gear[slot].queue_free()
 		_gear.erase(slot)
-	if piece:
+	# What those with bones wear under it would show through: theirs is only seen up close.
+	if piece and not (_data.rig and slot == GearData.Slot.ARMOR):
 		_gear[slot] = _add_layer(piece.mesh)
 		_gear[slot].visible = not _is_beast
 		_line_up()
@@ -484,7 +493,7 @@ func _put(index: int, at: Vector3) -> void:
 	if _company == null: # They are where they are.
 		_homes[index] = at
 		var one := _clash.of(index) if _clashing else null
-		_set_place(index, at + (one.drift + one.given if one else Vector3.ZERO), one.turn if one else 0.0)
+		_set_place(index, at + (one.drift + one.given if one else Vector3.ZERO), (one.turn if one else 0.0) + (_leader_turn if index == 0 else 0.0))
 
 
 func _set_place(index: int, at: Vector3, turn: float) -> void:
@@ -532,7 +541,20 @@ func rank_spot(index: int) -> Vector3:
 ## Leaves out the first soldier, whose eyes one looks through.
 func hide_first(value: bool) -> void:
 	_headless = value
-	_put(0, _members[0].origin)
+	_put(0, _homes[0] if _homes and _company == null else _members[0].origin)
+
+
+func is_first_hidden() -> bool:
+	return _headless
+
+
+## Turns the first one away from where the unit faces, by so many radians: whoever plays them may look around them.
+func turn_leader(by: float) -> void:
+	if by == _leader_turn:
+		return
+	_leader_turn = by
+	if _company == null and _homes:
+		_put(0, _homes[0])
 
 
 func _size_of(index: int) -> float:

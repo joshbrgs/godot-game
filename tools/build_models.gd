@@ -56,12 +56,9 @@ const SURFACES: Dictionary[Color, Kit.Surface] = {
 
 
 func _initialize() -> void:
-	for id: String in ["worker", "soldier", "spearman", "archer", "rider", "caravan", "ironguard", "sellsword", "stormcaller", "mender", "witch",
-			"legionary", "battlemage", "knight", "berserker", "shieldmaiden", "glade_warden", "stag_rider",
-			"hammerguard", "steam_cannon", "ravager", "war_troll", "runt", "sapper", "wolf_rider", "spirit_wolf", "stone_guardian", "deer", "boar",
-			"fishing_boat", "ferry", "warship", "longship",
-			"ram", "catapult", "siege_tower", "ladder", "bandit", "wight", "wolf", "troll", "werewolf", "vampire", "militia", "villager",
-			"barrow_king", "ancient_vampire", "cave_spiders", "brood_mother"]:
+	# People with bones have theirs from tools/bake_figures.gd.
+	for id: String in ["rider", "caravan", "knight", "stag_rider", "steam_cannon", "wolf_rider", "spirit_wolf", "stone_guardian", "deer", "boar",
+			"fishing_boat", "ferry", "warship", "longship", "ram", "catapult", "siege_tower", "ladder", "wolf", "cave_spiders", "brood_mother"]:
 		_save("units/%s" % id, call("_" + id))
 	for tier in [1, 2, 3]:
 		# Keeps are made in Blender: the plain one in art/blender/town_buildings.py, every other people's in art/blender/peoples.py.

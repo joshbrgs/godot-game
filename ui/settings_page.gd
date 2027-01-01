@@ -39,6 +39,7 @@ func _ready() -> void:
 	_add("Sounds of orders", OFF_ON, &"chatter")
 	_list()
 	_add("In person", ["With the squad", "Alone"], &"alone")
+	_add("View in person", ["Through the captain's eyes", "Over the shoulder"], &"over_shoulder")
 	_add("Blocks without a shield", ["Every side a little", "The side you flick"], &"aimed_guard")
 	_add("Shake and rumble", OFF_ON, &"shake")
 	_add("Camera speed", ["Slow", "Normal", "Fast", "Very fast"], &"camera_speed")

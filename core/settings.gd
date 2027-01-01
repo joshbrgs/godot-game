@@ -55,6 +55,8 @@ var shake := 1
 ## Whether one goes on without one's squad in person, and sees what blades and bodies are to the game.
 var alone := 1
 var hit_boxes := 0
+## Whether one looks over the captain's shoulder in person, rather than through their eyes.
+var over_shoulder := 1
 ## Whether a weapon is held up on one side, where one flicks, rather than everywhere a little.
 var aimed_guard := 1
 ## See [PlayLog].
@@ -226,4 +228,4 @@ func _apply_quality() -> void:
 
 
 func _keys() -> PackedStringArray:
-	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "photographs", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "hit_boxes", "aimed_guard", "play_log", "lessons", "longest_alone"]
+	return ["fullscreen", "vsync", "render_scale", "smooth_edges", "shadows", "effects", "scenery", "woods", "photographs", "volume", "music", "effects_volume", "constant_music", "chatter", "drag_map", "camera_speed", "edge_scroll", "shake", "alone", "over_shoulder", "hit_boxes", "aimed_guard", "play_log", "lessons", "longest_alone"]

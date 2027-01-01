@@ -5,7 +5,7 @@ extends MatchTest
 func test_clock_and_light() -> void:
 	_check(game.day_night.day() == 1 and not game.day_night.is_night(), "starts on the first morning")
 	var sun: DirectionalLight3D = game.get_node("Sun")
-	var by_day := sun.light_energy
+	var by_day := sun.light_energy * sun.light_color.srgb_to_linear().get_luminance()
 	var soldier := game.entities.spawn_unit(game.soldier, 0, Vector3(0, 0, -6))
 	game.fog.enabled = true
 	game.fog.update_all()
@@ -14,7 +14,7 @@ func test_clock_and_light() -> void:
 	_set_hour(22.0)
 	await _ticks(10)
 	_check(game.day_night.is_night() and game.day_night.night() == 1 and game.day_night.day() == 1, "the first night")
-	_check(sun.light_energy < by_day * 0.6, "it is dark")
+	_check(sun.light_energy * sun.light_color.srgb_to_linear().get_luminance() < by_day * 0.6, "it is dark")
 	_check(not game.fog.can_see(0, spot), "and nobody sees as far")
 	_set_hour(24.0 + 4.0)
 	_check(game.day_night.is_night() and game.day_night.night() == 1 and game.day_night.day() == 2, "still the same night after midnight")

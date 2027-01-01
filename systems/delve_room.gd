@@ -18,6 +18,9 @@ const LANTERNS: Array[StringName] = [&"lost_mine"]
 
 var delve: Delve
 
+## How high one can look from.
+const CEILING := 2.4
+
 var _fires: Dictionary[int, OmniLight3D] = {}
 var _lanterns := 0
 ## What changes: by what it is and its index.
@@ -65,6 +68,16 @@ func dig(game: Match, p_delve: Delve, id: int, in_slot: int) -> void:
 
 
 func is_there() -> bool:
+	return true
+
+
+func has_room(point: Vector3, room: float) -> bool:
+	var at := to_local(point)
+	if at.y < room or at.y > CEILING:
+		return false
+	for corner: Vector3 in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+		if not delve.layout().open.has(DelveLayout.cell_at(at + corner * (room + 0.15))):
+			return false
 	return true
 
 

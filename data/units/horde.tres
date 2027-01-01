@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://art/icons/units/ravager.png" id="e0"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
-[ext_resource type="ArrayMesh" path="res://art/models/units/ravager.res" id="e2"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/horde.res" id="e2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
 [ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
@@ -28,6 +28,7 @@ icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
 rig = ExtResource("rig")
+rig_height = 2.07
 rig_cloth = Color(0.435, 0.541, 0.306, 1)
 rig_outfit = &"padded"
 rig_folk = &"orc"

@@ -2,14 +2,15 @@ class_name Features
 extends RefCounted
 ## How one person with bones looks, besides what they carry: skin, clothes, hair, beard, scars and the like. Rolled once
 ## for each of them from their unit and their place in it, so that they look the same every time they are drawn, and
-## when they fall. [RiggedSquad] puts it on; the parts are made by tools/build_people.gd.
+## when they fall. [RiggedSquad] puts it on; the parts are made by art/blender/storybook_folk.py.
 ##
 ## Villagers are seldom scarred and often go in shirtsleeves, soldiers have seen a fight or two, and lords have seen most
 ## of them, are greyer, wear good cloth and a circlet. Each folk has its own skins, hair and beards.
 
 enum Role { VILLAGER, SOLDIER, LORD }
 
-const PARTS := "res://art/models/people/%s.res"
+## Where the parts are, among the [StorybookModels].
+const PARTS := "folk/%s"
 ## Kinds that are villagers, besides those who gather.
 const VILLAGERS: Array[StringName] = [&"militia"]
 
@@ -67,20 +68,21 @@ const BEARDS: Dictionary[StringName, Dictionary] = {
 	&"vampire": {&"": 85, &"moustache": 15},
 	&"werewolf": {&"": 1},
 }
-## Always there, in the colour of the skin or their own.
-const FOLK_PARTS: Dictionary[StringName, Array] = {&"goblin": [&"ears"], &"elf": [&"ears"], &"orc": [&"tusks"],
-	&"troll": [&"tusks", &"troll_brow", &"troll_lumps"], &"vampire": [&"fangs", &"ears", &"cape", &"collar", &"amulet"],
-	&"werewolf": [&"wolf_head", &"mane", &"tail", &"claws"], &"undead": [&"sunken", &"rags"],
-	&"wight": [&"rags"]}
-## Builds of face, sculpted in Blender (art/blender/faces.py), by folk, each with how likely it is; the old face comes
-## with age. Folks without are those with heads of their own (trolls, werewolves) and the hollow dead.
+## Always there.
+const FOLK_PARTS: Dictionary[StringName, Array] = {&"elf": [&"ears"], &"troll": [&"lumps"],
+	&"vampire": [&"fangs", &"ears", &"cape", &"collar", &"amulet"]}
+## Builds of head by folk, each with how likely it is. Each has a face that goes with it: head_ and face_ of the same name.
 const FACES: Dictionary[StringName, Dictionary] = {
-	&"human": {&"plain": 4, &"sharp": 2, &"broad": 2}, &"elf": {&"sharp": 4, &"plain": 2},
-	&"dwarf": {&"broad": 5, &"plain": 1}, &"orc": {&"broad": 6, &"sharp": 1}, &"goblin": {&"sharp": 5, &"plain": 1},
-	&"vampire": {&"sharp": 5, &"plain": 1}, &"wight": {&"sharp": 1},
+	&"human": {&"round": 5, &"long": 2, &"broad": 2}, &"elf": {&"long": 4, &"round": 1},
+	&"dwarf": {&"broad": 5, &"round": 1}, &"orc": {&"brute": 1}, &"goblin": {&"goblin": 1}, &"troll": {&"brute": 1},
+	&"vampire": {&"long": 1}, &"wight": {&"gaunt": 1}, &"undead": {&"gaunt": 1}, &"werewolf": {&"wolf": 1},
 }
-## From this age on (see [method roll]), most have the old face.
-const OLD := 0.95
+## Eyes by folk.
+const EYES: Dictionary[StringName, Array] = {
+	&"human": [Color("3a2a22"), Color("3a2a22"), Color("2c3a5c"), Color("2e4a40"), Color("4a3428")],
+	&"elf": [Color("2f6a58"), Color("3a4f8a"), Color("5a4a7a")], &"dwarf": [Color("3a2a22"), Color("2c3a5c")],
+	&"orc": [Color("7a3020"), Color("5a2a1c")], &"goblin": [Color("ffd24a"), Color("f0b83a")],
+}
 ## What else people carry about them, by role, each with how likely it is.
 const GEAR: Dictionary[Role, Dictionary] = {Role.VILLAGER: {&"pouch": 0.55, &"knife": 0.3, &"satchel": 0.25},
 	Role.SOLDIER: {&"pouch": 0.4, &"knife": 0.35}, Role.LORD: {&"cape": 0.75, &"amulet": 0.5, &"pouch": 0.3}}
@@ -91,10 +93,8 @@ const CLOAK := Color("24161d")
 ## Eyes that shine in the dark, by folk.
 const EYES_GLOW: Dictionary[StringName, Color] = {&"undead": Color("9fe8ff"), &"wight": Color("bff4ff"),
 	&"vampire": Color("ff2a2a"), &"werewolf": Color("ffb030"), &"troll": Color("ff9a3a")}
-## Whose skin is a coat of fur, and how dirty and mouldering they are.
+## Whose skin is a coat of fur.
 const FURRED: Array[StringName] = [&"werewolf"]
-const GRIMY: Dictionary[StringName, float] = {&"undead": 0.7, &"wight": 0.3, &"troll": 0.45, &"orc": 0.15,
-	&"goblin": 0.25}
 ## What villagers wear on their heads now and then, by how likely, and in what.
 const HEADWEAR: Dictionary[StringName, float] = {&"": 50, &"hat_straw": 18, &"hood": 18, &"cap": 14}
 const HOODS: Array[Color] = [Color("5d4a36"), Color("6b5a44"), Color("4e5a3e"), Color("7a2f3a"), Color("3e4a5a")]
@@ -106,42 +106,32 @@ const BOOTS: Array[Color] = [Color("3b2a1e"), Color("4e3724"), Color("2a2320"), 
 ## How likely someone is to be scarred at all, by role, and how much more for kinds that live by the axe.
 const SCARRED: Dictionary[Role, float] = {Role.VILLAGER: 0.06, Role.SOLDIER: 0.3, Role.LORD: 0.65}
 const HALF_WILD: Array[StringName] = [&"orc"]
-## Where scars may fall on the face, from straight ahead around either side (radians), and how high.
-const SCAR_AROUND := 1.15
-const SCAR_LOW := 0.035
-const SCAR_HIGH := 0.19
-## The mannequin's head, in the Head bone's own space (face towards +z), as in tools/build_people.gd.
-const HEAD := Vector3(0.087, 0.138, 0.116)
-const HEAD_MIDDLE := Vector3(0, 0.122, -0.006)
 
 var skin := Color("c99a78")
 var forearms := Color("c99a78")
 var shirt := Color("6b5a44")
 var trousers := Color("4e3724")
 var boots := Color("3b2a1e")
-## Parts of art/models/people, by name: hair and beard in [member hair_color], the rest as noted.
+## Parts of [constant PARTS], by name: hair and beard in [member hair_color], the rest as noted.
 var hair := &""
 var beard := &""
 var hair_color := Color("3b2a1e")
-## In the colour of the skin, or their own; see [RiggedSquad]'s SKIN_PARTS.
 var folk_parts: Array[StringName] = []
-## Pouches, knives, bags, cloaks and the like, of art/models/people.
+## Pouches, knives, bags, cloaks and the like.
 var gear: Array[StringName] = []
 var cape_color := CLOAK
-## Where each scar is on the head, in the Head bone's space.
-var scars: Array[Transform3D] = []
-var scar_color := Color("8a4a44")
+var scarred := false
 var eyepatch := false
 var circlet := false
-## The colour their eyes shine in, or clear for eyes that don't.
-var eyes_glow := Color.TRANSPARENT
+var eyes := Color("3a2a22")
+## Whether their eyes shine in the dark.
+var shining := false
 var furred := false
-var grime := 0.0
-## A hat, hood or cap of art/models/people, in [member headwear_color]; "" for none.
+## A hat, hood or cap, in [member headwear_color]; "" for none.
 var headwear := &""
 var headwear_color := Color.WHITE
-## Which build of face from Blender (visage_, eyes_ and brows_ parts), or none for the old one.
-var face := &""
+## Which build of head and face.
+var face := &"round"
 
 
 ## The look of the one at [param index] of the unit [param id], of that kind.
@@ -159,7 +149,7 @@ static func roll(data: UnitData, id: int, index: int) -> Features:
 		base = _pick(rng, HOMESPUN) if rng.randf() < 0.6 else base
 	look.shirt = _vary(rng, base)
 	look.trousers = _vary(rng, base.darkened(0.35) if rng.randf() < 0.5 else _pick(rng, HOMESPUN).darkened(0.3))
-	look.boots = _pick(rng, BOOTS)
+	look.boots = _cheered(_pick(rng, BOOTS))
 	var sleeves := {Role.VILLAGER: 0.5, Role.SOLDIER: 0.75, Role.LORD: 1.0}[role] as float
 	look.forearms = look.shirt if rng.randf() < sleeves else look.skin
 	if data.rig_bare:
@@ -171,23 +161,19 @@ static func roll(data: UnitData, id: int, index: int) -> Features:
 	var age := rng.randf() + (0.45 if role == Role.LORD else 0.0)
 	look.hair_color = _pick(rng, GREYS) if age > 1.05 else _pick(rng, HAIR_COLORS[folk])
 	look.folk_parts.assign(FOLK_PARTS.get(folk, []))
-	var scarred: float = SCARRED[role] + (0.3 if folk in HALF_WILD or data.rig_bare else 0.0)
-	if rng.randf() < scarred:
-		for i in 1 + int(rng.randf() < 0.35) + int(role == Role.LORD and rng.randf() < 0.4):
-			look.scars.append(_scar_at(rng))
-	look.scar_color = look.skin.lerp(Color("7a3a36") if folk not in [&"orc", &"goblin"] else Color("c8d0a8"), 0.45)
+	look.scarred = rng.randf() < SCARRED[role] + (0.3 if folk in HALF_WILD or data.rig_bare else 0.0) and not folk in FURRED
 	look.eyepatch = rng.randf() < {Role.VILLAGER: 0.0, Role.SOLDIER: 0.02, Role.LORD: 0.12}[role]
 	look.circlet = role == Role.LORD or data.rig_crowned
-	look.eyes_glow = EYES_GLOW.get(folk, Color.TRANSPARENT)
+	look.shining = EYES_GLOW.has(folk)
+	look.eyes = EYES_GLOW[folk] if look.shining else _pick(rng, EYES[folk])
 	look.furred = folk in FURRED
-	look.grime = GRIMY.get(folk, 0.0) * rng.randf_range(0.6, 1.2)
 	if role == Role.VILLAGER and folk in [&"human", &"dwarf", &"elf"]:
 		look.headwear = _weighted(rng, HEADWEAR)
 		look.headwear_color = Color("cfb06a") if look.headwear == &"hat_straw" else Color("e6dcc4") \
 				if look.headwear == &"cap" else _pick(rng, HOODS)
 	if data.rig_headwear:
 		look.headwear = data.rig_headwear
-		look.headwear_color = data.rig_cloth.darkened(0.25) if data.rig_headwear == &"hood" else Color("e6dcc4")
+		look.headwear_color = data.rig_cloth.darkened(0.25) if data.rig_headwear in [&"hood", &"hat_witch"] else Color("e6dcc4")
 	if folk not in BARE_FOLKS and not data.rig_spirit:
 		for part: StringName in GEAR[role]:
 			if rng.randf() < GEAR[role][part]:
@@ -201,8 +187,11 @@ static func roll(data: UnitData, id: int, index: int) -> Features:
 		# A shroud over the head.
 		look.headwear = &"hood"
 		look.headwear_color = look.skin.darkened(0.3)
-	if FACES.has(folk) and not data.rig_spirit:
-		look.face = &"old" if age > OLD and rng.randf() < 0.7 else _weighted(rng, FACES[folk])
+	look.face = _weighted(rng, FACES[folk])
+	if data.rig_style == &"vikingr" and role != Role.VILLAGER:
+		look.gear.append(&"mantle")
+	if data.weapon == &"bow":
+		look.gear.append(&"quiver")
 	if look.furred:
 		# Their skin is their coat, and so is what shows of their arms; only rags of trousers.
 		look.forearms = look.skin
@@ -220,19 +209,6 @@ static func role_of(data: UnitData) -> Role:
 	return Role.SOLDIER
 
 
-## On the skin of the face, along it, turned any way.
-static func _scar_at(rng: RandomNumberGenerator) -> Transform3D:
-	var around := rng.randf_range(-SCAR_AROUND, SCAR_AROUND)
-	var height := rng.randf_range(SCAR_LOW, SCAR_HIGH)
-	var share := (height - HEAD_MIDDLE.y) / HEAD.y
-	var ring := sqrt(maxf(1.0 - share * share, 0.0))
-	var offset := Vector3(HEAD.x * sin(around) * ring, height - HEAD_MIDDLE.y, HEAD.z * cos(around) * ring)
-	var out := Vector3(offset.x / (HEAD.x * HEAD.x), offset.y / (HEAD.y * HEAD.y), offset.z / (HEAD.z * HEAD.z)).normalized()
-	var along := Vector3.UP.slide(out).normalized().rotated(out, rng.randf_range(-1.2, 1.2))
-	var basis := Basis(along.cross(out), along, out)
-	return Transform3D(basis, HEAD_MIDDLE + offset + out * 0.0015)
-
-
 static func _pick(rng: RandomNumberGenerator, from: Array) -> Color:
 	return from[rng.randi_range(0, from.size() - 1)]
 
@@ -241,7 +217,12 @@ static func _pick(rng: RandomNumberGenerator, from: Array) -> Color:
 static func _vary(rng: RandomNumberGenerator, color: Color) -> Color:
 	var changed := color.lightened(rng.randf_range(0.0, 0.1)) if rng.randf() < 0.5 else color.darkened(rng.randf_range(0.0, 0.12))
 	changed.h = wrapf(changed.h + rng.randf_range(-0.015, 0.015), 0.0, 1.0)
-	return changed
+	return _cheered(changed)
+
+
+## Brighter and deeper, as everything in a storybook is.
+static func _cheered(color: Color) -> Color:
+	return Color.from_hsv(color.h, minf(color.s * 1.25 + 0.04, 1.0), lerpf(color.v, 1.0, 0.2))
 
 
 static func _weighted(rng: RandomNumberGenerator, odds: Dictionary) -> StringName:

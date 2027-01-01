@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e0"]
 [ext_resource type="Texture2D" path="res://art/icons/units/wight.png" id="e1"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e2"]
-[ext_resource type="ArrayMesh" path="res://art/models/units/wight.res" id="e3"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/draugr.res" id="e3"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="e4"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="e5"]
 

@@ -37,6 +37,7 @@ soldiers = 1
 soldier_scale = 1.15
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
+rig_height = 1.87
 rig_cloth = Color(0.36, 0.3, 0.24, 1)
 rig_folk = &"werewolf"
 rig_build = Vector3(1.25, 1.1, 1.2)

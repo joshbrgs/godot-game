@@ -39,6 +39,7 @@ soldiers = 1
 soldier_scale = 1.1
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
+rig_outfit = &"robe"
 rig_cloth = Color(0.141, 0.086, 0.114, 1)
 rig_folk = &"vampire"
 attack = SubResource("attack")

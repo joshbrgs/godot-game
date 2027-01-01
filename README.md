@@ -49,7 +49,7 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Your own formations: use / save how the selected stand | Alt+7-0 / Ctrl+Alt+7-0, or click / Ctrl-click 1-4 | |
 | Army orders: charge, hold, advance, fall back | The Orders buttons; the bar folds away with its heading | |
 
-In first person:
+In person:
 
 | | Mouse and keyboard | Gamepad (Xbox names) |
 |---|---|---|
@@ -59,6 +59,7 @@ In first person:
 | Choose the side of a blow or block | Flick the mouse that way while you press | Flick the right stick |
 | Sneak / ability | C / G | B / Y |
 | The other weapon | Q | D-pad right |
+| Over the shoulder, or through your captain's eyes | V | RB |
 | Gate, horse, ladder, siege engine or wall weapon; hold it to chop a tree or dig at your mine | E | X |
 | Follow me / hold / charge | 1 / 2 / 3 | D-pad left / down / up |
 
@@ -139,9 +140,12 @@ more player without a keep (`Match.neutral`).
 
 ## In person
 
-Select a squad of soldiers and press Enter to go on in first person as its captain, [alone](#alone-or-with-your-squad). The match runs on at the same speed; you just can't
+Select a squad of soldiers and press Enter to go on as its captain, [alone](#alone-or-with-your-squad). The match runs on at the same speed; you just can't
 build or manage anything from there.
 
+- **You look over your captain's shoulder**, or through their eyes: V (RB on a gamepad) changes between the two, and so does "View in person" in
+  the settings. With nobody to fight they turn where they walk, and you can look around them and see their face. The camera comes closer when a
+  wall, a tree or the ground is in its way. You aim at whatever is in the middle of the screen either way (`Captain._take_aim`).
 - **Your squad** stays on the field, and comes when you call.
 - **Blades** hit [what they touch](#hit-boxes-and-hurt-boxes), nearly three times as hard when drawn all the way back. **Arrows and spells** fly where you
   aim them, arrows drop on the way.
@@ -1059,63 +1063,36 @@ instead, set it as the `body_mesh` of a unit or in the `models` of a building; v
 alpha of 1 are drawn as they are, and with 0 are tinted with the team's colour.
 
 Up close, soldiers are people with bones instead: `components/rigged_squad.gd` draws them within about 32 m of the camera,
-and the blocks come back further out, on horseback and in another shape. A unit gets them from the `rig` in its data, a
-glTF scene with a skeleton and animations. The units of the line on foot (swords, axes, hammers, spears and bows) have
-one, and so does the Worker: the mannequin of Quaternius's Universal Animation Library (CC0, in
-`art/people/animations/ual`). Mages, menders, sappers and the undead are still blocks. It carries the weapons of
-`art/models/weapons`: the blades, axes, hammers, spears, staffs, clubs, torches and bows are shaped in Blender
-(`art/blender/weapons.py`, with fullered lens-shaped blades, wrapped grips, wheel pommels and bearded axe heads, baked
-by `tools/bake_weapons.gd`), and shields and helmets by `build_models.gd`, which also puts the Blender weapons into the
-first-person hands. The weapon of its kind goes in the right hand (a bow in the left), a shield
-on the left forearm and a helmet. Each kind keeps its own look with `rig_cloth`, `rig_shield` (the kite, or the
-legionary's tower, instead of the round shield), `rig_off_hand` (a second weapon, struck with by turns in a mirrored
-blow), and `rig_build` and `rig_head`: orcs are tall and broad, dwarves short and broad, goblins small with big heads.
+and small figures stand in for them further out. A unit gets its bones from the `rig` in its data: the skeleton and the
+animations of Quaternius's Universal Animation Library (CC0, in `art/people/animations/ual`). Everything that one sees is
+made in Blender in the [storybook look](#the-storybook-look):
 
-Everyone with bones also has a face of their own, rolled once from their unit and their place in it
-(components/features.gd), so they look the same every time they are drawn and when they fall: skin, shirt, sleeves or
-bare forearms, trousers and boots (shaders/person.gdshader colours the body by the bone each point moves with; the mannequin is smoothed and its joints take the colour of what they join, so it reads as one body, with a sash at the waist in the team colour), hair,
-beard, scars, now and then an eyepatch, and a circlet for lords. Villagers are seldom scarred and wear homespun,
-soldiers have seen a fight or two, lords most of them, and are greyer, in good cloth. `rig_folk` gives each folk its
-own skins, hair and beards (green orcs with tusks, goblins with pointed ears, dwarves always bearded, fair elves), and
-`rig_hair`, `rig_beardless` and `rig_bare` set them for a whole kind: shieldmaidens in braids, berserkers bare-chested.
-Everyone has eyes, a mouth, brows in the colour of their hair and a nose. Helmets follow the folk's cut (a heavy
-gilded helm for dwarves, spiked black iron for orcs, a leather cap for goblins, a crested gilded one for elves, a helm
-with eye guards for the vikingr) unless the kind has its own in `rig_helmet` (a great helm for the ironguard, a kettle
-hat for spearmen); they are wide enough to go over a mail coif. A helmet hides the hair but not the beard or a braid.
-While somebody plays a captain, their body holds what is in their hands (see [Arms]): a greatsword, great axe or maul
-in both, or a second weapon, a torch that lights the way, or the shield in the left. The parts are made by tools/build_people.gd, into
-art/models/people.
-Cloth, leather and fur are laid on bodies from the shared texture array, fixed to where each point stands at rest so
-it does not swim as they move, with darker hems where one piece of clothing meets another; the undead, trolls and
-goblins are grimy. Villagers sometimes wear a straw hat, a hood or a cap (`rig_headwear` gives one to a whole kind:
-witches and stormcallers hooded, menders and sappers in caps). Monsters have their own folks: wights are pale light
-that floats, fading below the knees and trailing mist (`rig_spirit`, shaders/spirit.gdshader); draugr and the barrow
-king (crowned, `rig_crowned`) are grey-blue undead in barrow mail; trolls are huge and bare with tusks and a club
-(`rig_weapon`, which changes what the body holds and nothing else); vampires are pallid, fanged and caped; werewolves
-are furred all over with a wolf's head and fight with their hands. All of them have eyes that shine.
-Werewolves also have a mane, a tail and claws on every finger, trolls a heavy brow, a hooked nose and stone grown into
-their shoulders, vampires a tall collar and a pendant, and the dead hollow eyes, bared teeth and rags at the waist.
-Villagers carry pouches, knives and satchels, soldiers now and then a pouch or a knife, and most lords wear a cloak in
-good cloth. The wolf's head and the troll's face are shaped in Blender (art/blender/people_parts.py, baked by
-tools/bake_people_parts.gd); the rest are put together by tools/build_people.gd, some of them hung from bones other than
-the head, and then rounded off in Blender: art/blender/smooth_parts.py welds each piece, bevels its edges and subdivides
-it, so noses, brows, hats, beards and pouches have soft edges rather than blocky ones. Faces are sculpted in Blender too (art/blender/faces.py): a brow
-ridge, deep sockets with lids and eyes set in them, a nose with a bridge and nostrils, cheekbones, lips and a chin, in
-four builds (plain, sharp, broad and the old face with lines and hollow cheeks) that each folk picks among
-(Features.face), lit as the skin of the body is (shaders/skin_part.gdshader) so that they meet it without a seam.
-Trolls and werewolves keep heads of their own, and the dead their hollow eyes. Hair sits on a cap fitted to the
-mannequin's head (art/blender/hair.py), combed into faint ridges and cut along a smooth hairline. After changing a part:
-build_people.gd, then tools/export_people_parts.gd -- <folder>, then
-`blender -b -P art/blender/smooth_parts.py -- <folder> <glb folder>`, then bake_people_parts.gd -- <glb folder>. For the faces:
-`blender -b -P art/blender/faces.py -- <folder>/head.json <glb folder>` and bake that folder.
+- `art/blender/storybook_folk.py` makes bodies (`body_cloth`, `body_robe`, `body_mail`, `body_plate`, `body_fur` and so on, bent
+  by the bones), and what hangs from one bone: heads and faces of seven builds, hair, beards, helmets, hats and belongings.
+- `art/blender/storybook_arms.py` makes weapons and shields.
+- Every point carries the number of a dye (skin, shirt, sleeves, trousers, boots, team, hair, eyes, cloak), and
+  `shaders/person.gdshader` puts in the colours of each person.
+- `tools/bake_figures.gd` puts the same parts together into the small figures, `art/models/units/<kind>.res`. Run it again
+  after changing any of them: `godot --headless --path . -s res://tools/bake_figures.gd`.
+
+Everyone has a look of their own, rolled once from their unit and their place in it (`components/features.gd`), so they
+look the same every time they are drawn and when they fall. `rig_folk` gives each folk its own skins, hair, heads and
+beards; `rig_outfit`, `rig_helmet`, `rig_headwear`, `rig_hair`, `rig_bare` and others set them for a whole kind, and `rig_height` is
+how tall they are in metres. Armour that they are given shows on them (`components/outfits.gd`).
+
+**Faces move** (`components/face_mood.gd`). People are calm, content, glad, intent, angry, afraid, hurt, sad, asleep or dead, as the
+shapes of their eyelids, brows and mouths show; they blink, look about, shout as they strike, and move their lips while they talk. What
+they feel follows from what happens: anger in a fight, fear when they waver or run, joy after a victory, and grief when it cost them
+somebody. Only faces within 16 m of the camera are moved. The folk in town and indoors have them too (`components/bystander.gd`).
+
+Each weapon is fought with its own animations (`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, and archers
+draw as if holding a pistol in both hands, as the library has no bow. Your own captain's arms follow what the hands in first person do
+instead (`components/led_pose.gd`), so every stroke, guard and spell can be seen from outside. Workers hold their axe or pick from
+`art/models/tools`. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
+
 In first person one's hands are fists with fingers, knuckles and nails round the grip, an open hand for spells, a
 leather bracer with straps and a buckle, and a sleeve in one's colour, all in the skin of the one led (Captain.own_skin);
 beasts have shaggy paws with hooked claws.
-Each weapon is fought with its own animations
-(`STANCES` in `rigged_squad.gd`): spearmen thrust with a punch, holding the spear along the arm while they do, and
-archers draw as if holding a pistol in both hands, as the library has no bow. Workers hold their axe or pick from
-`art/models/tools` and swing it at trees and rock, and kneel to build and to work the fields. Armour that is found
-doesn't show on it yet. `maps/people_test.tscn` lines up every animation beside the sandbox armies.
 
 People are smaller than real ones, so buildings are made to their size and then stretched upwards, and out to their
 footprint, so that they tower over one in first person: see `TALLER` in `build_models.gd`, which the heights in

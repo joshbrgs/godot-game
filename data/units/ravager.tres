@@ -30,6 +30,7 @@ icon = ExtResource("e0")
 scene = ExtResource("e1")
 body_mesh = ExtResource("e2")
 rig = ExtResource("rig")
+rig_height = 2.12
 rig_cloth = Color(0.369, 0.478, 0.251, 1)
 rig_outfit = &"plate"
 rig_folk = &"orc"

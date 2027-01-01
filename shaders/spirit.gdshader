@@ -1,7 +1,7 @@
 shader_type spatial;
 // Wights and other spirits with bones (components/rigged_squad.gd): pale light more than a body, brightest at the edges,
 // wavering, and fading away below the knees into wisps that drift upwards. On their bodies [member body] is set, and
-// where each point is when standing still comes in CUSTOM0, as in shaders/person.gdshader; what they carry and wear
+// how high each point is when standing still comes in UV2.y (RiggedSquad puts it there); what they carry and wear
 // flickers the same way but is there all the way.
 render_mode blend_mix, depth_draw_never, cull_back, specular_disabled, shadows_disabled;
 
@@ -31,7 +31,7 @@ float noise(vec3 x) {
 }
 
 void vertex() {
-	rest = body ? CUSTOM0.xyz : VERTEX * 4.0 + NODE_POSITION_WORLD;
+	rest = body ? vec3(UV2.x, UV2.y, VERTEX.z) : VERTEX * 4.0 + NODE_POSITION_WORLD;
 	float beat = TIME * 2.3 + rest.y * 7.0 + NODE_POSITION_WORLD.x;
 	// Swells and shrinks, more the lower down, and trails to the side.
 	float low = body ? 1.0 - clamp(rest.y, 0.0, 1.0) : 0.0;

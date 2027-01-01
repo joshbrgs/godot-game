@@ -19,6 +19,9 @@ const WARM := Color("ffa65a")
 const CANDLE := Color("ffc98a")
 
 ## Everything is in metres. Floors are measured from the middle; where one can't walk is [x, z, width, depth].
+## How high one can look from, and how thick the walls are.
+const CEILINGS: Dictionary[StringName, float] = {HALL: 4.8, INN: 2.6}
+const WALL := 0.35
 const SIZES: Dictionary[StringName, Vector2] = {HALL: Vector2(12.96, 20.16), INN: Vector2(11.52, 10.08)}
 const BLOCKED: Dictionary[StringName, Array] = {
 	HALL: [
@@ -241,6 +244,13 @@ func contains(point: Vector3) -> bool:
 	return absf(at.x) <= size().x / 2.0 + 1.0 and absf(at.z) <= size().y / 2.0 + 1.0
 
 
+## Whether there is so much room around that point, for somebody to look from.
+func has_room(point: Vector3, room: float) -> bool:
+	var at := to_local(point)
+	return (at.y > room and at.y < CEILINGS[kind] and absf(at.x) < size().x / 2.0 - WALL - room
+			and absf(at.z) < size().y / 2.0 - WALL - room)
+
+
 func units() -> Array[Unit]:
 	return _game.entities.all_units().filter(func(u: Unit) -> bool:
 		return _game.terrain.is_indoors(u.global_position.x) and contains(u.global_position))
@@ -362,10 +372,17 @@ func _fill_inn(home: Building) -> void:
 
 ## Without [param who], somebody from the village.
 func _stand(who: UnitData, owner_id: int, at: Vector3, yaw: float, seated := false) -> void:
-	var figure := MeshInstance3D.new()
-	figure.mesh = who.body_mesh if who else preload("res://art/models/units/villager.res")
-	figure.material_override = _game.get_player_material(owner_id)
-	figure.position = at + Vector3.DOWN * (SEATED if seated else 0.0)
+	var number := _figures.get_child_count()
+	var figure: Node3D
+	if who == null or who.rig:
+		figure = Bystander.of(who if who else _game.get_unit_data(&"worker"), _game.get_player_material(owner_id), building_id, number + 211,
+				&"", Color.WHITE, &"Sitting_Idle" if seated else &"Idle")
+	else:
+		var plain := MeshInstance3D.new()
+		plain.mesh = who.body_mesh
+		plain.material_override = _game.get_player_material(owner_id)
+		plain.scale = Vector3.ONE * who.soldier_scale
+		figure = plain
+	figure.position = at
 	figure.rotation.y = yaw
-	figure.scale = Vector3.ONE * (who.soldier_scale if who else VillageLife.SCALE)
 	_figures.add_child(figure)

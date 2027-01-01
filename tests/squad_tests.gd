@@ -65,14 +65,14 @@ func test_rigged_people_up_close() -> void:
 	_check(bodies.size() == 6, "one body for each soldier (%d)" % bodies.size())
 	var first := bodies[0] as Node3D
 	_check(first.position.is_equal_approx(unit.squad.member(0).origin), "each stands where the squad puts him")
-	_check(absf(first.scale.y * 1.83 - unit.squad.height_of(0)) < 0.15, "as tall as the blocks (%.2f)" % (first.scale.y * 1.83))
+	_check(absf(first.scale.y * RiggedSquad.TALL - unit.squad.height_of(0)) < 0.15, "as tall as the blocks (%.2f)" % (first.scale.y * RiggedSquad.TALL))
 	var carried := first.find_children("*", "BoneAttachment3D", true, false).map(func(held: BoneAttachment3D) -> StringName: return held.bone_name)
-	_check(carried.has(RiggedSquad.RIGHT_HAND) and carried.has(RiggedSquad.LEFT_FOREARM) and carried.has(RiggedSquad.HEAD),
+	_check(carried.has(RiggedSquad.RIGHT_HAND) and carried.has(RiggedSquad.LEFT_FOREARM) and "helmet" in _parts(first),
 			"a sword in the hand, a shield on the arm and a helmet on the head (%s)" % [carried])
 	unit.squad.show_gear(GearData.Slot.SHIELD, load("res://data/gear/kite_shield.tres") as GearData)
 	var shield := first.find_children("*", "BoneAttachment3D", true, false).filter(
 			func(held: BoneAttachment3D) -> bool: return held.bone_name == RiggedSquad.LEFT_FOREARM and not held.is_queued_for_deletion())
-	_check(shield.size() == 1 and ((shield[0] as Node).get_child(0) as MeshInstance3D).mesh.resource_path.ends_with("kite.res"), "and a shield they find")
+	_check(shield.size() == 1 and (shield[0] as Node).get_child(0).name == &"kite", "and a shield they find")
 	var corpse := unit.squad.figure(2)
 	_check(corpse != null and corpse.has_meta(&"falls_itself"), "the dead fall down by themselves")
 	corpse.free()
@@ -139,46 +139,25 @@ func test_armour_they_wear_shows_on_their_bodies() -> void:
 	var unit := game.entities.spawn_unit(game.soldier, 0, Vector3.ZERO)
 	unit.squad.rig().forced = true
 	await _frames(2)
-	var worn := func() -> Array:
-		var skeleton := _first_body(unit).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		return skeleton.get_children().filter(func(child: Node) -> bool:
-				return child.name == Outfits.WORN and not child.is_queued_for_deletion())
-	_check((worn.call() as Array).is_empty(), "soldiers wear no armour of their own")
+	_check("body_cloth" in _parts(_first_body(unit)), "soldiers wear no armour of their own")
 	unit.squad.show_gear(GearData.Slot.ARMOR, load("res://data/gear/mail.tres") as GearData)
-	var mail: Array = worn.call()
-	_check(mail.size() == 1 and (mail[0] as MeshInstance3D).mesh.resource_path.ends_with("mail.res"), "mail when they are given it")
-	var outfit := mail[0] as MeshInstance3D if mail else null
-	_check(outfit != null and outfit.skin != null and outfit.get_node(outfit.skeleton) is Skeleton3D
-			and outfit.skin.get_bind_count() > 50, "on the bones of the body, to bend with it")
-	_check(outfit != null and outfit.mesh.get_surface_count() == 2 and outfit.get_surface_override_material(1) != outfit.get_surface_override_material(0),
-			"with sleeves in the colour of their clothes")
-	if outfit:
-		# Grime in whole numbers, wear after the point: see tools/bake_outfit.gd.
-		var weather: PackedVector2Array = outfit.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
-		var grimy := 0
-		var worn_bright := 0
-		for each in weather:
-			grimy += int(each.y >= 128.0)
-			worn_bright += int(fposmod(each.y, 1.0) > 0.5)
-		_check(grimy > weather.size() / 20 and worn_bright > 0 and grimy < weather.size(),
-				"dirty in places and rubbed bright on edges, %d and %d of %d" % [grimy, worn_bright, weather.size()])
+	var worn := _parts(_first_body(unit))
+	_check("body_mail" in worn and not "body_cloth" in worn, "mail when they are given it, instead of what they wore")
+	var mail := _part(_first_body(unit), "body_mail")
+	_check(mail.skin != null and mail.get_node(mail.skeleton) is Skeleton3D and mail.skin.get_bind_count() > 50, "on the bones of the body, to bend with it")
 	unit.squad.show_gear(GearData.Slot.ARMOR, load("res://data/gear/plate.tres") as GearData)
-	var plate: Array = worn.call()
-	_check(plate.size() == 1 and (plate[0] as MeshInstance3D).mesh.resource_path.ends_with("plate.res"), "plate instead, not over it")
+	worn = _parts(_first_body(unit))
+	_check("body_plate" in worn and not "body_mail" in worn, "plate instead, not over it")
 	var corpse := unit.squad.figure(1)
-	_check(corpse != null and corpse.find_child(Outfits.WORN, true, false) != null, "the dead keep it on")
+	_check(corpse != null and "body_plate" in _parts(corpse), "the dead keep it on")
+	var lids := _part(corpse, "face_" + String((unit.squad.rig()._look_of(1) as Features).face))
+	_check(lids.get_blend_shape_value(lids.find_blend_shape_by_name(&"blink")) > 0.9, "and their eyes are closed")
 	corpse.free()
 	unit.squad.show_gear(GearData.Slot.ARMOR, null)
-	_check((worn.call() as Array).is_empty(), "and nothing once it is taken off")
-	_check(Outfits.covers_head(&"mail", &"") and not Outfits.covers_head(&"padded", &""), "mail has a hood, padding none")
-	var dwarves := game.entities.spawn_unit(load("res://data/units/hammerguard.tres") as UnitData, 0, Vector3(8, 0, 0))
-	dwarves.squad.rig().forced = true
-	await _frames(2)
-	var own := _first_body(dwarves).find_child(Outfits.WORN, true, false) as MeshInstance3D
-	_check(own != null and own.mesh.resource_path.ends_with("mail_dwarf.res"), "dwarves in their own cut of the mail of their kind")
-	dwarves.squad.show_gear(GearData.Slot.ARMOR, load("res://data/gear/padded.tres") as GearData)
-	own = _first_body(dwarves).find_children(Outfits.WORN, "", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())[0]
-	_check(own.mesh.resource_path.ends_with("padded.res"), "and in plain padding, as no dwarf has cut that")
+	_check("body_cloth" in _parts(_first_body(unit)), "and their own clothes once it is taken off")
+	for file in DirAccess.get_files_at("res://data/gear"):
+		var piece := load("res://data/gear/" + file) as GearData
+		_check(piece.slot != GearData.Slot.ARMOR or Outfits.has(piece.id), "there is a body for %s" % piece.id)
 
 
 func test_every_kind_looks_like_itself_with_bones() -> void:
@@ -189,12 +168,12 @@ func test_every_kind_looks_like_itself_with_bones() -> void:
 	for unit: Unit in [legion, berserkers, runts]:
 		unit.squad.rig().forced = true
 	await _frames(2)
-	_check(_carried(legion, RiggedSquad.LEFT_FOREARM).ends_with("tower.res"), "legionaries behind their tall shields")
-	_check(_carried(berserkers, RiggedSquad.LEFT_HAND).ends_with("axe.res") and _carried(berserkers, RiggedSquad.RIGHT_HAND).ends_with("axe.res"),
+	_check(_carried(legion, RiggedSquad.LEFT_FOREARM)== "tower", "legionaries behind their tall shields")
+	_check(_carried(berserkers, RiggedSquad.LEFT_HAND)== "axe" and _carried(berserkers, RiggedSquad.RIGHT_HAND)== "axe",
 			"an axe in each hand of a berserker")
-	_check(_carried(runts, RiggedSquad.LEFT_FOREARM).ends_with("shield.res"), "runts with the shield of their blocks")
+	_check(_carried(runts, RiggedSquad.LEFT_FOREARM) == "shield", "runts with the shield of their blocks")
 	var cloth := func(unit: Unit) -> Color:
-		var mesh := _first_body(unit).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var mesh := _first_body(unit).find_children("body_*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		return mesh.get_instance_shader_parameter(&"trousers")
 	_check(cloth.call(legion) != cloth.call(berserkers), "and each in their own clothes")
 	berserkers.squad.raise_weapons(0.5, 0)
@@ -252,12 +231,28 @@ func test_a_blow_with_the_left_is_the_mirror_of_one_with_the_right() -> void:
 	left.free()
 
 
-## The model one of them carries on that bone, or "".
+## What one of them carries on that bone, or "".
 func _carried(unit: Unit, bone: StringName) -> String:
 	for held: BoneAttachment3D in _first_body(unit).find_children("*", "BoneAttachment3D", true, false):
 		if held.bone_name == bone and not held.is_queued_for_deletion():
-			return ((held.get_child(0) as MeshInstance3D).mesh as Mesh).resource_path
+			return held.get_child(0).name
 	return ""
+
+
+## The names of everything that somebody is made of.
+func _parts(body: Node3D) -> Array[String]:
+	var names: Array[String] = []
+	for shown in body.find_children("*", "MeshInstance3D", true, false):
+		if not shown.is_queued_for_deletion() and not shown.get_parent().is_queued_for_deletion():
+			names.append(String(shown.name))
+	return names
+
+
+func _part(body: Node3D, part: String) -> MeshInstance3D:
+	for shown: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		if shown.name == part and not shown.is_queued_for_deletion() and not shown.get_parent().is_queued_for_deletion():
+			return shown
+	return null
 
 
 func test_everyone_with_bones_has_a_face_of_their_own() -> void:
@@ -281,7 +276,7 @@ func test_everyone_with_bones_has_a_face_of_their_own() -> void:
 	var scarred := func(kind: UnitData) -> int:
 		var count := 0
 		for i in 200:
-			count += int(not Features.roll(kind, 5, i).scars.is_empty())
+			count += int(Features.roll(kind, 5, i).scarred)
 		return count
 	_check(scarred.call(data) < scarred.call(soldier) and scarred.call(soldier) < scarred.call(lord),
 			"soldiers more scarred than villagers, lords most of all")
@@ -293,49 +288,64 @@ func test_everyone_with_bones_has_a_face_of_their_own() -> void:
 	var faces := {}
 	for look in looks:
 		faces[look.face] = true
-		_check(ResourceLoader.exists(Features.PARTS % ("visage_" + look.face)), "a face sculpted for %s" % look.face)
-	_check(faces.size() >= 3, "faces of more than one build: %s" % [faces.keys()])
-	var old := 0
-	for i in 40:
-		old += int(Features.roll(lord, 3, i).face == &"old")
-	_check(old > 3, "some lords have lived long, and it shows: %d of 40" % old)
-	var troll := data.duplicate() as UnitData
-	troll.rig_folk = &"troll"
-	_check(Features.roll(troll, 1, 0).face == &"", "trolls keep their own faces")
+		for part: String in ["head_", "face_"]:
+			_check(StorybookModels.exists(Features.PARTS % (part + look.face)), "a %s for %s" % [part, look.face])
+	_check(faces.size() >= 3, "heads of more than one build: %s" % [faces.keys()])
 	var unit := game.entities.spawn_unit(data, 0, Vector3.ZERO)
 	unit.squad.rig().forced = true
 	await _frames(2)
-	var names: Array[String] = []
-	for attached: BoneAttachment3D in _first_body(unit).find_children("*", "BoneAttachment3D", true, false):
-		var shown := attached.get_child(0) as MeshInstance3D
-		if shown and shown.mesh:
-			names.append(shown.mesh.resource_path.get_file().get_basename())
-			if shown.mesh.resource_path.get_file().begins_with("visage_"):
-				_check((shown.material_override as ShaderMaterial).shader.resource_path.ends_with("skin_part.gdshader"),
-						"a face is lit as skin is")
-	_check(names.any(func(name: String) -> bool: return name.begins_with("visage_"))
-			and names.any(func(name: String) -> bool: return name.begins_with("brows_")), "a face from Blender on: %s" % [names])
+	var names := _parts(_first_body(unit))
+	_check(names.any(func(name: String) -> bool: return name.begins_with("head_")) and names.any(func(name: String) -> bool: return name.begins_with("face_"))
+			and "mouth" in names, "a head with a face on: %s" % [names])
 
 	var squad := game.entities.spawn_unit(soldier, 0, Vector3.ZERO)
 	squad.squad.rig().forced = true
 	await _frames(2)
 	var body := _first_body(squad)
 	var look := body.get_meta(&"look") as Features
-	var mesh := body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	_check(mesh.get_surface_override_material(0) is ShaderMaterial and mesh.get_instance_shader_parameter(&"skin") == look.skin,
-			"their body is in their own colours")
-	_check(mesh.get_surface_override_material(1) == mesh.get_surface_override_material(0)
-			and mesh.get_instance_shader_parameter(&"team") == squad.squad.rig()._team,
-			"joints and all, with their team at the waist")
-	var parts := body.find_children("*", "BoneAttachment3D", true, false).map(func(at: Node) -> String:
-		var shown := at.get_child(0) as MeshInstance3D
-		return shown.mesh.resource_path if shown and shown.mesh else "")
-	_check(parts.any(func(path: String) -> bool: return path.ends_with("helmet.res")), "a helmet on a soldier")
-	_check(not parts.any(func(path: String) -> bool: return path.contains("people/hair_") and not path.ends_with("hair_braid.res")),
-			"and no hair through it")
-	if look.beard:
-		_check(parts.any(func(path: String) -> bool: return path.ends_with(String(look.beard) + ".res")), "but a beard below it")
-	_check(parts.filter(func(path: String) -> bool: return path.ends_with("scar.res")).size() == look.scars.size(), "and their scars")
+	var mesh := body.find_children("body_*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_check(mesh.material_override is ShaderMaterial and mesh.get_instance_shader_parameter(&"skin") == look.skin, "their body is in their own colours")
+	_check(mesh.get_instance_shader_parameter(&"team") == squad.squad.rig()._team, "with a scarf in their team's")
+	var parts := _parts(body)
+	_check("helmet" in parts, "a helmet on a soldier")
+	_check(not parts.any(func(part: String) -> bool: return part.begins_with("hair_") and part != "hair_braid"), "and no hair through it")
+	_check(not look.beard or String(look.beard) in parts, "but a beard below it")
+	_check(("scar" in parts) == look.scarred, "and their scars")
+
+
+func test_faces_show_how_people_feel() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(load("res://data/units/militia.tres") as UnitData, 0, Vector3.ZERO)
+	var rig := unit.squad.rig()
+	rig.forced = true
+	await _frames(40)
+	var mood := rig.mood_of(0)
+	_check(mood.feeling == FaceMood.Feeling.CALM and mood.share(&"angry") < 0.5, "nobody is angry at nothing")
+	unit.nerve.value = 0.1
+	unit.nerve.routing = true
+	await _frames(40)
+	_check(mood.feeling == FaceMood.Feeling.AFRAID and mood.share(&"wide") > 0.5 and mood.share(&"sad") > 0.5, "those who run are afraid")
+	var face := _part(_first_body(unit), "face_" + String(rig._look_of(0).face))
+	_check(face.get_blend_shape_value(face.find_blend_shape_by_name(&"wide")) > 0.5, "and it shows on their faces")
+	unit.nerve.routing = false
+	unit.squad.show_flinch(0, 1.0, Vector3.BACK)
+	await _frames(8)
+	_check(mood.feeling == FaceMood.Feeling.HURT and mood.share(&"open") > 0.4, "a blow hurts")
+	unit.squad.show_flinch(0, 0.0, Vector3.BACK)
+	await _frames(60)
+	rig.speak(1, "What I'd give for a warm tavern.")
+	var widest := 0.0
+	var least := 1.0
+	for i in 50:
+		await _frames(1)
+		widest = maxf(widest, rig.mood_of(1).share(&"open"))
+		least = minf(least, rig.mood_of(1).share(&"open"))
+	_check(widest > 0.35 and least < 0.2, "a mouth opens and closes while it talks, %.2f to %.2f" % [least, widest])
+	var blinks := 0
+	for i in 400:
+		await _frames(1)
+		blinks += int(mood.share(&"blink") > 0.95)
+	_check(blinks > 0, "everyone blinks")
 
 
 func test_a_captain_with_bones_holds_what_the_player_gave_them() -> void:
@@ -344,21 +354,21 @@ func test_a_captain_with_bones_holds_what_the_player_gave_them() -> void:
 	unit.stance = Unit.Stance.HOLD
 	unit.squad.rig().forced = true
 	await _frames(4)
-	_check(_carried(unit, RiggedSquad.RIGHT_HAND).ends_with("sword.res")
-			and _carried(unit, RiggedSquad.LEFT_FOREARM).ends_with("shield.res"), "a soldier's own sword and shield")
+	_check(_carried(unit, RiggedSquad.RIGHT_HAND)== "sword"
+			and _carried(unit, RiggedSquad.LEFT_FOREARM) == "shield", "a soldier's own sword and shield")
 	game.commands.submit(LeadCommand.new(0, unit.entity_id, true))
 	game.characters.of(0).pack.append_array([&"greatsword", &"sword"])
 	game.characters.hold(0, 0, false, &"greatsword")
 	await _frames(12)
-	_check(_carried(unit, RiggedSquad.RIGHT_HAND).ends_with("greatsword.res") and _carried(unit, RiggedSquad.LEFT_FOREARM) == "",
+	_check(_carried(unit, RiggedSquad.RIGHT_HAND)== "greatsword" and _carried(unit, RiggedSquad.LEFT_FOREARM) == "",
 			"the captain takes up a greatsword, which leaves no hand for the shield")
 	game.characters.hold(0, 0, false, &"sword")
 	game.characters.hold(0, 0, true, &"torch")
 	await _frames(12)
-	_check(_carried(unit, RiggedSquad.LEFT_HAND).ends_with("torch.res"), "a torch in the left")
+	_check(_carried(unit, RiggedSquad.LEFT_HAND)== "torch", "a torch in the left")
 	game.commands.submit(LeadCommand.new(0, unit.entity_id, false))
 	await _frames(12)
-	_check(_carried(unit, RiggedSquad.LEFT_FOREARM).ends_with("shield.res") and _carried(unit, RiggedSquad.LEFT_HAND) == "",
+	_check(_carried(unit, RiggedSquad.LEFT_FOREARM) == "shield" and _carried(unit, RiggedSquad.LEFT_HAND) == "",
 			"and their shield again when nobody plays them")
 
 
@@ -371,10 +381,10 @@ func test_each_folk_has_a_helmet_of_its_own() -> void:
 		unit.squad.rig().forced = true
 		at += 6.0
 		await _frames(2)
-		helmets[id] = _carried(unit, RiggedSquad.HEAD).get_file()
-	_check(helmets[&"soldier"] == "helmet.res" and helmets[&"spearman"] == "helmet_kettle.res"
-			and helmets[&"ironguard"] == "helmet_great.res" and helmets[&"hammerguard"] == "helmet_dwarf.res"
-			and helmets[&"shieldmaiden"] == "helmet_spectacle.res", "helmets by kind and folk: %s" % helmets)
+		helmets[id] = _parts(_first_body(unit)).filter(func(part: String) -> bool: return part.begins_with("helmet"))[0]
+	_check(helmets[&"soldier"] == "helmet" and helmets[&"spearman"] == "helmet_kettle"
+			and helmets[&"ironguard"] == "helmet_great" and helmets[&"hammerguard"] == "helmet_dwarf"
+			and helmets[&"shieldmaiden"] == "helmet_spectacle", "helmets by kind and folk: %s" % helmets)
 
 
 func test_wights_with_bones_are_pale_light_that_floats() -> void:
@@ -386,7 +396,7 @@ func test_wights_with_bones_are_pale_light_that_floats() -> void:
 	var meshes := body.find_children("*", "GeometryInstance3D", true, false)
 	var ghostly := meshes.all(func(mesh: GeometryInstance3D) -> bool:
 		var shader := mesh.material_override as ShaderMaterial
-		var shining := mesh.material_override is BaseMaterial3D and (mesh.material_override as BaseMaterial3D).emission_enabled
+		var shining: bool = mesh.name.begins_with("face_") and mesh.get_instance_shader_parameter(&"shining") > 0.0
 		return mesh is GPUParticles3D or shining or (shader != null and shader.shader.resource_path.ends_with("spirit.gdshader")))
 	_check(ghostly, "everything on a wight is a spirit, or eyes that shine")
 	_check(body.find_child("Wisps", true, false) != null, "mist comes off a wight")
@@ -403,38 +413,24 @@ func test_monsters_look_like_what_they_are() -> void:
 		unit.squad.rig().forced = true
 		at += 6.0
 		await _frames(2)
-		var names: Array[String] = []
-		for attached: BoneAttachment3D in _first_body(unit).find_children("*", "BoneAttachment3D", true, false):
-			var shown := attached.get_child(0) as MeshInstance3D
-			if shown and shown.mesh:
-				names.append(shown.mesh.resource_path.get_file().get_basename())
-		parts[id] = names
-		held[id] = _carried(unit, RiggedSquad.RIGHT_HAND).get_file()
-	_check((parts[&"vampire"] as Array).any(func(name: String) -> bool: return name.begins_with("fangs")) and &"cape" in parts[&"vampire"]
-			and (parts[&"vampire"] as Array).any(func(name: String) -> bool: return name.begins_with("eyes_")), "a vampire: %s" % [parts[&"vampire"]])
-	_check(&"wolf_head" in parts[&"werewolf"] and not &"face" in parts[&"werewolf"] and held[&"werewolf"] == ""
-			and &"mane" in parts[&"werewolf"] and &"tail" in parts[&"werewolf"] and parts[&"werewolf"].count(&"claw") == 8,
-			"a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])
-	_check(&"tusks" in parts[&"troll"] and &"troll_brow" in parts[&"troll"] and &"troll_lumps" in parts[&"troll"]
-			and held[&"troll"] == "club.res", "a troll: %s, %s" % [parts[&"troll"], held[&"troll"]])
-	_check(&"circlet" in parts[&"barrow_king"], "a barrow king is crowned: %s" % [parts[&"barrow_king"]])
-	_check(&"hood" in parts[&"witch"], "a witch is hooded: %s" % [parts[&"witch"]])
+		parts[id] = _parts(_first_body(unit))
+		held[id] = _carried(unit, RiggedSquad.RIGHT_HAND)
+	_check("fangs" in parts[&"vampire"] and "cape" in parts[&"vampire"] and "collar" in parts[&"vampire"], "a vampire: %s" % [parts[&"vampire"]])
+	_check("head_wolf" in parts[&"werewolf"] and "body_fur" in parts[&"werewolf"] and held[&"werewolf"] == "", "a werewolf: %s, %s" % [parts[&"werewolf"], held[&"werewolf"]])
+	_check("head_brute" in parts[&"troll"] and "lumps" in parts[&"troll"] and held[&"troll"] == "club", "a troll: %s, %s" % [parts[&"troll"], held[&"troll"]])
+	_check("circlet" in parts[&"barrow_king"], "a barrow king is crowned: %s" % [parts[&"barrow_king"]])
+	_check("hat_witch" in parts[&"witch"] and "body_robe" in parts[&"witch"], "a witch has a robe and a hat: %s" % [parts[&"witch"]])
 
 
-func test_bodies_remember_where_they_stood_and_where_their_hems_are() -> void:
-	var rig := (load("res://art/people/animations/ual/UAL1_Standard.glb") as PackedScene).instantiate()
-	var mesh := rig.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var copy := RiggedSquad._regioned_of(mesh.mesh, mesh.skin)
-	var arrays := copy.surface_get_arrays(0)
-	var format: int = copy.surface_get_format(0)
-	var hems := (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
-	var hemmed := 0
-	for color in hems:
-		if color.g > 0.5:
-			hemmed += 1
-	_check(format & Mesh.ARRAY_FORMAT_CUSTOM0 and format & Mesh.ARRAY_FORMAT_CUSTOM1, "rest position and facing ride with the body")
-	_check(hemmed > 50 and hemmed < hems.size() / 2, "some of the body is hem: %d of %d" % [hemmed, hems.size()])
-	rig.free()
+func test_figures_from_afar_are_as_tall_as_people_up_close() -> void:
+	for file in DirAccess.get_files_at("res://data/units"):
+		var data := load("res://data/units/" + file) as UnitData
+		if data.rig == null:
+			continue
+		var mesh := data.body_mesh
+		_check(mesh.resource_path.get_file().get_basename() == file.get_basename(), "%s has a figure of its own" % file)
+		_check(absf(mesh.get_aabb().end.y - data.rig_height) < data.rig_height * 0.3 and mesh.surface_get_array_len(0) / 3 < 1000,
+				"%s: %.2f m tall for %.2f, with %d triangles" % [file, mesh.get_aabb().end.y, data.rig_height, mesh.surface_get_array_len(0) / 3])
 
 
 func test_villagers_carry_pouches_and_bags_and_lords_wear_cloaks() -> void:
@@ -493,7 +489,7 @@ func test_new_folks_have_looks_of_their_own() -> void:
 		monster.rig_folk = folk
 		var look := Features.roll(monster, 7, 1)
 		furred += int(look.furred)
-		glowing += int(look.eyes_glow.a > 0.0)
+		glowing += int(look.shining)
 	var worker := load("res://data/units/worker.tres") as UnitData
 	for i in 40:
 		hatted += int(Features.roll(worker, i, i % 7).headwear != &"")

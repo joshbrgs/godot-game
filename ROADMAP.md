@@ -271,6 +271,18 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 - Small isles without an owner, worth fighting over.
 - Sounds of their own: oars, sails and hulls that break.
 
+## The storybook look, what is left
+
+Woods, plants, ground, sky, soldiers, their faces and their weapons are in the look of a storybook, low in detail and soft; see the
+[README](README.md#the-storybook-look). What is left, in this order:
+
+1. **Sunrise and evening twilight** in colours of their own, and richer greens.
+2. **Castle walls**, gates, towers and keeps of warm block stone under pointed roofs of orange tiles, still manned the way they are.
+3. **Villages that belong together**: timbered houses, mills, wells, fences, lamp posts and winding cobbled roads that invite one to explore.
+4. **The land**: raised plateaus, waterfalls, and canyons of colourful clay.
+5. **Siege engines and wagons**, then horses, riders and animals, then small things.
+6. The buildings of the other peoples, one people at a time, and hands and icons to match.
+
 ## First person, what is left
 
 Any squad can be led in person, on foot or on horseback, with aimed blows, blocks, a second weapon, siege engines, wall weapons and simple calls; see the [README](README.md#in-person).

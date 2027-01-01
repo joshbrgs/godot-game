@@ -605,7 +605,7 @@ func eye_height() -> float:
 		return SADDLE_VIEW * data.soldier_scale
 	if is_changed():
 		return figure_height() * 0.86
-	return minf(data.body_mesh.get_aabb().end.y, 1.7) * data.soldier_scale * (0.62 if sneaking else 0.9)
+	return data.stature() * data.soldier_scale * (0.62 if sneaking else 0.9)
 
 
 func set_sneaking(value: bool) -> void:
@@ -1038,6 +1038,11 @@ func clear_orders() -> void:
 
 func is_idle() -> bool:
 	return _states.current.name == &"Idle"
+
+
+## Whether they lie in camp while the night goes by.
+func is_asleep() -> bool:
+	return game != null and game.rest.sleeping and is_idle() and game.rest.tires(self)
 
 
 func build_speed() -> float:

@@ -13,9 +13,9 @@ const KEEPERS: Dictionary[StringName, String] = {
 	&"smithy": "smith",
 	&"market": "merchant",
 }
-## What each one wears over a worker's clothes, and in which colour; see [Outfits]. The smith's leather apron isn't dyed.
+## What each one wears over a worker's clothes, and in which colour; see [Outfits]. The smith's leather apron goes over a shirt.
 const DRESS: Dictionary[StringName, Array] = {
-	&"smithy": [&"apron", Color.WHITE],
+	&"smithy": [&"apron", Color("b8a98c")],
 	&"stable": [&"padded", Color("6b4a2e")],
 	&"market": [&"padded", Color("7a2f3a")],
 }
@@ -119,30 +119,17 @@ func _process(_delta: float) -> void:
 				continue
 			stand.add_child(_person(building))
 		if stand.has_node(^"Near"):
-			var person := stand.get_node(^"Near") as Node3D
-			person.visible = near
-			RiggedSquad._player_of(person).active = near
+			var person := stand.get_node(^"Near") as Bystander
+			if person.visible != near or person.is_processing() != near:
+				person.visible = near
+				person.set_awake(near)
 		(stand.get_node(^"Far") as Node3D).visible = not near
 
 
-## A worker's body and clothes, with a face of their own that stays the same for the same building.
-func _person(building: Building) -> Node3D:
-	var worker := _game.get_unit_data(&"worker")
-	var maker := RiggedSquad.new()
-	maker.setup(null, worker, _game.get_player_material(building.owner_id))
-	maker._faces[0] = Features.roll(worker, building.entity_id, KEEPERS.keys().find(building.data.id) + 101)
-	var body := maker._make_body(0)
-	maker._equip(body)
-	maker.free()
-	if DRESS.has(building.data.id):
-		var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		Outfits.dress(skeleton, DRESS[building.data.id][0], worker.rig_style, _game.get_player_material(building.owner_id), DRESS[building.data.id][1])
-	body.name = "Near"
-	var mesh := body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var tallest := mesh.get_aabb().end.y
-	var fit := minf(worker.body_mesh.get_aabb().end.y, Squad.TALLEST) / tallest if tallest > 0.0 else 1.0
-	body.scale = worker.rig_build * worker.soldier_scale * fit
-	var player := RiggedSquad._player_of(body)
-	player.play(&"Idle")
-	player.seek(fmod(building.entity_id * 0.37, maxf(player.current_animation_length, 0.01)), true)
-	return body
+## A worker in the clothes of their trade, with a face of their own that stays the same for the same building.
+func _person(building: Building) -> Bystander:
+	var dress: Array = DRESS.get(building.data.id, [&"", Color.WHITE])
+	var person := Bystander.of(_game.get_unit_data(&"worker"), _game.get_player_material(building.owner_id), building.entity_id,
+			KEEPERS.keys().find(building.data.id) + 101, dress[0], dress[1])
+	person.name = "Near"
+	return person

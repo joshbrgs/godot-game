@@ -595,4 +595,6 @@ func _say(who: int, words: Array[String], pause: float) -> void:
 		return
 	_silent_for = 0.0
 	_unit.squad.introduce(_game.faction_of(_unit.owner_id))
-	EventBus.spoke.emit(_unit, who, words.pick_random())
+	var said: String = words.pick_random()
+	_unit.squad.rig_speaks(who, said)
+	EventBus.spoke.emit(_unit, who, said)

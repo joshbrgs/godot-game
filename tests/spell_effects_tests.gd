@@ -66,6 +66,8 @@ func test_arrows_are_not_spells() -> void:
 
 func test_up_close_the_pictures_are_finer() -> void:
 	var effects := Settings.effects
+	var photographs := Settings.photographs
+	Settings.photographs = 1
 	Settings.effects = 1
 	Settings.show_close(false)
 	var far := Settings.ground_texture().get_width()
@@ -75,6 +77,7 @@ func test_up_close_the_pictures_are_finer() -> void:
 	Settings.show_close(true)
 	var low := Settings.ground_texture().get_width()
 	Settings.effects = effects
+	Settings.photographs = photographs
 	Settings.show_close(false)
 	_check(far == 256, "from above, the light ones (%d)" % far)
 	_check(near == 1024, "in person, the fine ones (%d)" % near)

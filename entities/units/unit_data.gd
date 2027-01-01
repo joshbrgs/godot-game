@@ -26,13 +26,14 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var rig_cloth := Color(0.42, 0.37, 0.3)
 @export var rig_shield := &""
 @export var rig_off_hand := &""
-## How they are built, against a body as tall as their blocks: broader (x and z), taller (y), and the size of their
+## How they are built, next to a grown man of their height: broader (x and z) for their height (y), and the size of their
 ## head. Dwarves are short and broad, orcs tall and broad, goblins small and big-headed.
 @export var rig_build := Vector3.ONE
+## Metres from the ground to the top of their head, before [member soldier_scale], and without what they wear on it.
+@export var rig_height := 1.7
 @export var rig_head := 1.0
-## The armour of [Outfits] they wear when they were given none (dyed in [member rig_cloth] where it is), or "" for
-## none; and whose cut of each outfit they wear when there is one, if not their folk's ([member rig_folk]):
-## "mail_dwarf" rather than "mail" for "dwarf".
+## The body of [Outfits] they have when they were given no armour, or "" for plain clothes; and whose cut of helmet they
+## wear, if not their folk's ([member rig_folk]).
 @export var rig_outfit := &""
 @export var rig_style := &""
 ## Who they are, for their skin, hair and beards: human, elf, dwarf, orc or goblin; see [Features]. A hair style that
@@ -42,7 +43,7 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var rig_hair := &""
 @export var rig_beardless := false
 @export var rig_bare := false
-## A helmet of art/models/weapons by name instead of the one of their folk, for kinds with one of their own.
+## A helmet of art/models/storybook/folk by name instead of the one of their folk, for kinds with one of their own.
 @export var rig_helmet := &""
 ## Whether they are a spirit (wights): pale light that floats and fades below the knees; see shaders/spirit.gdshader.
 @export var rig_spirit := false
@@ -50,7 +51,7 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 ## "none" for [member rig_helmet] leaves the head bare whatever they wear, and crowned ones wear a circlet.
 @export var rig_weapon := &""
 @export var rig_crowned := false
-## What all of them wear on their heads, from art/models/people: "hood", "cap" or "hat_straw".
+## What all of them wear on their heads, from art/models/storybook/folk: "hood", "cap", "hat_straw" or "hat_witch".
 @export var rig_headwear := &""
 ## How many make up the unit. Price, health and damage are for all of them together.
 @export var soldiers := 1
@@ -157,6 +158,11 @@ func can_sneak() -> bool:
 ## In person: any soldier, on foot or not.
 func can_be_led() -> bool:
 	return not is_machine() and not is_lord and attack != null
+
+
+## How tall one of them stands before [member soldier_scale], without the spear or the plume that sticks out above.
+func stature() -> float:
+	return rig_height if rig else minf(body_mesh.get_aabb().end.y, Squad.TALLEST)
 
 
 func is_cavalry() -> bool:

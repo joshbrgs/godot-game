@@ -28,5 +28,6 @@ armor = 0
 radius = 0.5
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
+rig_height = 1.59
 cost = SubResource("cost")
 train_time = 10.5

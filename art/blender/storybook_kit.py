@@ -41,6 +41,11 @@ def along(path, t):
 		for a, b, c, d in zip(*p))
 
 
+# What a face of a person can be dyed as, in their own colours; its own colour is then only how light it is. The number of
+# it, in sixteenths, is in UV.x. See shaders/person.gdshader.
+DYES = ["", "skin", "shirt", "sleeves", "trousers", "boots", "team", "hair", "eyes", "cloak"]
+
+
 class Model:
 	"""Pieces are added one by one. paint is a hex colour, two of them from bottom to top, or a function of a face's
 	middle and normal. weights, for people, is a function from a point to how much each bone moves it."""
@@ -49,9 +54,13 @@ class Model:
 		self.name = name
 		self.dice = random.Random(seed)
 		self.points, self.faces, self.colours, self.bones = [], [], [], []
+		self.dyes = []
+		# Where points go in each shape the model can take on, by its name.
+		self.shapes = {}
 
-	def add(self, mesh, paint, jitter=0.05, glow=False, weights=None, frame=None):
-		"""Takes a bmesh in, and frees it."""
+	def add(self, mesh, paint, jitter=0.05, glow=False, weights=None, frame=None, dye="", shapes=None):
+		"""Takes a bmesh in, and frees it. dye is one of DYES, or a function like paint; shapes are functions from a point
+		to where it goes, by name."""
 		if frame is not None:
 			mesh.transform(frame)
 		mesh.normal_update()
@@ -63,6 +72,8 @@ class Model:
 		for v in mesh.verts:
 			self.points.append(v.co.copy())
 			self.bones.append(weights(v.co) if weights else None)
+			for name, move in (shapes or {}).items():
+				self.shapes.setdefault(name, {})[len(self.points) - 1] = Vector(move(v.co.copy()))
 		for face in mesh.faces:
 			middle = face.calc_center_median()
 			if callable(paint):
@@ -75,6 +86,7 @@ class Model:
 			if not glow:
 				light = 1.0 + self.dice.uniform(-jitter, jitter) + 0.07 * face.normal.z
 				colour = tuple(c * light for c in colour)
+			self.dyes.append(DYES.index(dye(middle, face.normal) if callable(dye) else dye))
 			self.faces.append([first + v.index for v in face.verts])
 			self.colours.append((*colour, 0.0 if glow else 1.0))
 		mesh.free()
@@ -213,10 +225,21 @@ class Model:
 		data.color_attributes.active_color = layer
 		if scale != 1.0:
 			data.transform(Matrix.Scale(scale, 4))
+		if any(self.dyes):
+			uv = data.uv_layers.new(name="Dye")
+			for face, code in zip(data.polygons, self.dyes):
+				for k in face.loop_indices:
+					uv.data[k].uv = ((code + 0.5) / 16.0, 0.5)
 		obj = bpy.data.objects.new(self.name, data)
 		bpy.context.collection.objects.link(obj)
 		_only(obj)
 		bpy.ops.object.shade_smooth_by_angle(angle=math.radians(angle))
+		if self.shapes:
+			obj.shape_key_add(name="Basis")
+			for name, moved in self.shapes.items():
+				key = obj.shape_key_add(name=name)
+				for index, at in moved.items():
+					key.data[index].co = at
 		paint = bpy.data.materials.new("storybook")
 		data.materials.append(paint)
 		if armature:
