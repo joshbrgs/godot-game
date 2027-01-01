@@ -61,8 +61,6 @@ func execute(game: Match) -> void:
 			_send(unit, slot)
 			if not queued and not patrol:
 				unit.spot = slot
-			if shape == ArmyFormation.Shape.SHIELD_WALL and unit.data.has_shield:
-				unit.set_walled(true)
 		return
 
 	# Rows are filled front to back by the units already closest to the front, and

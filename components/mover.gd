@@ -70,6 +70,8 @@ var _stuck_timer := 0.0
 ## For those who climb walls with their bare hands: how fast, as a share of their speed.
 var climbing_pace := 1.0
 var _is_climbing := false
+## Holding back for the others, or hurrying after them, as a share of its speed; see [Marches].
+var in_step := 1.0
 ## What the ground under it does to its speed.
 var _pace := 1.0
 var _closest := INF
@@ -171,6 +173,8 @@ func _physics_process(delta: float) -> void:
 	_pace = navigation.pace_at(_body.global_position) if is_moving() and water == null else 1.0
 	if _is_climbing:
 		_pace *= climbing_pace
+	if _moving:
+		_pace *= in_step
 	if _moving and not _path_pending:
 		_heading = _follow_path(delta)
 	_shuffle_left -= delta

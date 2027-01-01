@@ -68,6 +68,7 @@ var trade := TradeSystem.new()
 var company := CompanySystem.new()
 var feats := Feats.new()
 var ravens := Ravens.new()
+var marches := Marches.new()
 var sections := Sections.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
@@ -191,7 +192,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -207,6 +208,7 @@ func _ready() -> void:
 	company.setup(self)
 	feats.setup(self)
 	ravens.setup(self)
+	marches.setup(self)
 	powder.setup(self)
 	renown.setup(self)
 	quests.setup(self)

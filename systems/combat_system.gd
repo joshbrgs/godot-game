@@ -341,15 +341,21 @@ static func _aim_at(target: Health, who: int) -> Vector3:
 ## a shield wall catches much of what comes from the front, and the flank and the back are open.
 func battle_share(striker: Unit, struck: Unit, attack: AttackData) -> float:
 	var share := SQUAD_HARM if attack.projectile_speed <= 0.0 else SQUAD_SHOT_HARM
+	var drill := Drill.of(struck.shape)
+	share *= drill.blows * Drill.of(striker.shape).strikes if attack.projectile_speed <= 0.0 else drill.shots
+	if striker.fights_mounted() and attack.projectile_speed <= 0.0:
+		share *= drill.horse
+	if struck.fights_mounted() and attack.projectile_speed <= 0.0:
+		share *= 2.0 - Drill.of(striker.shape).horse
 	var ahead := ahead_of(struck, striker.global_position)
 	if ahead >= FRONT:
 		# Clubs, engines and spells go through.
 		if struck.walled and struck.has_shield() and attack.kind not in [AttackData.Kind.CRUSHING, AttackData.Kind.MAGIC] and not attack.siege:
 			share *= 1.0 - WALL_BLOCKS
 	elif ahead <= BACK:
-		share *= FROM_BEHIND
+		share *= lerpf(1.0, FROM_BEHIND, drill.flanks)
 	else:
-		share *= FLANKED
+		share *= lerpf(1.0, FLANKED, drill.flanks)
 	return share
 
 

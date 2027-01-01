@@ -5,6 +5,8 @@ extends RefCounted
 
 ## How far to look for walls in the way, how close to the goal a way has to lead, seconds between ladders, and how far
 ## from the wall the others wait.
+## How far ahead it looks for whom to form up against.
+const FORMS_WITHIN := 45.0
 const WALLS_NEAR := 14.0
 const WAY_IN := 8.0
 const LADDER_EVERY := 14.0
@@ -670,12 +672,51 @@ func _send(units: Array[Unit], point: Vector3, aggressive := true) -> void:
 	for id in ids:
 		(marching if Sections.marches(_ai.game.entities.get_unit(id)) else others).append(id)
 	if marching: # In ranks, as anybody's army.
+		_choose_shape(marching)
 		var order := SectionCommand.new(_ai.player_id, marching, SectionCommand.What.GO)
 		order.target = point
 		order.aggressive = aggressive
 		_ai.submit(order)
 	if others:
 		_ai.submit(MoveCommand.new(_ai.player_id, others, point, false, aggressive))
+
+
+## Its foot forms up against those it sees ahead: a square against horse, loose against archers, a wedge against a line.
+func _choose_shape(ids: PackedInt32Array) -> void:
+	var game := _ai.game
+	var foot := PackedInt32Array()
+	var middle := Vector3.ZERO
+	for id in ids:
+		var unit := game.entities.get_unit(id)
+		if Sections.of(unit) == 1:
+			foot.append(id)
+			middle += unit.global_position
+	if foot.is_empty():
+		return
+	var shape := shape_against(middle / foot.size())
+	if shape == game.sections.shape_of(_ai.player_id, 1):
+		return
+	var order := SectionCommand.new(_ai.player_id, foot, SectionCommand.What.FORM)
+	order.shape = shape
+	_ai.submit(order)
+
+
+func shape_against(from: Vector3) -> ArmyFormation.Shape:
+	var game := _ai.game
+	var seen: Dictionary[ArmyFormation.Kind, int] = {}
+	var all := 0
+	for unit in game.combat.units_near(from, FORMS_WITHIN):
+		if game.combat.are_enemies(unit.owner_id, _ai.player_id) and unit.data.attack and not unit.is_hidden() and game.fog.is_known(_ai.player_id, unit.health):
+			var kind := ArmyFormation.kind_of(unit.data)
+			seen[kind] = seen.get(kind, 0) + 1
+			all += 1
+	if all < 2:
+		return ArmyFormation.Shape.LINE
+	if seen.get(ArmyFormation.Kind.HORSE, 0) * 2 >= all:
+		return ArmyFormation.Shape.BLOCK
+	if seen.get(ArmyFormation.Kind.RANGED, 0) * 2 > all:
+		return ArmyFormation.Shape.LOOSE
+	return ArmyFormation.Shape.WEDGE if all >= 3 else ArmyFormation.Shape.LINE
 
 
 func _forget_dead(soldiers: Array[Unit]) -> void:

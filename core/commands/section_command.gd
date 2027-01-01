@@ -12,6 +12,8 @@ const STEP := 15.0
 const BEHIND := 4.0
 ## How far they look for somebody to charge at.
 const SIGHT := 90.0
+## Nobody can charge in these.
+const STANDS: Array[ArmyFormation.Shape] = [ArmyFormation.Shape.SHIELD_WALL, ArmyFormation.Shape.CIRCLE, ArmyFormation.Shape.BLOCK]
 
 var unit_ids: PackedInt32Array
 var what: What
@@ -58,11 +60,14 @@ func execute(game: Match) -> void:
 			for unit: Unit in units:
 				unit.issue_order(UnitOrder.follow(number))
 				unit.squad.set_files(places[unit.entity_id].files, places[unit.entity_id].turns)
+				unit.set_shape(game.sections.shape_of(player_id, Sections.of(unit)))
 				unit.march_at = places[unit.entity_id].at
 		What.HOLD:
 			for unit: Unit in units:
 				var files := unit.squad.files()
+				var shape_now := unit.shape
 				unit.clear_orders()
+				unit.set_shape(shape_now)
 				unit.squad.set_files(files)
 				unit.stance = Unit.Stance.HOLD
 				unit.spot = unit.global_position
@@ -82,6 +87,9 @@ func _charge(game: Match, units: Array, middle: Vector3) -> void:
 		unit.stance = Unit.Stance.AGGRESSIVE
 		var aside := ((unit.global_position - middle) * Vector3(1, 0, 1)).limit_length(6.0) * 0.5
 		unit.issue_order(UnitOrder.attack_move(game.navigation.closest_point(foe.global_position + aside)))
+		var shape_now := game.sections.shape_of(player_id, Sections.of(unit))
+		if shape_now not in STANDS:
+			unit.set_shape(shape_now)
 
 
 func _nearest(game: Match, from: Vector3) -> Unit:
@@ -119,6 +127,7 @@ func _groups(game: Match, units: Array) -> Array[Array]:
 static func form_up(game: Match, groups: Array[Array], at: Vector3, forward: Vector3, later: bool, fights: bool) -> void:
 	var places := ArmyFormation.field(groups, at, forward)
 	for group in groups:
+		var together: Array[Unit] = []
 		for unit: Unit in group[0]:
 			var place := places[unit.entity_id]
 			var spot := game.navigation.clamp_to_navmesh(place.at, unit.owner_id)
@@ -131,5 +140,7 @@ static func form_up(game: Match, groups: Array[Array], at: Vector3, forward: Vec
 			unit.mover.slips = true
 			if unit.stance == Unit.Stance.HOLD and fights:
 				unit.stance = Unit.Stance.DEFENSIVE
-			if group[1] == ArmyFormation.Shape.SHIELD_WALL and unit.data.has_shield:
-				unit.set_walled(true)
+			unit.set_shape(group[1])
+			together.append(unit)
+		if together:
+			game.marches.begin(together)

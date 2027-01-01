@@ -53,6 +53,12 @@ func _draw() -> void:
 	draw_circle(middle, INNER - 6.0, DARK)
 	var wide := font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	draw_string(font, middle + Vector2(-wide / 2.0, 4.0), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, TEXT)
+	if orders.shaping and chosen >= 0:
+		var says := Drill.of(CaptainOrders.SHAPES[chosen]).says
+		var broad := font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var at := middle + Vector2(-broad / 2.0, RADIUS + 54.0)
+		draw_rect(Rect2(at + Vector2(-10.0, -17.0), Vector2(broad + 20.0, 24.0)), DARK)
+		draw_string(font, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TEXT)
 	var count := 0
 	for unit in orders.hearers(orders.section):
 		count += unit.squad.alive

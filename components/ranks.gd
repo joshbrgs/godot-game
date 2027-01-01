@@ -384,7 +384,7 @@ func _land(one: One) -> void:
 		return # They got away.
 	var share := 1.0 / maxi(_squad.alive, 1)
 	var harm := attacker.damage_multiplier * share * _unit.take_surprise(target)
-	if _unit.active and _unit.active.impact > 1.0:
+	if _unit.can_charge():
 		_force = _unit.take_impact(target)
 		_force_left = BURST
 		_charge += 1

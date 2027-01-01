@@ -30,6 +30,8 @@ const BATTERED := 0.5
 const BATTERED_PACE := 0.7
 ## A charge needs this long a run-up, in metres, to hit as hard as it can.
 const RUN_UP := 6.0
+## A wedge that stops has lost its force after so many seconds.
+const RUN_LASTS := 3.0
 const ARMOR_STATS: Dictionary[AttackData.Kind, TechEffect.Stat] = {
 	AttackData.Kind.BLADE: TechEffect.Stat.BLADE_ARMOR,
 	AttackData.Kind.ARROW: TechEffect.Stat.ARROW_ARMOR,
@@ -94,6 +96,11 @@ var sneaking := false
 ## Standing in a shield wall that the commander formed: as safe as the ability of that name makes them, and as slow,
 ## until the next order. See [ArmyFormation].
 var walled := false
+## How it stands with the others, as [enum ArmyFormation.Shape], until the next order; -1 for no way in particular. What that
+## is worth is in [Drill].
+var shape := -1
+## Whom it goes for at the moment, if anybody.
+var quarry := 0
 ## Its place in a formation that the commander set, to go back to when pushed out of it or done fighting; INF for none.
 var spot := Vector3.INF
 ## And which way to look there; zero for any.
@@ -249,6 +256,8 @@ func _physics_process(delta: float) -> void:
 		ability_left -= delta
 		if ability_left <= 0.0:
 			_end_ability()
+	elif shape == ArmyFormation.Shape.WEDGE:
+		_run = minf(_run + mover.speed * delta, RUN_UP) if mover.is_moving() else maxf(_run - RUN_UP * delta / RUN_LASTS, 0.0)
 	if visible:
 		if data.can_gather():
 			squad.hold(HandTools.in_hand(_tool_at_hand()))
@@ -804,8 +813,36 @@ func _end_ability() -> void:
 	refresh_stats()
 
 
+## Whether the next blow has the force of a run behind it.
+func can_charge() -> bool:
+	return active.impact > 1.0 if active else shape == ArmyFormation.Shape.WEDGE and _run > RUN_UP * 0.5
+
+
+## In that formation from now on, or in none for -1.
+func set_shape(value: int) -> void:
+	set_walled(value == ArmyFormation.Shape.SHIELD_WALL and data.has_shield)
+	if value != shape:
+		shape = value
+		_run = 0.0
+		refresh_stats()
+
+
+## A wedge runs into somebody.
+func _break_in(target: Health) -> float:
+	var drill := Drill.of(shape)
+	var force := lerpf(1.0, drill.charge, _run / RUN_UP)
+	_run = 0.0
+	var other := target.entity as Unit
+	if other == null or other.braces():
+		return 1.0
+	other.nerve.shake(drill.terror)
+	return force
+
+
 ## How much harder the next blow is after a run-up. Uses that up.
 func take_impact(target: Health) -> float:
+	if active == null and can_charge():
+		return _break_in(target)
 	if active == null or active.impact <= 1.0:
 		return 1.0
 	var impact := active.impact
@@ -852,7 +889,7 @@ func set_walled(on: bool) -> void:
 
 ## Whether a charge breaks on them.
 func braces() -> bool:
-	return (active != null and active.braces) or walled
+	return (active != null and active.braces) or walled or (shape >= 0 and Drill.of(shape).braces)
 
 
 ## Call when the owner's research or the squad changes.
@@ -884,7 +921,7 @@ func refresh_stats() -> void:
 	var burden := 1.0
 	for slot in gear if not is_changed() else {}:
 		burden *= worn(slot).pace
-	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (held.speed if held else 1.0) * ((WOODCRAFT_SPEED if knows_woods() else SNEAKING_SPEED) if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (1.0 + _landfall()) * (hex.pace if hex else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
+	mover.speed = burden * MOOD_SPEED[mood] * (curse.speed() if curse else 1.0) * data.speed * _multiplier(TechEffect.Stat.SPEED) * vigour * (held.speed if held else Drill.of(shape).pace) * ((WOODCRAFT_SPEED if knows_woods() else SNEAKING_SPEED) if sneaking else 1.0) * (SNARED_SPEED if _snared > 0.0 else 1.0) * (1.0 + _landfall()) * (hex.pace if hex else 1.0) * _mounted_pace() * (BATTERED_PACE if is_battered() else 1.0) * (game.characters.pace(owner_id) if led() and not data.is_crewed else 1.0)
 	mover.max_speed = mover.speed * RoadSystem.PACE[RoadSystem.Kind.PAVED]
 
 
@@ -981,7 +1018,7 @@ func issue_order(new_order: UnitOrder, queued := false) -> void:
 		return # Deaf to orders until they rally.
 	nerve.fled = false
 	if not queued:
-		set_walled(false) # A new order breaks it; MoveCommand forms it again.
+		set_shape(-1) # A new order breaks it; those who march together are put back in it by [SectionCommand].
 		spot = Vector3.INF
 		faces = Vector3.ZERO
 		mover.slips = false
@@ -1025,7 +1062,7 @@ func set_sheltered(value: bool) -> void:
 
 ## Their nerve is gone: they drop everything and run.
 func rout() -> void:
-	set_walled(false)
+	set_shape(-1)
 	_orders.clear()
 	order = null
 	_states.transition(&"Rout")
@@ -1129,6 +1166,8 @@ func save_state() -> Dictionary:
 		sneaking = sneaking,
 		section = section,
 		march_at = march_at,
+		shape = shape,
+		place = [spot, faces],
 		files = [squad.files(), squad.turns()],
 		arrows = arrows,
 		horses = horses,
@@ -1208,6 +1247,9 @@ func load_state(state: Dictionary) -> void:
 	var files: Array = state.get("files", [])
 	if files:
 		squad.set_files(files[0], files[1])
+	set_shape(state.get("shape", -1))
+	spot = state.get("place", [spot, faces])[0]
+	faces = state.get("place", [spot, faces])[1]
 	passengers.assign(state.get("passengers", []))
 	if haul.is_empty():
 		set_cargo(state.cargo_kind, state.cargo)

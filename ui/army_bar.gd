@@ -55,7 +55,7 @@ func setup(game: Match, controller: PlayerController) -> void:
 		_kinds.append(button)
 	var shapes := _row(rows, "Formation")
 	for shape: int in range(ArmyFormation.Shape.CUSTOM):
-		var button := _button(shapes, ArmyFormation.NAMES[shape], "Alt+%s: they form up so where they stand, and stand so where they are sent" % "QWERTYU"[shape])
+		var button := _button(shapes, ArmyFormation.NAMES[shape], "Alt+%s. %s." % ["QWERTYU"[shape], Drill.of(shape).says[0].to_upper() + Drill.of(shape).says.substr(1)])
 		button.pressed.connect(controller.set_shape.bind(shape))
 		_shapes.append(button)
 	var own := _row(rows, "Your own")

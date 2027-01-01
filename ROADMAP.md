@@ -50,8 +50,9 @@ The castles, their villages and the nights are [done](README.md#the-dark-lands),
 
 ## Battles, to build
 
-- **Formations that fight**: lines, shield walls, wedges and loose order that hold while they advance, meet, and break up into
-  fights between single soldiers, slow enough to follow and to steer.
+- ~~**Formations that fight**: lines, shield walls, wedges and loose order that hold while they advance, meet, and break up into
+  fights between single soldiers, slow enough to follow and to steer~~, done. Left: sections of the computer's
+  that flank, and orders for where a wedge should break in.
 - ~~**Artillery with weight**: stones that tear craters into the ground, throw soldiers aside, and knock pieces out of walls
   where they hit~~, done.
 

@@ -49,6 +49,7 @@ func enter(_context: Variant) -> void:
 
 func set_target(target: Health) -> void:
 	_target_id = target.entity_id if target else 0
+	unit.quarry = _target_id
 	_backing = 0.0
 	_biding = 0.0
 	_was_raising = false

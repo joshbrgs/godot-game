@@ -84,6 +84,21 @@ Every soldier is **somebody of their own**: they walk to their own place, pick a
 into single fights once it meets another. `Ranks` runs that, `ArmyFormation.field` says where everyone stands, and `SectionCommand` carries the orders.
 A `Unit` of a few soldiers is still what finds the way and is hired; Shift-click hires five at once.
 
+**Each formation has its use** (`core/drill.gd`), as long as they keep it; attacking somebody in particular breaks it.
+
+| | Good for | Bad for |
+|---|---|---|
+| Line | everybody gets to fight | nothing in particular |
+| Shield wall | blows and arrows from the front, and it stops a wedge | slow, and open from behind |
+| Wedge | breaks into a line after a run-up, and scares it | open flanks; useless against a wall or square |
+| Square | horse breaks on it, no open flank | a good mark for archers; rather slow |
+| Circle | as safe from every side | hardly moves, hits back weakly |
+| Loose | few arrows and stones find anybody | weak up close and against horse |
+| Column | marches a fifth faster | bad to be caught in |
+
+With equal numbers, each of these wins the fight that it is for. Those who are sent off together **march in step** (`systems/marches.gd`):
+everybody at the pace of the slowest, those ahead holding back, so that the line arrives as a line. Computer players form up against what they see.
+
 Squads strike at whoever runs away while they are in reach, and then get on with what they were told. Only aggressive ones hunt them down.
 
 ### Trading and your party
