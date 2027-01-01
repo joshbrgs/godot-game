@@ -15,7 +15,7 @@ const ROOMS := 600.0
 ## How high the planks of a bridge are.
 const DECK_LEVEL := -0.1
 
-enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP }
+enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP, CLAY }
 
 const COLORS: Dictionary[Ground, Color] = {
 	Ground.GRASS: Color("62953f"),
@@ -24,11 +24,12 @@ const COLORS: Dictionary[Ground, Color] = {
 	Ground.SNOW: Color("dfe6f5"),
 	Ground.SAND: Color("c9ac86"),
 	Ground.DEEP: Color("2f5566"),
+	Ground.CLAY: Color("c9825a"),
 }
 const PAVED_COLOR := Color("9a968c")
 ## Between these heights grass gives way to snow.
-const SNOW_FROM := 3.6
-const SNOW_LINE := 5.6
+const SNOW_FROM := 7.4
+const SNOW_LINE := 9.4
 
 @export var size := 128
 @export var noise_seed := 7
@@ -57,6 +58,10 @@ var _natural: Dictionary[int, float] = {}
 var _drawn: Array[MeshInstance3D] = []
 var _stale: Dictionary[int, bool] = {}
 var _woods := PackedFloat32Array()
+## How much of it is clay, and where a brook runs. Empty without any; see [LandForms].
+var _clay := PackedFloat32Array()
+var _wet := PackedFloat32Array()
+var _clay_texture: ImageTexture
 var _dirt_texture: ImageTexture
 var _land: ImageTexture
 var _land_image: Image
@@ -80,8 +85,11 @@ func setup(plan: MapPlan = null, reshaped: Dictionary = {}) -> void:
 		_heights = plan.heights.duplicate()
 		_roads = plan.roads
 		_woods = plan.woods
-		if plan.mountains:
+		if plan.mountains or (plan.forms and plan.forms.canyons):
 			_rises = plan.rises
+		if plan.forms:
+			_clay = plan.clay
+			_wet = plan.wet
 	_quads = size / SPACING
 	if plan == null:
 		_generate_valley()
@@ -98,6 +106,8 @@ func setup(plan: MapPlan = null, reshaped: Dictionary = {}) -> void:
 	_add_blocks()
 	if _has_water:
 		_add_water()
+	if plan and plan.falls:
+		_add_brooks(plan)
 
 
 func bounds() -> Rect2:
@@ -164,6 +174,14 @@ static func _blend(h00: float, h10: float, h11: float, h01: float, fx: float, fz
 ## Whether a cell is part of a mountain, where nobody can walk or build.
 func is_mountain(cell: Vector2i) -> bool:
 	return _rises and _is_steep(cell.x + _quads / 2, cell.y + _quads / 2)
+
+
+## Whether a brook runs through a cell, where nobody can build.
+func is_brook(cell: Vector2i) -> bool:
+	if _wet.is_empty() or not Rect2i(-_quads / 2, -_quads / 2, _quads, _quads).has_point(cell):
+		return false
+	var at := (cell.y + _quads / 2) * (_quads + 1) + cell.x + _quads / 2
+	return maxf(maxf(_wet[at], _wet[at + 1]), maxf(_wet[at + _quads + 1], _wet[at + _quads + 2])) > 0.0
 
 
 func _is_steep(ix: int, iz: int) -> bool:
@@ -265,6 +283,10 @@ func ground_at(x: float, z: float) -> Ground:
 		return Ground.ROCK
 	if _roads and _roads[quad.y * (_quads + 1) + quad.x] > 0.35:
 		return Ground.ROAD
+	if _wet and is_brook(quad - Vector2i.ONE * (_quads / 2)):
+		return Ground.SAND
+	if _clay and _clay[quad.y * (_quads + 1) + quad.x] > 0.5:
+		return Ground.CLAY
 	return Ground.SNOW if height > (SNOW_FROM + SNOW_LINE) / 2.0 else Ground.GRASS
 
 
@@ -301,6 +323,10 @@ func _tint(ix: int, iz: int, normal: Vector3) -> Color:
 		return COLORS[Ground.DEEP]
 	if height < WATER_LEVEL + 0.05:
 		return COLORS[Ground.SAND]
+	if _wet and _wet[iz * (_quads + 1) + ix] > 0.0:
+		return Color("6f93a0")
+	if _clay and _clay[iz * (_quads + 1) + ix] > 0.5:
+		return COLORS[Ground.CLAY].darkened(0.25 if normal.y < 0.88 else 0.0)
 	if _rises and _is_steep(ix, iz):
 		return COLORS[Ground.ROCK].lerp(COLORS[Ground.SNOW], smoothstep(SNOWCAP * 0.7, SNOWCAP * 1.3, _rises[iz * (_quads + 1) + ix]))
 	if normal.y < 0.88:
@@ -342,6 +368,14 @@ func _prepare_roads() -> void:
 		material.set_shader_parameter(&"dirt", _dirt_texture)
 	if _woods:
 		material.set_shader_parameter(&"wooded", _wooded())
+	if _clay:
+		var both := PackedByteArray()
+		both.resize(_clay.size() * 2)
+		for i in _clay.size():
+			both[i * 2] = int(_clay[i] * 255.0)
+			both[i * 2 + 1] = int(_wet[i] * 255.0)
+		_clay_texture = ImageTexture.create_from_image(Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RG8, both))
+		material.set_shader_parameter(&"clay", _clay_texture)
 
 
 ## How thick trees grow, one pixel for each corner of a cell.
@@ -375,7 +409,7 @@ func describe_to(plants: ShaderMaterial) -> void:
 		_land_image = Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RGF, land.to_byte_array())
 		_land = ImageTexture.create_from_image(_land_image)
 	plants.set_shader_parameter(&"land", _land)
-	for picture: Array in [[&"wooded", material.get_shader_parameter(&"wooded")], [&"dirt", _dirt_texture], [&"paved", _paved_texture], [&"blighted", _blight_texture]]:
+	for picture: Array in [[&"wooded", material.get_shader_parameter(&"wooded")], [&"dirt", _dirt_texture], [&"paved", _paved_texture], [&"blighted", _blight_texture], [&"clay", _clay_texture]]:
 		if picture[1]:
 			plants.set_shader_parameter(picture[0], picture[1])
 	plants.set_shader_parameter(&"cells", float(_quads))
@@ -525,6 +559,41 @@ func _add_water() -> void:
 	visual.position.y = WATER_LEVEL
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(visual)
+
+
+## The water on plateaus, and where it falls from them.
+func _add_brooks(plan: MapPlan) -> void:
+	for lip in plan.falls:
+		var level := lip.origin.y
+		var sheet := SurfaceTool.new()
+		sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
+		sheet.set_normal(Vector3.UP)
+		var back := Vector2(lip.origin.x, lip.origin.z)
+		var middle := Vector2i((back / SPACING).floor())
+		for z in range(-16, 17):
+			for x in range(-16, 17):
+				var cell := middle + Vector2i(x, z)
+				if not is_brook(cell) or corners_of(cell)[0] < 1.0:
+					continue
+				# Nothing beyond the edge, where it falls.
+				var from := Vector2(cell) * SPACING
+				var ahead := lip.basis.inverse() * Vector3(from.x + SPACING / 2.0 - back.x, 0, from.y + SPACING / 2.0 - back.y)
+				if ahead.z > 0.8:
+					continue
+				for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+					sheet.add_vertex(Vector3(from.x + corner.x * SPACING, level, from.y + corner.y * SPACING))
+		var brook := MeshInstance3D.new()
+		brook.name = "Brook"
+		brook.mesh = sheet.commit()
+		var water := water_material.duplicate() as ShaderMaterial
+		water.set_shader_parameter(&"water_level", level)
+		brook.material_override = water
+		brook.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(brook)
+		var fall := Waterfall.new()
+		fall.setup(level - WATER_LEVEL, LandForms.BROOK_HALF_WIDTH * 2.0)
+		add_child(fall)
+		fall.transform = lip
 
 
 func _generate_valley() -> void:

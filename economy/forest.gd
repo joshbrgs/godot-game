@@ -475,7 +475,7 @@ func _can_grow(cell: Vector2i) -> bool:
 	var heights := _game.terrain.height_range(area)
 	if heights.y - heights.x > MAX_UNEVENNESS or heights.x < Terrain.WATER_LEVEL:
 		return false
-	if _game.terrain.is_mountain(cell):
+	if _game.terrain.is_mountain(cell) or _game.terrain.is_brook(cell):
 		return false
 	return not _game.economy.is_near_deposit(area.get_center(), SITE_CLEARANCE)
 

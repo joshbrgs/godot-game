@@ -261,7 +261,7 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 		return Result.OCCUPIED
 	if _game.digs.covers(area) or _game.delves.covers(area):
 		return Result.OCCUPIED
-	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL:
+	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL or _game.terrain.is_brook(cell):
 		return Result.WATER
 	if _game.terrain.is_mountain(cell):
 		return Result.TOO_STEEP
@@ -273,7 +273,7 @@ func is_open_field(cell: Vector2i) -> bool:
 	var area := cells_to_world(Rect2i(cell, Vector2i.ONE))
 	if not _game.terrain.bounds().encloses(area) or _occupied.has(cell) or _game.forest.has_tree(cell) or _game.terrain.is_mountain(cell):
 		return false
-	if _game.blight.is_barren(area.get_center()):
+	if _game.blight.is_barren(area.get_center()) or _game.terrain.is_brook(cell):
 		return false
 	var heights := _game.terrain.height_range(area)
 	return heights.x > Terrain.WATER_LEVEL and heights.y - heights.x < 1.2 and heights.y < Terrain.SNOW_FROM

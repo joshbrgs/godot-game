@@ -10,20 +10,24 @@ uniform sampler2D paved : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D wooded : filter_linear, repeat_disable, hint_default_black;
 // Where the grass has died, one pixel for each cell.
 uniform sampler2D blighted : filter_linear, repeat_disable, hint_default_black;
+// Red: how much of the ground is clay. Green: the bed of a brook.
+uniform sampler2D clay : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform vec3 dirt_color : source_color = vec3(0.47, 0.41, 0.31);
 uniform vec3 dead_color : source_color = vec3(0.3, 0.22, 0.14);
 uniform vec3 litter_color : source_color = vec3(0.44, 0.36, 0.25);
-uniform vec3 stone_color : source_color = vec3(0.46, 0.45, 0.43);
+uniform vec3 stone_color : source_color = vec3(0.68, 0.61, 0.53);
+// Between the stones of a road.
+uniform vec3 moss_color : source_color = vec3(0.3, 0.36, 0.19);
 // Set from Terrain.COLORS, which the minimap uses too.
 uniform vec3 grass_color : source_color;
 uniform vec3 rock_color : source_color;
 uniform vec3 snow_color : source_color;
 uniform vec3 sand_color : source_color;
 uniform vec3 deep_color : source_color;
-uniform float snow_from = 3.6;
-uniform float snow_line = 5.6;
+uniform float snow_from = 7.4;
+uniform float snow_line = 9.4;
 // Mountains: UV.x is how much higher they are in first person, and UV2 the normal then.
 uniform bool mountains = false;
 uniform float snowcap = 19.0;
@@ -45,6 +49,10 @@ const float LITTER = 6.0;
 const float TILE[7] = {3.2, 4.0, 9.0, 5.0, 8.0, 2.8, 2.6};
 // How deep the seam between two kinds of ground is.
 const float SEAM = 0.25;
+// How big the stones of a road are, in metres.
+const float COBBLE = 0.36;
+// From the bottom of a canyon to its top, and round again: rust, orange, cream, rose and plum.
+const vec3 CLAYS[5] = {vec3(0.30, 0.105, 0.075), vec3(0.50, 0.215, 0.115), vec3(0.66, 0.47, 0.30), vec3(0.52, 0.245, 0.215), vec3(0.26, 0.125, 0.19)};
 // How much of the facets shows. The rest is smooth.
 const float FACETS = 0.45;
 
@@ -101,6 +109,53 @@ void lay(inout vec4 below, vec4 layer, float amount) {
 	float cover = smoothstep(-SEAM, SEAM, top - bottom);
 	cover = mix(cover, step(0.5, amount), step(0.99, abs(amount * 2.0 - 1.0)));
 	below = mix(below, layer, cover);
+}
+
+// How much of a built road is there. It winds a little, and its corners are round, whatever the cells are like.
+float paving(vec2 world) {
+	vec2 bend = vec2(value_noise(world * 0.23), value_noise(world * 0.23 + 17.0)) - 0.5;
+	vec2 middle = (world + bend * 1.5) / cell_size + cells * 0.5;
+	return 0.25 * (texture(paved, (middle + vec2(0.3, 0.12)) / cells).r + texture(paved, (middle + vec2(-0.12, 0.3)) / cells).r
+			+ texture(paved, (middle - vec2(0.3, 0.12)) / cells).r + texture(paved, (middle - vec2(-0.12, 0.3)) / cells).r);
+}
+
+// A cobble of a road: where its middle is, and how far it is from there to the gap beside it, from 0 in the gap.
+vec3 cobble(vec2 world) {
+	vec2 where = world / COBBLE;
+	vec2 cell = floor(where);
+	float nearest = 9.0;
+	float next = 9.0;
+	vec2 middle = where;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 other = cell + vec2(float(x), float(y));
+			vec2 point = other + 0.5 + 0.62 * (vec2(hash(other), hash(other + 31.7)) - 0.5);
+			float away = distance(where, point);
+			if (away < nearest) {
+				next = nearest;
+				nearest = away;
+				middle = point;
+			} else {
+				next = min(next, away);
+			}
+		}
+	}
+	return vec3(middle * COBBLE, (next - nearest) * COBBLE);
+}
+
+// Clay in layers, as the water laid them down.
+vec3 layers(float height, vec2 world) {
+	float bent = height + (value_noise(world * 0.06) - 0.5) * 2.2 + (value_noise(world * 0.7) - 0.5) * 0.25;
+	float band = bent * 0.95;
+	float which = hash(vec2(floor(band), 3.7));
+	float next = hash(vec2(floor(band) + 1.0, 3.7));
+	which = mix(which, next, smoothstep(0.7, 1.0, fract(band)));
+	vec3 tone = mix(CLAYS[0], CLAYS[1], smoothstep(0.0, 0.25, which));
+	tone = mix(tone, CLAYS[2], smoothstep(0.25, 0.5, which));
+	tone = mix(tone, CLAYS[3], smoothstep(0.5, 0.75, which));
+	tone = mix(tone, CLAYS[4], smoothstep(0.75, 1.0, which));
+	// Thin lines within them.
+	return tone * mix(1.0, mix(0.9, 1.05, smoothstep(0.1, 0.3, abs(fract(bent * 2.3) - 0.5))), 0.2 + 0.8 * tall) * mix(0.85, 1.12, value_noise(world * 0.5 + height * 0.3));
 }
 
 void vertex() {
@@ -181,22 +236,52 @@ void fragment() {
 		lay(color, layer, rock);
 	}
 
+	vec2 bed = texture(clay, (grid + 0.5) / (cells + 1.0)).rg;
+	float earthen = smoothstep(0.3, 0.6, bed.r + (patches - 0.5) * 0.5 + ragged * 0.3) * (1.0 - sand);
+	if (earthen > 0.0) {
+		float whole = at.y + rise * (1.0 - tall);
+		float wall = smoothstep(0.1, 0.22, 1.0 - up.y + ragged * 0.05);
+		// The ground between is what came down, with a little grass where it is flat.
+		vec3 dust = mix(vec3(0.44, 0.215, 0.125), vec3(0.60, 0.37, 0.225), smoothstep(0.25, 0.75, patches));
+		float tufts = smoothstep(0.68, 0.8, value_noise(world * 0.35 + 9.0) * 0.7 + patches * 0.4);
+		dust = mix(dust, grass_color * vec3(1.15, 1.0, 0.8), tufts * 0.7);
+		vec4 layer = vec4(mix(dust, layers(whole, world), wall) * mix(0.9, 1.08, patches), mix(0.5, 0.6, wall));
+		if (textured) {
+			layer.rgb *= mix(vec3(1.0), cliff(across, down).rgb, 0.6);
+		}
+		color = mix(color, layer, earthen);
+	}
+	if (bed.g > 0.05) {
+		vec4 layer = picture(SAND, world, across.xz, down.xz);
+		layer.rgb *= sand_color * mix(0.7, 0.95, patches);
+		lay(color, layer, smoothstep(0.1, 0.7, bed.g + ragged * 0.4) * smoothstep(0.6, 0.85, up.y));
+	}
+
 	float track = smoothstep(0.35, 0.6, texture(dirt, (grid + 0.5) / (cells + 1.0)).r + ragged);
 	if (track > 0.0) {
 		vec4 layer = picture(DIRT, world, across.xz, down.xz);
 		layer.rgb *= dirt_color * mix(0.8, 1.15, patches);
 		lay(color, layer, track);
 	}
-	float road = texture(paved, grid / cells).r;
+	float road = paving(world);
 	if (road > 0.01) {
-		vec4 layer = picture(PAVING, world, across.xz, down.xz);
-		layer.rgb *= stone_color * mix(0.9, 1.08, patches);
+		vec3 stone = cobble(world);
+		float own = hash(floor(stone.xy * 31.0));
+		// Further off the gaps run into the stones.
+		float blur = length(across.xz) + length(down.xz);
+		float solid = smoothstep(0.012, 0.05 + blur * 0.7, stone.z);
+		// At the edges whole stones are missing, with grass between the last ones.
+		float laid = step(0.36, paving(stone.xy) + (own - 0.5) * 0.22);
+		vec3 tone = stone_color * mix(vec3(0.78, 0.76, 0.84), vec3(1.14, 1.1, 1.0), own) * mix(0.9, 1.08, patches);
+		tone *= mix(0.72, 1.0, smoothstep(0.02, 0.13, stone.z));
+		vec4 layer = vec4(mix(moss_color * mix(0.8, 1.2, patches), tone, solid), mix(0.3, 0.75, smoothstep(0.01, 0.14, stone.z)));
+		float covered = max(smoothstep(0.4, 0.52, road + ragged * 0.3), solid * laid);
 		// Steps where it climbs: a bright edge above a dark riser.
 		float step_at = fract(at.y * 4.0);
 		float flight = smoothstep(0.012, 0.03, 1.0 - up.y);
 		vec3 treads = stone_color * mix(0.6, 1.05, smoothstep(0.16, 0.26, step_at)) * mix(1.0, 1.15, smoothstep(0.82, 0.92, step_at));
 		layer.rgb = mix(layer.rgb, treads * mix(0.9, 1.08, hash(floor(world * 0.8))), flight);
-		lay(color, layer, smoothstep(0.3, 0.5, road + ragged * 0.5));
+		color = mix(color, layer, covered);
 	}
 
 	vec3 facet = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));

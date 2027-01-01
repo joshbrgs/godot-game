@@ -31,6 +31,8 @@ var difficulty := AiPlayer.Difficulty.NORMAL
 var map_seed := 1
 ## Everyone on an isle of their own, rather than fords to walk through.
 var isles := false
+## With plateaus, waterfalls and canyons. Matches saved before there were any go on without.
+var land := true
 var nights := NightRaids.Danger.NORMAL
 var curses := CurseSystem.Spread.RARE
 ## The player's own.
@@ -38,7 +40,7 @@ var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, curses = curses}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, curses = curses}
 
 
 func load_state(state: Dictionary) -> void:
@@ -48,6 +50,7 @@ func load_state(state: Dictionary) -> void:
 	map_seed = state.map_seed
 	nights = state.nights
 	isles = state.get("isles", false)
+	land = state.get("land", false)
 	curses = state.get("curses", CurseSystem.Spread.RARE)
 	faction = state.get("faction", FACTIONS[0])
 

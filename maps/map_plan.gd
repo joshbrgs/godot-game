@@ -81,6 +81,14 @@ var delves := PackedVector3Array()
 var delve_kinds := PackedInt32Array()
 var delve_turns := PackedFloat32Array()
 
+## Plateaus and canyons. Null on maps from before there were any.
+var forms: LandForms
+## How much of the ground is clay, and what a brook runs over, at each ground point.
+var clay := PackedFloat32Array()
+var wet := PackedFloat32Array()
+## Where water falls from a plateau into a pool: where it goes over the edge, and z the way it falls.
+var falls: Array[Transform3D] = []
+
 var _random := RandomNumberGenerator.new()
 var _players: int
 var _half_width := RIVER_HALF_WIDTH
@@ -97,7 +105,7 @@ var _shapes := PackedInt32Array()
 var _turns := PackedFloat32Array()
 
 
-func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
+func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := true) -> void:
 	size = p_size
 	isles = p_isles
 	if isles:
@@ -105,7 +113,7 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	_players = players
 	_random.seed = map_seed
 	_row = size / Terrain.SPACING + 1
-	for grid: PackedFloat32Array in [_shore, _hilliness, _ford_strength, roads, heights, woods, rises, _inside]:
+	for grid: PackedFloat32Array in [_shore, _hilliness, _ford_strength, roads, heights, woods, rises, _inside, clay, wet]:
 		grid.resize(_row * _row) # Packed arrays inside a literal are references.
 	_shore.fill(1000.0)
 	_hilliness.fill(1.0)
@@ -115,11 +123,14 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	for i in players:
 		var at := Vector2.from_angle(first + _slice() * i) * size * 0.36
 		starts.append(Vector3(_even(at.x), 0, _even(at.y)))
-		_flatten(at, START_CLEARING, START_CLEARING + 14.0)
+		flatten(at, START_CLEARING, START_CLEARING + 14.0)
 		_clear(at, START_CLEARING, START_CLEARING + 16.0)
 	_add_centre_lake(first)
 	_add_rivers(first + _slice() / 2)
 	_add_lakes()
+	if land:
+		forms = LandForms.new(self, map_seed)
+		forms.place(players)
 	_add_mountains()
 	_add_home_resources(first)
 	_add_deposits()
@@ -131,6 +142,21 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false) -> void:
 	_add_delves(map_seed)
 	_grow_woods(map_seed)
 	_shape_ground(map_seed)
+
+
+## Whether nothing of [LandForms] is in the way.
+func _has_room(at: Vector2, margin: float) -> bool:
+	return forms == null or forms.leaves_room(at, margin)
+
+
+## Whether no road or site levelled the ground around there.
+func is_untouched(at: Vector2, radius: float) -> bool:
+	return _hilliness_around(at, radius * 0.5) > 0.95 and _hilliness_around(at, radius) > 0.95
+
+
+## A point of the ground is this far from water, or that much inside it.
+func add_water(index: int, distance: float) -> void:
+	_shore[index] = minf(_shore[index], distance)
 
 
 func _slice() -> float:
@@ -145,7 +171,7 @@ func _even(value: float) -> float:
 func _add_centre_lake(angle: float) -> void:
 	var radius := maxf(size * 0.06, 14.0)
 	var wobble := _random.randf_range(0.1, 0.25)
-	_stamp(Vector2.ZERO, radius * (1.0 + wobble) + BANK, func(i: int, at: Vector2) -> void:
+	stamp(Vector2.ZERO, radius * (1.0 + wobble) + BANK, func(i: int, at: Vector2) -> void:
 		var edge := radius * (1.0 + wobble * cos((at.angle() - angle) * _players))
 		_shore[i] = minf(_shore[i], at.length() - edge))
 
@@ -180,7 +206,7 @@ func _add_river_piece(from: Vector2, to: Vector2) -> void:
 ## With roads leading to it from the players on both sides.
 func _add_ford(at: Vector2, direction: float, before: Vector2, after: Vector2) -> void:
 	fords.append(Vector3(at.x, 0, at.y))
-	_stamp(at, RIVER_HALF_WIDTH + 10.0, func(i: int, point: Vector2) -> void:
+	stamp(at, RIVER_HALF_WIDTH + 10.0, func(i: int, point: Vector2) -> void:
 		_ford_strength[i] = maxf(_ford_strength[i],
 				smoothstep(RIVER_HALF_WIDTH + 9.0, RIVER_HALF_WIDTH + 1.0, point.distance_to(at))))
 	var across := Vector2.from_angle(direction + PI / 2) * (RIVER_HALF_WIDTH + BANK)
@@ -203,11 +229,11 @@ func _add_lakes() -> void:
 		var radius := _random.randf_range(9.0, 18.0)
 		var stretch := _random.randf_range(0.1, 0.35)
 		var turn := _random.randf_range(0, TAU)
-		_place_in_slices(1, func(at: Vector2) -> bool:
-			return (_is_inside(at, radius * 0.5) and _shore_at(at) > radius + 12.0 and not _is_near_start(at, radius + 42.0)
+		place_in_slices(1, func(at: Vector2) -> bool:
+			return (is_inside(at, radius * 0.5) and shore_at(at) > radius + 12.0 and not is_near_start(at, radius + 42.0)
 					and _hilliness_around(at, radius * 1.4 + 4.0) > 0.95),
 		func(at: Vector2, angle: float) -> void:
-			_stamp(at, radius * (1.0 + stretch) + BANK, func(i: int, point: Vector2) -> void:
+			stamp(at, radius * (1.0 + stretch) + BANK, func(i: int, point: Vector2) -> void:
 				var offset := point - at
 				var edge := radius * (1.0 + stretch * cos((offset.angle() - angle) * 2.0 + turn))
 				_shore[i] = minf(_shore[i], offset.length() - edge)))
@@ -219,15 +245,15 @@ func _add_mountains() -> void:
 	for n in maxi(roundi(size * size / AREA_PER_MOUNTAIN / _players), 1):
 		var radius := _random.randf_range(0.7, 1.0) * largest
 		var turns := [_random.randf_range(0, TAU), _random.randf_range(0, TAU)]
-		_place_in_slices(_players, func(at: Vector2) -> bool:
-			return (_is_inside(at, 4.0) and _shore_at(at) > radius + 13.0 and not _is_near_start(at, radius + 42.0)
-					and not _is_on_mountain(at, radius + 14.0) and _hilliness_around(at, radius * 0.4) > 0.95
+		place_in_slices(_players, func(at: Vector2) -> bool:
+			return (is_inside(at, 4.0) and shore_at(at) > radius + 13.0 and not is_near_start(at, radius + 42.0)
+					and not is_on_mountain(at, radius + 14.0) and _has_room(at, radius + 3.0) and _hilliness_around(at, radius * 0.4) > 0.95
 					and _hilliness_around(at, radius * 0.75) > 0.95 and _hilliness_around(at, radius * 1.2) > 0.95),
 		func(at: Vector2, angle: float) -> void:
 			mountains.append(Vector3(at.x, radius, at.y))
 			_shapes.append(n)
 			_turns.append(angle)
-			_stamp(at, radius * 1.3, func(i: int, point: Vector2) -> void:
+			stamp(at, radius * 1.3, func(i: int, point: Vector2) -> void:
 				var offset := point - at
 				var around := offset.angle() - angle
 				var foot := radius * (1.0 + 0.16 * sin(around * 3.0 + turns[0]) + 0.1 * sin(around * 5.0 + turns[1]))
@@ -236,7 +262,7 @@ func _add_mountains() -> void:
 					woods[i] = 0.0))
 
 
-func _is_on_mountain(at: Vector2, margin: float) -> bool:
+func is_on_mountain(at: Vector2, margin: float) -> bool:
 	for mountain in mountains:
 		if Vector2(mountain.x, mountain.z).distance_to(at) < mountain.y + margin:
 			return true
@@ -247,9 +273,9 @@ func _add_home_resources(first: float) -> void:
 	for i in _players:
 		var angle := first + _slice() * i
 		var home := Vector2(starts[i].x, starts[i].z)
-		_add_deposit(1.0, home + Vector2(2, 13).rotated(angle))
-		_add_deposit(1.0, home + Vector2(-26, 8).rotated(angle))
-		_add_deposit(0.8, home + Vector2(-14, -24).rotated(angle))
+		add_deposit(1.0, home + Vector2(2, 13).rotated(angle))
+		add_deposit(1.0, home + Vector2(-26, 8).rotated(angle))
+		add_deposit(0.8, home + Vector2(-14, -24).rotated(angle))
 		_add_grove(home + Vector2(18, -12).rotated(angle), 7.0)
 		_add_grove(home + Vector2(20, 22).rotated(angle), 6.0)
 
@@ -257,22 +283,22 @@ func _add_home_resources(first: float) -> void:
 func _add_deposits() -> void:
 	for n in roundi(size * size / AREA_PER_SITE / _players) - 3:
 		var richness := [1.0, 0.75, 0.5][n % 3] as float
-		_place_in_slices(_players, func(at: Vector2) -> bool:
-			return (_is_inside(at, 10.0) and _shore_at(at) > 9.0 and not _is_near_start(at, 46.0) and not _is_on_mountain(at, 12.0)
+		place_in_slices(_players, func(at: Vector2) -> bool:
+			return (is_inside(at, 10.0) and shore_at(at) > 9.0 and not is_near_start(at, 46.0) and not is_on_mountain(at, 12.0) and _has_room(at, 6.0)
 					and _distance_to(ore, at) > SITE_SPACING),
-		func(at: Vector2, _angle: float) -> void: _add_deposit(richness, at))
+		func(at: Vector2, _angle: float) -> void: add_deposit(richness, at))
 
 
 ## A mine, a tavern and a shrine in turns. Further from home they are better guarded.
 func _add_camps() -> void:
 	for n in maxi(roundi(size * size / AREA_PER_CAMP / _players), 1):
-		_place_in_slices(_players, func(at: Vector2) -> bool:
-			return (_is_inside(at, 16.0) and _shore_at(at) > 14.0 and not _is_near_start(at, 58.0) and not _is_on_mountain(at, 17.0)
+		place_in_slices(_players, func(at: Vector2) -> bool:
+			return (is_inside(at, 16.0) and shore_at(at) > 14.0 and not is_near_start(at, 58.0) and not is_on_mountain(at, 17.0) and _has_room(at, 11.0)
 					and _road_at(at) == 0.0 and _distance_to(ore, at) > SITE_SPACING
 					and _distance_to(camps, at) > CAMP_SPACING),
 		func(at: Vector2, _angle: float) -> void:
 			_cut_pass(at)
-			_flatten(at, 10.0, 18.0)
+			flatten(at, 10.0, 18.0)
 			_clear(at, 11.0, 16.0)
 			var level := clampi(int(_distance_to(PackedVector3Array(starts), at) / 58.0), 1, 3)
 			camps.append(Vector3(_even(at.x), level, _even(at.y)))
@@ -282,13 +308,13 @@ func _add_camps() -> void:
 ## In out-of-the-way places. Everyone finds the same spells, in the same order.
 func _add_tomes() -> void:
 	for n in maxi(roundi(size * size / AREA_PER_TOME / _players), 1):
-		_place_in_slices(_players, func(at: Vector2) -> bool:
-			return (_is_inside(at, 12.0) and _shore_at(at) > 9.0 and not _is_near_start(at, 48.0) and not _is_on_mountain(at, 9.0)
+		place_in_slices(_players, func(at: Vector2) -> bool:
+			return (is_inside(at, 12.0) and shore_at(at) > 9.0 and not is_near_start(at, 48.0) and not is_on_mountain(at, 9.0) and _has_room(at, 6.0)
 					and _road_at(at) == 0.0 and _distance_to(ore, at) > 14.0
 					and _distance_to(camps, at) > 26.0 and _distance_to(tomes, at) > 40.0),
 		func(at: Vector2, _angle: float) -> void:
 			_cut_pass(at)
-			_flatten(at, 5.0, 12.0)
+			flatten(at, 5.0, 12.0)
 			_clear(at, 4.0, 7.0)
 			var level := clampi(int(_distance_to(PackedVector3Array(starts), at) / 58.0) + 1, 1, 3)
 			tomes.append(Vector3(at.x, level, at.y))
@@ -300,13 +326,13 @@ func _add_digs() -> void:
 	var kinds := DigSite.Kind.size() - 1
 	var first := _random.randi_range(0, kinds - 1)
 	for n in maxi(roundi(size * size / AREA_PER_DIG / _players), 1):
-		_place_in_slices(_players, func(at: Vector2) -> bool:
-			return (_is_inside(at, 18.0) and _shore_at(at) > 15.0 and not _is_near_start(at, 56.0) and not _is_on_mountain(at, 17.0)
+		place_in_slices(_players, func(at: Vector2) -> bool:
+			return (is_inside(at, 18.0) and shore_at(at) > 15.0 and not is_near_start(at, 56.0) and not is_on_mountain(at, 17.0) and _has_room(at, 11.0)
 					and _road_at(at) == 0.0 and _distance_to(ore, at) > SITE_SPACING
 					and _distance_to(camps, at) > 32.0 and _distance_to(tomes, at) > 20.0 and _distance_to(digs, at) > CAMP_SPACING),
 		func(at: Vector2, _angle: float) -> void:
 			_cut_pass(at)
-			_flatten(at, 12.0, 20.0)
+			flatten(at, 12.0, 20.0)
 			_clear(at, 11.0, 16.0)
 			digs.append(Vector3(_even(at.x), 0, _even(at.y)))
 			dig_kinds.append((first + n) % kinds))
@@ -316,12 +342,12 @@ func _add_digs() -> void:
 func _add_fields() -> void:
 	for n in maxi(roundi(size * size / AREA_PER_FIELD / _players), 1):
 		var radius := _random.randf_range(15.0, 24.0)
-		_place_in_slices(1, func(at: Vector2) -> bool:
-			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.6 and not _is_near_start(at, 50.0) and not _is_on_mountain(at, radius + 4.0)
+		place_in_slices(1, func(at: Vector2) -> bool:
+			return (is_inside(at, radius) and shore_at(at) > radius * 0.6 and not is_near_start(at, 50.0) and not is_on_mountain(at, radius + 4.0) and _has_room(at, radius)
 					and _distance_to(fields, at) > radius * 2.0 + 20.0),
 		func(at: Vector2, _angle: float) -> void:
 			fields.append(Vector3(at.x, radius, at.y))
-			_flatten(at, radius * 0.7, radius + 12.0)
+			flatten(at, radius * 0.7, radius + 12.0)
 			_clear(at, radius * 0.85, radius))
 
 
@@ -382,8 +408,8 @@ func _foot_of(mountain: int, way: Vector2) -> Array:
 	for each: PackedVector3Array in [camps, tomes, digs, ore, groves]:
 		if _distance_to(each, before) < 15.0:
 			return []
-	if (not _is_inside(before, 8.0) or _shore_at(at) < 12.0 or _shore_at(before) < 9.0 or _is_near_start(at, 50.0) or _hilliness[_index_of(at - way * 7.0)] < 0.9
-			or _inside_at(at - way * 7.0) < 3.0 or _inside_at(at + way * 5.0) > 0.0 or _inside_at(before) > 0.0):
+	if (not is_inside(before, 8.0) or shore_at(at) < 12.0 or shore_at(before) < 9.0 or is_near_start(at, 50.0) or _hilliness[_index_of(at - way * 7.0)] < 0.9
+			or _inside_at(at - way * 7.0) < 3.0 or _inside_at(at + way * 5.0) > 0.0 or _inside_at(before) > 0.0 or not _has_room(before, 8.0)):
 		return []
 	return [at, way]
 
@@ -407,15 +433,15 @@ func _inside_at(at: Vector2) -> float:
 
 
 func _clear(at: Vector2, inner: float, outer: float) -> void:
-	_stamp(at, outer, func(i: int, point: Vector2) -> void:
+	stamp(at, outer, func(i: int, point: Vector2) -> void:
 		woods[i] = minf(woods[i], smoothstep(inner, outer, point.distance_to(at))))
 
 
 func _add_groves() -> void:
 	for n in roundi(size * size / AREA_PER_GROVE / _players):
 		var radius := _random.randf_range(5.0, 9.0)
-		_place_in_slices(_players, func(at: Vector2) -> bool:
-			return (_is_inside(at, radius) and _shore_at(at) > radius * 0.5 and not _is_near_start(at, 30.0) and not _is_on_mountain(at, radius + 7.0)
+		place_in_slices(_players, func(at: Vector2) -> bool:
+			return (is_inside(at, radius) and shore_at(at) > radius * 0.5 and not is_near_start(at, 30.0) and not is_on_mountain(at, radius + 7.0) and _has_room(at, radius + 1.0)
 					and _road_at(at) == 0.0 and _distance_to(groves, at) > radius + 8.0
 					and _distance_to(ore, at) > radius + 3.0 and _distance_to(camps, at) > radius + 11.0
 					and _distance_to(tomes, at) > radius + 3.0 and _distance_to(digs, at) > radius + 13.0),
@@ -424,9 +450,9 @@ func _add_groves() -> void:
 
 ## Looks for a spot in the first slice that suits, then uses it in all of them. Where the
 ## map's corners get in the way, at least [param needed] of the copies must fit.
-func _place_in_slices(needed: int, suits: Callable, place: Callable) -> void:
-	for attempt in 120:
-		var spot := Vector2(_random.randf_range(-0.7, 0.7), _random.randf_range(-0.7, 0.7)) * size
+func place_in_slices(needed: int, suits: Callable, place: Callable, dice := _random, attempts := 120) -> void:
+	for attempt in attempts:
+		var spot := Vector2(dice.randf_range(-0.7, 0.7), dice.randf_range(-0.7, 0.7)) * size
 		var fitting := range(_players).filter(func(i: int) -> bool: return suits.call(spot.rotated(_slice() * i)))
 		if fitting.size() < needed and not (_players == 3 or _players > 4) or fitting.is_empty():
 			continue
@@ -435,10 +461,10 @@ func _place_in_slices(needed: int, suits: Callable, place: Callable) -> void:
 		return
 
 
-func _add_deposit(richness: float, at: Vector2) -> void:
+func add_deposit(richness: float, at: Vector2) -> void:
 	_cut_pass(at)
 	ore.append(Vector3(_even(at.x), richness, _even(at.y)))
-	_flatten(at, 6.0, 14.0)
+	flatten(at, 6.0, 14.0)
 	_clear(at, 9.0, 15.0)
 
 
@@ -460,21 +486,21 @@ func _cut_pass(at: Vector2) -> void:
 
 func _is_open_way(from: Vector2, to: Vector2) -> bool:
 	for i in 25:
-		if _is_on_mountain(from.lerp(to, i / 24.0), 8.0):
+		if is_on_mountain(from.lerp(to, i / 24.0), 8.0):
 			return false
 	return true
 
 
 func _is_dry(from: Vector2, to: Vector2) -> bool:
 	for i in 17:
-		if _shore_at(from.lerp(to, i / 16.0)) < 4.0:
+		if shore_at(from.lerp(to, i / 16.0)) < 4.0:
 			return false
 	return true
 
 
 func _add_grove(at: Vector2, radius: float) -> void:
 	groves.append(Vector3(at.x, radius, at.y))
-	_flatten(at, radius * 0.8, radius + 9.0)
+	flatten(at, radius * 0.8, radius + 9.0)
 
 
 func _shape_ground(map_seed: int) -> void:
@@ -494,6 +520,8 @@ func _shape_ground(map_seed: int) -> void:
 			else:
 				var bed := -RIVER_DEPTH * smoothstep(0.0, 5.0, -shore)
 				heights[i] = lerpf(bed, maxf(bed, FORD_LEVEL), _ford_strength[i])
+	if forms:
+		forms.shape(func(point: Vector2) -> float: return noise.get_noise_2d(point.x * 4.0, point.y * 4.0) * 0.35)
 	_raise_mountains(map_seed)
 
 
@@ -513,20 +541,20 @@ func _raise_mountains(map_seed: int) -> void:
 		rises[i] = height * (1.0 - REAL_SHARE)
 
 
-func _flatten(at: Vector2, inner: float, outer: float) -> void:
-	_stamp(at, outer, func(i: int, point: Vector2) -> void:
+func flatten(at: Vector2, inner: float, outer: float) -> void:
+	stamp(at, outer, func(i: int, point: Vector2) -> void:
 		_hilliness[i] = minf(_hilliness[i], smoothstep(inner, outer, point.distance_to(at))))
 
 
 ## Calls [param change] with the index and position of every ground point near [param center].
-func _stamp(center: Vector2, radius: float, change: Callable) -> void:
+func stamp(center: Vector2, radius: float, change: Callable) -> void:
 	var points := _points_in(Rect2(center, Vector2.ZERO).grow(radius))
 	for iz in range(points.position.y, points.end.y):
 		for ix in range(points.position.x, points.end.x):
 			change.call(iz * _row + ix, Vector2(ix, iz) * Terrain.SPACING - Vector2.ONE * size / 2.0)
 
 
-## Like [method _stamp] along a line, passing the distance to it.
+## Like [method stamp] along a line, passing the distance to it.
 func _stamp_line(from: Vector2, to: Vector2, radius: float, change: Callable) -> void:
 	# In short pieces, as a long diagonal line would have a huge box around it.
 	var pieces := maxi(ceili(from.distance_to(to) / 24.0), 1)
@@ -554,7 +582,7 @@ func _index_of(at: Vector2) -> int:
 	return cell.y * _row + cell.x
 
 
-func _shore_at(at: Vector2) -> float:
+func shore_at(at: Vector2) -> float:
 	return _shore[_index_of(at)]
 
 
@@ -570,11 +598,11 @@ func _hilliness_around(at: Vector2, radius: float) -> float:
 	return lowest
 
 
-func _is_inside(at: Vector2, margin: float) -> bool:
+func is_inside(at: Vector2, margin: float) -> bool:
 	return absf(at.x) < size / 2.0 - margin and absf(at.y) < size / 2.0 - margin
 
 
-func _is_near_start(at: Vector2, radius: float) -> bool:
+func is_near_start(at: Vector2, radius: float) -> bool:
 	return starts.any(func(s: Vector3) -> bool: return Vector2(s.x, s.z).distance_to(at) < radius)
 
 

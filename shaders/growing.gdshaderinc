@@ -12,10 +12,12 @@ uniform sampler2D paved : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D bare : filter_linear, repeat_disable, hint_default_black;
 // Where it has died.
 uniform sampler2D blighted : filter_linear, repeat_disable, hint_default_black;
+// Red: clay, where little grows. Green: the bed of a brook.
+uniform sampler2D clay : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform float water_level = -0.45;
-uniform float snow_from = 3.6;
+uniform float snow_from = 7.4;
 uniform vec2 eyes;
 // Seen between these distances.
 uniform float from = 0.0;
@@ -54,6 +56,8 @@ Spot spot_at(vec2 world) {
 			* (1.0 - smoothstep(0.1, 0.5, built))
 			* (1.0 - step(0.3, max(max(a.g, b.g), max(c.g, d.g))))
 			* (1.0 - 0.72 * smoothstep(0.3, 1.0, spot.dead));
+	vec2 bed = texture(clay, corner).rg;
+	spot.grass *= (1.0 - 0.94 * smoothstep(0.2, 0.7, bed.r)) * (1.0 - smoothstep(0.1, 0.5, bed.g));
 	return spot;
 }
 

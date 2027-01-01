@@ -273,13 +273,11 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 
 ## The storybook look, what is left
 
-Woods, plants, ground, sky from sunrise to twilight, castles, soldiers, their faces and their weapons are in the look of a storybook, low in detail and soft; see the
+Woods, plants, ground, sky from sunrise to twilight, castles, villages with their cobbled roads, plateaus, waterfalls and clay canyons, soldiers, their faces and their weapons are in the look of a storybook, low in detail and soft; see the
 [README](README.md#the-storybook-look). What is left, in this order:
 
-1. **Villages that belong together**: timbered houses, mills, wells, fences, lamp posts and winding cobbled roads that invite one to explore.
-2. **The land**: raised plateaus, waterfalls, and canyons of colourful clay.
-3. **Siege engines and wagons**, then horses, riders and animals, then small things.
-4. The buildings of the other peoples, one people at a time, and hands and icons to match.
+1. **Siege engines and wagons**, then horses, riders and animals, then small things.
+2. The buildings of the other peoples, camps, graveyards and ruins, one people at a time, and hands and icons to match.
 
 ## First person, what is left
 

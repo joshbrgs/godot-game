@@ -769,9 +769,9 @@ def watchtower(name, kind):
 				m.beam((-r, a * r, z + 2.0), (r, a * r, z + 2.0), 0.13, WOOD)
 				m.beam((a * r, -r, z + 2.0), (a * r, r, z + 2.0), 0.13, WOOD)
 		for s in (-0.22, 0.22):
-			m.beam((s, -1.15, 0), (s, -0.85, 5.2), 0.07, PLANK)
+			m.beam((s, -1.07, 0), (s, -0.83, 5.2), 0.07, PLANK)
 		for i in range(14):
-			m.beam((-0.22, -1.14 + 0.02 * i, 0.35 + 0.36 * i), (0.22, -1.14 + 0.02 * i, 0.35 + 0.36 * i), 0.05, PLANK, bevel=0)
+			m.beam((-0.22, -1.06 + 0.017 * i, 0.35 + 0.36 * i), (0.22, -1.06 + 0.017 * i, 0.35 + 0.36 * i), 0.05, PLANK, bevel=0)
 		z = 5.2
 		m.box((2.3, 2.3, 0.12), (0, 0, z + 0.05), PLANK, bevel=0.1)
 		for i, out in enumerate(SIDES):
@@ -785,14 +785,14 @@ def watchtower(name, kind):
 			for b in (-1, 1):
 				m.beam((a * 1.0, b * 1.0, z), (a * 0.95, b * 0.95, z + 1.95), 0.15, TIMBER, dye="wood")
 		cone(m, 0, 0, z + 1.9, 1.19, 1.6, PLUM, sides=8)
-		lantern(m, face((0, -0.95), (0, -1)), 0.8, z + 1.1, 0.8)
+		lantern(m, face((0, -0.84), (0, -1)), 0.8, z + 1.1, 0.8)
 	else:
 		tower(m, 0, 0, 0.0, 5.3, 0.95, 0, moss=0.25, crowned=True)
 		for a, h in ((0, 2.9), (120, 2.2), (240, 3.6)):
 			b = math.radians(a)
 			out = (math.sin(b), -math.cos(b))
 			window(m, face((out[0] * 0.98, out[1] * 0.98), out), 0, h, 0.34, 0.9)
-		door(m, face((0, -0.97), (0, -1)), 0, 0.0, 0.7, 1.55, RED, steps=0)
+		door(m, face((0, -1.1), (0, -1)), 0, 0.0, 0.7, 1.55, RED, steps=0)
 		for k in range(6):
 			a = TAU * (k + 0.5) / 6
 			m.beam((math.cos(a) * 0.85, math.sin(a) * 0.85, 5.3), (math.cos(a) * 0.85, math.sin(a) * 0.85, 6.7), 0.13, TIMBER, dye="wood")

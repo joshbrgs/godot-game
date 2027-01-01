@@ -252,3 +252,47 @@ func _travel() -> void:
 	game.commands.submit(BuildCommand.new(0, ids, &"keep", cell))
 	await _until(func() -> bool: return game.entities.units_of(0).size() == 2, 30.0)
 	_check(game.entities.units_of(0).size() == 2, "and a keep founded there uses up the wagons")
+
+
+func test_plateaus_falls_and_canyons() -> void:
+	for map_seed in 4:
+		var plan := MapPlan.new(512, 2, map_seed + 1)
+		for forms: Array in [plan.forms.canyons, plan.falls, plan.forms.plateaus]:
+			_check(forms.size() >= 2 and forms.size() % 2 == 0, "seed %d: some, and as many for everyone (%d)" % [map_seed + 1, forms.size()])
+	await _start_realm(512, 1, 3)
+	var plan := game.plan
+	var from := _beside(plan.starts[0])
+	for plateau in plan.forms.plateaus:
+		# Off the brook.
+		var side := plateau.at + Vector2.from_angle(plateau.falls_way + PI / 2.0) * plateau.radius * 0.45
+		var top := Vector3(side.x, 0, side.y)
+		_check(game.terrain.height_at(top.x, top.z) > LandForms.PLATEAU_HEIGHT - 1.0, "up there")
+		var path := game.navigation.find_path(from, top)
+		_check(path.size() > 0 and _flat_distance(path[-1], top) < 2.0, "ramps lead up")
+	for canyon in plan.forms.canyons:
+		var heart := Vector3(canyon.at.x, 0, canyon.at.y)
+		_check(Array(plan.ore).any(func(site: Vector3) -> bool: return _flat_distance(site, heart) < 3.0), "ore in its heart")
+		_check(game.terrain.ground_at(heart.x + 6.0, heart.z) == Terrain.Ground.CLAY, "on clay")
+		var path := game.navigation.find_path(from, heart)
+		_check(path.size() > 0 and _flat_distance(path[-1], heart) < 2.0, "which can be reached")
+		for mesa in canyon.mesas:
+			_check(game.terrain.is_mountain(Vector2i((Vector2(mesa.x, mesa.y) / Terrain.SPACING).floor())), "nobody gets up its walls")
+	for lip in plan.falls:
+		var ahead := lip * Vector3(0, 0, 6)
+		_check(game.terrain.is_water(ahead.x, ahead.z), "it falls into a pool")
+		var behind := lip * Vector3(0, 0, -4)
+		game.fog.explore(0, behind, 10.0)
+		game.fog.update_all()
+		_check(game.placement.check_cell(Vector2i((Vector2(behind.x, behind.z) / Terrain.SPACING).floor()), 0) == PlacementSystem.Result.WATER, "nobody builds in the brook")
+	_check(game.terrain.find_children("*", "Waterfall", true, false).size() == plan.falls.size(), "and can be seen")
+
+
+func test_saved_land_stays_as_it_was() -> void:
+	var before := MapPlan.new(256, 2, 9, false, false)
+	_check(before.forms == null and before.falls.is_empty() and Array(before.clay).max() == 0.0, "no plateaus where there were none")
+	var settings := MatchSettings.new()
+	_check(settings.land and settings.save_state().land, "new matches have them")
+	var old := settings.save_state()
+	old.erase("land")
+	settings.load_state(old)
+	_check(not settings.land, "matches saved before don't")

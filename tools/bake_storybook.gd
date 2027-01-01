@@ -14,6 +14,9 @@ const TO: Dictionary[String, String] = {
 const TEAM := 6
 const STONE := 10
 const WOOD := 11
+## What is measured is the worst that happens anywhere, which hardly shows: simpler ones may come sooner than that says.
+const EAGER := 0.25
+const LEAST := 300
 
 
 func _initialize() -> void:
@@ -63,5 +66,18 @@ static func bake(path: String) -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV2] = nothing
 	arrays[Mesh.ARRAY_INDEX] = found[Mesh.ARRAY_INDEX]
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _simpler(arrays))
 	return mesh
+
+
+## The same with fewer triangles, by how far off it may be, for when it is small on the screen.
+static func _simpler(arrays: Array) -> Dictionary:
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	importer.generate_lods(25.0, 60.0, [])
+	var found := {}
+	for i in importer.get_surface_lod_count(0):
+		var indices := importer.get_surface_lod_indices(0, i)
+		if indices.size() >= LEAST * 3:
+			found[importer.get_surface_lod_size(0, i) * EAGER] = indices
+	return found

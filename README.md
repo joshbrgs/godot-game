@@ -1107,6 +1107,12 @@ keep come from `art/blender/storybook_castle.py`, block by block and tile by til
 part keeps the measures of the one it replaced, so walls are manned, climbed and joined as before. `gates.py`, the keep in `town_buildings.py` and the
 wall fittings in `siege.py` are how these looked before.
 
+**The villages** belong together in the same way: crooked timbered houses and their rows, hall, tavern, market, mill, smithy, barracks, archery range, stable,
+lodge, lumber yard, mine, shrine, watchtower and boathouse, and the well, lamps, fences, gardens, signposts, barrels and crates between them all come from
+`art/blender/storybook_village.py`, out of the same few pieces (`storey`, `gable`, `door`, `pane`, `chimney`), and are baked the same way. Roads that are built are cobbles:
+`terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The other peoples keep their own buildings for now.
+`house.py`, `town_buildings.py` and `outbuildings.py` are how the plain ones looked before.
+
 Some other models are made in Blender as well, at full size: the Siege Ram and Catapult; the caravan, siege ladder, siege tower,
 steam cannon, mantlet, trebuchet, cauldron of boiling oil, and the wall fittings (arrow, crossbow and ballista towers, the
 wall catapult's mangonel and the archer posts' hoardings, with their rows), from `art/blender/siege.py`; the Siege Works,
@@ -1136,6 +1142,11 @@ laid over each other so that stones stick out of the grass first. Their pictures
 run it, and import again:
 
     godot --headless --path . -s res://tools/build_textures.gd
+
+**Plateaus, waterfalls and canyons** come from `maps/land_forms.gd`, the same for every player. Two ramps lead up to each plateau, where there is room to build
+or to fight from above; on some a brook rises, runs to the edge and falls into a pool (`systems/waterfall.gd`). In the canyons, passages between mesas and needles of
+layered clay lead to a rich vein of ore. The mesas are low from above and tower over one in person, as mountains do. The smallest maps have no room for
+most of this, and matches saved before there was any keep the land they had (`MatchSettings.land`).
 
 Then photographs go over most of them: grass, earth, cliffs, snow, sand, cobbles and dead leaves, and wood, stone,
 thatch, shingles, plaster, canvas, leather, cloth and bark. They are from [Poly Haven](https://polyhaven.com), whose
