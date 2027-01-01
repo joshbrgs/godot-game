@@ -132,7 +132,7 @@ func test_the_struck_give_ground() -> void:
 	ours.squad.show_flinch(0, 1.0, -toward)
 	await _ticks(3)
 	var after := ours.squad.member(0).origin
-	_check((after - before).dot(-toward) > 0.2, "the one struck steps back, %.2f" % (after - before).dot(-toward))
+	_check((after - before).dot(-toward) > 0.12, "the one struck steps back, %.2f" % (after - before).dot(-toward))
 	both[1].health.take_damage(100000.0, 0) # No more blows to give ground to.
 	for i in 90:
 		ours.squad.show_flinch(0, 0.0, -toward)

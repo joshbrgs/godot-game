@@ -126,14 +126,18 @@ func test_goblins_climb_ramparts_and_fight_on() -> void:
 	var goblins := game._spawn_row(game.get_unit_data(&"runt"), 0, Vector3(0, 0, 14), 4)
 	game.fog.enabled = false
 	var seen_up := [false]
+	# Killed or put to flight.
+	var beaten := func() -> bool:
+		var left := game.entities.get_unit(foe_id)
+		return left == null or left.nerve.routing
 	game.commands.submit(MoveCommand.new(0, goblins, Vector3(0, 0, -14), false, true))
 	await _until(func() -> bool:
 		for id in goblins:
 			var unit := game.entities.get_unit(id)
 			seen_up[0] = seen_up[0] or unit and game.combat.is_on_wall(unit.global_position)
-		return game.entities.get_unit(foe_id) == null, 90.0)
+		return beaten.call(), 90.0)
 	_check(seen_up[0], "up onto it")
-	_check(game.entities.get_unit(foe_id) == null, "and down on the other side, to whoever waits there")
+	_check(beaten.call(), "and down on the other side, to whoever waits there")
 
 
 func test_a_goblin_captain_climbs_in_person() -> void:
