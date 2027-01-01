@@ -23,6 +23,10 @@ const RIVER_DEPTH := 3.0
 const FORD_LEVEL := -0.75
 const BANK := 14.0
 const START_CLEARING := 26.0
+## A bay of the sea, from its middle to the water's edge, how far that is from the keep, and half the way in from the sea.
+const BAY_RADIUS := 19.0
+const BAY_FROM_HOME := 45.0
+const INLET_HALF_WIDTH := 8.5
 const SITE_SPACING := 22.0
 ## Square metres of map for each resource site, grove and lake.
 const AREA_PER_SITE := 3600.0
@@ -51,6 +55,8 @@ var land_size: int
 ## Without fords: everyone has an isle of their own, and needs boats or bridges to get off it.
 var isles: bool
 var starts: Array[Vector3] = []
+## The middle of the bay next to it, for those players who have one.
+var bays: Dictionary[int, Vector3] = {}
 ## Ore in the ground. x and z are the middle, y is how much, up to 1.
 var ore := PackedVector3Array()
 ## Neutral camps. x and z are the middle, y is the level from 1 to 3.
@@ -115,7 +121,7 @@ var _shapes := PackedInt32Array()
 var _turns := PackedFloat32Array()
 
 
-func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := true, edge := true) -> void:
+func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := true, edge := true, with_bays := PackedInt32Array()) -> void:
 	land_size = p_size
 	size = p_size + (Coast.margin_of(p_size) * 2 if edge else 0)
 	isles = p_isles
@@ -139,6 +145,8 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := t
 		_clear(at, START_CLEARING, START_CLEARING + 16.0)
 	_add_centre_lake(first)
 	_add_rivers(first + _slice() / 2)
+	for player_id in with_bays:
+		_add_bay(player_id)
 	_add_lakes()
 	if land:
 		forms = LandForms.new(self, map_seed)
@@ -245,6 +253,28 @@ func _add_road(from: Vector2, to: Vector2) -> void:
 	_stamp_line(from, to, 14.0, func(i: int, distance: float) -> void:
 		roads[i] = maxf(roads[i], smoothstep(3.5, 1.5, distance))
 		_hilliness[i] = minf(_hilliness[i], smoothstep(5.0, 14.0, distance)))
+
+
+## An inlet that winds from the sea to right beside where somebody begins. What comes later finds places around it.
+func _add_bay(player_id: int) -> void:
+	var home := Vector2(starts[player_id].x, starts[player_id].z)
+	var out := home.normalized()
+	var bay := home + out * BAY_FROM_HOME
+	bays[player_id] = Vector3(bay.x, 0, bay.y)
+	var turn := out.angle()
+	stamp(bay, BAY_RADIUS * 1.25 + BANK, func(i: int, at: Vector2) -> void:
+		var offset := at - bay
+		_shore[i] = minf(_shore[i], offset.length() - BAY_RADIUS * (1.0 + 0.16 * cos((offset.angle() - turn) * 2.0 + PI))))
+	# As far as the corner of the map, if need be.
+	var before := bay
+	for step in range(1, int(size / 8.0)):
+		var along := step * 8.0
+		var at := bay + out * along + out.orthogonal() * sin(along * 0.045) * 9.0
+		if not Rect2(-size / 2.0, -size / 2.0, size, size).has_point(before):
+			break
+		_stamp_line(before, at, INLET_HALF_WIDTH + BANK, func(i: int, distance: float) -> void:
+			_shore[i] = minf(_shore[i], distance - INLET_HALF_WIDTH))
+		before = at
 
 
 ## The same small lakes in every slice.

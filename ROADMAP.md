@@ -89,7 +89,9 @@ the [Elves](README.md#elves) do, and so do the [Dwarves](README.md#dwarves), the
 For the Empire, still missing: barracks, stables and markets in a style of their own, tournaments that make knights of soldiers, and tax rates to set that
 people may resent.
 
-For the Vikingr, still missing: raids from the water by the computer on maps with fords, see [below](#boats-what-is-left), and other buildings than homes and keeps in their style.
+For the Vikingr, still missing: raids from the water by the computer on maps with fords, see [below](#boats-what-is-left).
+
+**The Orcs and the Goblins rest** until the others are as they should be. What is noted for them here waits as well.
 
 For the Dwarves, still missing:
 
@@ -99,7 +101,7 @@ For the Dwarves, still missing:
 
 For the Orcs and the Elves, still missing:
 
-- Barracks, markets and the like that look like theirs. So far that is only keeps and homes; the rest has its colours.
+- Barracks, markets and the like for the Orcs that look like theirs. So far that is only keeps and homes; the rest has its colours.
 - A smithy for the Orcs that looks the part, and weapons that nobody else can make.
 - Elves by computer who ambush from the woods, rather than only laying traps there.
 - A great hall inside the Elder Tree that looks like the inside of a tree.
@@ -265,7 +267,7 @@ detail for first person.
 Names are our own, so nothing here borrows from The Elder Scrolls. Each has one kind of unit it is
 best at, and at least two units nobody else has.
 
-All six are in the game; see the [README](README.md#factions). Still missing:
+All six are in the game, two of them resting; see the [README](README.md#factions). Still missing:
 
 - **Workers, archers and other shared units** that look like their own people. For now even the orcs have human farmhands.
 - Barracks, walls and other buildings of their own shape rather than just their own colours.
@@ -276,9 +278,9 @@ All six are in the game; see the [README](README.md#factions). Still missing:
 | Elves | Archers | Glade Warden, Stag Rider |
 | Dwarves | Siege, walls | Hammerguard, Steam Cannon |
 | Empire | Gold, heavy infantry and knights | Legionary, Knight, Battlemage |
-| Vikingr | Raids, boats | Berserker, Shieldmaiden |
-| Goblins | Cheap swarms | Runts, Sapper, Wolf Rider |
-| Orcs | Melee | Ravager, War Troll |
+| Vikingr | Raids, boats | Berserker, Shieldmaiden, Witch, Bombardier |
+| Goblins (resting) | Cheap swarms | Runts, Sapper, Wolf Rider |
+| Orcs (resting) | Melee | Ravager, War Troll |
 
 ## Lords of the keep, what is left
 

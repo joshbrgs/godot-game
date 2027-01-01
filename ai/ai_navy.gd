@@ -86,6 +86,8 @@ func wanted(building: Building) -> UnitData:
 func need_for_boathouse() -> float:
 	if not _ai.game.water.exists() or _ai.time < _place_after or _ai.buildings().any(func(b: Building) -> bool: return b.data.is_shore):
 		return 0.0
+	if _ai.game.faction_of(_ai.player_id) and _ai.game.faction_of(_ai.player_id).by_the_water:
+		return 0.76
 	return 0.64 if _ai.game.water.is_split() else 0.54
 
 

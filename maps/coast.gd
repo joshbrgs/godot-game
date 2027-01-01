@@ -58,6 +58,8 @@ func beyond(at: Vector2) -> float:
 func mountains_at(at: Vector2) -> float:
 	# A stretch is centred on the land of each player, so that the rivers between them reach the sea.
 	var players := _plan.starts.size()
+	if _plan.bays.has(posmod(roundi((at.angle() - _first) / TAU * players), players)):
+		return 0.0 # Their way out to sea.
 	var turn := (at.angle() - _first) / TAU * _parts + (0.5 if _parts / players % 2 == 0 else 0.0)
 	return smoothstep(_reach, _reach * 0.55, absf(turn - roundf(turn))) if _reach > 0.0 else 0.0
 

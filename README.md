@@ -439,15 +439,16 @@ head for the nearest homes. They get stronger with each night and leave at dawn 
 ## Factions
 
 Choose yours under New match; opponents get different ones as long as there are any left.
+The Orcs and the Goblins rest for now (`MatchSettings.RESTING`): nobody can choose or meet them as a people, but matches saved with them go on.
 
 | Faction | Own units | Good at | Pays for it with | Own upgrade |
 |---|---|---|---|---|
 | The Empire | Legionary for Ironguard, Knight for Rider, Battlemage for Stormcaller | Taxes, markets +20%, taverns +10%, stables train 25% faster, heavy infantry +10% health; see below | Barracks and archery ranges train 15% slower, wood 10% slower | Arcane Wards: Battlemages learn the Ward. Knightly Orders: Knights learn to Ride Them Down |
-| The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Witch for Mender, Longship for Ferry | Army 8% faster, more loot, better boats, axes; see below | Archers -15% damage, walls and watchtowers -12% health | Bear Shirts: Berserkers learn to Rage. Ravens' Doom: Witches learn a second curse |
+| The Vikingr | Shieldmaiden for Swordsman, Berserker for Ironguard, Witch for Mender, Longship for Ferry, Bombardier for Siege Ram | Start by the water, army 8% faster, more loot, better boats, axes; see below | Archers -15% damage, walls and watchtowers -12% health | Bear Shirts: Berserkers learn to Rage. Ravens' Doom: Witches learn a second curse. Storm Kegs: Bombardiers hit harder and run faster |
 | The Elves | Glade Warden for Archer, Stag Rider for Rider | Archers +12% damage and +8% reach, 15% less from magic; see below | Buildings -15% health, Swordsmen and Ironguards -8% | Silverwood Bows: Glade Wardens reach further and hit harder |
 | The Dwarves | Hammerguard for Ironguard, Steam Cannon for Catapult | Walls +35% health, siege engines +20% health and damage, ore 30% faster, mines +25%; see below | Army 8% slower, wood 15% slower, Riders -12% health | Black Powder: Steam Cannons and rams hit harder |
-| The Orcs | Ravager for Ironguard, War Troll for Siege Ram | 12% less from blades and arrows, whoever fights up close +8% damage, the best smiths; see below | 10% more from magic, markets -15%, armies train 10% slower | Blood Oath: Ravagers learn the Blood Oath |
-| The Goblins | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks, archery ranges and stables train 35% faster, and most of it is cheap; see below | Buildings -12% health, homes -45% | Bigger Kegs: Sappers hit harder and run faster |
+| The Orcs (resting) | Ravager for Ironguard, War Troll for Siege Ram | 12% less from blades and arrows, whoever fights up close +8% damage, the best smiths; see below | 10% more from magic, markets -15%, armies train 10% slower | Blood Oath: Ravagers learn the Blood Oath |
+| The Goblins (resting) | Runts for Swordsman, Wolf Rider for Rider, Sapper for Siege Ram | Barracks, archery ranges and stables train 35% faster, and most of it is cheap; see below | Buildings -12% health, homes -45% | Bigger Kegs: Sappers hit harder and run faster |
 
 A faction is a `Faction` resource in `data/factions`, listed in `MatchSettings.FACTIONS`. It holds what it trains
 instead of standard units, its effects, models, colours and names. A unit's `stands_for` names the
@@ -467,6 +468,9 @@ standard unit it counts as, so upgrades and abilities for that one work for it t
 
 ### Vikingr
 
+- **A village by the water** (`by_the_water`). They begin beside a bay that a broad inlet joins to the sea (`MapPlan.bays`), with a boathouse on it and a fishing boat already
+  out. No mountains stand in the way there. By computer, they build more boathouses, and sooner.
+- **Bombardiers** carry kegs of powder to walls and buildings, and go up with them. They take the place of the Siege Ram, and **Storm Kegs** make them worse.
 - **Witches** (`UnitData.knows`, `Hex`) heal like Menders, a little less, and lay curses with G or the button, on everyone hostile within 4 m of a spot up to 12 m away.
   **Winter's Grip** they know from the start: for 9 seconds, half speed, and strikes a third slower. **Ravens' Doom** is learned at the Shrine: for 12 seconds every blow
   hurts 25% more, wounds don't heal, and they waste away, though never to the last. Shards circle whoever is cursed. Armour against magic makes a curse
@@ -491,6 +495,8 @@ standard unit it counts as, so upgrades and abilities for that one work for it t
 
 ### Orcs
 
+They rest for now.
+
 - **Thick skin.** Blades and arrows hurt them 12% less, on top of any armour. Only magic gets through it.
 - **Born smiths** (`smithcraft`). Whatever a smithy can learn does half as much again for them: +22% instead of +15% from Sharpened Steel, +30% instead of
   +20% from Runeforged Arms. Armour and shields come one tier of the smithy earlier, and a quarter cheaper. Computer players build and improve a smithy
@@ -501,9 +507,9 @@ standard unit it counts as, so upgrades and abilities for that one work for it t
 ### Elves
 
 - **An Elder Tree** (`grows_woods`, `keep_name`) grows where they found a keep, and the keep is inside of it. Over the next three minutes the woods close in
-  around the town, at the edge of what the keep reaches, and leave roads, buildings and fields alone. Trees that are cut come back, slowly
-  (`ElderGroves`). Their homes are of ivory stone, with
-  turquoise roofs, and their first watchtower is a platform in a living tree.
+  around the town, and come up between its houses as well. They leave roads, buildings and fields alone, and make way for whatever is built. Trees that are cut come back, slowly
+  (`ElderGroves`). Their homes are of ivory stone and living
+  trunks, under roofs of turquoise and fern with crowns of leaves above them, and their first watchtower is a platform in a living tree.
 - **Wounds close by themselves** (`mends_alone`), away from keeps, campfires and menders: 8 seconds after the last blow, at half the pace of resting near a
   keep, and just as fast among trees. The fallen stay dead.
 - **At home in the woods** (`woodcraft`). When they sneak, others have to come 40% closer to see them, and they lose less speed. Their traps take 8 wood instead
@@ -511,7 +517,7 @@ standard unit it counts as, so upgrades and abilities for that one work for it t
 
 ### Goblins
 
-They live by rules of their own, each a switch in `Faction` that any other people could have too:
+They rest for now. They live by rules of their own, each a switch in `Faction` that any other people could have too:
 
 - **Meat only** (`eats_meat`). They build no mills, and have no use for one they take. Hunting lodges bring in twice as much, and whoever of others
   falls within 16 m of them is a meal: 12 food for each head of population. Bodies of rank are eaten after 35 quiet seconds, and then there is nobody left to
@@ -1124,7 +1130,7 @@ part keeps the measures of the one it replaced, so walls are manned, climbed and
 **The villages** belong together in the same way: crooked timbered houses and their rows, hall, tavern, market, mill, smithy, barracks, archery range, stable,
 lodge, lumber yard, mine, shrine, watchtower and boathouse, and the well, lamps, fences, gardens, signposts, barrels and crates between them all come from
 `art/blender/storybook_village.py`, out of the same few pieces (`storey`, `gable`, `door`, `pane`, `chimney`), and are baked the same way. Roads that are built are cobbles:
-`terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The elves have buildings of their own in this look; the other peoples keep their older ones for now.
+`terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The elves and the Vikingr have buildings of their own in this look; the other peoples keep their older ones for now.
 
 Some other models are made in Blender as well, at full size: the siege engines, the caravan, the cauldron of boiling oil, and the wall's ballista and mangonel, from
 `art/blender/siege.py`; the Siege Works, from `siege_works.py`; the traps (the pit, the line and the hanging log), from `traps.py`; an outlaw's camp, from
@@ -1167,7 +1173,7 @@ They are only seen with "Ground and walls" set to Photographed: painted ones sui
 ### The storybook look
 
 How the whole game is meant to look: low poly, but round and soft, sweet and a little dark. Woods, plants, ground, sky,
-water and mountains have it in matches, and so have people, castles, villages and the towns of the elves; animals and the buildings of the other peoples follow. A scene to judge it by:
+water and mountains have it in matches, and so have people, castles, villages and the towns of the elves and the Vikingr; animals and the buildings of the other peoples follow. A scene to judge it by:
 
 **The sky has its own colours for every hour** (`systems/sky_colors.gd`): rose and violet before sunrise, gold in the morning, blue by day, orange as the
 sun goes down where it can be seen to, and violet twilight until the stars and northern lights come out. The sun crosses the sky from one side to the
@@ -1180,7 +1186,8 @@ Left and right (LB and RB) go from view to view, up and down (Y) from night to d
 - `art/blender/storybook.py` makes the trees, stones, plants, cottage, camp, mountains and castle, and
   `storybook_people.py` the people and what they carry, on the mannequin's skeleton, so that every animation of the game
   fits them. `storybook_castle.py` and `storybook_village.py` make the buildings, and `storybook_elves.py` those of the elves: ivory
-  stone, roofs of turquoise scales that sweep up at the eaves, and golden ridges that end in curls. All use `storybook_kit.py`, which rounds things, cuts them into facets and paints colours and shade on.
+  stone, roofs of turquoise scales that sweep up at the eaves, and golden ridges that end in curls, grown together with living trees. `storybook_vikingr.py` makes those of the Vikingr: dark staves,
+  roofs of thatch, turf and shingles, dragon heads, shields, drying fish and jetties. All use `storybook_kit.py`, which rounds things, cuts them into facets and paints colours and shade on.
 - They need Blender (`blender -b --python art/blender/storybook.py -- . oak cottage`) or its Python module
   (`pip install bpy`, then `python3 art/blender/storybook.py -- . oak cottage`). Without names they make everything.
 - `shaders/storybook.gdshader` is the paint for all of it, with one more each for the sky and the water.
@@ -1247,7 +1254,7 @@ Add `-- test_name` to run just some of them.
 - [x] Generated maps with rivers and lakes, minimap, menus
 - [x] Squads with experience and ranks
 - [x] Saving and loading
-- [x] Six factions: the Empire, the Vikingr, the Elves, the Dwarves, the Orcs and the Goblins
+- [x] Four factions: the Empire, the Vikingr, the Elves and the Dwarves, with the Orcs and the Goblins resting
 - [x] Spells from ancient tomes, and skills that grow with practice
 - [x] A start on the road, and caravans that found keeps and villages
 - [x] Tired soldiers, camps, and sleeping until morning
@@ -1275,6 +1282,7 @@ Add `-- test_name` to run just some of them.
 - [x] Armour and shields, from the smithy and from digs
 - [x] The fallen, cemeteries and effigies
 - [x] An Empire with taxes, a full treasury, and knights whose charge tramples
+- [x] Vikingr that begin in a village by the water, with bombardiers
 - [x] Vikingr with witches who curse, landings from the sea, more loot and axes that split shields
 - [x] Dwarves who find gold in the rock, blow up walls and bury kegs of powder, with keeps like mountains
 - [x] Orcs with thick skin, great smiths and huts; Elves whose keeps are Elder Trees in woods that close in, who heal alone and are masters of traps

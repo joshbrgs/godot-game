@@ -117,8 +117,9 @@ func test_route_changes_only_where_the_map_does() -> void:
 		_check(not hit, "goes around")
 
 
-func _start_realm(size: int, opponents: int, map_seed: int) -> void:
+func _start_realm(size: int, opponents: int, map_seed: int, faction := MatchSettings.FACTIONS[0]) -> void:
 	var settings := MatchSettings.new()
+	settings.faction = faction
 	settings.size = size
 	settings.opponents = opponents
 	settings.map_seed = map_seed
@@ -318,6 +319,29 @@ func test_the_world_ends_in_sea_and_mountains() -> void:
 		for place in plan.starts + Array(plan.ore) + Array(plan.camps):
 			_check(plan.beach[(roundi((place.z + plan.size / 2.0) / Terrain.SPACING)) * row + roundi((place.x + plan.size / 2.0) / Terrain.SPACING)] < 0.5, "nobody lives on the beach")
 	_check(kinds.has("sea") and kinds.has("range"), "there is both")
+
+
+## Vikingr begin at a bay that leads to the sea, with a boathouse and a boat, whatever the map is like.
+func test_vikingr_begin_by_the_water() -> void:
+	for setup: Vector3i in [Vector3i(256, 1, 1), Vector3i(256, 3, 3), Vector3i(512, 2, 5), Vector3i(512, 5, 8)]:
+		MatchSettings.settled = false
+		await _start_realm(setup.x, setup.y, setup.z, &"vikingr")
+		MatchSettings.settled = true
+		var plan := game.plan
+		var start := plan.starts[0]
+		_check(0 in plan.bays and range(plan.starts.size()).all(func(i: int) -> bool: return plan.bays.has(i) == game.faction_of(i).by_the_water), "%s: a bay for them and nobody else" % setup)
+		_check(plan.shore_at(Vector2(start.x, start.z)) > 20.0 and game.water.body_at(plan.bays[0]) == game.water.main_body(), "%s: room for a town, and a way to sea" % setup)
+		var out := plan.bays[0].normalized() * (plan.land_size * 0.5)
+		_check(game.water.body_at(game.water.closest(out)) == game.water.main_body(), "%s: all the way" % setup)
+		var houses := game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == 0 and b.data.is_shore and b.is_complete())
+		_check(houses.size() == 1 and houses[0].distance_to(start) < 40.0, "%s: a boathouse close by" % setup)
+		var boats := game.entities.units_of(0).filter(func(u: Unit) -> bool: return u.data.fish_rate > 0.0)
+		await _ticks(5)
+		_check(boats.size() == 1 and not boats[0].is_idle(), "%s: and somebody out fishing" % setup)
+		var around := MatchSettings.new()
+		around.load_state(MatchSettings.current.save_state())
+		_check(around.bays == MatchSettings.current.bays, "the same map after loading")
+		await end_match()
 
 
 ## A match from before there was a coast keeps the map that it was played on.

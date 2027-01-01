@@ -16,8 +16,10 @@ const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 10
 const MAX_OPPONENTS := 5
 ## Files in data/factions, in the order of the menu.
 const FACTIONS: Array[StringName] = [
-	&"empire", &"vikingr", &"elves", &"dwarves", &"orcs", &"goblins",
+	&"empire", &"vikingr", &"elves", &"dwarves",
 ]
+## Not to be met for now, but all that they are is still in data/factions, and matches saved with them go on.
+const RESTING: Array[StringName] = [&"orcs", &"goblins"]
 
 ## Used by the next match that starts.
 static var current := MatchSettings.new()
@@ -36,6 +38,8 @@ var isles := false
 var land := true
 ## With beaches, sea and mountains around the land, rather than just an edge. The same goes for these.
 var coast := true
+## Players whose land has an inlet of the sea up to where they begin; see [member Faction.by_the_water].
+var bays: PackedInt32Array = []
 var nights := NightRaids.Danger.NORMAL
 var curses := CurseSystem.Spread.RARE
 ## The player's own.
@@ -43,7 +47,7 @@ var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, curses = curses}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, bays = bays, curses = curses}
 
 
 func load_state(state: Dictionary) -> void:
@@ -55,8 +59,18 @@ func load_state(state: Dictionary) -> void:
 	isles = state.get("isles", false)
 	land = state.get("land", false)
 	coast = state.get("coast", false)
+	bays = state.get("bays", PackedInt32Array())
 	curses = state.get("curses", CurseSystem.Spread.RARE)
 	faction = state.get("faction", FACTIONS[0])
+
+
+## Draws who everyone is, for a new match, and gives a bay to those who live by the water.
+func find_bays() -> void:
+	bays.clear()
+	var drawn := draw_factions(opponents + 1)
+	for i in drawn.size():
+		if coast and load_faction(drawn[i]).by_the_water:
+			bays.append(i)
 
 
 ## Who everyone is. Opponents are of other factions as long as there are any left; which ones depends on the map.

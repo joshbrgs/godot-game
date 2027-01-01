@@ -110,7 +110,7 @@ var vista: Vista
 
 
 func _ready() -> void:
-	for id in MatchSettings.FACTIONS:
+	for id in MatchSettings.FACTIONS + MatchSettings.RESTING:
 		factions.append(MatchSettings.load_faction(id))
 	if MatchSave.pending:
 		rebel_seats = MatchSave.pending.get("rebel_seats", 0)

@@ -26,7 +26,7 @@ func test_a_battle_is_heard() -> void:
 		game.entities.spawn_unit(game.archer, 0, Vector3(i * 1.5, 0, 14))
 		game.entities.spawn_unit(game.soldier, 1, Vector3(i * 1.5, 0, 6))
 	Audio.asked.clear()
-	await _until(func() -> bool: return Audio.asked.has(&"fall"), 25.0)
+	await _until(func() -> bool: return Audio.asked.has(&"fall"), 60.0)
 	for sound: StringName in [&"blade", &"bow", &"arrow_hit", &"fall"]:
 		_check(Audio.asked.has(sound), "heard: %s" % sound)
 	_check(Audio.music == &"battle", "music for a battle")

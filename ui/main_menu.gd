@@ -90,6 +90,9 @@ func _refresh() -> void:
 	_difficulty.select(_settings.difficulty)
 	_nights.select(_settings.nights)
 	_curses.select(_settings.curses)
+	# A people that rests may still be in settings kept from before.
+	if _settings.faction not in MatchSettings.FACTIONS:
+		_settings.faction = MatchSettings.FACTIONS[0]
 	_faction.select(MatchSettings.FACTIONS.find(_settings.faction))
 	%FactionText.text = MatchSettings.load_faction(_settings.faction).description
 	_seed.choices = PackedStringArray([str(_settings.map_seed)])

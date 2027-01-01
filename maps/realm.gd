@@ -15,7 +15,9 @@ var _goals: Dictionary[int, Vector3] = {}
 
 func _ready() -> void:
 	var settings := MatchSettings.current
-	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast)
+	if not MatchSave.pending:
+		settings.find_bays()
+	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast, settings.bays)
 	player_count = plan.starts.size()
 	rebel_seats = REBEL_SEATS
 	($EconomySystem as EconomySystem).deposits = plan.ore
@@ -34,6 +36,8 @@ func _ready() -> void:
 	for player_id in founder_count():
 		var keep := plan.starts[player_id]
 		_start_journey(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
+	for player_id in settings.bays:
+		_start_harbour(player_id)
 	for i in plan.camps.size():
 		_place_camp(camps[plan.camp_kinds[i]], plan.camps[i] * Vector3(1, 0, 1), int(plan.camps[i].y))
 	for i in plan.tomes.size():
@@ -46,6 +50,27 @@ func _ready() -> void:
 	fog.update_all()
 	if MatchSettings.opening and not MatchSettings.settled:
 		($HUD as HUD).show_opening()
+
+
+## A boathouse at the bay of those who live by the water, and somebody out fishing.
+func _start_harbour(player_id: int) -> void:
+	var bay := plan.bays[player_id]
+	var start := plan.starts[player_id]
+	fog.explore(player_id, bay, MapPlan.BAY_RADIUS + 12.0)
+	fog.update_all()
+	var data := get_building_data(&"boathouse")
+	var inland := ((start - bay) * Vector3(1, 0, 1)).normalized()
+	for turned: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]:
+		for away in range(4, 34):
+			var at := bay + inland.rotated(Vector3.UP, turned) * away
+			if placement.check(data, placement.cells_at(data, at, 0).position, 0, player_id) != PlacementSystem.Result.OK:
+				continue
+			_place_finished(data.id, player_id, at)
+			var skiff := entities.spawn_unit(get_unit_data(&"fishing_boat"), player_id, water.closest(bay, water.main_body()))
+			var shoal := water.shoal_near(bay, INF, water.main_body())
+			if shoal != WaterSystem.NOWHERE:
+				commands.submit(FishCommand.new(player_id, PackedInt32Array([skiff.entity_id]), shoal))
+			return
 
 
 ## Puts the player's people some way back on the road, for [Opening]. Returns the wagon in the middle, or null if there is

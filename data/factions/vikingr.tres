@@ -65,6 +65,93 @@
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_boathouse_1.res" id="of_boathouse_1"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/boathouse_2.res" id="ob_boathouse_2"]
 [ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_boathouse_2.res" id="of_boathouse_2"]
+[ext_resource type="Resource" path="res://data/units/bombardier.tres" id="u4"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archery_range_1.res" id="wma_archery_range_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_archery_range_1.res" id="wmb_archery_range_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archery_range_2.res" id="wma_archery_range_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_archery_range_2.res" id="wmb_archery_range_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/archery_range_3.res" id="wma_archery_range_3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_archery_range_3.res" id="wmb_archery_range_3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_1.res" id="wma_barracks_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_barracks_1.res" id="wmb_barracks_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/barracks_2.res" id="wma_barracks_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_barracks_2.res" id="wmb_barracks_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/market_1.res" id="wma_market_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_market_1.res" id="wmb_market_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/market_2.res" id="wma_market_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_market_2.res" id="wmb_market_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mill_1.res" id="wma_mill_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_mill_1.res" id="wmb_mill_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/mill_2.res" id="wma_mill_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_mill_2.res" id="wmb_mill_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/smithy_1.res" id="wma_smithy_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_smithy_1.res" id="wmb_smithy_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/smithy_2.res" id="wma_smithy_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_smithy_2.res" id="wmb_smithy_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/smithy_3.res" id="wma_smithy_3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_smithy_3.res" id="wmb_smithy_3"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/stable_1.res" id="wma_stable_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_stable_1.res" id="wmb_stable_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/tavern_1.res" id="wma_tavern_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_tavern_1.res" id="wmb_tavern_1"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/tavern_2.res" id="wma_tavern_2"]
+[ext_resource type="ArrayMesh" path="res://art/models/buildings/vikingr_tavern_2.res" id="wmb_tavern_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/boathouse_1.png" id="wia_boathouse_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_boathouse_1.png" id="wib_boathouse_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/boathouse_2.png" id="wia_boathouse_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_boathouse_2.png" id="wib_boathouse_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/camp_1.png" id="wia_camp_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_camp_1.png" id="wib_camp_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/lodge_1.png" id="wia_lodge_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_lodge_1.png" id="wib_lodge_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/lumber_yard_1.png" id="wia_lumber_yard_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_lumber_yard_1.png" id="wib_lumber_yard_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mine_1.png" id="wia_mine_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_mine_1.png" id="wib_mine_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mine_2.png" id="wia_mine_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_mine_2.png" id="wib_mine_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/shrine_1.png" id="wia_shrine_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_shrine_1.png" id="wib_shrine_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/shrine_2.png" id="wia_shrine_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_shrine_2.png" id="wib_shrine_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/village_1.png" id="wia_village_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_village_1.png" id="wib_village_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/village_2.png" id="wia_village_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_village_2.png" id="wib_village_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/watchtower_1.png" id="wia_watchtower_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_watchtower_1.png" id="wib_watchtower_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/watchtower_2.png" id="wia_watchtower_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_watchtower_2.png" id="wib_watchtower_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archery_range_1.png" id="wia_archery_range_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_archery_range_1.png" id="wib_archery_range_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archery_range_2.png" id="wia_archery_range_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_archery_range_2.png" id="wib_archery_range_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/archery_range_3.png" id="wia_archery_range_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_archery_range_3.png" id="wib_archery_range_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_1.png" id="wia_barracks_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_barracks_1.png" id="wib_barracks_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/barracks_2.png" id="wia_barracks_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_barracks_2.png" id="wib_barracks_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/market_1.png" id="wia_market_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_market_1.png" id="wib_market_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/market_2.png" id="wia_market_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_market_2.png" id="wib_market_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mill_1.png" id="wia_mill_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_mill_1.png" id="wib_mill_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/mill_2.png" id="wia_mill_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_mill_2.png" id="wib_mill_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/smithy_1.png" id="wia_smithy_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_smithy_1.png" id="wib_smithy_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/smithy_2.png" id="wia_smithy_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_smithy_2.png" id="wib_smithy_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/smithy_3.png" id="wia_smithy_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_smithy_3.png" id="wib_smithy_3"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/stable_1.png" id="wia_stable_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_stable_1.png" id="wib_stable_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/tavern_1.png" id="wia_tavern_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_tavern_1.png" id="wib_tavern_1"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/tavern_2.png" id="wia_tavern_2"]
+[ext_resource type="Texture2D" path="res://art/icons/buildings/vikingr_tavern_2.png" id="wib_tavern_2"]
 
 [sub_resource type="Resource" id="effect_0"]
 script = ExtResource("2")
@@ -118,20 +205,21 @@ applies_to = Array[StringName]([&"wall", &"rampart", &"watchtower"])
 script = ExtResource("1")
 id = &"vikingr"
 is_human = true
+by_the_water = true
 display_name = "The Vikingr"
-description = "Raiders from the cold coasts. Shieldmaidens, Berserkers, Longships and Witches, who heal and curse, replace Swordsmen, Ironguards, Ferries and Menders. Their boats are 20% faster, 25% tougher and fish better, and whoever lands from one storms ashore. Axes hit harder and split shields. The army is 8% faster and carries off half as much loot again. But archers do 15% less damage, and walls are 12% weaker."
-units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2"), &"mender": ExtResource("u3")})
+description = "Raiders from the cold coasts. They begin at a bay, with a boathouse and a boat out fishing. Shieldmaidens, Berserkers, Longships, Bombardiers and Witches, who heal and curse, replace Swordsmen, Ironguards, Ferries, Siege Rams and Menders. Their boats are 20% faster, 25% tougher and fish better, and whoever lands from one storms ashore. Axes hit harder and split shields. The army is 8% faster and carries off half as much loot again. But archers do 15% less damage, and walls are 12% weaker."
+units = Dictionary[StringName, ExtResource("3")]({&"soldier": ExtResource("u0"), &"ironguard": ExtResource("u1"), &"ferry": ExtResource("u2"), &"mender": ExtResource("u3"), &"ram": ExtResource("u4")})
 effects = Array[ExtResource("2")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3"), SubResource("effect_4"), SubResource("effect_5"), SubResource("effect_6"), SubResource("effect_7")])
 plunder = 0.4
 looting = 0.5
 fishing = 0.3
 landfall = 0.2
 splits_shields = true
-models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23"), ExtResource("ob_watchtower_1"): ExtResource("of_watchtower_1"), ExtResource("ob_watchtower_2"): ExtResource("of_watchtower_2"), ExtResource("ob_mine_1"): ExtResource("of_mine_1"), ExtResource("ob_mine_2"): ExtResource("of_mine_2"), ExtResource("ob_shrine_1"): ExtResource("of_shrine_1"), ExtResource("ob_shrine_2"): ExtResource("of_shrine_2"), ExtResource("ob_lumber_yard_1"): ExtResource("of_lumber_yard_1"), ExtResource("ob_lodge_1"): ExtResource("of_lodge_1"), ExtResource("ob_camp_1"): ExtResource("of_camp_1"), ExtResource("ob_village_1"): ExtResource("of_village_1"), ExtResource("ob_village_2"): ExtResource("of_village_2"), ExtResource("ob_boathouse_1"): ExtResource("of_boathouse_1"), ExtResource("ob_boathouse_2"): ExtResource("of_boathouse_2")})
-icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4")})
+models = Dictionary[Mesh, Mesh]({ExtResource("ma0"): ExtResource("mb0"), ExtResource("ma1"): ExtResource("mb1"), ExtResource("ma2"): ExtResource("mb2"), ExtResource("ma3"): ExtResource("mb3"), ExtResource("ma4"): ExtResource("mb4"), ExtResource("hs11"): ExtResource("hf11"), ExtResource("hs12"): ExtResource("hf12"), ExtResource("hs13"): ExtResource("hf13"), ExtResource("hs21"): ExtResource("hf21"), ExtResource("hs22"): ExtResource("hf22"), ExtResource("hs23"): ExtResource("hf23"), ExtResource("ob_watchtower_1"): ExtResource("of_watchtower_1"), ExtResource("ob_watchtower_2"): ExtResource("of_watchtower_2"), ExtResource("ob_mine_1"): ExtResource("of_mine_1"), ExtResource("ob_mine_2"): ExtResource("of_mine_2"), ExtResource("ob_shrine_1"): ExtResource("of_shrine_1"), ExtResource("ob_shrine_2"): ExtResource("of_shrine_2"), ExtResource("ob_lumber_yard_1"): ExtResource("of_lumber_yard_1"), ExtResource("ob_lodge_1"): ExtResource("of_lodge_1"), ExtResource("ob_camp_1"): ExtResource("of_camp_1"), ExtResource("ob_village_1"): ExtResource("of_village_1"), ExtResource("ob_village_2"): ExtResource("of_village_2"), ExtResource("ob_boathouse_1"): ExtResource("of_boathouse_1"), ExtResource("ob_boathouse_2"): ExtResource("of_boathouse_2"), ExtResource("wma_archery_range_1"): ExtResource("wmb_archery_range_1"), ExtResource("wma_archery_range_2"): ExtResource("wmb_archery_range_2"), ExtResource("wma_archery_range_3"): ExtResource("wmb_archery_range_3"), ExtResource("wma_barracks_1"): ExtResource("wmb_barracks_1"), ExtResource("wma_barracks_2"): ExtResource("wmb_barracks_2"), ExtResource("wma_market_1"): ExtResource("wmb_market_1"), ExtResource("wma_market_2"): ExtResource("wmb_market_2"), ExtResource("wma_mill_1"): ExtResource("wmb_mill_1"), ExtResource("wma_mill_2"): ExtResource("wmb_mill_2"), ExtResource("wma_smithy_1"): ExtResource("wmb_smithy_1"), ExtResource("wma_smithy_2"): ExtResource("wmb_smithy_2"), ExtResource("wma_smithy_3"): ExtResource("wmb_smithy_3"), ExtResource("wma_stable_1"): ExtResource("wmb_stable_1"), ExtResource("wma_tavern_1"): ExtResource("wmb_tavern_1"), ExtResource("wma_tavern_2"): ExtResource("wmb_tavern_2")})
+icons = Dictionary[Texture2D, Texture2D]({ExtResource("ia0"): ExtResource("ib0"), ExtResource("ia1"): ExtResource("ib1"), ExtResource("ia2"): ExtResource("ib2"), ExtResource("ia3"): ExtResource("ib3"), ExtResource("ia4"): ExtResource("ib4"), ExtResource("wia_boathouse_1"): ExtResource("wib_boathouse_1"), ExtResource("wia_boathouse_2"): ExtResource("wib_boathouse_2"), ExtResource("wia_camp_1"): ExtResource("wib_camp_1"), ExtResource("wia_lodge_1"): ExtResource("wib_lodge_1"), ExtResource("wia_lumber_yard_1"): ExtResource("wib_lumber_yard_1"), ExtResource("wia_mine_1"): ExtResource("wib_mine_1"), ExtResource("wia_mine_2"): ExtResource("wib_mine_2"), ExtResource("wia_shrine_1"): ExtResource("wib_shrine_1"), ExtResource("wia_shrine_2"): ExtResource("wib_shrine_2"), ExtResource("wia_village_1"): ExtResource("wib_village_1"), ExtResource("wia_village_2"): ExtResource("wib_village_2"), ExtResource("wia_watchtower_1"): ExtResource("wib_watchtower_1"), ExtResource("wia_watchtower_2"): ExtResource("wib_watchtower_2"), ExtResource("wia_archery_range_1"): ExtResource("wib_archery_range_1"), ExtResource("wia_archery_range_2"): ExtResource("wib_archery_range_2"), ExtResource("wia_archery_range_3"): ExtResource("wib_archery_range_3"), ExtResource("wia_barracks_1"): ExtResource("wib_barracks_1"), ExtResource("wia_barracks_2"): ExtResource("wib_barracks_2"), ExtResource("wia_market_1"): ExtResource("wib_market_1"), ExtResource("wia_market_2"): ExtResource("wib_market_2"), ExtResource("wia_mill_1"): ExtResource("wib_mill_1"), ExtResource("wia_mill_2"): ExtResource("wib_mill_2"), ExtResource("wia_smithy_1"): ExtResource("wib_smithy_1"), ExtResource("wia_smithy_2"): ExtResource("wib_smithy_2"), ExtResource("wia_smithy_3"): ExtResource("wib_smithy_3"), ExtResource("wia_stable_1"): ExtResource("wib_stable_1"), ExtResource("wia_tavern_1"): ExtResource("wib_tavern_1"), ExtResource("wia_tavern_2"): ExtResource("wib_tavern_2")})
 wood = Color(0.8, 0.74, 0.7, 1)
 stone = Color(0.86, 0.9, 0.98, 1)
 thatch = Color(0.6, 0.74, 0.62, 1)
 first_names = PackedStringArray("Hrodgar", "Sigrun", "Ulfar", "Astrid", "Torvald", "Ylva", "Eydis", "Kjell", "Ragna", "Thyra", "Halvard", "Ingrith", "Solveig", "Dagmar", "Eirik", "Runa")
 bynames = PackedStringArray("Stonehand", "the Grey", "Wolfsbane", "Frostmantle", "Oathkeeper", "Ravenmark", "the Unbowed", "Longstride", "Seaborn", "the Loud", "Half-Troll", "Shipbreaker")
-words = Dictionary[String, String]({"Swordsmen": "Shieldmaidens", "Swordsman": "Shieldmaiden", "Ironguards": "Berserkers", "Ironguard": "Berserker", "Ferries": "Longships", "Ferry": "Longship", "Menders": "Witches", "Mender": "Witch"})
+words = Dictionary[String, String]({"Swordsmen": "Shieldmaidens", "Swordsman": "Shieldmaiden", "Ironguards": "Berserkers", "Ironguard": "Berserker", "Ferries": "Longships", "Ferry": "Longship", "Menders": "Witches", "Mender": "Witch", "Siege Rams": "Bombardiers", "Siege Ram": "Bombardier"})

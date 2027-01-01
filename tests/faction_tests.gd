@@ -33,6 +33,8 @@ func test_factions_are_sound() -> void:
 
 
 func test_opponents_differ() -> void:
+	for id in MatchSettings.RESTING:
+		_check(id not in MatchSettings.FACTIONS and MatchSettings.load_faction(id) != null, "%s rest, but are still there" % id)
 	var settings := MatchSettings.new()
 	for id in MatchSettings.FACTIONS:
 		settings.faction = id
@@ -99,10 +101,11 @@ func test_upgrades_of_the_newer_factions() -> void:
 	_check(_unit(&"ravager", 0, Vector3.ZERO).known_ability(&"blood_oath") != null, "Ravagers swear")
 	_check(_unit(&"ravager", 0, Vector3(5, 0, 0)).averted(AttackData.Kind.MAGIC) < 0.0, "and fear magic")
 	await _with(&"goblins")
-	var sapper := _unit(&"sapper", 0, Vector3.ZERO)
-	game.research.complete(0, game.research.get_technology(&"bigger_kegs"))
-	_check(is_equal_approx(sapper.attacker.damage_multiplier, 1.25), "bigger kegs, bigger holes")
 	_check(_barracks().train_speed() > 1.15, "Goblins are quick to join")
+	await _with(&"vikingr")
+	var sapper := _unit(&"bombardier", 0, Vector3.ZERO)
+	game.research.complete(0, game.research.get_technology(&"storm_kegs"))
+	_check(is_equal_approx(sapper.attacker.damage_multiplier, 1.25), "bigger kegs, bigger holes")
 	await _with(&"dwarves")
 	var cannon := _unit(&"steam_cannon", 0, Vector3.ZERO)
 	_check(is_equal_approx(cannon.attacker.damage_multiplier, 1.2), "Dwarves know their engines")
@@ -111,7 +114,7 @@ func test_upgrades_of_the_newer_factions() -> void:
 
 
 func test_trolls_and_sappers_bring_down_buildings() -> void:
-	for attacker: Array in [[&"orcs", &"war_troll"], [&"goblins", &"sapper"], [&"dwarves", &"steam_cannon"]]:
+	for attacker: Array in [[&"orcs", &"war_troll"], [&"goblins", &"sapper"], [&"vikingr", &"bombardier"], [&"dwarves", &"steam_cannon"]]:
 		await _with(attacker[0])
 		await _clear()
 		var data := game.get_building_data(&"house")

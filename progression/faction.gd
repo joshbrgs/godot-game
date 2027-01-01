@@ -53,6 +53,8 @@ extends Resource
 @export var woodcraft := false
 ## The woods close in around their keeps; see [ElderGroves].
 @export var grows_woods := false
+## Begins at a bay of the sea, with a boathouse and a boat that are there already.
+@export var by_the_water := false
 ## Sets powder charges at buildings, and buries kegs instead of digging pits; see [PowderSystem].
 @export var has_powder := false
 ## How much gold comes out of their mines with the ore, as a share of it; see [EconomySystem].

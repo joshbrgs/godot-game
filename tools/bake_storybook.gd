@@ -8,7 +8,7 @@ const Kit := preload("res://tools/model_kit.gd")
 const FROM := "res://art/models/storybook/"
 ## Where the models of each folder go.
 const TO: Dictionary[String, String] = {
-	"castle": "res://art/models/buildings/", "village": "res://art/models/buildings/", "elves": "res://art/models/buildings/", "props": "res://art/models/props/",
+	"castle": "res://art/models/buildings/", "village": "res://art/models/buildings/", "elves": "res://art/models/buildings/", "vikingr": "res://art/models/buildings/", "props": "res://art/models/props/",
 }
 ## As DYES in art/blender/storybook_kit.py.
 const TEAM := 6
