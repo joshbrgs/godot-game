@@ -81,10 +81,11 @@ func _draw_dots() -> void:
 		if delve.model.visible:
 			_dot(delve.position, 4.0, Color("ff8a5c") if delve.emptied == INF else Color("8a6a5c"))
 	for fallen in game.burials.lying:
-		if fallen.model.visible:
+		if fallen.is_seen():
 			_cross(fallen.position, game.get_player_color(fallen.owner_id).lightened(0.5))
 	for heap in game.spoils.known_to(Match.LOCAL_PLAYER):
-		_dot(heap.position, 3.0, Color("ffe9a0"))
+		if not heap.is_body():
+			_dot(heap.position, 3.0, Color("ffe9a0"))
 	var fiend := game.digs.fiend
 	if fiend.tracked_within() > 0.0:
 		_dots.draw_arc(_map_at(fiend.tracked_to()), fiend.tracked_within() / game.terrain.size * size.x, 0.0, TAU, 32, Color(0.95, 0.2, 0.25), 1.5)

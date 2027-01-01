@@ -13,6 +13,8 @@ const NOTHING := 0.01
 var entity: Node3D
 var entity_id: int
 var owner_id: int
+## Who hurts them right now, or did it last. Known as early as [signal changed].
+var struck_by := 0
 var armor: AttackData.Armor
 var maximum := 1.0
 var current := 1.0
@@ -50,6 +52,7 @@ func fraction() -> float:
 func take_damage(amount: float, attacker_id: int) -> void:
 	if is_dead() or sealed:
 		return
+	struck_by = attacker_id
 	current = maxf(current - amount * (1.0 - protection), 1.0 if stands else 0.0)
 	if current < NOTHING: # Rounding would keep somebody alive whose last soldier has fallen.
 		current = 0.0

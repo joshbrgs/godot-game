@@ -636,12 +636,13 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
 
 ## Spoils
 
-- **After a fight** the fallen lie in heaps with gold and arrows, and now and then armour or shields that are still good. A named weapon
-  goes to whoever struck its bearer down, or to a friend nearby; if neither can use it, it lies there, too. Animals leave nothing.
-- **From above**, squads that pass by or wait there take what they can carry (20 for each soldier), once it is quiet. They put on what
-  they can use. A wagon sent there takes everything. Heaps you have seen are on the minimap and in the army screen, and gone after a day.
-- **In person** you pick things up yourself with E (X on a gamepad). That is also a way to refill your quiver.
-- It is yours once it reaches a keep. Whoever is beaten on the way leaves it all to the enemy.
+- **Everybody lies where they fell**, for a day, with gold, arrows and now and then a named weapon on them.
+- **In person** you search them right away with E (X on a gamepad), one by one. That is also a way to refill your quiver.
+- **From above**, a battle is settled once it is over, like in Mount & Blade: when nobody has fallen for a few seconds and no enemies are
+  left there, whoever holds the field gets everything the fallen had, straight into the stores and the armoury. A card says who won, who
+  fell and what it was worth. While you lead somebody there in person, the others wait until you have searched what you like.
+- Heaps of **other things**, like wrecked engines and rubble, still have to be fetched: squads that pass by take what they can carry (20
+  for each soldier), and a wagon sent there takes everything. It is yours once it reaches a keep, and lost if they are beaten on the way.
 - **Buildings** that are brought down leave a fifth of what they cost, and some gold for everyone who lived there.
 - **Keeps** give much more. Beat the lord, and up to 60% of his master's stores and what lies in the armoury are yours at once: all of
   that if it was the only keep, otherwise its share. The lord's own chest stands in the great hall, behind the high seat, for somebody who
@@ -784,7 +785,7 @@ When a squad of Sergeants or better falls, or a lord, or a squad that you lead i
 (a cross on the minimap, and listed in the army screen).
 
 - **Bring them home.** Send a wagon there. Once no enemies are about, it takes them up, looks for others nearby, and drives to the closest keep.
-  The first grave starts a **cemetery** there. If the wagon is beaten on the way, they lie there again.
+  Without a **cemetery** they wait in its chapel; workers build one for 40 wood and 40 ore. If the wagon is beaten on the way, they lie there again.
 - Those who are near at a burial **take heart**: 10% more damage for a quarter of a day.
 - Soldiers trained within 45 m of a cemetery **start with experience**, up to 80% of the way to their first rank. It is lost with the cemetery.
 - **Effigies.** Soldiers can raise one next to a fallen enemy (60 wood). The enemy's soldiers within 22 m of it are **shaken**: 20% less damage and 15% slower.

@@ -131,7 +131,7 @@ func is_line() -> bool:
 
 ## Whether it can be taken down and put up elsewhere.
 func can_move() -> bool:
-	return not (is_base or is_line() or is_stairs or is_for_soldiers() or is_cemetery or is_dig or capturable or caravans > 0)
+	return not (is_base or is_line() or is_stairs or is_for_soldiers() or is_dig or capturable or caravans > 0)
 
 
 func rotated_size(turns: int) -> Vector2i:

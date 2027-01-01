@@ -294,7 +294,7 @@ func placeable() -> Array[BuildingData]:
 ## (see [FreeHands]).
 func buildable() -> Array[BuildingData]:
 	return game.buildings.filter(func(data: BuildingData) -> bool:
-		return game.builds(data, Match.LOCAL_PLAYER) and not data.is_camp and not data.is_effigy and not data.is_cemetery)
+		return game.builds(data, Match.LOCAL_PLAYER) and not data.is_camp and not data.is_effigy)
 
 
 ## What the build bar offers: what the chosen builders can put up; else what the chosen buildings offer; else, with

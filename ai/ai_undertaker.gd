@@ -56,7 +56,7 @@ func _spoils() -> Array[Spoils]:
 	if home == null:
 		return []
 	var found := _ai.game.spoils.known_to(_ai.player_id).filter(func(h: Spoils) -> bool:
-		return (SpoilsSystem.weight(h.haul) + 100.0 * h.haul.get("weapons", []).size() >= WORTH_IT and AiPlayer.flat_distance(h.position, home.global_position) < FAR
+		return (h.battle == null and SpoilsSystem.weight(h.haul) + 100.0 * h.haul.get("weapons", []).size() >= WORTH_IT and AiPlayer.flat_distance(h.position, home.global_position) < FAR
 				and _ai.game.water.is_same_land(home.global_position, h.position) and not _ai.economy.is_dangerous(h.position)
 				and not _ai.game.burials.is_dangerous(_ai.player_id, h.position)))
 	found.sort_custom(func(a: Spoils, b: Spoils) -> bool: return SpoilsSystem.weight(a.haul) > SpoilsSystem.weight(b.haul))

@@ -3,7 +3,8 @@ extends Node3D
 ## The dead of rank. They stay where they fell until a wagon brings them home, or until the enemy makes an effigy of
 ## them that takes the heart out of their comrades.
 ##
-## The first grave starts a cemetery next to the keep; soldiers trained near one begin with some experience.
+## Workers build a cemetery, and until there is one the dead wait in the chapel of the keep. Soldiers trained near one begin
+## with some experience.
 
 const INTERVAL := 15
 ## From sergeants up. Lords, and whoever is led in person, matter at any rank.
@@ -14,6 +15,9 @@ const LIES := DayNight.DAY_LENGTH * 1.5
 const PICKUP := 7.0
 const OTHERS := 30.0
 const DANGER := 16.0
+## How far from the middle of their squad somebody falls.
+const CLOSE_BY := 7.0
+const LORDLY := 0.8
 ## Soldiers this close to a body can make an effigy of it, and it has to stand next to where that lies.
 const RAISING := 18.0
 const NEXT_TO_IT := 7.0
@@ -31,7 +35,6 @@ const MOST_HONOUR := 0.8
 ## Stones that are drawn in one cemetery. There is always room for another name.
 const STONES := 12
 
-@export var body: Mesh
 @export var stone: Mesh
 
 var lying: Array[Fallen] = []
@@ -39,6 +42,8 @@ var lying: Array[Fallen] = []
 var _game: Match
 ## Of whom each effigy is, by its id.
 var _effigies: Dictionary[int, Fallen] = {}
+## Who waits for a cemetery, by player, in the same way.
+var _waiting: Dictionary[int, Array] = {}
 ## Who lies in each cemetery, as [method Fallen.save_state].
 var _graves: Dictionary[int, Array] = {}
 var _stones: Dictionary[int, MultiMeshInstance3D] = {}
@@ -59,6 +64,7 @@ func lay_down(state: Dictionary, at: Vector3) -> Fallen:
 	at = _game.interiors.outside(at)
 	fallen.position = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
 	fallen.since = _game.time_played
+	fallen.yaw = state.get("yaw", fallen.position.x * 3.7)
 	_show(fallen)
 	return fallen
 
@@ -104,9 +110,9 @@ func inspire(unit: Unit, building: Building) -> void:
 func bury(player_id: int, dead: Array, at: Vector3) -> void:
 	var cemetery := _cemetery_near(player_id, at)
 	if cemetery == null:
-		for state: Dictionary in dead:
-			lay_down(state, at)
-		EventBus.notice.emit(player_id, "There is no room for a cemetery near this keep")
+		(_waiting.get_or_add(player_id, []) as Array).append_array(dead)
+		EventBus.notice.emit(player_id, "%s %s in the chapel. Build a cemetery to lay them to rest" % [
+				", ".join(dead.map(Fallen.title_of)), "waits" if dead.size() == 1 else "wait"])
 		return
 	var rows: Array = _graves.get_or_add(cemetery.entity_id, [])
 	rows.append_array(dead)
@@ -118,6 +124,11 @@ func bury(player_id: int, dead: Array, at: Vector3) -> void:
 	_game.renown.add(player_id, RenownSystem.Deed.BURIED, mini(dead.size(), 2))
 	EventBus.notice.emit(player_id, "%s %s at rest. Those who were there take heart" % [
 			", ".join(dead.map(Fallen.title_of)), "is" if dead.size() == 1 else "are"])
+
+
+## Those who were brought home, and have no grave yet.
+func waiting(player_id: int) -> Array:
+	return _waiting.get(player_id, [])
 
 
 ## For the panel.
@@ -137,7 +148,7 @@ func save_state() -> Dictionary:
 	var effigies := {}
 	for id in _effigies:
 		effigies[id] = _effigies[id].save_state()
-	return {lying = lying.map(func(f: Fallen) -> Dictionary: return f.save_state()), effigies = effigies, graves = _graves, hearts = _hearts}
+	return {lying = lying.map(func(f: Fallen) -> Dictionary: return f.save_state()), effigies = effigies, graves = _graves, hearts = _hearts, waiting = _waiting}
 
 
 ## Call before there are any buildings. Empty for matches from before there were burials.
@@ -148,6 +159,7 @@ func load_state(state: Dictionary) -> void:
 		_effigies[id] = Fallen.from_state(state.effigies[id])
 	_graves.assign(state.get("graves", {}))
 	_hearts.assign(state.get("hearts", {}))
+	_waiting.assign(state.get("waiting", {}))
 
 
 func _physics_process(_delta: float) -> void:
@@ -158,7 +170,8 @@ func _physics_process(_delta: float) -> void:
 			_take_away(fallen)
 			_game.court.judge(fallen.owner_id, -4.0, "%s was left to the crows" % fallen.name)
 		else:
-			fallen.model.visible = fallen.owner_id == Match.LOCAL_PLAYER or _game.fog.can_see(Match.LOCAL_PLAYER, fallen.position)
+			if fallen.model:
+				fallen.model.visible = fallen.owner_id == Match.LOCAL_PLAYER or _game.fog.can_see(Match.LOCAL_PLAYER, fallen.position)
 	for id: int in _graves.keys():
 		if _game.entities.get_building(id) == null:
 			_graves.erase(id)
@@ -170,6 +183,11 @@ func _physics_process(_delta: float) -> void:
 		for player_id in _game.player_count:
 			_collect(player_id)
 	_set_moods()
+	for player_id: int in _waiting.keys():
+		if _waiting[player_id] and _cemetery_near(player_id, Vector3.ZERO):
+			var dead := _waiting[player_id]
+			_waiting.erase(player_id)
+			bury(player_id, dead, _cemetery_near(player_id, Vector3.ZERO).global_position)
 
 
 ## Wagons that wait next to one of their own dead take them up.
@@ -222,7 +240,11 @@ func _lay_to_rest(unit: Unit) -> void:
 		var keep := _game.lords.keep_of(unit)
 		state.name = keep.garrison.lord.name if keep else state.name
 		state.type = &""
-	var fallen := lay_down(state, unit.global_position)
+	# They are the last who fell there, and lie as they did.
+	var remains := _game.spoils.body_of(unit.owner_id, unit.global_position, CLOSE_BY)
+	if remains:
+		state.yaw = remains.who.yaw
+	var fallen := lay_down(state, remains.position if remains else unit.global_position)
 	EventBus.notice.emit(unit.owner_id, "%s has fallen. A wagon can bring them home" % fallen.title())
 
 
@@ -282,35 +304,13 @@ func _set_moods() -> void:
 		unit.set_mood(Unit.Mood.SHAKEN if shaken.has(unit.entity_id) else Unit.Mood.HEARTENED if _hearts.has(unit.entity_id) or proud.has(unit.entity_id) else Unit.Mood.STEADY)
 
 
-## The one at the closest keep. Starts it if there is none yet; null if there is no room.
+## The closest one that is finished, or null.
 func _cemetery_near(player_id: int, at: Vector3) -> Building:
-	var keeps := _game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == player_id and b.data.is_base)
-	if keeps.is_empty():
-		return null
-	keeps.sort_custom(func(a: Building, b: Building) -> bool: return a.distance_to(at) < b.distance_to(at))
-	var keep: Building = keeps[0]
+	var best: Building = null
 	for building in _game.entities.all_buildings():
-		if building.data.is_cemetery and building.owner_id == player_id and building.distance_to(keep.global_position) <= HONOUR:
-			return building
-	var data := _game.get_building_data(&"cemetery")
-	for radius: float in [20.0, 24.0, 16.0, 28.0, 32.0, 12.0]:
-		for i in 16:
-			var cells := _game.placement.cells_at(data, keep.global_position + Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0) * radius, 0)
-			if _has_room(cells, player_id) and _game.placement.check(data, cells.position, 0, player_id) == PlacementSystem.Result.OK and not _game.placement.has_trees(cells):
-				var cemetery := _game.entities.spawn_building(data, player_id, cells.position, 0)
-				cemetery.add_work(data.build_time)
-				return cemetery
-	return null
-
-
-## With a way around it, so that it never closes a street.
-func _has_room(cells: Rect2i, player_id: int) -> bool:
-	var around := cells.grow(1)
-	for y in range(around.position.y, around.end.y):
-		for x in range(around.position.x, around.end.x):
-			if _game.placement.check_cell(Vector2i(x, y), player_id) != PlacementSystem.Result.OK or _game.forest.has_tree(Vector2i(x, y)):
-				return false
-	return true
+		if building.data.is_cemetery and building.owner_id == player_id and building.is_complete() and (best == null or building.distance_to(at) < best.distance_to(at)):
+			best = building
+	return best
 
 
 func _set_stones(cemetery: Building) -> void:
@@ -335,21 +335,35 @@ func _set_stones(cemetery: Building) -> void:
 
 
 func _show(fallen: Fallen) -> void:
+	lying.append(fallen)
+	fallen.remains = _game.spoils.body_of(fallen.owner_id, fallen.position, 0.3)
+	if fallen.remains:
+		_game.spoils.keep_body(fallen.remains, true)
+		fallen.remains.who.name = fallen.title()
+		return
 	var model := MeshInstance3D.new()
-	model.mesh = body
+	var kind: StringName = fallen.type if fallen.type else &"knight"
+	Remains.show_in(model, {id = kind, yaw = fallen.yaw, size = LORDLY if fallen.type == &"" else _size_of(kind)}, fallen.position)
 	model.material_override = _game.get_player_material(fallen.owner_id)
-	model.position = fallen.position
-	model.rotation.y = fallen.position.x * 3.7
 	model.visible = fallen.owner_id == Match.LOCAL_PLAYER
 	add_child(model)
 	fallen.model = model
-	lying.append(fallen)
+
+
+func _size_of(kind: StringName) -> float:
+	var data := _game.get_unit_data(kind)
+	return data.soldier_scale if data else 1.0
 
 
 func _take_away(fallen: Fallen) -> void:
 	lying.erase(fallen)
-	fallen.model.queue_free()
-	fallen.model = null
+	if fallen.remains:
+		_game.spoils.keep_body(fallen.remains, false)
+		_game.spoils.carry_off(fallen.remains)
+		fallen.remains = null
+	if fallen.model:
+		fallen.model.queue_free()
+		fallen.model = null
 
 
 static func _gap(a: Vector3, b: Vector3) -> float:

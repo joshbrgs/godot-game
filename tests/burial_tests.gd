@@ -38,8 +38,10 @@ func test_a_wagon_brings_them_home() -> void:
 	_check(one.title() in CargoSystem.describe(wagon.haul), "and says so")
 	var mourner := _unit(&"soldier", 0, Vector3(-20, 0, -8))
 	await _until(func() -> bool: return wagon.haul.is_empty(), 60.0)
-	var cemetery := _cemetery()
-	_check(cemetery != null and game.burials.graves(cemetery).size() == 2, "there is a cemetery now")
+	_check(_cemetery() == null and game.burials.waiting(0).size() == 2, "they wait in the chapel")
+	var cemetery := game._place_finished(&"cemetery", 0, Vector3(-20, 0, 4))
+	await _ticks(20)
+	_check(game.burials.waiting(0).is_empty() and game.burials.graves(cemetery).size() == 2, "until there is a cemetery")
 	_check(cemetery.distance_to(keep.global_position) < BurialSystem.HONOUR, "by the keep")
 	await _ticks(20)
 	_check(mourner.mood == Unit.Mood.HEARTENED, "those who are there take heart")
@@ -53,6 +55,7 @@ func test_soldiers_grow_up_on_their_deeds() -> void:
 	var plain := _unit(&"soldier", 0, Vector3(0, 0, 0))
 	game.burials.inspire(plain, keep)
 	_check(plain.squad.experience == 0.0, "nothing without graves")
+	game._place_finished(&"cemetery", 0, Vector3(-20, 0, 0))
 	for i in 3:
 		game.burials.bury(0, [_dead(0)], keep.global_position)
 	game.burials.inspire(plain, keep)
@@ -104,6 +107,7 @@ func test_a_beaten_wagon_leaves_them_there() -> void:
 func test_the_dead_are_saved() -> void:
 	await _clear()
 	var keep := game._place_finished(&"keep", 0, Vector3(-20, 0, -20))
+	game._place_finished(&"cemetery", 0, Vector3(-20, 0, 0))
 	game.burials.bury(0, [_dead(0), _dead(0)], keep.global_position)
 	_fallen(0, Vector3.ZERO)
 	var effigy := game._place_finished(&"effigy", 1, Vector3(2, 0, 0))
@@ -111,7 +115,6 @@ func test_the_dead_are_saved() -> void:
 	await _ticks(2)
 	var state := bytes_to_var(var_to_bytes(game.burials.save_state())) as Dictionary
 	var again := BurialSystem.new()
-	again.body = game.burials.body
 	again._game = game
 	add_child(again)
 	again.load_state(state)
@@ -128,6 +131,8 @@ func test_ai_looks_after_the_dead() -> void:
 	game.add_child(ai)
 	await _navmesh_settled()
 	game.economy.account(1).wood = 1000.0
+	game.economy.account(1).ore = 1000.0
+	_unit(&"worker", 1, Vector3(-12, 0, -12))
 	_unit(&"caravan", 1, Vector3(-20, 0, -4))
 	for i in 4: # One of them goes scouting.
 		_unit(&"soldier", 1, Vector3(-8 - i * 3, 0, -8))

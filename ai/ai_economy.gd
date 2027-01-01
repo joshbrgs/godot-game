@@ -397,6 +397,8 @@ func _add_buildings(options: Array[Option]) -> void:
 		_add_building(options, 0.79, &"lumber_yard", _place_near_trees)
 	if shrines < 1 + keeps and markets >= 1:
 		_add_building(options, (0.69 if _has_witches() else 0.57) if shrines == 0 else 0.35, &"shrine", _place_in_base)
+	if _count(&"cemetery") < 1 and _ai.game.burials.waiting(_ai.player_id):
+		_add_building(options, 0.73, &"cemetery", _place_in_base)
 	if _count(&"watchtower") < mini(markets - 1, 2 + 2 * keeps):
 		_add_building(options, 0.48, &"watchtower", _place_outpost)
 

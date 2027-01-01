@@ -686,7 +686,7 @@ func at_hand() -> Array:
 		RideCommand.Way.CATCH: return ["catch the %s" % own_unit.mount_kind(), _ride.bind(true)]
 	var heap := _game.spoils.heap_near(_place, LootCommand.REACH)
 	if heap and _game.spoils.has_use(own_unit, heap) and not own_unit.data.is_caravan:
-		return ["search %s" % heap.describe(), searching.emit]
+		return [_search_text(heap), searching.emit]
 	if pitch < OutlawSystem.DOWNWARDS and TrapSystem.may_lay(own_unit) and _game.traps.spot_for(own_unit, _place, LayTrapCommand.REACH) != null:
 		return [_trap_text(own_unit), func() -> void:
 			_game.commands.submit(LayTrapCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id])))]
@@ -730,8 +730,12 @@ func at_hand() -> Array:
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
 		RideCommand.Way.BUY: return ["buy horses from the stable master (%s)" % own_unit.horse_price().describe(), _ride.bind(true)]
 	if heap and _game.spoils.can_carry(own_unit) and not own_unit.data.is_caravan:
-		return ["search %s" % heap.describe(), searching.emit] # Nothing they could take, but room can be made.
+		return [_search_text(heap), searching.emit] # Nothing they could take, but room can be made.
 	return []
+
+
+static func _search_text(heap: Spoils) -> String:
+	return "search %s (%s)" % [heap.title(), heap.describe()] if heap.is_body() else "search %s" % heap.describe()
 
 
 ## Whether that is what the button does here.

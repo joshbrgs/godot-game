@@ -1,8 +1,11 @@
 class_name SpoilsSystem
 extends Node3D
-## What there is to gain from a victory. The fallen leave gold, arrows and now and then their armour in heaps on the ground,
-## and so do buildings that are brought down. Squads that pass by take it, as much as they can carry, and so do wagons that
-## wait there. It is only worth something at a keep, like every haul; see [CargoSystem].
+## What there is to gain from a victory. Everybody who falls lies there as they fell, with gold, arrows and now and then
+## their armour on them. Somebody who leads in person can search them at once; what is left goes to whoever holds the field
+## when the fight is over, see [BattleSystem].
+##
+## Buildings that are brought down leave heaps. Squads that pass by take them, as much as they can carry, and so do wagons
+## that wait there. That is only worth something at a keep, like every haul; see [CargoSystem].
 ##
 ## Whoever takes a keep gets a share of its owner's stores at once, and there is a chest in the hall for somebody who
 ## comes in person. Razing it instead of ruling it leaves everything it was made of in a heap.
@@ -22,6 +25,8 @@ const VILLAGER := 6.0
 ## Things closer together than this make one heap, and it is there for so many seconds.
 const HEAP := 7.0
 const LASTS := DayNight.DAY_LENGTH
+## Bodies that lie around at the same time. When there are more, the oldest goes.
+const MOST_BODIES := 260
 ## How close squads pass by, and how close idle ones and wagons wait. They need so many seconds of peace.
 const PASSING := 4.0
 const WAITING := 10.0
@@ -49,6 +54,9 @@ enum Place { GROUND, PACK, WORN, WAGON }
 var heaps: Array[Spoils] = []
 
 var _game: Match
+## Who fell just now, in the order in which the squad lost them, for those who show it; see [Reactions].
+var just_fell: Array[Spoils] = []
+var _kept: Dictionary[Spoils, bool] = {}
 ## What is still in the chests of keeps that were taken, by the id of the keep. Empty once it has been opened.
 var _chests: Dictionary[int, Dictionary] = {}
 
@@ -56,13 +64,14 @@ var _chests: Dictionary[int, Dictionary] = {}
 func setup(game: Match) -> void:
 	_game = game
 	game.entities.unit_lost.connect(_on_unit_lost)
+	game.entities.unit_added.connect(func(unit: Unit) -> void: unit.squad.fell.connect(_on_fell.bind(unit)))
 	game.entities.building_lost.connect(_on_building_lost)
 
 
 ## Puts that on the ground, onto the closest heap if there is one.
 func drop(at: Vector3, haul: Dictionary, arrows := 0) -> void:
 	at = _game.interiors.outside(at)
-	var heap := heap_near(at, HEAP)
+	var heap := _pile_near(at)
 	if heap == null:
 		heap = Spoils.new()
 		heap.position = _game.navigation.closest_point(at)
@@ -76,19 +85,66 @@ func drop(at: Vector3, haul: Dictionary, arrows := 0) -> void:
 		_add(heap)
 
 
+## The closest that has anything in it: a heap, or somebody who can be searched.
 func heap_near(at: Vector3, reach: float) -> Spoils:
 	var best: Spoils = null
 	for heap in heaps:
 		var gap := _gap(heap.position, at)
-		if gap <= reach:
+		if gap <= reach and not (heap.is_body() and heap.is_empty()):
 			best = heap
 			reach = gap
 	return best
 
 
-## Those that a player knows of.
+func _pile_near(at: Vector3) -> Spoils:
+	for heap in heaps:
+		if not heap.is_body() and _gap(heap.position, at) <= HEAP:
+			return heap
+	return null
+
+
+## Bodies that lie around, searched or not.
+func bodies() -> Array[Spoils]:
+	return heaps.filter(func(h: Spoils) -> bool: return h.is_body())
+
+
+## Somebody lies there from now on.
+func lay_body(who: Dictionary, at: Vector3, haul := {}, arrows := 0) -> Spoils:
+	var body := Spoils.new()
+	body.who = who
+	body.haul = haul
+	body.arrows = arrows
+	body.position = at
+	body.since = _game.time_played
+	if who.owner < _game.player_count:
+		body.known[who.owner] = true
+	_add(body)
+	var all := bodies()
+	if all.size() > MOST_BODIES:
+		_remove(all[0])
+	return body
+
+
+## The body of somebody of that player's close by, the last that fell, or null.
+func body_of(owner_id: int, at: Vector3, reach: float) -> Spoils:
+	for i in range(heaps.size() - 1, -1, -1):
+		if heaps[i].is_body() and heaps[i].who.owner == owner_id and _gap(heaps[i].position, at) <= reach:
+			return heaps[i]
+	return null
+
+
+## Somebody is carried away. What they had on them stays.
+func carry_off(body: Spoils) -> void:
+	if body not in heaps:
+		return
+	_remove(body)
+	if not body.is_empty():
+		drop(body.position, body.haul, body.arrows)
+
+
+## Those that a player knows of, and that have something in them.
 func known_to(player_id: int) -> Array[Spoils]:
-	return heaps.filter(func(h: Spoils) -> bool: return h.known.has(player_id))
+	return heaps.filter(func(h: Spoils) -> bool: return h.known.has(player_id) and not h.is_empty())
 
 
 ## Adds one haul to another.
@@ -155,7 +211,7 @@ func take(unit: Unit, heap: Spoils) -> void:
 		if unit.led() or gear:
 			EventBus.notice.emit(unit.owner_id, "%s took %s" % [unit.data.display_name, text])
 	if weight(heap.haul) < 1.0 and (heap.arrows == 0 or not unit.led()):
-		_remove(heap)
+		_clear(heap)
 
 
 ## The heap at the feet of that captain, or null.
@@ -248,7 +304,7 @@ func _shift_arrows(unit: Unit, from: Place, to: Place) -> bool:
 		heap.arrows -= count
 		unit.arrows += count
 		if heap.is_empty():
-			_remove(heap)
+			_clear(heap)
 	else:
 		unit.arrows -= count
 		_put(unit, null, Place.GROUND, {}, count)
@@ -318,7 +374,7 @@ func _change(unit: Unit, wagon: Unit, place: Place, how: Callable) -> void:
 		var heap := ground_of(unit)
 		how.call(heap.haul)
 		if heap.is_empty():
-			_remove(heap)
+			_clear(heap)
 		return
 	var bearer := unit if place == Place.PACK else wagon
 	var haul := bearer.haul.duplicate(true)
@@ -329,7 +385,7 @@ func _change(unit: Unit, wagon: Unit, place: Place, how: Callable) -> void:
 func _put(unit: Unit, wagon: Unit, place: Place, haul: Dictionary, arrows := 0) -> void:
 	if place == Place.GROUND:
 		var heap := ground_of(unit)
-		if heap == null:
+		if heap == null or (heap.is_body() and heap.is_empty()):
 			drop(unit.global_position, haul, arrows)
 			return
 		merge(heap.haul, haul)
@@ -400,6 +456,14 @@ func open_chest(unit: Unit, keep: Building) -> void:
 	Audio.play(&"coins")
 
 
+## The same without anybody there in person: for those who won it from afar, once the fight is over. Returns what was in it.
+func empty_chest(keep: Building) -> Dictionary:
+	var chest: Dictionary = _chests.get(keep.entity_id, {})
+	if chest:
+		_chests[keep.entity_id] = {}
+	return chest
+
+
 ## Whether that is a keep which was taken and nobody rules yet, so that it can be sacked.
 func can_sack(keep: Building) -> bool:
 	return _chests.has(keep.entity_id) and keep.needs_lord() and not keep.breached
@@ -445,14 +509,15 @@ func _physics_process(_delta: float) -> void:
 		if _game.entities.get_building(id) == null:
 			_chests.erase(id)
 	for heap: Spoils in heaps.duplicate():
-		if _game.time_played - heap.since > LASTS:
+		if _game.time_played - heap.since > LASTS and heap not in _kept:
 			_remove(heap)
 			continue
 		for player_id in _game.player_count:
 			if not heap.known.has(player_id) and _game.fog.can_see(player_id, heap.position):
 				heap.known[player_id] = true
-		heap.model.visible = heap.known.has(Match.LOCAL_PLAYER)
-		_offer(heap)
+		heap.model.visible = heap.known.has(Match.LOCAL_PLAYER) and heap.falling == null
+		if heap.battle == null and not heap.is_empty():
+			_offer(heap)
 
 
 ## To whoever is there. Captains pick things up themselves; see [LootCommand].
@@ -473,29 +538,84 @@ func _offer(heap: Spoils) -> void:
 			return
 
 
+## Those of rank wait for a wagon for longer than others; see [BurialSystem].
+func keep_body(body: Spoils, kept: bool) -> void:
+	if kept:
+		_kept[body] = true
+	else:
+		_kept.erase(body)
+
+
+## How somebody is called who lies there; the mesh is one of art/models/fallen, or what they look like alive.
+static func portrait(unit: Unit, yaw: float) -> Dictionary:
+	return {id = unit.data.id, name = unit.data.display_name, owner = unit.owner_id, yaw = yaw, size = unit.data.soldier_scale}
+
+
+## Each of them lies where they stood, with their part of what the squad had.
+func _on_fell(count: int, unit: Unit) -> void:
+	just_fell.clear()
+	if not _leaves_body(unit):
+		return
+	var squad := unit.squad
+	var before := squad.alive + count
+	var purse := _purse(unit)
+	for i in count:
+		var index := squad.struck if i == 0 and squad.struck >= 0 and squad.struck < before else before - 1 - i
+		var at := squad.stands_at(index)
+		if not _game.combat.is_on_wall(at):
+			at.y = _game.terrain.height_at(at.x, at.z)
+		var haul := {gold = roundf(purse / unit.data.soldiers)} if purse > 0.0 else {}
+		var arrows := ARROWS_EACH if purse > 0.0 and unit.data.attack.kind == AttackData.Kind.ARROW else 0
+		just_fell.append(lay_body(portrait(unit, squad.facing(index).get_euler().y), at, haul, arrows))
+	_game.battles.note(unit, just_fell)
+
+
+func _leaves_body(unit: Unit) -> bool:
+	return not (unit.data.is_machine() or unit.data.is_boat or unit.data.lifetime > 0.0 or unit.data.is_caravan or unit.data.rig_spirit
+			or _game.interiors.outside(unit.global_position) != unit.global_position)
+
+
+## What a whole squad has on it, by what it cost. Lords and creatures have none.
+func _purse(unit: Unit) -> float:
+	if unit.data.attack == null or unit.data.has_nothing or unit.data.is_lord or unit.data.meat > 0:
+		return 0.0
+	return unit.data.cost.total() * PURSE * (1.0 + PER_RANK * unit.squad.rank) * _looting_of(unit.health.struck_by)
+
+
+## On the last of them, or on the ground if nobody lies there.
+func _leave(unit: Unit, haul: Dictionary, arrows := 0) -> void:
+	var body: Spoils = just_fell.back() if just_fell and just_fell.back().who.owner == unit.owner_id and just_fell.back().who.id == unit.data.id else null
+	if body == null or body not in heaps or _gap(body.position, unit.global_position) > HEAP:
+		drop(unit.global_position, haul, arrows)
+		return
+	merge(body.haul, haul)
+	body.arrows += arrows
+
+
 func _on_unit_lost(unit: Unit) -> void:
 	if unit.data.loot and unit.owner_id == _game.neutral and unit.data.lifetime <= 0.0 and not (_game.interiors.room_at(unit.global_position) is DelveRoom):
 		var random := RandomNumberGenerator.new()
 		random.seed = hash([unit.entity_id, unit.data.id])
-		var found := unit.data.loot.roll(random, _looting_of(unit.last_attacker), _game.digs.taken())
+		var found := unit.data.loot.roll(random, _looting_of(unit.health.struck_by), _game.digs.taken())
 		var arrows: int = found.get("arrows", 0)
 		found.erase("arrows")
-		drop(unit.global_position, found, arrows)
+		_leave(unit, found, arrows)
 	if unit.data.meat > 0:
-		drop(unit.global_position, {food = float(unit.data.meat)})
+		_leave(unit, {food = float(unit.data.meat)})
 		return
 	if unit.data.is_engine():
 		drop(unit.global_position, {wood = roundf(unit.data.cost.wood * WRECK)})
 		return
 	if unit.haul and not unit.data.is_caravan:
-		drop(unit.global_position, unit.haul)
+		_leave(unit, unit.haul)
 		unit.haul = {}
-	if unit.data.attack == null or unit.data.lifetime > 0.0 or unit.data.is_machine() or unit.data.has_nothing or unit.data.is_lord:
+	if _leaves_body(unit) or unit.data.lifetime > 0.0 or unit.data.is_machine():
 		return
 	if _game.interiors.room_at(unit.global_position) is DelveRoom:
 		return # What there is to find down there is in the chests.
-	var purse := roundf(unit.data.cost.total() * PURSE * (1.0 + PER_RANK * unit.squad.rank) * _looting_of(unit.last_attacker))
-	drop(unit.global_position, {gold = purse}, ARROWS_EACH * unit.data.soldiers if unit.data.attack.kind == AttackData.Kind.ARROW else 0)
+	var purse := roundf(_purse(unit))
+	if purse > 0.0:
+		drop(unit.global_position, {gold = purse}, ARROWS_EACH * unit.data.soldiers if unit.data.attack.kind == AttackData.Kind.ARROW else 0)
 
 
 func _on_building_lost(building: Building) -> void:
@@ -529,18 +649,33 @@ func _worth(building: Building, share: float) -> Dictionary:
 
 func _add(heap: Spoils) -> void:
 	var shown := MeshInstance3D.new()
-	shown.mesh = model
-	shown.material_override = _game.get_player_material(_game.neutral)
-	shown.position = heap.position
-	shown.rotation.y = heap.position.x * 2.3
+	if heap.is_body():
+		Remains.show_in(shown, heap.who, heap.position)
+		shown.material_override = _game.get_player_material(heap.who.owner)
+	else:
+		shown.mesh = model
+		shown.material_override = _game.get_player_material(_game.neutral)
+		shown.position = heap.position
+		shown.rotation.y = heap.position.x * 2.3
 	shown.visible = heap.known.has(Match.LOCAL_PLAYER)
 	add_child(shown)
 	heap.model = shown
 	heaps.append(heap)
 
 
+## Nothing is left in it. Somebody who was searched still lies there.
+func _clear(heap: Spoils) -> void:
+	if not heap.is_body():
+		_remove(heap)
+	elif weight(heap.haul) < 1.0:
+		heap.haul = {}
+
+
 func _remove(heap: Spoils) -> void:
 	heaps.erase(heap)
+	_kept.erase(heap)
+	if is_instance_valid(heap.falling):
+		_game.reactions.make_way(heap.falling)
 	heap.model.queue_free()
 	heap.model = null
 

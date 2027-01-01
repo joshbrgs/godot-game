@@ -55,6 +55,9 @@ func _ready() -> void:
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
 	add_child(OutlawView.new(game, controller))
 	_add_army_bar()
+	var report := BattleReport.new()
+	add_child(report)
+	game.ready.connect(report.setup.bind(game))
 	var drop := BuildDrop.new(controller)
 	add_child(drop)
 	move_child(drop, 0) # Below everything else, so that letting go over the bar takes nothing.

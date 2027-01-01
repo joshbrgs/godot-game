@@ -200,7 +200,7 @@ func _refresh() -> void:
 		if _wagon.get_child_count() == 0:
 			_empty_tile(_wagon, "Empty")
 
-	_ground_heading.text = "On the ground" if heap else "On the ground: nothing yet"
+	_ground_heading.text = (DiplomacySystem.at_start(heap.title()) if heap.is_body() else "On the ground") if heap else "On the ground: nothing yet"
 	_clear(_ground)
 	if heap:
 		_haul_tiles(_ground, heap.haul, Place.GROUND)

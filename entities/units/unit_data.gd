@@ -192,6 +192,4 @@ func can_build() -> bool:
 
 ## Whether it can put up that. Soldiers make their own camps, and caravans found settlements.
 func can_place(building: BuildingData) -> bool:
-	if building.is_cemetery:
-		return false # It comes with the first grave.
 	return can_build() or (building.is_for_soldiers() and attack != null and not is_machine()) or (is_caravan and building.caravans > 0)

@@ -8,18 +8,20 @@
 
 [sub_resource type="Resource" id="cost"]
 script = ExtResource("20")
+wood = 40
+ore = 40
 
 [resource]
 script = ExtResource("1")
 id = &"cemetery"
 display_name = "Cemetery"
-description = "Those of rank who were brought home lie here. Soldiers trained nearby grow up on their deeds, and begin with some experience."
+description = "Wagons bring the dead of rank home to lie here. Soldiers trained nearby grow up on their deeds, and begin with some experience."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 size = Vector2i(3, 3)
 height = 1.6
 max_health = 300.0
-build_time = 1.0
+build_time = 24.0
 vision = 8.0
 max_unevenness = 1.6
 stands_alone = true

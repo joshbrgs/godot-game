@@ -7,13 +7,20 @@ func test_the_fallen_leave_something() -> void:
 	var archers := _unit(&"archer", 1, Vector3(0, 0, 0))
 	var others := _unit(&"soldier", 1, Vector3(3, 0, 0))
 	var wolf := _unit(&"wolf", game.neutral, Vector3(40, 0, 40))
+	var many := archers.data.soldiers + others.data.soldiers + wolf.data.soldiers
 	for unit: Unit in [archers, others, wolf]:
 		unit.health.take_damage(INF, 0)
 	await _ticks(2)
-	_check(game.spoils.heaps.size() == 1, "one heap for one fight, and nothing from a wolf")
-	var heap := game.spoils.heaps[0]
-	_check(heap.haul.gold > 10.0 and heap.arrows > 0, "gold and arrows: %s" % heap.describe())
-	heap.since = game.time_played - SpoilsSystem.LASTS - 1.0
+	var dead := game.spoils.bodies()
+	_check(dead.size() == many and game.spoils.heaps.size() == dead.size(), "everybody lies there, %d" % dead.size())
+	var gold := 0.0
+	for body in dead:
+		gold += body.haul.get("gold", 0.0)
+		_check(body.is_empty() == (body.who.id == &"wolf"), "each has something, but wolves: %s" % body.describe())
+		_check(body.arrows == (SpoilsSystem.ARROWS_EACH if body.who.id == &"archer" else 0), "and archers have arrows")
+	_check(gold > 10.0, "all in all %.0f gold" % gold)
+	for body in dead:
+		body.since = game.time_played - SpoilsSystem.LASTS - 1.0
 	await _ticks(SpoilsSystem.INTERVAL + 2)
 	_check(game.spoils.heaps.is_empty(), "not for ever")
 
@@ -50,7 +57,7 @@ func test_it_can_be_lost_again() -> void:
 	var foe := _unit(&"soldier", 1, Vector3(30, 0, 30))
 	squad.health.take_damage(INF, foe.entity_id)
 	await _ticks(2)
-	_check(game.spoils.heaps.size() == 1 and game.spoils.heaps[0].haul.gold > 60.0, "it lies there with their own")
+	_check(game.spoils.heaps.any(func(h: Spoils) -> bool: return h.haul.get("gold", 0.0) > 60.0), "it lies there with their own")
 	_check(game.cargo.laden(1).is_empty(), "nobody drives off with it")
 
 
@@ -63,7 +70,60 @@ func test_named_weapons_lie_there() -> void:
 	_check("Old Mercy" in game.spoils.names(), "and are not lost")
 	_unit(&"soldier", 0, Vector3(3, 0, 0))
 	await _ticks(SpoilsSystem.INTERVAL * 2)
-	_check(game.spoils.heaps.is_empty() and game.entities.units_of(0)[0].relic.get("name", "") == "Old Mercy", "until somebody picks them up")
+	_check(game.entities.units_of(0)[0].relic.get("name", "") == "Old Mercy", "until somebody picks them up")
+
+
+func test_whoever_holds_the_field_gets_it() -> void:
+	await _clear()
+	game._place_finished(&"keep", 0, Vector3(-60, 0, -60))
+	var ours := _unit(&"soldier", 0, Vector3.ZERO)
+	var theirs := _unit(&"archer", 1, Vector3(6, 0, 0))
+	var late := _unit(&"archer", 1, Vector3(20, 0, 0))
+	var each := theirs.data.soldiers
+	for unit: Unit in [ours, theirs, late]:
+		unit.process_mode = Node.PROCESS_MODE_DISABLED
+	var said: Array[Dictionary] = []
+	game.battles.decided.connect(func(who: int, report: Dictionary) -> void:
+		if who == 0:
+			said.append(report))
+	var before := game.economy.account(0).gold
+	theirs.health.take_damage(INF, ours.entity_id)
+	await _ticks(2)
+	_check(game.battles.battles.size() == 1, "there is a battle")
+	var battle := game.battles.battles[0]
+	battle.last -= BattleSystem.CALM
+	await _ticks(BattleSystem.INTERVAL * 2)
+	_check(said.is_empty() and game.economy.account(0).gold < before + 3.0, "not while others of theirs stand there")
+	late.health.take_damage(INF, ours.entity_id)
+	await _ticks(2)
+	battle.last -= BattleSystem.CALM
+	await _ticks(BattleSystem.INTERVAL * 2)
+	_check(said.size() == 1 and said[0].won and said[0].theirs.Archer == each * 2, "then it is won: %s" % [said])
+	_check(said[0].loot.gold > 6.0 and absf(game.economy.account(0).gold - before - said[0].loot.gold) < 3.0, "and the gold is theirs")
+	_check(game.spoils.bodies().size() == each * 2 and game.spoils.known_to(0).is_empty(), "the dead still lie there, with nothing on them")
+
+
+func test_a_captain_searches_them_first() -> void:
+	await _clear()
+	game._place_finished(&"keep", 0, Vector3(-60, 0, -60))
+	var ours := _unit(&"soldier", 0, Vector3.ZERO)
+	controller.captain.take_over(ours)
+	var theirs := _unit(&"archer", 1, Vector3(3, 0, 0))
+	theirs.process_mode = Node.PROCESS_MODE_DISABLED
+	theirs.health.take_damage(INF, ours.entity_id)
+	await _ticks(2)
+	_check(game.spoils.ground_of(ours) != null, "they can be searched at once")
+	game.battles.battles[0].last -= BattleSystem.CALM
+	await _ticks(BattleSystem.INTERVAL * 3)
+	_check(not game.spoils.known_to(0).is_empty() and game.battles.battles.size() == 1, "nobody takes it from under their hands")
+	var hand := controller.captain.at_hand()
+	_check(hand.size() == 2 and "the fallen Archer" in hand[0], "and one is asked: %s" % [hand])
+	game.commands.submit(LootCommand.new(0, ours.entity_id))
+	await _ticks(3)
+	_check(ours.haul.get("gold", 0.0) > 0.0, "what they take is in their pack")
+	controller.captain.let_go()
+	await _ticks(BattleSystem.INTERVAL * 3)
+	_check(game.battles.battles.is_empty() and game.spoils.known_to(0).is_empty(), "the others gather the rest")
 
 
 func test_captains_pick_it_up_themselves() -> void:

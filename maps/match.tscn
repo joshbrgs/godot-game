@@ -104,7 +104,6 @@
 [ext_resource type="Script" path="res://progression/character_system.gd" id="characters"]
 [ext_resource type="Script" path="res://systems/party_system.gd" id="prty1"]
 [ext_resource type="Script" path="res://systems/interior_system.gd" id="interiors"]
-[ext_resource type="ArrayMesh" path="res://art/models/nature/fallen.res" id="fallen"]
 [ext_resource type="ArrayMesh" path="res://art/models/nature/gravestone.res" id="gravestone"]
 [ext_resource type="Script" path="res://systems/delve_system.gd" id="delves"]
 [ext_resource type="Resource" path="res://data/units/cave_spiders.tres" id="cave_spiders"]
@@ -352,7 +351,6 @@ script = ExtResource("characters")
 
 [node name="BurialSystem" type="Node3D" parent="."]
 script = ExtResource("burials")
-body = ExtResource("fallen")
 stone = ExtResource("gravestone")
 
 [node name="SpellEffects" type="Node3D" parent="."]
