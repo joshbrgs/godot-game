@@ -4,14 +4,14 @@ extends RefCounted
 ## them, horse on the wings and engines at the back, in one of a few shapes, or in one that the player saved. See
 ## [MoveCommand] and the formation bar ([ArmyBar]).
 
-## [constant BLOCK] is how they have always stood: a square, filled by whoever is closest to the front.
-enum Shape { BLOCK, LINE, WEDGE, COLUMN, LOOSE, SHIELD_WALL, CUSTOM }
+## [constant BLOCK] is a square. In a circle they look outwards.
+enum Shape { BLOCK, LINE, WEDGE, COLUMN, LOOSE, SHIELD_WALL, CIRCLE, CUSTOM }
 ## What a squad is, for arranging them and for picking all of one kind.
 enum Kind { FOOT, SHIELDS, RANGED, HORSE, SIEGE }
 
 const NAMES: Dictionary[Shape, String] = {
-	Shape.BLOCK: "Block", Shape.LINE: "Line", Shape.WEDGE: "Wedge", Shape.COLUMN: "Column", Shape.LOOSE: "Loose",
-	Shape.SHIELD_WALL: "Shield wall", Shape.CUSTOM: "Your own",
+	Shape.BLOCK: "Square", Shape.LINE: "Line", Shape.WEDGE: "Wedge", Shape.COLUMN: "Column", Shape.LOOSE: "Loose",
+	Shape.SHIELD_WALL: "Shield wall", Shape.CIRCLE: "Circle", Shape.CUSTOM: "Your own",
 }
 const KIND_NAMES: Dictionary[Kind, String] = {
 	Kind.FOOT: "Foot", Kind.SHIELDS: "Shields", Kind.RANGED: "Archers", Kind.HORSE: "Horse", Kind.SIEGE: "Siege",
@@ -27,6 +27,35 @@ const TIGHT := 0.8
 ## Saved shapes: slots, and where they are kept between matches.
 const SLOTS := 4
 const SAVED := "user://formations.cfg"
+## Room for one soldier, side by side and behind each other, on foot and on horseback; and what shapes make of it.
+const EACH := 0.9
+const EACH_MOUNTED := 1.7
+const SPREAD := 2.1
+const SHOULDER := 0.72
+## Ranks that stand together before the next ones, and with so many soldiers a line is twice as deep.
+const RANKS := 2
+const DEEP_FROM := 40
+## How many go abreast in a column.
+const ABREAST := 3
+## Between the parts of an army: behind each other, and out to the wings.
+const BETWEEN := 1.8
+const WINGS := 2.5
+
+
+## Where a unit goes, and where each of its soldiers stands around that, seen from there with the front towards -z.
+class Place:
+	var at := Vector3.ZERO
+	var files := PackedVector3Array()
+	## How far each is turned from the front; empty if nobody is.
+	var turns := PackedFloat32Array()
+
+
+## Soldiers of some units in one shape: a slot for each, x to the right and y back from the middle of the front.
+class Body:
+	var slots: Dictionary[int, PackedVector2Array] = {}
+	var turns: Dictionary[int, PackedFloat32Array] = {}
+	var width := 0.0
+	var depth := 0.0
 
 
 static func kind_of(data: UnitData) -> Kind:
@@ -71,6 +100,154 @@ static func place(shape: Shape, units: Array[Unit], target: Vector3, forward: Ve
 	for id in spots:
 		placed[id] = target + right * spots[id].x * wide - forward * spots[id].y * deep
 	return placed
+
+
+## Where everybody of an army stands: [param groups] are its sections, each an array of units and their shape. Foot goes in
+## front, side by side; archers behind them; then engines; and horse on the wings. By entity id.
+static func field(groups: Array[Array], target: Vector3, forward: Vector3) -> Dictionary[int, Place]:
+	var right := forward.cross(Vector3.UP)
+	var rows: Array[Array] = [[], [], []]
+	var horse: Array[Body] = []
+	for group in groups:
+		var parts: Dictionary[int, Array] = {}
+		for unit: Unit in group[0]:
+			var kind := kind_of(unit.data)
+			var row := 3 if kind == Kind.HORSE else 1 if kind == Kind.RANGED else 2 if kind == Kind.SIEGE else 0
+			if not parts.has(row):
+				parts[row] = []
+			parts[row].append(unit)
+		for row: int in parts:
+			var units: Array[Unit] = []
+			units.assign(parts[row])
+			var body := body_of(group[1], units, right)
+			if row == 3:
+				horse.append(body)
+			else:
+				rows[row].append(body)
+	var places: Dictionary[int, Place] = {}
+	var back := 0.0
+	var half := 0.0
+	for row in rows:
+		var width := 0.0
+		for body: Body in row:
+			width += body.width + (BETWEEN if width > 0.0 else 0.0)
+		var left := -width / 2.0
+		var depth := 0.0
+		for body: Body in row:
+			_settle(body, Vector2(left + body.width / 2.0, back), target, forward, right, places)
+			left += body.width + BETWEEN
+			depth = maxf(depth, body.depth)
+		half = maxf(half, width / 2.0)
+		if row:
+			back += depth + BETWEEN
+	var wings := Vector2(half, half)
+	for i in horse.size():
+		var alone := half == 0.0 and horse.size() == 1
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var out := 0.0 if alone else (wings.x if side < 0.0 else wings.y) + WINGS + horse[i].width / 2.0
+		_settle(horse[i], Vector2(side * out, 0.0), target, forward, right, places)
+		if side < 0.0:
+			wings.x = out + horse[i].width / 2.0
+		else:
+			wings.y = out + horse[i].width / 2.0
+	return places
+
+
+static func _settle(body: Body, at: Vector2, target: Vector3, forward: Vector3, right: Vector3, into: Dictionary[int, Place]) -> void:
+	for id in body.slots:
+		var slots := body.slots[id]
+		var middle := Vector2.ZERO
+		for slot in slots:
+			middle += slot / slots.size()
+		var place := Place.new()
+		place.at = target + right * (at.x + middle.x) - forward * (at.y + middle.y)
+		for slot in slots:
+			place.files.append(Vector3(slot.x - middle.x, 0, slot.y - middle.y))
+		place.turns = body.turns.get(id, PackedFloat32Array())
+		into[id] = place
+
+
+## All soldiers of those units in one shape, as if they were one.
+static func body_of(shape: Shape, units: Array[Unit], right: Vector3) -> Body:
+	var each := EACH
+	var total := 0
+	for unit in units:
+		total += unit.squad.size
+		each = maxf(each, unit.data.radius * 2.0 + 0.5 if unit.squad.size == 1 else EACH_MOUNTED if unit.data.is_cavalry() or unit.riders() > 0 else EACH)
+	var ahead := Vector3.UP.cross(right)
+	var sorted: Array[Unit] = units.duplicate()
+	var body := Body.new()
+	match shape:
+		Shape.WEDGE:
+			sorted = _by_kind(units, [Kind.SHIELDS, Kind.FOOT, Kind.HORSE, Kind.RANGED, Kind.SIEGE])
+			var row := 0
+			var taken := 0
+			for unit in sorted:
+				var slots := PackedVector2Array()
+				for i in unit.squad.size:
+					slots.append(Vector2(taken - row, row) * each)
+					taken += 1
+					if taken > row * 2:
+						row += 1
+						taken = 0
+				body.slots[unit.entity_id] = slots
+			body.width = (row * 2 + 1) * each
+			body.depth = (row + 1) * each
+		Shape.CIRCLE:
+			# Those on the left of it now stand on the left.
+			sorted.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.dot(right) < b.global_position.dot(right))
+			var around := maxf(total * each / TAU, each)
+			var next := 0
+			for unit in sorted:
+				var slots := PackedVector2Array()
+				var turns := PackedFloat32Array()
+				for i in unit.squad.size:
+					var angle := PI + TAU * next / total
+					slots.append(Vector2(sin(angle), 1.0 - cos(angle)) * around)
+					turns.append(-angle)
+					next += 1
+				body.slots[unit.entity_id] = slots
+				body.turns[unit.entity_id] = turns
+			body.width = around * 2.0
+			body.depth = around * 2.0
+		Shape.COLUMN:
+			sorted.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.dot(ahead) > b.global_position.dot(ahead))
+			var row := 0
+			for unit in sorted:
+				var across := mini(ABREAST, unit.squad.size)
+				var slots := PackedVector2Array()
+				for i in unit.squad.size:
+					slots.append(Vector2(i % across - (across - 1) / 2.0, row + i / across) * each)
+				row += ceili(float(unit.squad.size) / across)
+				body.slots[unit.entity_id] = slots
+			body.width = ABREAST * each
+			body.depth = row * each
+		_:
+			var wide := each * (SPREAD if shape == Shape.LOOSE else SHOULDER if shape == Shape.SHIELD_WALL else 1.0)
+			var deep := each * (SPREAD if shape == Shape.LOOSE else 0.9 if shape == Shape.SHIELD_WALL else 1.0)
+			var lanes := maxi(roundi(sqrt(total) / RANKS), 1) if shape == Shape.BLOCK else 2 if total > DEEP_FROM else 1
+			lanes = mini(lanes, units.size())
+			sorted.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.dot(ahead) > b.global_position.dot(ahead))
+			var in_each := ceili(float(sorted.size()) / lanes)
+			for lane in lanes:
+				var line := sorted.slice(lane * in_each, (lane + 1) * in_each)
+				line.sort_custom(func(a: Unit, b: Unit) -> bool: return a.global_position.dot(right) < b.global_position.dot(right))
+				var files := 0
+				for unit: Unit in line:
+					files += ceili(float(unit.squad.size) / RANKS)
+				var left := -(files - 1) / 2.0
+				for unit: Unit in line:
+					var across := ceili(float(unit.squad.size) / RANKS)
+					var slots := PackedVector2Array()
+					for i in unit.squad.size:
+						var row := i / across
+						# In loose order those behind look through the gaps.
+						slots.append(Vector2((left + i % across + (0.5 if shape == Shape.LOOSE and row % 2 else 0.0)) * wide, (lane * RANKS + row) * deep))
+					left += across
+					body.slots[unit.entity_id] = slots
+				body.width = maxf(body.width, files * wide)
+			body.depth = lanes * RANKS * deep
+	return body
 
 
 ## Everyone's place now, as a shape to save: around their middle, with their front facing [param forward].

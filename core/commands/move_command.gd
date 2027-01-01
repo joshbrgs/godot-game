@@ -51,6 +51,9 @@ func execute(game: Match) -> void:
 	if facing.length() > 0.1:
 		forward = (facing * Vector3(1, 0, 1)).normalized()
 	var right := forward.cross(Vector3.UP)
+	if shape >= 0 and shape != ArmyFormation.Shape.CUSTOM and not patrol:
+		SectionCommand.form_up(game, [[units, shape]], target, forward, queued, aggressive)
+		return
 	if shape >= 0:
 		var slots := ArmyFormation.place(shape as ArmyFormation.Shape, units, target, forward, spacing, custom, custom_kinds)
 		for unit in units:

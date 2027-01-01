@@ -1,6 +1,6 @@
 class_name Tradesfolk
 extends Node3D
-## The stable master, the smith and the merchant, each standing at the door of a finished building of theirs: people
+## The stable master, the smith, the merchant, innkeepers, farmers and fishers, each standing at the door of a finished building of theirs: people
 ## with bones like the workers when the camera is near ([RiggedSquad]), a plain figure further out. A captain
 ## led in person buys horses and gear from them face to face; from above the map, orders still reach them from anywhere.
 
@@ -12,12 +12,20 @@ const KEEPERS: Dictionary[StringName, String] = {
 	&"stable": "stable master",
 	&"smithy": "smith",
 	&"market": "merchant",
+	&"tavern": "innkeeper",
+	&"wayside_tavern": "innkeeper",
+	&"mill": "farmer",
+	&"boathouse": "fisher",
 }
 ## What each one wears over a worker's clothes, and in which colour; see [Outfits]. The smith's leather apron goes over a shirt.
 const DRESS: Dictionary[StringName, Array] = {
 	&"smithy": [&"apron", Color("b8a98c")],
 	&"stable": [&"padded", Color("6b4a2e")],
 	&"market": [&"padded", Color("7a2f3a")],
+	&"tavern": [&"apron", Color("d9cdb4")],
+	&"wayside_tavern": [&"apron", Color("d9cdb4")],
+	&"mill": [&"padded", Color("a08a4e")],
+	&"boathouse": [&"padded", Color("3d5a66")],
 }
 ## A little to the side of the door, out of the way.
 const ASIDE := 1.4
@@ -53,6 +61,11 @@ static func spot(building: Building) -> Vector3:
 	return building.door(0.9) + front.cross(Vector3.UP) * ASIDE
 
 
+## The same, but where somebody can get to: a boathouse has its door on the water.
+func place_of(building: Building) -> Vector3:
+	return _game.navigation.closest_point(spot(building))
+
+
 ## The nearest open building of [param player_id] whose keeper is within talking reach of [param at], or null.
 ## Only those of [param kind] if one is given.
 func keeper_near(player_id: int, at: Vector3, kind := &"") -> Building:
@@ -61,7 +74,7 @@ func keeper_near(player_id: int, at: Vector3, kind := &"") -> Building:
 	for building in _game.placement.buildings_around(at, TALK_REACH + 12.0):
 		if (building.owner_id == player_id and is_open(building) and keeper_name(building) != ""
 				and (kind == &"" or building.data.id == kind)):
-			var gap := Vector2(at.x, at.z).distance_to(Vector2(spot(building).x, spot(building).z))
+			var gap := Vector2(at.x, at.z).distance_to(Vector2(place_of(building).x, place_of(building).z))
 			if gap < closest:
 				nearest = building
 				closest = gap
@@ -84,7 +97,7 @@ func refresh() -> void:
 		child.queue_free()
 	for building: Building in open:
 		var stand := Node3D.new()
-		var at := spot(building)
+		var at := place_of(building)
 		at.y = _game.terrain.height_at(at.x, at.z)
 		stand.position = at
 		# Facing out of the door, towards whoever comes. People with bones look towards +z.

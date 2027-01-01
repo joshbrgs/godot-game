@@ -250,6 +250,11 @@ func choose(option: Resource) -> void:
 
 ## Trains at whichever selected building has the shortest queue.
 func train(unit: UnitData) -> void:
+	for i in MANY if Input.is_action_pressed(&"queue") else 1:
+		_train_one(unit)
+
+
+func _train_one(unit: UnitData) -> void:
 	var best: Building = null
 	for building in selected_producers():
 		if building.producer.can_train(unit) and (best == null
@@ -504,9 +509,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func move_selection_to(point: Vector3) -> void:
 	var ids := selection.unit_ids()
 	if ids:
-		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, point, Input.is_action_pressed(&"queue"), false)
-		_shape(command)
-		game.commands.submit(command)
+		_send(ids, point, Input.is_action_pressed(&"queue"), false)
 
 
 func _look_at_next_keep() -> void:
@@ -609,7 +612,12 @@ func _handle_control_group(event: InputEvent) -> bool:
 	if key == null or not key.pressed or key.physical_keycode < KEY_0 or key.physical_keycode > KEY_9:
 		return false
 	var index := key.physical_keycode - KEY_0
-	if key.is_command_or_control_pressed():
+	if index >= 1 and index <= Sections.COUNT: # 0 and 9 remember whatever one likes.
+		if key.is_command_or_control_pressed():
+			assign_section(index)
+		else:
+			select_section(index)
+	elif key.is_command_or_control_pressed():
 		selection.store_group(index)
 	else:
 		selection.recall_group(index)
@@ -743,12 +751,30 @@ func _issue_move(aggressive: bool, patrol := false) -> void:
 	var ids := selection.unit_ids()
 	var ground := _place_under_pointer()
 	if not ids.is_empty():
-		var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, ground,
-				Input.is_action_pressed(&"queue") and not patrol, aggressive)
+		_send(ids, ground, Input.is_action_pressed(&"queue") and not patrol, aggressive, patrol)
+		Audio.play(&"order")
+
+
+## Those who march with an army go in the formations of their sections; workers, wagons and boats just go, as do patrols and a
+## shape of one's own.
+func _send(ids: PackedInt32Array, to: Vector3, queued: bool, aggressive: bool, patrol := false) -> void:
+	var marching := PackedInt32Array()
+	if not patrol and army_shape != ArmyFormation.Shape.CUSTOM:
+		for id in ids:
+			if Sections.marches(game.entities.get_unit(id)):
+				marching.append(id)
+	if marching:
+		var order := SectionCommand.new(Match.LOCAL_PLAYER, marching, SectionCommand.What.GO)
+		order.target = to
+		order.queued = queued
+		order.aggressive = aggressive
+		game.commands.submit(order)
+	var others := PackedInt32Array(Array(ids).filter(func(id: int) -> bool: return id not in marching))
+	if others:
+		var command := MoveCommand.new(Match.LOCAL_PLAYER, others, to, queued, aggressive)
 		command.patrol = patrol
 		_shape(command)
 		game.commands.submit(command)
-		Audio.play(&"order")
 
 
 ## Gives a move the chosen formation, if it is more than the plain square.
@@ -807,6 +833,12 @@ func set_shape(shape: ArmyFormation.Shape, slot := 0) -> void:
 		units.append(game.entities.get_unit(id))
 	if units.is_empty():
 		return
+	Audio.play(&"order")
+	if shape != ArmyFormation.Shape.CUSTOM:
+		var order := SectionCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), SectionCommand.What.FORM)
+		order.shape = shape
+		game.commands.submit(order)
+		return
 	var facing := _facing_of(units)
 	var middle := Vector3.ZERO
 	for unit in units:
@@ -814,12 +846,49 @@ func set_shape(shape: ArmyFormation.Shape, slot := 0) -> void:
 	var command := MoveCommand.new(Match.LOCAL_PLAYER, selection.unit_ids(), middle)
 	command.facing = facing
 	command.shape = shape
-	if shape == ArmyFormation.Shape.CUSTOM:
-		var saved := ArmyFormation.load_slot(slot)
-		command.custom = saved[0]
-		command.custom_kinds = saved[1]
+	var saved := ArmyFormation.load_slot(slot)
+	command.custom = saved[0]
+	command.custom_kinds = saved[1]
 	game.commands.submit(command)
-	Audio.play(&"order")
+
+
+## The formation of the first of the selected, or a line.
+func shown_shape() -> ArmyFormation.Shape:
+	if army_shape == ArmyFormation.Shape.CUSTOM:
+		return army_shape
+	for id in selection.unit_ids():
+		var unit := game.entities.get_unit(id)
+		if unit and Sections.marches(unit):
+			return game.sections.shape_of(Match.LOCAL_PLAYER, Sections.of(unit))
+	return ArmyFormation.Shape.LINE
+
+
+## Picks everyone of that section; with the queue key, adds them.
+func select_section(number: int) -> void:
+	var picked: Array[Selectable] = []
+	for unit in army():
+		if Sections.of(unit) == number:
+			picked.append(unit.selectable)
+	if picked.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Nobody is in section %s. Ctrl+%d puts the selected in it" % [Sections.NUMERALS[number], number])
+		return
+	if Input.is_action_pressed(&"queue"):
+		for item in selection.items():
+			if item not in picked:
+				picked.append(item)
+	selection.replace(picked)
+
+
+## Puts the selected in that section.
+func assign_section(number: int) -> void:
+	var ids := PackedInt32Array(Array(selection.unit_ids()).filter(func(id: int) -> bool: return Sections.marches(game.entities.get_unit(id))))
+	if ids.is_empty():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Select squads first")
+		return
+	var order := SectionCommand.new(Match.LOCAL_PLAYER, ids, SectionCommand.What.ASSIGN)
+	order.number = number
+	game.commands.submit(order)
+	EventBus.notice.emit(Match.LOCAL_PLAYER, "They are section %s now" % Sections.NUMERALS[number])
 
 
 ## Orders for the whole of what is chosen, as in a field battle: charge whatever is nearest, hold where they stand, or
@@ -849,28 +918,11 @@ func army_order(what: ArmyOrder) -> void:
 	var middle := Vector3.ZERO
 	for unit in units:
 		middle += unit.global_position / units.size()
-	var facing := _facing_of(units)
-	match what:
-		ArmyOrder.CHARGE:
-			var foe := _nearest_enemy(middle)
-			if foe == null:
-				EventBus.notice.emit(Match.LOCAL_PLAYER, "No enemy in sight")
-				return
-			game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, ids, Unit.Stance.AGGRESSIVE))
-			game.commands.submit(MoveCommand.new(Match.LOCAL_PLAYER, ids, foe.global_position, false, true))
-		ArmyOrder.HOLD:
-			game.commands.submit(StopCommand.new(Match.LOCAL_PLAYER, ids))
-			game.commands.submit(StanceCommand.new(Match.LOCAL_PLAYER, ids, Unit.Stance.HOLD))
-		ArmyOrder.ADVANCE, ArmyOrder.FALL_BACK:
-			var to := middle + facing * (ARMY_STEP if what == ArmyOrder.ADVANCE else -ARMY_STEP)
-			var command := MoveCommand.new(Match.LOCAL_PLAYER, ids, game.navigation.clamp_to_navmesh(to, Match.LOCAL_PLAYER))
-			command.facing = facing
-			command.shape = army_shape
-			if army_shape == ArmyFormation.Shape.CUSTOM:
-				var saved := ArmyFormation.load_slot(custom_slot)
-				command.custom = saved[0]
-				command.custom_kinds = saved[1]
-			game.commands.submit(command)
+	if what == ArmyOrder.CHARGE and _nearest_enemy(middle) == null:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "No enemy in sight")
+		return
+	game.commands.submit(SectionCommand.new(Match.LOCAL_PLAYER, ids, ([SectionCommand.What.CHARGE, SectionCommand.What.HOLD,
+			SectionCommand.What.ADVANCE, SectionCommand.What.FALL_BACK] as Array[SectionCommand.What])[what]))
 	EventBus.notice.emit(Match.LOCAL_PLAYER, ARMY_ORDER_NAMES[what])
 	Audio.play(&"order")
 
@@ -913,9 +965,11 @@ func _facing_of(units: Array[Unit]) -> Vector3:
 	return sum.normalized() if sum.length() > 0.01 else Vector3.FORWARD
 
 
-## With Alt: 1 to 6 pick the army or a kind of it, Q W E R T Y set a formation, 7 to 0 a saved one; with Ctrl too,
+## With Alt: 1 to 6 pick the army or a kind of it, Q W E R T Y U set a formation, 7 to 0 a saved one; with Ctrl too,
 ## 7 to 0 save one. Looked at before anything else, so that the same keys without Alt keep their meaning.
-const SHAPE_KEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y]
+## With the queue key, so many squads are trained at once.
+const MANY := 5
+const SHAPE_KEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y, KEY_U]
 
 
 func _handle_command_keys(event: InputEvent) -> bool:

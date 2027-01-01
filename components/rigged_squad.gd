@@ -687,12 +687,13 @@ func _follow(delta: float) -> void:
 			if one.blow >= 0.0 and not _striking[i]:
 				_play_strike(i)
 			_striking[i] = int(one.blow >= 0.0)
-		elif _squad.clash_of(i):
-			var clash := _squad.clash_of(i)
-			looping = _looped_animation(speed, _squad.is_walking() or clash.pace > STANDS, true)
-			if clash.blow >= 0.0 and not _striking[i]:
+		elif _squad.one_of(i):
+			var own := _squad.one_of(i)
+			speed = own.pace
+			looping = _looped_animation(speed, speed > STANDS, _squad.is_fighting())
+			if own.blow >= 0.0 and not _striking[i]:
 				_play_strike(i)
-			_striking[i] = int(clash.blow >= 0.0)
+			_striking[i] = int(own.blow >= 0.0)
 		if i == 0 and _led_ready and looping == &"Idle":
 			looping = &"Sword_Idle"
 		var player := _players[i]

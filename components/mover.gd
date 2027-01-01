@@ -28,6 +28,7 @@ const MAX_RETRIES := 8
 const DROP := 1.2
 ## Seconds that one step of footwork lasts unless the next one follows; see [method shuffle].
 const SHUFFLE_TIME := 0.15
+const SLIPS_WITHIN := 12.0
 
 ## On open ground.
 var speed := 5.0
@@ -50,6 +51,9 @@ var steered := false:
 		avoidance_priority = 1.0 if steered else 0.5 # Others make way.
 ## Direction on the ground, up to 1 long.
 var steering := Vector3.ZERO
+
+## Goes between others to its place in a formation, for the last [constant SLIPS_WITHIN].
+var slips := false
 
 var _body: Node3D
 var _moving := false
@@ -249,7 +253,7 @@ func _on_map_changed(map: RID) -> void:
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
 	if not _navmesh_ready():
 		return
-	if steered:
+	if steered or (slips and _moving and _flat_offset(_target).length() < SLIPS_WITHIN):
 		safe_velocity = velocity
 	safe_velocity.y = 0.0
 	if safe_velocity.length() < 0.05 and not _off_navmesh:

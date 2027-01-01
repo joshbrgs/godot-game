@@ -243,6 +243,8 @@ func _show_unit(unit: Unit) -> void:
 		lines.append(("Loaded with %s" if unit.data.is_caravan else "Carrying %s") % CargoSystem.describe(unit.haul))
 	if unit.curse and (unit.owner_id == Match.LOCAL_PLAYER or unit.curse.is_turned()):
 		lines.append(unit.curse.describe())
+	if CompanySystem.is_free(unit) and unit.spirits < CompanySystem.GRUMBLES and unit.owner_id == Match.LOCAL_PLAYER:
+		lines.append("%s: %s" % ["Mean to leave" if unit.spirits < CompanySystem.MEANS_IT else "Unhappy", game.company.why(unit)])
 	if unit.complaint():
 		lines.append(unit.complaint())
 	if unit.hex:

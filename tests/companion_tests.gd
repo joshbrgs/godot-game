@@ -112,6 +112,7 @@ func test_they_fall_in_again() -> void:
 	game.commands.submit(LeadCommand.new(0, unit.entity_id, false))
 	await _ticks(3)
 	_check(unit.led() == null and unit.squad.company() == null and not unit.squad.top_level, "one squad again")
+	await _ticks(90) # They walk back to their places.
 	_check(unit.squad.stands_at(2).distance_to(unit.global_position) < 2.0, "side by side")
 
 

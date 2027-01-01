@@ -33,6 +33,8 @@ const SHYING := 0.45
 ## Against a captain alone, no more of a squad than this come at him at once, and each blow counts for this much more,
 ## so that a fight in person is short: a captain who only stands there falls to one foe in four or five blows.
 const CROWD := 2
+## While everybody strikes in their own time, they are told again every so many seconds; see [Ranks].
+const BUSY := 0.3
 const DUEL_HARM := 1.85
 
 var attack: AttackData
@@ -170,13 +172,13 @@ func may_search() -> bool:
 	return attack != null and (Engine.get_physics_frames() + _entity_id) % SEARCH_INTERVAL == 0
 
 
-## Nearest enemy within [param sight], or null.
-func find_target(sight: float, ignored: Dictionary[int, bool] = {}) -> Health:
+## Nearest enemy within [param sight], or null. Those who run away only count within [param running].
+func find_target(sight: float, ignored: Dictionary[int, bool] = {}, running := INF) -> Health:
 	if attack.pours:
 		return _combat.find_below(_owner_id, _entity.global_position, sight, muzzle_height)
 	if attack.siege:
 		return _combat.find_building(_owner_id, _entity.global_position, sight, ignored)
-	var found := _combat.find_target(_owner_id, _entity.global_position, sight, ignored, reaches_boats())
+	var found := _combat.find_target(_owner_id, _entity.global_position, sight, ignored, reaches_boats(), running)
 	if found and found.entity is Building and _entity is Unit:
 		var outlaw := (_entity as Unit).game.outlaw
 		if outlaw.is_hunter(_entity.entity_id) and (found.entity as Building).owner_id != Match.LOCAL_PLAYER:
@@ -215,6 +217,10 @@ func can_touch(target: Health) -> bool:
 ## Attacks if ready. Assumes the target is in range.
 func strike(target: Health) -> void:
 	if cooldown_left > 0.0 or is_raising():
+		return
+	if _entity is Unit and (_entity as Unit).squad.fight_apart(target):
+		warns = false
+		cooldown_left = BUSY
 		return
 	var captain := target.entity as Unit
 	warns = _entity is Unit and attack.projectile_speed <= 0.0 and captain != null and captain.led() != null

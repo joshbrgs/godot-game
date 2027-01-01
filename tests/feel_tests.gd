@@ -72,9 +72,15 @@ func test_the_dead_fall_over() -> void:
 	game.combat.captain_felled.connect(func(_a: Unit, _b: Unit) -> void: felled[0] += 1)
 	enemy.health.take_damage(enemy.health.maximum / before - 1.0, 0)
 	_check(game.reactions.bodies.is_empty() and enemy.squad.alive == before, "one of them is nearly dead")
-	await _until(func() -> bool: return unit.attacker.cooldown_left <= 0.0, 3.0)
-	game.commands.submit(BlowCommand.new(0, unit.entity_id, 0.0, 0.0, 1.0))
-	await _ticks(10)
+	for i in 8: # Whoever stands there, hurt or not.
+		if enemy.squad.alive == before:
+			unit.attacker.cooldown_left = 0.0
+			unit.health.heal(1000.0)
+			var at := enemy.squad.stands_at(enemy.squad.closest_to(unit.global_position))
+			unit.global_position = at + Vector3(0, 0, 1.3)
+			await _ticks(1)
+			game.commands.submit(BlowCommand.new(0, unit.entity_id, 0.0, 0.0, 1.0))
+			await _ticks(10)
 	_check(enemy.squad.alive < before and felled[0] == 1, "felled by hand")
 	_check(game.reactions.bodies.size() == before - enemy.squad.alive, "and lies there")
 	_check(enemy.squad.struck == -1, "that blow is over")

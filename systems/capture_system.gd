@@ -55,11 +55,11 @@ func _check(building: Building, seconds: float) -> void:
 		_game.entities.change_owner(building, claimant)
 
 
-## The only player with fighters there, or -1 if it is nobody, disputed or already theirs.
+## The only player with fighters there who stand their ground, or -1 if it is nobody, disputed or already theirs.
 func _claimant(building: Building) -> int:
 	var found := -1
 	for unit in _game.combat.units_near(building.global_position, RADIUS + building.footprint.size.length() / 2):
-		if unit.data.attack == null or building.distance_to(unit.global_position) > RADIUS:
+		if unit.data.attack == null or unit.nerve.routing or building.distance_to(unit.global_position) > RADIUS:
 			continue
 		if not _game.diplomacy.are_enemies(unit.owner_id, building.owner_id) or (found >= 0 and unit.owner_id != found):
 			return -1

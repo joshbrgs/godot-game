@@ -7,6 +7,8 @@ extends Node3D
 ## Something has to be shown while one goes through a door: what is behind it, which kind of room that is (empty for
 ## outside), what makes one go, and what tells whether one is there. See [LoadingScreen].
 signal passing_through(title: String, kind: StringName, go: Callable, is_there: Callable)
+## One trades with whoever keeps that building; see [TradeSystem].
+signal trading(seller: Building)
 ## One goes through a heap of spoils by hand; see [LootView].
 signal searching
 
@@ -213,6 +215,8 @@ var _seated := 0.0
 var _seat_at := Vector3.ZERO
 var mode := Mode.AWAY
 var unit_id := 0
+## What one tells the army from within it.
+var orders: CaptainOrders
 ## The squad whose captain one was last, also while looking from above. It wears a mark; see [CaptainMark].
 var own_id := 0
 var yaw := 0.0
@@ -320,6 +324,7 @@ var _arrow_turn := Vector3.ZERO
 func setup(game: Match, controller: PlayerController) -> void:
 	_game = game
 	_controller = controller
+	orders = CaptainOrders.new(game, self)
 	camera.cull_mask &= ~UNSEEN_LAYER
 	Settings.changed.connect(_on_settings_changed)
 	_far = camera.far
@@ -513,6 +518,7 @@ func take_over(next: Unit) -> void:
 	if mode == Mode.LEADING:
 		_leave_body()
 	mode = Mode.LEADING
+	orders.close()
 	unit_id = next.entity_id
 	own_id = unit_id
 	yaw = next.rotation.y
@@ -625,6 +631,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _control(event: InputEvent) -> void:
+	if orders.handle(event):
+		return
 	var motion := event as InputEventMouseMotion
 	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_look(-motion.relative * LOOK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * (0.6 if drawn > 0.5 else 1.0))
@@ -641,6 +649,8 @@ func _control(event: InputEvent) -> void:
 		_controller.page_requested.emit(BOOK.filter(func(opens: StringName) -> bool: return event.is_action_pressed(opens))[0])
 	elif event.is_action_pressed(&"lead"):
 		let_go()
+	elif event.is_action_pressed(&"captain_orders") and _room == null:
+		orders.toggle()
 	elif event.is_action_pressed(&"captain_sneak") and unit():
 		_game.commands.submit(SneakCommand.new(Match.LOCAL_PLAYER, PackedInt32Array([unit_id]), not unit().sneaking))
 	elif event.is_action_pressed(&"call_follow"):
@@ -718,6 +728,9 @@ func at_hand() -> Array:
 	var gate := gate_at_hand()
 	if gate:
 		return ["%s the gate" % ("bar" if gate.gate == Building.Gate.OPEN else "open"), _use_gate]
+	var seller := _game.trade.seller_near(own_unit)
+	if seller and seller.data.id != &"smithy" and _flat(_game.tradesfolk.place_of(seller)) < _flat(_game.interiors.door_of(seller)):
+		return ["trade with the %s" % Tradesfolk.keeper_name(seller), trading.emit.bind(seller)]
 	for building in _game.placement.buildings_around(_place, HAND_REACH):
 		if _game.interiors.trouble(Match.LOCAL_PLAYER, building) == "" and _game.interiors.door_of(building).distance_to(_place) < HAND_REACH:
 			return ["go inside the %s" % building.title(), go_inside.bind(building)]
@@ -728,7 +741,7 @@ func at_hand() -> Array:
 	if chore:
 		return [chore[0], _be_an_outlaw.bind(chore[1])]
 	if _game.tradesfolk.keeper_near(Match.LOCAL_PLAYER, _place, &"smithy"):
-		return ["talk to the smith about weapons, armour and shields", _controller.army_requested.emit]
+		return ["trade with the smith", trading.emit.bind(seller)] if seller else ["talk to the smith about weapons, armour and shields", _controller.army_requested.emit]
 	match RideCommand.way_for(_game, own_unit):
 		RideCommand.Way.DISMOUNT: return ["dismount", _ride.bind(false)]
 		RideCommand.Way.MOUNT: return ["mount up", _ride.bind(true)]
@@ -736,6 +749,10 @@ func at_hand() -> Array:
 	if heap and _game.spoils.can_carry(own_unit) and not own_unit.data.is_caravan:
 		return [_search_text(heap), searching.emit] # Nothing they could take, but room can be made.
 	return []
+
+
+func _flat(at: Vector3) -> float:
+	return ((at - _place) * Vector3(1, 0, 1)).length()
 
 
 static func _search_text(heap: Spoils) -> String:
@@ -959,7 +976,9 @@ func _process(delta: float) -> void:
 		side = Swing.ANY
 		off_side = Swing.ANY
 	_flick *= exp(-FLICK_FADES * delta)
-	if not _controller.menu_open:
+	if orders.open:
+		orders.point(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)))
+	elif not _controller.menu_open:
 		_look(Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).limit_length(1.0)
 				* -STICK_SPEED * Settings.CAMERA_SPEEDS[Settings.camera_speed] * delta * (0.5 if drawn > 0.5 else 1.0) if _controller.using_gamepad and _stick_pushed() else Vector2.ZERO)
 	_draw_weapon(body, delta)
@@ -982,7 +1001,7 @@ func _stick_pushed() -> bool:
 
 
 func _is_pressed(action: StringName) -> bool:
-	return Input.is_action_pressed(action) and not _controller.menu_open and not _passing and guide == null
+	return Input.is_action_pressed(action) and not _controller.menu_open and not _passing and guide == null and not orders.open
 
 
 func _is_bow() -> bool:

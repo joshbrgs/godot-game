@@ -44,9 +44,11 @@ trying things out; F2 sends an enemy wave. `maps/siege_sandbox.tscn` is the same
 | Lead a squad in person (your own, if none is selected), and let go again | Enter, or the button | LT + Y, Back |
 | Stop / demolish | X / Delete | D-pad down / Back |
 | Whole army / on screen | Tab / Space | LB / RB |
-| Control groups | Ctrl+0-9, 0-9 | |
+| Sections I to VIII of the army: pick, add, put the selected in | 1-8 or the cards, Shift+1-8, Ctrl+1-8 | |
+| Remember any selection | Ctrl+9 or 0, then 9 or 0 | |
+| Train five at once | Shift-click | LT + A |
 | All of one kind: army, foot, shields, archers, horse, siege (Shift adds) | Alt+1-6, or the troop buttons | |
-| Formation: block, line, wedge, column, loose, shield wall | Alt+Q W E R T Y, or the buttons | |
+| Formation: square, line, wedge, column, loose, shield wall, circle | Alt+Q W E R T Y U, or the buttons | |
 | Your own formations: use / save how the selected stand | Alt+7-0 / Ctrl+Alt+7-0, or click / Ctrl-click 1-4 | |
 | Army orders: charge, hold, advance, fall back | The Orders buttons; the bar folds away with its heading | |
 
@@ -62,10 +64,40 @@ In person:
 | The other weapon | Q | D-pad right |
 | Over the shoulder, or through your captain's eyes | V | RB |
 | Gate, horse, ladder, siege engine or wall weapon; hold it to chop a tree or dig at your mine | E | X |
-| Follow me / hold / charge | 1 / 2 / 3 | D-pad left / down / up |
+| Follow me / hold / charge, for your squad and whoever is near | 1 / 2 / 3 | D-pad left / down / up |
+| Orders to the army: which section, then what | Tab, 1-8 (0 for all), point and click | LB, D-pad, right stick and A |
 
 Somebody sent where nobody can get goes as close as possible. Hold and drag to draw a wall, road or bridge; double-click a section to select everything connected to it.
 The same list is in the game, under Controls in the main menu and the pause menu.
+
+### Sections and formations
+
+An army has **eight sections**, as on a battlefield: I is the foot, II the archers, III the horse and IV the engines, until you put somebody in another
+(V to VIII are free). Each has a card at the edge of the view with what it is made of, how many soldiers are left and how they stand, and a pennant over it in the field.
+A section stands in **one formation of its own**: line, shield wall, loose order, wedge, column, square or circle. It keeps that wherever it is sent,
+and several sections line up together: foot in front, archers behind them, engines at the back and horse on the wings.
+
+As captain you command the same sections from among them. Tab (LB) opens a wheel: choose a section, then go there, follow me, charge, advance, hold,
+fall back or a formation. Everybody within 140 m hears it, and those who follow march behind you in their formation.
+
+Every soldier is **somebody of their own**: they walk to their own place, pick a foe, strike in their own time and bleed from their own wounds, so a line breaks up
+into single fights once it meets another. `Ranks` runs that, `ArmyFormation.field` says where everyone stands, and `SectionCommand` carries the orders.
+A `Unit` of a few soldiers is still what finds the way and is hired; Shift-click hires five at once.
+
+Squads strike at whoever runs away while they are in reach, and then get on with what they were told. Only aggressive ones hunt them down.
+
+### Trading and your party
+
+Whoever keeps a finished building stands at its door, and as captain you can **trade** with them (E): merchants have a little of everything, innkeepers meals,
+farmers grain and fishers fish, both cheaper, and smiths arms, armour and ore. You pay with the realm's gold and carry what you buy. They pay
+half of what they ask, have only so much, and get new stock every morning. It is the inventory page: your pack on the left, yourself in the middle, their wares on the
+right. Anybody you aren't at war with trades with you.
+
+Your **party** is you and every squad that follows you. Away from a keep or a village with a tavern it lives on the food in your pack, in theirs, or in a wagon beside you: one and a half
+for each soldier a day. The line below the view says for how many days that lasts.
+
+Every squad has **spirits**. Full stomachs, victories, and a round in the tavern raise them. Hunger, marching on without sleep, defeats, comrades who fall, and a realm where people go hungry lower them.
+Those who have had enough grumble, then say that they will leave, and then do. `TradeSystem` and `CompanySystem` have the numbers.
 
 ### Things that break
 

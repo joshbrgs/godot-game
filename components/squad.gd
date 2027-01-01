@@ -2,8 +2,8 @@ class_name Squad
 extends MultiMeshInstance3D
 ## The soldiers that make up a unit, and what they have learned.
 ##
-## They share one health pool, order and path, which keeps armies cheap. As it empties,
-## soldiers fall one by one. They never come back: the squad's health and damage stay lower.
+## They share an order and a path, which keeps armies cheap, but each walks, fights and bleeds for themselves; see [Ranks].
+## The unit's [Health] is the sum of theirs. The fallen never come back: its health and damage stay lower.
 
 ## So many of them, just now. The rest are already counted.
 signal fell(count: int)
@@ -95,9 +95,18 @@ var _block_layers := 1
 var _members: Array[Transform3D] = []
 ## Where each one would stand in formation, seen from the middle of the unit, before stepping out to fight.
 var _homes: Array[Vector3] = []
-## The front ones stepping out to a foe of their own in a fight between squads. Null until wanted.
-var _clash: Clash
-var _clashing := false
+## Everyone as somebody of their own, or null for those who are alone, and for boats and engines.
+var _ranks: Ranks
+## What each of them can still take. Together that is the health of the unit.
+var wounds := PackedFloat32Array()
+## Where each stands in the shape their section was told to take, seen from the middle of the unit, and how far each is
+## turned from its front. Empty if they only keep together. See [ArmyFormation].
+var _files := PackedVector3Array()
+var _turns := PackedFloat32Array()
+## The maximum is being set, and nobody was hurt or healed.
+var _rescaling := false
+## Whether they were drawn since they last moved.
+var _drawn := false
 
 
 func setup(data: UnitData, health: Health, material: Material) -> void:
@@ -117,7 +126,16 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 		_homes[i] = _place(i)
 		_members[i] = Transform3D(Basis.from_scale(Vector3.ONE * data.soldier_scale), _place(i))
 		multimesh.set_instance_transform(i, _members[i])
+	wounds.resize(size)
+	wounds.fill(health.current / size)
 	health.changed.connect(_count_soldiers)
+	var unit := get_parent() as Unit
+	if size > 1 and unit and not data.is_machine() and not data.is_boat:
+		_ranks = Ranks.new()
+		_ranks.setup(self, unit)
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # They are put where they are in every frame.
+		for layer in _layers():
+			_count_apart(layer)
 	if data.rig:
 		_rig = RiggedSquad.new()
 		add_child(_rig)
@@ -180,6 +198,10 @@ func formation() -> Ability.Formation:
 
 ## Everyone walks from there, in the world, to their place.
 func gather_from(points: Array[Vector3]) -> void:
+	if _ranks:
+		for i in size:
+			_ranks.place(i, points[mini(i, points.size() - 1)])
+		return
 	var from: Array[Vector3] = []
 	for i in size:
 		from.append(to_local_of_unit(points[mini(i, points.size() - 1)]) + lift(i))
@@ -189,6 +211,11 @@ func gather_from(points: Array[Vector3]) -> void:
 func form(formation: Ability.Formation) -> void:
 	_formation = formation
 	if _company:
+		return
+	if _ranks: # They walk there themselves.
+		for i in size:
+			_homes[i] = _spot(i, formation) + lift(i)
+		_ranks.stir()
 		return
 	var from: Array[Vector3] = []
 	for i in size:
@@ -219,11 +246,16 @@ func part_ways(company: Companions) -> void:
 		for layer in _layers():
 			_count_apart(layer)
 	top_level = company != null
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF if company else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF if company or _ranks else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	transform = Transform3D.IDENTITY
 	reset_physics_interpolation()
 	if company:
 		_draw_company()
+	elif from and _ranks:
+		_ranks.gather()
+		for i in size:
+			_homes[i] = _spot(i, _formation) + lift(i)
+			_ranks.place(i, to_global_of_unit(from[i] - lift(i)))
 	elif from:
 		for i in size:
 			for layer in _layers():
@@ -248,6 +280,8 @@ func to_global_of_unit(point: Vector3) -> Vector3:
 func stands_at(index: int) -> Vector3:
 	var unit := get_parent() as Node3D
 	if _company == null:
+		if _ranks and not _ranks.is_stale():
+			return _ranks.ones[mini(index, size - 1)].at
 		return unit.global_transform * place_of(index)
 	var one := _company.mate(index)
 	return one.at if one else unit.global_position
@@ -256,13 +290,19 @@ func stands_at(index: int) -> Vector3:
 ## Which way that one looks.
 func facing(index: int) -> Basis:
 	var one := _company.mate(index) if _company else null
-	return Basis(Vector3.UP, one.turn) if one else (get_parent() as Node3D).global_basis
+	if one:
+		return Basis(Vector3.UP, one.turn)
+	if _ranks and _company == null and not _ranks.is_stale():
+		return Basis(Vector3.UP, _ranks.ones[mini(index, size - 1)].turn)
+	return (get_parent() as Node3D).global_basis
 
 
 ## Room to say what each of them does, for shaders/model.gdshader.
 func _count_apart(layer: MultiMeshInstance3D) -> void:
 	if layer.multimesh.use_custom_data:
 		return
+	# They are put where they are in every frame.
+	RenderingServer.multimesh_set_physics_interpolated(layer.multimesh.get_rid(), false)
 	layer.multimesh.instance_count = 0
 	layer.multimesh.use_custom_data = true
 	# Without colours of their own, everyone with such data turns black in the Compatibility renderer.
@@ -277,33 +317,82 @@ func _count_apart(layer: MultiMeshInstance3D) -> void:
 func _process(delta: float) -> void:
 	if _company:
 		_draw_company()
-	elif _fighting or _clashing:
-		_draw_clash(delta)
+	elif _ranks and (not _ranks.is_settled() or not _drawn) and is_visible_in_tree() and not (_forming and _forming.is_running()):
+		_draw_ranks()
 
 
-## Who of them steps out to a foe of their own, and how far into a blow, in a fight between squads; or null.
-func clash_of(index: int) -> Clash.One:
-	return _clash.of(index) if _clashing else null
+func _physics_process(delta: float) -> void:
+	if _ranks and _company == null:
+		if not _ranks.is_settled():
+			_drawn = false
+		_ranks.update(delta)
 
 
-func _draw_clash(delta: float) -> void:
+## From now on that is where they stand, unless an ability has them stand otherwise; empty to keep together again.
+func set_files(files: PackedVector3Array, turns := PackedFloat32Array()) -> void:
+	_files = files if files.size() == size and size > 1 else PackedVector3Array()
+	_turns = turns if turns.size() == size and _files else PackedFloat32Array()
+	if _company == null and not (_forming and _forming.is_running()):
+		form(_formation)
+
+
+## Everybody is in their place at once, rather than walking there.
+func settle() -> void:
+	if _ranks:
+		_ranks.gather()
+
+
+func files() -> PackedVector3Array:
+	return _files
+
+
+func turns() -> PackedFloat32Array:
+	return _turns
+
+
+## How far that one is turned from where the unit faces.
+func turned_by(index: int) -> float:
+	return _turns[index] if _turns else 0.0
+
+
+## Everybody goes for a foe of their own from now on, while their unit is within reach of that target; see [Ranks]. Returns
+## false if they fight as one: whoever is alone, against a captain, or with blades at a building.
+func fight_apart(target: Health) -> bool:
 	var unit := get_parent() as Unit
-	if unit == null or unit.attacker == null:
-		return
-	if _clash == null:
-		_clash = Clash.new()
-		_clash.setup(self, unit)
-	var on := _clash.update(delta)
-	if on and not _clashing:
-		for layer in _layers():
-			_count_apart(layer)
-	_clashing = on
+	if _ranks == null or _company or unit.led() or unit.attacker.attack.siege or unit.attacker.attack.pours:
+		return false
+	var other := target.entity as Unit
+	if unit.attacker.attack.projectile_speed <= 0.0 and (other == null or other.led()):
+		return false
+	_ranks.fight(target)
+	return true
+
+
+## Where that one belongs, on the ground, seen from the middle of the unit.
+func home_of(index: int) -> Vector3:
+	return _homes[index] - lift(index)
+
+
+## What that one is up to, or null while they have no ranks.
+func one_of(index: int) -> Ranks.One:
+	return _ranks.of(index) if _ranks and _company == null else null
+
+
+func _draw_ranks() -> void:
+	var unit := get_parent() as Node3D
+	var share := Engine.get_physics_interpolation_fraction()
+	var back := unit.global_transform.affine_inverse()
+	var turned := back.basis.get_euler().y
+	_drawn = _ranks.is_settled()
+	var layers := _layers()
 	for i in alive:
-		var one := _clash.of(i)
-		_set_place(i, _homes[i] + one.drift + one.given, one.turn)
-		for layer in _layers():
+		var one := _ranks.ones[i]
+		_set_place(i, back * one.was.lerp(one.at, share) + lift(i), turned + lerp_angle(one.was_turned, one.turn, share) + (_leader_turn if i == 0 else 0.0))
+		var does := Color(clampf(one.pace * 0.6, 0.0, 1.0), 0.0, _ranks.raised(i), 1.0)
+		for layer in layers:
 			if layer.multimesh.use_custom_data:
-				layer.multimesh.set_instance_custom_data(i, Color(1.0 if _walking else clampf(one.pace * 1.3, 0.0, 1.0), 0.0, _clash.raised(i), 1.0) if on else Color(0, 0, 0, 0))
+				layer.multimesh.set_instance_custom_data(i, does)
+				layer.multimesh.set_instance_color(i, Color.WHITE)
 
 
 func _draw_company() -> void:
@@ -455,7 +544,7 @@ func _add_layer(mesh: Mesh) -> MultiMeshInstance3D:
 	layer.material_override = material_override
 	layer.layers = _block_layers
 	add_child(layer)
-	if _company:
+	if _company or _ranks:
 		_count_apart(layer)
 	layer.multimesh.visible_instance_count = alive
 	layer.set_instance_shader_parameter(&"walking", float(_walking))
@@ -492,8 +581,8 @@ func lift(index: int) -> Vector3:
 func _put(index: int, at: Vector3) -> void:
 	if _company == null: # They are where they are.
 		_homes[index] = at
-		var one := _clash.of(index) if _clashing else null
-		_set_place(index, at + (one.drift + one.given if one else Vector3.ZERO), (one.turn if one else 0.0) + (_leader_turn if index == 0 else 0.0))
+		_set_place(index, at, _leader_turn if index == 0 else 0.0)
+		_drawn = false
 
 
 func _set_place(index: int, at: Vector3, turn: float) -> void:
@@ -524,6 +613,8 @@ func place_of(index: int) -> Vector3:
 
 
 func _spot(index: int, formation: Ability.Formation) -> Vector3:
+	if _files and formation in [Ability.Formation.RING, Ability.Formation.LINE]:
+		return _files[index]
 	var on_horses := _riding == Unit.Horses.RIDDEN or (_data.is_cavalry() and formation in [Ability.Formation.TRAIL, Ability.Formation.BESIDE])
 	return _place(index, formation) * (HORSE_ROOM if on_horses else 1.0)
 
@@ -597,8 +688,8 @@ func show_flinch(index: int, strength: float, way: Vector3) -> void:
 			layer.set_instance_shader_parameter(&"struck", Vector4(index, strength, way.x, way.z))
 	if _rig:
 		_rig.flinch(index, strength)
-	if _clashing:
-		_clash.shove(index, strength, way)
+	if _ranks and _company == null:
+		_ranks.shove(index, strength, way)
 
 
 ## Whoever of them stands closest to that point in the world.
@@ -637,6 +728,9 @@ func step_into(index: int, from: int, seconds: float) -> void:
 	if _company:
 		_company.replace(index, from)
 		return
+	if _ranks:
+		_ranks.replace(index, from)
+		return
 	if _forming and _forming.is_running():
 		return
 	var start := place_of(from) + lift(index)
@@ -659,7 +753,12 @@ func show_hidden(hidden: bool) -> void:
 ## Sets what one soldier can take, without healing or hurting anyone.
 func set_toughness(value: float) -> void:
 	_toughness = value
+	_rescaling = true
 	_health.set_maximum(value * alive)
+	_rescaling = false
+	var all := _sum()
+	for i in alive:
+		wounds[i] = wounds[i] * _health.current / all if all > 0.0 else _health.current / alive
 
 
 func toughness() -> float:
@@ -669,7 +768,8 @@ func toughness() -> float:
 ## The leader has fallen, and the next one moves up.
 func lose_first() -> void:
 	if alive > 1:
-		_health.take_damage(_health.current - _toughness * (alive - 1), 0)
+		struck = -1
+		_health.take_damage(maxf(_health.current - _toughness * (alive - 1), wounds[alive - 1]), 0)
 	if names.size() > 1:
 		names.append(names[0])
 		names.remove_at(0)
@@ -698,9 +798,9 @@ func skill(kind: AttackData.Kind) -> int:
 	return int(skills.get(kind, 0.0))
 
 
-func practise(kind: AttackData.Kind) -> void:
+func practise(kind: AttackData.Kind, share := 1.0) -> void:
 	var before := skill(kind)
-	skills[kind] = skills.get(kind, 0.0) + (100.0 - skills.get(kind, 0.0)) * LESSON
+	skills[kind] = skills.get(kind, 0.0) + (100.0 - skills.get(kind, 0.0)) * LESSON * share
 	if skill(kind) > before:
 		improved.emit()
 
@@ -750,6 +850,7 @@ func learn(amount: float) -> void:
 func restore(p_alive: int, p_experience: float, p_skills := {}) -> void:
 	skills.assign(p_skills)
 	alive = p_alive
+	wounds.fill(_health.current / maxi(alive, 1))
 	for layer in _layers():
 		layer.multimesh.visible_instance_count = alive
 	experience = p_experience
@@ -768,7 +869,9 @@ func _rank_for(points: float) -> int:
 
 
 func _count_soldiers() -> void:
-	var standing := clampi(ceili(_health.current / _toughness - 0.001), 0 if _health.is_dead() else 1, alive)
+	if _rescaling:
+		return
+	var standing := _share_out()
 	if standing < alive:
 		var count := alive - standing
 		alive = standing
@@ -778,6 +881,45 @@ func _count_soldiers() -> void:
 		if alive > 0:
 			_health.maximum = _toughness * alive
 			soldiers_lost.emit()
+
+
+func _sum() -> float:
+	var all := 0.0
+	for i in alive:
+		all += wounds[i]
+	return all
+
+
+## Whoever was hurt or healed has it in [member wounds] from now on: harm is for the one who was struck, and what is more
+## than he can take for those at the end; healing for the first who needs it. Returns how many still stand.
+func _share_out() -> int:
+	if _health.is_dead():
+		return 0
+	var left := _health.current - _sum()
+	if left > 0.0:
+		for i in alive:
+			var given := clampf(_toughness - wounds[i], 0.0, left)
+			wounds[i] += given
+			left -= given
+		return alive
+	left = -left
+	var standing := alive
+	var next := struck if struck >= 0 and struck < alive else alive - 1
+	while left > 0.0001 and standing > 1:
+		var taken := minf(wounds[next], left)
+		wounds[next] -= taken
+		left -= taken
+		if wounds[next] > 0.001 * _toughness:
+			break
+		# The last one takes his place, and his name goes with him.
+		standing -= 1
+		wounds[next] = wounds[standing]
+		if next > 0 and standing < names.size():
+			var name := names[next]
+			names[next] = names[standing]
+			names[standing] = name
+		next = standing - 1
+	return standing
 
 
 ## A loose ring around one in the middle for larger squads. The front is -z.

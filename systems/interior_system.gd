@@ -268,6 +268,7 @@ func _treat(unit: Unit, inn: Building) -> void:
 		if other.owner_id == unit.owner_id and _game.rest.tires(other):
 			other.set_weariness(maxf(other.weariness - REFRESHES, 0.0))
 			_game.burials.hearten(other)
+			_game.company.cheer(other, CompanySystem.TREATED)
 			count += 1
 	EventBus.notice.emit(unit.owner_id, "To your health! %d squad%s heartened and less tired" % [count, "" if count == 1 else "s"])
 

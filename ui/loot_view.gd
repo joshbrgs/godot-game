@@ -1,10 +1,11 @@
 class_name LootView
 extends BookPage
 ## The inventory, and going through spoils by hand in first person, laid out as in Mount & Blade: the squad's pack (and a wagon nearby)
-## on the left, the captain in the middle with what they wear in slots around them, what lies on the ground on the
+## on the left as a list, the captain in the middle with what they wear in slots around them, what lies on the ground on the
 ## right. Things are dragged between them; a double click puts on what can be worn or takes it off, a right click
 ## sends it across. Pointing at something sets what it does beside what is worn in its place. See
-## [method SpoilsSystem.shift] and [ItemCompare].
+## [method SpoilsSystem.shift] and [ItemCompare]. Beside somebody who trades, what they have takes the place of what lies on the ground,
+## with its price, and what is in the pack shows what they would pay; see [TradeSystem].
 
 const Place := SpoilsSystem.Place
 const FULL := Color("ff9d85")
@@ -14,8 +15,11 @@ const BETTER := Color("8fdc7a")
 const WORSE := Color("ff8a75")
 const TILE := Vector2(104, 82)
 const ACROSS := 3
+const ROW_HEIGHT := 40.0
+## What the lists can be narrowed down to.
+const FILTERS: PackedStringArray = ["All", "Arms", "Armour", "Goods"]
 ## How much of the pack or ground shows before it scrolls.
-const LIST_HEIGHT := 330.0
+const LIST_HEIGHT := 300.0
 const FIGURE := Vector2i(400, 310)
 ## Closes once one is pushed or thrown this far from where one stood.
 const LEEWAY := 1.5
@@ -46,6 +50,10 @@ var _wagon: GridContainer
 var _ground: GridContainer
 var _ground_heading: Label
 var _take_all: Button
+## Whom one trades with, by the id of their building, or 0.
+var _seller_id := 0
+var _filter := 0
+var _filters: Array[Button] = []
 var _hint: Label
 var _who: Label
 var _slots: Dictionary[GearData.Slot, Container] = {}
@@ -71,11 +79,16 @@ func _init() -> void:
 func setup(p_game: Match, p_controller: PlayerController) -> void:
 	super(p_game, p_controller)
 	controller.captain.searching.connect(open)
+	controller.captain.trading.connect(func(with: Building) -> void:
+		_seller_id = with.entity_id
+		open())
 
 
 func _ready() -> void:
 	super()
 	_columns.add_theme_constant_override(&"separation", 26)
+	_rows.add_child(_make_filters())
+	_rows.move_child(_rows.get_child(-1), _columns.get_index())
 	var left := _side(_columns)
 	var pack := _section(left, "", Place.PACK, LIST_HEIGHT)
 	_pack_heading = pack.get_meta(&"heading")
@@ -106,6 +119,17 @@ func _ready() -> void:
 ## Not at a ship's helm, where one's hands are full.
 func is_offered() -> bool:
 	return super() and unit() != null
+
+
+## Whom one trades with right now, or null.
+func seller() -> Building:
+	var with := game.entities.get_building(_seller_id) if _seller_id else null
+	return with if with and unit() and game.trade.seller_near(unit()) == with else null
+
+
+func close() -> void:
+	_seller_id = 0
+	super()
 
 
 func open() -> void:
@@ -162,7 +186,10 @@ func _refresh() -> void:
 		return
 	var heap := game.spoils.ground_of(who)
 	var wagon := game.spoils.wagon_of(who)
-	var state := "%s|%s|%s|%d|%s|%s|%s" % [str(who.relic), str(who.gear), str(who.haul), who.arrows,
+	var with := seller()
+	var stock := game.trade.stock_of(with) if with else {}
+	var gold := floori(game.economy.account(who.owner_id).gold)
+	var state := "%s|%d|%d|%s|%s|%s|%d|%s|%s|%s" % [str(stock), gold if with else 0, _filter, str(who.relic), str(who.gear), str(who.haul), who.arrows,
 			heap.describe() if heap else "", str(wagon.haul) if wagon else "-", str(who.squad.alive)]
 	if state == _shown:
 		return
@@ -200,17 +227,18 @@ func _refresh() -> void:
 		if _wagon.get_child_count() == 0:
 			_empty_tile(_wagon, "Empty")
 
-	_ground_heading.text = (DiplomacySystem.at_start(heap.title()) if heap.is_body() else "On the ground") if heap else "On the ground: nothing yet"
-	_clear(_ground)
-	if heap:
-		_haul_tiles(_ground, heap.haul, Place.GROUND)
-		if heap.arrows > 0:
-			_tile(_ground, "%d arrows" % heap.arrows, GOODS_ICONS[SpoilsSystem.ARROWS], {what = SpoilsSystem.ARROWS, from = Place.GROUND})
-	if _ground.get_child_count() == 0:
-		_empty_tile(_ground, "Drag here to leave it")
+	_take_all.visible = with == null
+	if with:
+		_ground_heading.text = "%s · you have %d gold" % [Tradesfolk.keeper_name(with).capitalize(), gold]
+		_clear(_ground)
+		_haul_tiles(_ground, stock.goods.merged({weapons = stock.items}), Place.GROUND)
+		if _ground.get_child_count() == 0:
+			_empty_tile(_ground, "Sold out until tomorrow")
+	else:
+		_show_ground(heap)
 	_take_all.disabled = heap == null or not game.spoils.has_use(who, heap)
 
-	var hints := PackedStringArray(["Drag between sides", "Double click: wear it or take it off", "Right click: send across"])
+	var hints := PackedStringArray(["Drag between sides", "Double click: buy or sell" if with else "Double click: wear it or take it off", "Right click: send across"])
 	if wagon:
 		hints[2] += " or to the wagon"
 	_hint.text = "   ·   ".join(hints)
@@ -221,6 +249,17 @@ func _refresh() -> void:
 			if button.text == focus_text and button.focus_mode != Control.FOCUS_NONE:
 				button.grab_focus()
 				break
+
+
+func _show_ground(heap: Spoils) -> void:
+	_ground_heading.text = (DiplomacySystem.at_start(heap.title()) if heap.is_body() else "On the ground") if heap else "On the ground: nothing yet"
+	_clear(_ground)
+	if heap:
+		_haul_tiles(_ground, heap.haul, Place.GROUND)
+		if heap.arrows > 0 and _filter in [0, 1]:
+			_tile(_ground, "%d arrows" % heap.arrows, GOODS_ICONS[SpoilsSystem.ARROWS], {what = SpoilsSystem.ARROWS, from = Place.GROUND})
+	if _ground.get_child_count() == 0:
+		_empty_tile(_ground, "Drag here to leave it")
 
 
 func _worn_in(worn: Array[Dictionary], slot: GearData.Slot) -> Dictionary:
@@ -250,20 +289,36 @@ func _fill_slot(slot: GearData.Slot, item: Dictionary, can_have: bool) -> void:
 func _haul_tiles(grid: GridContainer, haul: Dictionary, place: Place) -> void:
 	for kind: String in SpoilsSystem.KINDS:
 		var amount: float = haul.get(kind, 0.0)
-		if amount >= 1.0:
-			_tile(grid, "%d %s" % [amount, kind], GOODS_ICONS.get(kind), {what = kind, from = place})
+		if amount >= 1.0 and _filter in [0, 3]:
+			_say(_tile(grid, "%d %s" % [amount, kind], GOODS_ICONS.get(kind), {what = kind, from = place}), _price(kind, {}, place))
 	var counted: Dictionary[String, int] = {}
 	var items: Dictionary[String, Dictionary] = {}
 	for item: Dictionary in haul.get("weapons", []):
+		var is_arm := CargoSystem.slot_of(item) == GearData.Slot.WEAPON
+		if _filter == 3 or (_filter == 1 and not is_arm) or (_filter == 2 and is_arm):
+			continue
 		counted[item.name] = counted.get(item.name, 0) + 1
 		items[item.name] = item
 	for called in counted:
 		var text := called if counted[called] == 1 else "%d × %s" % [counted[called], called]
 		var tile := _tile(grid, text, _icon_of(items[called]), {what = called, from = place, item = items[called]})
 		var fits := game.digs.suits(unit(), items[called])
+		var lines := ItemCompare.lines(items[called], {})
+		_say(tile, _price(called, items[called], place) if seller() else "%s %s" % [lines[0].label.to_lower(), lines[0].value] if lines else "")
 		tile.self_modulate = WEARABLE if fits else Color.WHITE
 		if not fits:
 			tile.add_theme_color_override(&"font_color", NOT_FOR_THEM)
+
+
+## What it costs, or what they would pay for it; empty if nobody trades.
+func _price(what: String, item: Dictionary, place: Place) -> String:
+	var with := seller()
+	if with == null or place not in [Place.GROUND, Place.PACK] or not game.trade.deals_in(with, what):
+		return ""
+	var buying := place == Place.GROUND
+	if item:
+		return "%d gold" % game.trade.price(with, what, item, 1, buying)
+	return "%d for %d gold" % [TradeSystem.LOT, game.trade.price(with, what, {}, TradeSystem.LOT, buying)]
 
 
 func _icon_of(item: Dictionary) -> Texture2D:
@@ -275,6 +330,8 @@ func _icon_of(item: Dictionary) -> Texture2D:
 
 func _tile(holder: Container, text: String, icon: Texture2D, data: Dictionary) -> Button:
 	var tile := _tile_look(text, icon)
+	if holder is GridContainer:
+		_make_row(tile)
 	tile.set_drag_forwarding(func(_at: Vector2) -> Variant:
 		var preview := _tile_look(text, icon)
 		preview.modulate.a = 0.85
@@ -317,11 +374,58 @@ func _tile_look(text: String, icon: Texture2D) -> Button:
 	return tile
 
 
+## In the lists: a line across with its picture in front.
+func _make_row(tile: Button) -> void:
+	tile.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	tile.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tile.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tile.add_theme_constant_override(&"icon_max_width", 24)
+	tile.add_theme_constant_override(&"h_separation", 10)
+	tile.custom_minimum_size = Vector2(ACROSS * (TILE.x + 6) - 6, ROW_HEIGHT)
+
+
+## At the end of such a line: the first thing that matters about it.
+func _say(tile: Button, what: String) -> void:
+	var label := Label.new()
+	label.text = what
+	label.add_theme_font_size_override(&"font_size", 13)
+	label.modulate.a = 0.75
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	label.offset_left = -170.0
+	label.offset_right = -10.0
+	tile.add_child(label)
+
+
+## What to show on both sides: everything, or only arms, armour or goods.
+func _make_filters() -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 6)
+	for i in FILTERS.size():
+		var button := Button.new()
+		button.text = FILTERS[i]
+		button.theme_type_variation = &"Tile"
+		button.custom_minimum_size = Vector2(92, 30)
+		button.toggle_mode = true
+		button.button_pressed = i == 0
+		button.pressed.connect(func() -> void:
+			_filter = i
+			for other in _filters.size():
+				_filters[other].set_pressed_no_signal(other == i))
+		row.add_child(button)
+		_filters.append(button)
+	return row
+
+
 func _empty_tile(holder: Container, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"Quiet"
-	label.custom_minimum_size = TILE
+	label.custom_minimum_size = Vector2(ACROSS * (TILE.x + 6) - 6, ROW_HEIGHT) if holder is GridContainer else TILE
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -344,14 +448,14 @@ func _slot_box() -> StyleBoxFlat:
 func _first_choice(data: Dictionary) -> Place:
 	if data.from == Place.WORN:
 		return Place.PACK
-	if data.has("item") and game.digs.suits(unit(), data.item):
+	if data.has("item") and seller() == null and game.digs.suits(unit(), data.item):
 		return Place.WORN
 	return _across(data.from)
 
 
 ## What a right click does: into the wagon if there is one and it isn't there, else across.
 func _second_choice(data: Dictionary) -> Place:
-	if data.from not in [Place.WAGON, Place.WORN] and data.what != SpoilsSystem.ARROWS and game.spoils.wagon_of(unit()):
+	if data.from not in [Place.WAGON, Place.WORN] and data.what != SpoilsSystem.ARROWS and seller() == null and game.spoils.wagon_of(unit()):
 		return Place.WAGON
 	return _across(data.from)
 
@@ -379,6 +483,13 @@ func _drop(_at: Vector2, data: Variant, place: Place) -> void:
 func _send(data: Dictionary, to: Place) -> void:
 	if data.from == to or unit() == null:
 		return
+	var with := seller()
+	if with and Place.GROUND in [data.from, to]:
+		if data.from == Place.WORN:
+			to = Place.PACK # Off first, then sold.
+		else:
+			game.commands.submit(TradeCommand.new(Match.LOCAL_PLAYER, controller.captain.unit_id, with.entity_id, data.what, data.from == Place.GROUND))
+			return
 	game.commands.submit(ShiftLootCommand.new(Match.LOCAL_PLAYER, controller.captain.unit_id, data.what, data.from, to))
 
 
@@ -511,10 +622,10 @@ func _section(parent: Container, heading: String, place: Place, height: float) -
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	section.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = ACROSS
+	grid.columns = 1
 	grid.set_meta(&"place", place)
 	grid.add_theme_constant_override(&"h_separation", 6)
-	grid.add_theme_constant_override(&"v_separation", 6)
+	grid.add_theme_constant_override(&"v_separation", 3)
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	scroll.add_child(grid)
 	section.set_meta(&"heading", above)

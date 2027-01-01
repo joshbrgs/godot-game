@@ -28,7 +28,7 @@ func _init() -> void:
 	add_child(figure)
 	figure.add_child(_set)
 	var eye := Camera3D.new()
-	eye.fov = 27.0
+	eye.fov = 30.0
 	eye.current = true
 	eye.environment = Environment.new()
 	eye.environment.background_mode = Environment.BG_COLOR
@@ -88,3 +88,4 @@ func _copy() -> void:
 	if players:
 		var player := players[0] as AnimationPlayer
 		player.play(&"Sword_Idle" if player.has_animation(&"Sword_Idle") else &"Idle")
+		player.advance(0.0) # Not with their arms stretched out until the next frame.

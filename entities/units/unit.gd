@@ -96,6 +96,12 @@ var sneaking := false
 var walled := false
 ## Its place in a formation that the commander set, to go back to when pushed out of it or done fighting; INF for none.
 var spot := Vector3.INF
+## And which way to look there; zero for any.
+var faces := Vector3.ZERO
+## Where it marches behind whoever it follows, seen from them; zero for anywhere near.
+var march_at := Vector3.ZERO
+## Which part of the army it belongs to, from 1, or 0 for the usual one; see [Sections].
+var section := 0
 ## Set with [method set_horses].
 var horses := Horses.NONE
 ## How many of them have a mount, ridden or led. Always as many as there are soldiers, until some are lost.
@@ -118,6 +124,8 @@ var active: Ability
 var ability_left := 0.0
 ## How badly it needs sleep, from 0 to 1. See [RestSystem].
 var weariness := 0.0
+## How glad they are to be here, from 0 to 1; see [CompanySystem].
+var spirits := CompanySystem.CONTENT
 ## See [BurialSystem]; set with [method set_mood].
 var mood := Mood.STEADY
 ## A weapon with a name, which the leader carries: its name and [enum AttackData.Kind]. Empty for nearly everyone.
@@ -973,6 +981,9 @@ func issue_order(new_order: UnitOrder, queued := false) -> void:
 	if not queued:
 		set_walled(false) # A new order breaks it; MoveCommand forms it again.
 		spot = Vector3.INF
+		faces = Vector3.ZERO
+		mover.slips = false
+		march_at = Vector3.ZERO
 	var is_building := order != null and order.state == &"Build" and data.can_build()
 	# What workers are building gets finished before they begin with the next thing.
 	if new_order.state == &"Build" and is_building and not queued:
@@ -1099,6 +1110,9 @@ func save_state() -> Dictionary:
 		cooldown = attacker.cooldown_left,
 		stance = stance,
 		sneaking = sneaking,
+		section = section,
+		march_at = march_at,
+		files = [squad.files(), squad.turns()],
 		arrows = arrows,
 		horses = horses,
 		mounts = mounts,
@@ -1106,6 +1120,7 @@ func save_state() -> Dictionary:
 		ability_left = ability_left,
 		waits = _waits,
 		weariness = weariness,
+		spirits = spirits,
 		relic = relic,
 		curse = curse.save_state() if curse else {},
 		gear = gear,
@@ -1139,6 +1154,7 @@ func load_state(state: Dictionary) -> void:
 	nerve.fled = state.get("nerve", [1.0, false, false])[2] if state.get("nerve", []).size() > 2 else nerve.routing
 	_waits.assign(state.get("waits", {}))
 	weariness = state.get("weariness", 0.0)
+	spirits = state.get("spirits", CompanySystem.CONTENT)
 	relic = state.get("relic", {})
 	put_on(state.get("gear", {}))
 	var shields: Array = state.get("shields", [0.0, 0.0, false, false])
@@ -1170,6 +1186,11 @@ func load_state(state: Dictionary) -> void:
 	show_mounts()
 	set_sneaking(state.get("sneaking", false))
 	arrows = state.get("arrows", QUIVER)
+	section = state.get("section", 0)
+	march_at = state.get("march_at", Vector3.ZERO)
+	var files: Array = state.get("files", [])
+	if files:
+		squad.set_files(files[0], files[1])
 	passengers.assign(state.get("passengers", []))
 	if haul.is_empty():
 		set_cargo(state.cargo_kind, state.cargo)

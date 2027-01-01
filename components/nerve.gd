@@ -6,7 +6,7 @@ extends RefCounted
 ## in person never run.
 
 ## Losing the whole squad would cost this much nerve; losing some of it, that share of it.
-const LOSSES := 1.1
+const LOSSES := 1.35
 ## Each blow from the flank or from behind.
 const FLANK_BLOW := 0.01
 const REAR_BLOW := 0.025
@@ -14,6 +14,8 @@ const REAR_BLOW := 0.025
 const FRIEND_FELL := 0.1
 const FRIEND_FLED := 0.03
 const NEAR := 18.0
+## And what those who see an enemy run win back.
+const FOE_FLED := 0.25
 ## A captain or a lord of theirs within so far: they lose only this share of what they would.
 const STEADIED := 0.5
 const STEADY_REACH := 20.0
@@ -67,12 +69,13 @@ func update(delta: float) -> void:
 
 
 ## Struck: [param lost] soldiers fell, and [param ahead] is how far in front the blow came from, from -1 behind to 1.
-func struck(lost: int, ahead: float) -> void:
+## [param share] is how much of a whole squad's blow it was.
+func struck(lost: int, ahead: float, share := 1.0) -> void:
 	var cost := LOSSES * lost / maxf(_unit.squad.size, 1.0)
 	if ahead <= CombatSystem.BACK:
-		cost += REAR_BLOW
+		cost += REAR_BLOW * share
 	elif ahead < CombatSystem.FRONT:
-		cost += FLANK_BLOW
+		cost += FLANK_BLOW * share
 	shake(cost)
 
 
@@ -89,6 +92,9 @@ func shake(cost: float) -> void:
 		EventBus.notice.emit(_unit.owner_id, "%s are fleeing!" % _unit.data.display_name)
 		_unit.rout()
 		_shake_friends(FRIEND_FLED)
+		for foe in foes_near(NEAR):
+			if not foe.nerve.routing:
+				foe.nerve.value = minf(foe.nerve.value + FOE_FLED, 1.0)
 	elif was_steady and value < WAVERS:
 		EventBus.notice.emit(_unit.owner_id, "%s are wavering" % _unit.data.display_name)
 

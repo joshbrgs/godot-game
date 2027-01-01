@@ -67,6 +67,11 @@ func _find(id: int) -> Health:
 	return health if health and not health.sealed and unit.game.diplomacy.are_enemies(unit.owner_id, health.owner_id) and unit.game.fog.is_known(unit.owner_id, health) else null
 
 
+## How far off those who run away are still worth going after: out of reach they get away, unless this squad is aggressive.
+func pursues() -> float:
+	return INF if unit.stance == Unit.Stance.AGGRESSIVE else unit.attacker.full_reach() + unit.data.radius
+
+
 ## Looks for something to fight, or something closer than a target still being chased.
 func search(radius := maxf(unit.data.sight, unit.attacker.full_reach())) -> void:
 	if not unit.attacker.may_search():
@@ -74,7 +79,7 @@ func search(radius := maxf(unit.data.sight, unit.attacker.full_reach())) -> void
 	var current := current_target()
 	if current and unit.attacker.in_range(current):
 		return
-	var found := unit.attacker.find_target(radius, _ignored)
+	var found := unit.attacker.find_target(radius, _ignored, pursues())
 	if found and found.entity_id != _target_id:
 		set_target(found)
 

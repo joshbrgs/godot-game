@@ -31,16 +31,13 @@ New things wait until what is there has been played: an hour by whoever makes it
 2. ~~**The dark lands and the nights**~~, done; [what is left of them](#the-dark-lands-to-build).
 3. ~~**The fallen lie as they fell**~~, done: searched in person, or handed out with the battle, with arms, food and supplies as well as gold.
    The cemetery is a building of its own.
-4. **Food and trade**: barter with innkeepers, smiths, market sellers, fishermen and farmers, and buy food for your party. Soldiers who are
-   badly fed or badly led may leave.
+4. ~~**Food and trade**~~, done: [trading and your party](README.md#trading-and-your-party).
 5. **Places to walk into**: open smithies, and ~~libraries in place of temples. Tomes no longer lie about: they come from digs, temples and mines~~ (done).
 6. **An aviary**, and **buildings that have to be earned** before they can be built.
 7. **Who is out there** (done): far fewer wights. Bandits, vampires, werewolves and goblins instead, and a ghost only now and then. A gaunt thing with a skull
    for a head that stalks people through the woods at night, rarely; and banshees.
-8. **Menus**: the building menu folded away behind a button. The inventory in three columns: what lies there or is for sale, the captain with what they wear
-   and carry, and what the party has.
-9. **Soldiers, not squads**: everybody is somebody of their own, hired in groups of any size, and commanded in numbered formations (line, shield wall, loose, wedge,
-   square, circle, column), from above and in person.
+8. **Menus**: ~~the building menu folded away behind a button~~ (done), ~~the inventory in three columns~~ (done).
+9. ~~**Soldiers, not squads**~~, done: [sections and formations](README.md#sections-and-formations). Left: the AI ordering its own sections apart, and a wing going round a flank.
 
 ## The dark lands, to build
 

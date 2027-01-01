@@ -9,11 +9,13 @@ func test_a_blade_has_to_touch_them() -> void:
 	await _blow(unit)
 	_check(_harmed.is_empty(), "too far away")
 	far.global_position.z += 2.6
+	far.squad.settle()
 	await _ticks(4)
 	await _blow(unit)
 	_check(_harmed == ([far] as Array[Unit]), "within reach")
 	far.global_position.x += 1.4
 	far.global_position.z += 0.8
+	far.squad.settle()
 	await _ticks(4)
 	await _blow(unit)
 	_check(_harmed.size() == 1, "beside oneself")

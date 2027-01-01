@@ -40,6 +40,7 @@ func _dummy(unit: Unit, at: Vector3, id := &"archer") -> Unit:
 	var enemy := _unit(id, 1, unit.global_position + at, 1)
 	enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	enemy.global_position = unit.global_position + at - enemy.squad.place_of(0)
+	enemy.squad.settle()
 	return enemy
 
 

@@ -196,6 +196,10 @@ func _process(delta: float) -> void:
 			parts.append("Fresh off the boat")
 		if unit.mood != Unit.Mood.STEADY:
 			parts.append(Unit.MOOD_NAMES[unit.mood])
+		var party := game.company.party_of(unit.owner_id)
+		if party.size() > 1 and not game.outlaw.active:
+			var days := game.company.provisions(party) / maxf(game.company.eats(party), 0.1)
+			parts.append("Hungry!" if game.company.is_hungry(unit.owner_id) else "Food for %d day%s" % [floori(days), "" if floori(days) == 1 else "s"])
 		_status.text = "    ".join(parts)
 		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   B: sneak   Y: ability" if controller.using_gamepad
 				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability")

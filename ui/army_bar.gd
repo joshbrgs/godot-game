@@ -15,7 +15,7 @@ var _slots: Array[Button] = []
 var _saved: Array[bool] = []
 var _orders: Array[Button] = []
 ## Whether it shows everything, or only the heading.
-var open := true
+var open := false
 var _fold := Button.new()
 var _body := VBoxContainer.new()
 
@@ -55,7 +55,7 @@ func setup(game: Match, controller: PlayerController) -> void:
 		_kinds.append(button)
 	var shapes := _row(rows, "Formation")
 	for shape: int in range(ArmyFormation.Shape.CUSTOM):
-		var button := _button(shapes, ArmyFormation.NAMES[shape], "Alt+%s: they form up so where they stand, and stand so where they are sent" % "QWERTY"[shape])
+		var button := _button(shapes, ArmyFormation.NAMES[shape], "Alt+%s: they form up so where they stand, and stand so where they are sent" % "QWERTYU"[shape])
 		button.pressed.connect(controller.set_shape.bind(shape))
 		_shapes.append(button)
 	var own := _row(rows, "Your own")
@@ -86,7 +86,7 @@ func _process(_delta: float) -> void:
 		button.disabled = not chosen
 	for shape in _shapes.size():
 		_shapes[shape].disabled = not chosen
-		_shapes[shape].self_modulate = CHOSEN if _controller.army_shape == shape else Color.WHITE
+		_shapes[shape].self_modulate = CHOSEN if _controller.shown_shape() == shape else Color.WHITE
 	for slot in _slots.size():
 		if Engine.get_process_frames() % 60 == slot:
 			_saved[slot] = not ArmyFormation.load_slot(slot)[0].is_empty()

@@ -105,6 +105,9 @@ class Projectile:
 	var splash := 0.0
 	## Drawn as so many.
 	var count := 1
+	## Meant for that one of them, or below zero for nobody in particular; and how much of a whole squad's shot it is.
+	var who := -1
+	var share := 1.0
 	var time := 0.0
 	## Only for shots aimed by hand, which fly on their own rather than to a target.
 	var velocity := Vector3.ZERO
@@ -127,6 +130,8 @@ var _building_grid: Dictionary[Vector2i, Array] = {}
 var _building_grid_version := -1
 ## Set during a blow by one of those who follow a captain, so that nobody takes it for the captain's own.
 var by_companion := false
+## How much of what a whole squad does in one blow the current one is, for what it teaches and how it shakes them.
+var share := 1.0
 
 var _projectiles: Array[Projectile] = []
 ## Arrows that stuck somewhere: how each lies, and how much longer, as [Transform3D, seconds].
@@ -147,7 +152,8 @@ func are_enemies(a: int, b: int) -> bool:
 
 ## Nearest enemy within [param radius]. Units come before buildings, since they fight back. Leaves out boats
 ## unless [param boats] is set.
-func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}, boats := true) -> Health:
+## Those who run away count only within [param running].
+func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}, boats := true, running := INF) -> Health:
 	var best: Health = null
 	var best_distance := radius
 	for id in _grid.query(from, radius):
@@ -156,7 +162,7 @@ func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionar
 				or (_game.terrain.is_indoors(from.x) and not _game.interiors.is_clear(from, unit.global_position)):
 			continue
 		var distance := unit.health.distance_to(from)
-		if distance <= best_distance and not (unit.sneaking and not is_noticed(unit, owner_id)):
+		if distance <= best_distance and not (unit.nerve.routing and distance > running) and not (unit.sneaking and not is_noticed(unit, owner_id)):
 			best = unit.health
 			best_distance = distance
 	return best if best else find_building(owner_id, from, radius, ignored)
@@ -284,7 +290,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		if target.is_dead():
 			struck_unit.nerve.fell()
 		elif attacker:
-			struck_unit.nerve.struck(before - squad.alive, ahead_of(struck_unit, attacker.global_position))
+			struck_unit.nerve.struck(before - squad.alive, ahead_of(struck_unit, attacker.global_position), share)
 	if squad:
 		if attacker and not by_companion and squad.struck >= 0 and squad.alive < before:
 			captain_felled.emit(attacker, target.entity as Unit)
@@ -301,11 +307,34 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 		_game.curses.on_blow(attacker, target.entity as Unit, harm - on_mount, before - squad.alive)
 	if squad and attack.ensnares > 0.0:
 		(target.entity as Unit).ensnare(attack.ensnares)
-	attacker.squad.practise(attack.kind)
+	attacker.squad.practise(attack.kind, share)
 	if squad:
 		_teach(attacker, squad.value_of(before - squad.alive))
 	elif target.is_dead():
 		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
+
+
+## The same, by one soldier at another, [param who] of the squad that is the target, or below zero for nobody in particular.
+## [param part] is how much of a whole squad's blow it is.
+func hit_one(attack: AttackData, attacker_id: int, target: Health, multiplier: float, who: int, part: float) -> void:
+	var unit := target.entity as Unit
+	if unit and who >= 0 and not unit.led():
+		unit.squad.struck = mini(who, unit.squad.alive - 1)
+		unit.squad.struck_mount = unit.squad.is_mounted(unit.squad.struck) and randf() < Unit.MOUNT_SHARE
+	share = part
+	by_companion = true
+	hit(attack, attacker_id, target, multiplier)
+	by_companion = false
+	share = 1.0
+
+
+## Where a shot at that target goes, or at one of them.
+static func _aim_at(target: Health, who: int) -> Vector3:
+	var unit := target.entity as Unit
+	if unit == null or who < 0 or unit.squad.size == 1:
+		return target.aim_point()
+	var at := unit.squad.stands_at(mini(who, maxi(unit.squad.alive - 1, 0)))
+	return Vector3(at.x, at.y + target.aim_point().y - unit.global_position.y, at.z)
 
 
 ## What becomes of a blow of one squad at another: it counts for less than against buildings, so that fights last,
@@ -412,8 +441,10 @@ func find_below(owner_id: int, from: Vector3, radius: float, height: float) -> H
 
 ## Projectiles home in on their target, so a shot only misses if the target dies first.
 func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, target: Health, multiplier: float,
-		splash := 0.0) -> void:
+		splash := 0.0, who := -1, part := 1.0) -> void:
 	var projectile := Projectile.new()
+	projectile.who = who
+	projectile.share = part
 	projectile.multiplier = multiplier
 	projectile.attack = attack
 	projectile.splash = maxf(attack.splash, splash)
@@ -422,7 +453,7 @@ func launch(attack: AttackData, attacker_id: int, owner_id: int, from: Vector3, 
 	projectile.owner_id = owner_id
 	projectile.target_id = target.entity_id
 	projectile.from = from
-	projectile.to = target.aim_point()
+	projectile.to = _aim_at(target, who)
 	projectile.duration = maxf(from.distance_to(projectile.to) / attack.projectile_speed, 0.05)
 	_projectiles.append(projectile)
 	launched.emit(attack, from)
@@ -695,12 +726,12 @@ func _physics_process(delta: float) -> void:
 			continue
 		var target := _game.entities.get_health(projectile.target_id)
 		if target:
-			projectile.to = target.aim_point()
+			projectile.to = _aim_at(target, projectile.who)
 		projectile.time += delta
 		if projectile.time < projectile.duration:
 			flying.append(projectile)
 		elif target:
-			hit(projectile.attack, projectile.attacker_id, target, projectile.multiplier)
+			hit_one(projectile.attack, projectile.attacker_id, target, projectile.multiplier, projectile.who, projectile.share)
 			_splash(projectile)
 		else:
 			_splash(projectile)

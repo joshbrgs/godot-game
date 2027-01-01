@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://art/icons/units/runt.png" id="e0"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
-[ext_resource type="ArrayMesh" path="res://art/models/units/runt.res" id="e2"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/goblin.res" id="e2"]
 [ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
 [ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
 [ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]

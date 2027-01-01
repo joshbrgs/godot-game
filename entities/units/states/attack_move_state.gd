@@ -16,6 +16,9 @@ func enter(context: Variant) -> void:
 func physics_update(delta: float) -> void:
 	search()
 	var target := current_target()
+	var foe := target.entity as Unit if target else null
+	if foe and foe.nerve.routing and not unit.attacker.in_range(target) and pursues() < INF:
+		target = null # Beaten: on with what they were told to do.
 	if target:
 		if not fight(target, delta):
 			ignore_target()

@@ -61,6 +61,9 @@ var blight := Blight.new()
 var groves := ElderGroves.new()
 var dark_lands := DarkLands.new()
 var stalkers := Stalkers.new()
+var trade := TradeSystem.new()
+var company := CompanySystem.new()
+var sections := Sections.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
 var battles := BattleSystem.new()
@@ -182,7 +185,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["TradeSystem", trade], ["CompanySystem", company], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -191,6 +194,8 @@ func _ready() -> void:
 	groves.setup(self)
 	dark_lands.setup(self)
 	stalkers.setup(self)
+	trade.setup(self)
+	company.setup(self)
 	powder.setup(self)
 	renown.setup(self)
 	quests.setup(self)
@@ -336,6 +341,8 @@ func save_state() -> Dictionary:
 		blight = blight.save_state(),
 		dark_lands = dark_lands.save_state(),
 		stalkers = stalkers.save_state(),
+		trade = trade.save_state(),
+		sections = sections.save_state(),
 		groves = groves.save_state(),
 		powder = powder.save_state(),
 		renown = renown.save_state(),
@@ -392,6 +399,8 @@ func _load_pending() -> bool:
 	interiors.load_state(state.get("interiors", {}))
 	night_raids.load_state(state.night_raids)
 	stalkers.load_state(state.get("stalkers", {}))
+	trade.load_state(state.get("trade", {}))
+	sections.load_state(state.get("sections", {}))
 	wildlife.load_state(state.get("wildlife", []))
 	fog.update_all()
 	entities.resume_orders(state.entities) # Needs everything else to be in place.

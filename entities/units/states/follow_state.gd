@@ -7,6 +7,8 @@ const LOST := 13.0
 ## Looks for enemies this far away.
 const WATCH := 9.0
 const INTERVAL := 0.4
+## Those with a place in the march let it drift so far before they catch up.
+const OUT_OF_PLACE := 2.0
 
 var _leader_id: int
 var _wait := 0.0
@@ -26,7 +28,7 @@ func physics_update(delta: float) -> void:
 	if leader.sneaking != unit.sneaking and unit.can_sneak():
 		unit.set_sneaking(leader.sneaking)
 	var distance := ((leader.global_position - unit.global_position) * Vector3(1, 0, 1)).length()
-	if distance > LOST or unit.sneaking:
+	if distance > LOST + unit.march_at.length() or unit.sneaking:
 		set_target(null)
 	elif unit.data.attack:
 		search(maxf(WATCH, unit.attacker.reach))
@@ -36,6 +38,15 @@ func physics_update(delta: float) -> void:
 				ignore_target()
 			return
 	_wait -= delta
+	if unit.march_at:
+		var post := leader.global_position + unit.march_at.rotated(Vector3.UP, leader.global_rotation.y)
+		var off := ((post - unit.global_position) * Vector3(1, 0, 1)).length()
+		if off > OUT_OF_PLACE and _wait <= 0.0:
+			_wait = INTERVAL
+			unit.mover.move_to(unit.game.navigation.closest_point(post))
+		elif off < 0.6:
+			unit.mover.stop()
+		return
 	if distance > CLOSE and _wait <= 0.0:
 		_wait = INTERVAL
 		# Everyone has a place of their own behind the leader, whichever way that one looks.

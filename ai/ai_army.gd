@@ -661,12 +661,21 @@ func _send(units: Array[Unit], point: Vector3, aggressive := true) -> void:
 		if unit.order and unit.order.state in [&"Dock", &"Raise", &"Lay"]:
 			continue # Has something better to do.
 		var changed: bool = not _sent.has(unit.entity_id) or AiPlayer.flat_distance(_sent[unit.entity_id], point) > 6.0
-		var strayed := unit.is_idle() and AiPlayer.flat_distance(unit.global_position, point) > 12.0
+		var strayed := unit.is_idle() and AiPlayer.flat_distance(unit.global_position, unit.spot if unit.spot != Vector3.INF else point) > 12.0
 		if changed or strayed:
 			ids.append(unit.entity_id)
 			_sent[unit.entity_id] = point
-	if ids:
-		_ai.submit(MoveCommand.new(_ai.player_id, ids, point, false, aggressive))
+	var marching := PackedInt32Array()
+	var others := PackedInt32Array()
+	for id in ids:
+		(marching if Sections.marches(_ai.game.entities.get_unit(id)) else others).append(id)
+	if marching: # In ranks, as anybody's army.
+		var order := SectionCommand.new(_ai.player_id, marching, SectionCommand.What.GO)
+		order.target = point
+		order.aggressive = aggressive
+		_ai.submit(order)
+	if others:
+		_ai.submit(MoveCommand.new(_ai.player_id, others, point, false, aggressive))
 
 
 func _forget_dead(soldiers: Array[Unit]) -> void:

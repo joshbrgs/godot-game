@@ -56,6 +56,8 @@ func physics_update(delta: float) -> void:
 				_detour = unit.game.navigation.clamp_to_navmesh(unit.global_position + side + way * 0.5)
 			_go_home()
 			return
+	if unit.faces and _target_id == 0 and not unit.mover.is_moving():
+		unit.mover.face(unit.global_position + unit.faces, delta)
 	if unit.data.heal_power > 0.0:
 		_tend()
 		return
@@ -75,7 +77,8 @@ func physics_update(delta: float) -> void:
 		ignore_target()
 	elif target:
 		var strayed := unit.global_position.distance_to(_home) > LEASH[unit.stance]
-		if strayed and not unit.attacker.in_range(target):
+		var beaten := target.entity is Unit and (target.entity as Unit).nerve.routing and pursues() < INF
+		if (strayed or beaten) and not unit.attacker.in_range(target):
 			_go_home()
 		elif not fight(target, delta):
 			ignore_target()
