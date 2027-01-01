@@ -42,6 +42,8 @@ const CLOSE_BY: Array[float] = [0.0, 48.0, 80.0]
 const TALLEST := 16.0
 ## How far a tree may stand from the middle of its cell, so that they aren't in rows.
 const ASTRAY := 0.55
+## How far from a building they stand.
+const ELBOW_ROOM := 0.9
 
 ## Blocks further than this from the camera aren't drawn, which only matters in first person.
 const VISIBLE_RANGE := 260.0
@@ -326,6 +328,26 @@ func _make_room(cell: Vector2i) -> void:
 	for other in block.indices:
 		if _kinds[other] == kind:
 			_draw_tree(other, _looks[other])
+
+
+## Makes room for a building there: trees on it and right beside it are gone, without falling on anybody or leaving any wood.
+func clear(cells: Rect2i) -> void:
+	var room := _game.placement.cells_to_world(cells).grow(ELBOW_ROOM)
+	var wider := cells.grow(1)
+	for y in range(wider.position.y, wider.end.y):
+		for x in range(wider.position.x, wider.end.x):
+			var cell := Vector2i(x, y)
+			if not _looks.has(cell):
+				continue
+			var stands := _place_of(cell, 1.0).origin
+			if not room.has_point(Vector2(stands.x, stands.z)):
+				continue
+			_wood.erase(cell)
+			_claims.erase(cell)
+			if _game.fog.can_see(Match.LOCAL_PLAYER, position_of(cell)):
+				_draw_tree(cell, Look.HIDDEN)
+				_looks.erase(cell)
+				_blocks[_block_of(cell)].indices.erase(cell)
 
 
 func blast(at: Vector3, radius: float) -> void:

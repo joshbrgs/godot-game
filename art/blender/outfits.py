@@ -2,7 +2,7 @@
 # own cut of some. Run headless:
 #   blender -b --python art/blender/outfits.py -- <folder of the project> [names...]
 # It writes art/people/outfits/<name>.glb: the mannequin's skeleton and the outfit, weighted to it like the body, so
-# that it bends as they walk and fight. tools/bake_outfit.gd then makes the mesh that the game draws.
+# that it bends as they walk and fight.
 #
 # Each piece is its own clean shape: a shell around the body, made from rings that are measured off the mannequin
 # and then kept to their broad shape (the first few harmonics around, smoothed along), so that no muscle or seam of

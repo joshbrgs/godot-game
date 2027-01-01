@@ -137,7 +137,8 @@ func _cell_at(data: BuildingData, point: Vector3) -> Vector2i:
 
 
 func _is_free(data: BuildingData, cell: Vector2i) -> bool:
-	return _ai.game.placement.check(data, cell, 0, _ai.player_id) == PlacementSystem.Result.OK
+	return (_ai.game.placement.check(data, cell, 0, _ai.player_id) == PlacementSystem.Result.OK
+			and not _ai.game.placement.has_trees(Rect2i(cell, data.size))) # They need the wood.
 
 
 ## Leaves a lane around every building, so that a base never walls itself in.
@@ -145,7 +146,7 @@ func _has_room_around(data: BuildingData, cell: Vector2i) -> bool:
 	var around := Rect2i(cell, data.size).grow(1)
 	for y in range(around.position.y, around.end.y):
 		for x in range(around.position.x, around.end.x):
-			if _ai.game.placement.check_cell(Vector2i(x, y), _ai.player_id) != PlacementSystem.Result.OK:
+			if _ai.game.placement.check_cell(Vector2i(x, y), _ai.player_id) != PlacementSystem.Result.OK or _ai.game.forest.has_tree(Vector2i(x, y)):
 				return false
 	return true
 

@@ -2,7 +2,7 @@ class_name PlacementSystem
 extends Node
 ## The build grid: which cells are taken, and whether a building may go somewhere.
 
-enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, TREES, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART, NO_WATER, DAYLIGHT, NEAR_KEEP, DUG_ALREADY, NOBODY_FELL }
+enum Result { OK, OUT_OF_BOUNDS, UNEXPLORED, OCCUPIED, WATER, ENEMY_UNITS, TOO_STEEP, TOO_FAR, ROAD, LAND, NO_RAMPART, NO_WATER, DAYLIGHT, NEAR_KEEP, DUG_ALREADY, NOBODY_FELL }
 
 ## How far from a boathouse's edge the water may begin, in metres.
 const SHORE := 6.0
@@ -27,7 +27,6 @@ static func describe(result: Result) -> String:
 		Result.UNEXPLORED: return "You have not explored this ground"
 		Result.OCCUPIED: return "Something is already built here"
 		Result.WATER: return "Can't build on water"
-		Result.TREES: return "Trees are in the way: chop them first"
 		Result.ENEMY_UNITS: return "Enemy units are in the way"
 		Result.TOO_FAR: return "Too far from a finished keep or village"
 		Result.ROAD: return "There is a paved road here already"
@@ -98,7 +97,7 @@ func check(data: BuildingData, cell: Vector2i, turns: int, player_id: int) -> Re
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
 			var result := check_cell(Vector2i(x, y), player_id)
-			if data.is_bridge and result in [Result.OK, Result.TREES, Result.WATER]:
+			if data.is_bridge and result in [Result.OK, Result.WATER]:
 				result = Result.OK if result == Result.WATER else Result.LAND
 			if data.is_shore and result == Result.WATER and _game.terrain.height_range(cells_to_world(Rect2i(x, y, 1, 1))).x > Terrain.WADING_LEVEL:
 				result = Result.OK # The shallows.
@@ -265,7 +264,16 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 		return Result.WATER
 	if _game.terrain.is_mountain(cell):
 		return Result.TOO_STEEP
-	return Result.TREES if _game.forest.has_tree(cell) else Result.OK
+	return Result.OK
+
+
+## Trees aren't in the way of anything: they go when a building is placed. But some would rather leave them.
+func has_trees(cells: Rect2i) -> bool:
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			if _game.forest.has_tree(Vector2i(x, y)):
+				return true
+	return false
 
 
 ## Whether wheat could grow there.

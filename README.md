@@ -1075,8 +1075,6 @@ made in Blender in the [storybook look](#the-storybook-look):
 - `tools/bake_figures.gd` puts the same parts together into the small figures, `art/models/units/<kind>.res`. Run it again
   after changing any of them: `godot --headless --path . -s res://tools/bake_figures.gd`.
 
-The parts from before this look are still in `art/models/people`, `art/people/outfits` and the older scripts of `art/blender`, but nothing uses them.
-
 Everyone has a look of their own, rolled once from their unit and their place in it (`components/features.gd`), so they
 look the same every time they are drawn and when they fall. `rig_folk` gives each folk its own skins, hair, heads and
 beards; `rig_outfit`, `rig_helmet`, `rig_headwear`, `rig_hair`, `rig_bare` and others set them for a whole kind, and `rig_height` is
@@ -1104,27 +1102,19 @@ navmesh allows; ladders reach the walls, and a siege tower stands a little above
 
 **The castle** is in the [storybook look](#the-storybook-look): walls, ramparts, stairs, gates, the archers' roof, the arrow and crossbow towers and the
 keep come from `art/blender/storybook_castle.py`, block by block and tile by tile, and `tools/bake_storybook.gd` turns them into `art/models/buildings`. Every
-part keeps the measures of the one it replaced, so walls are manned, climbed and joined as before. `gates.py`, the keep in `town_buildings.py` and the
-wall fittings in `siege.py` are how these looked before.
+part keeps the measures of the one it replaced, so walls are manned, climbed and joined as before.
 
 **The villages** belong together in the same way: crooked timbered houses and their rows, hall, tavern, market, mill, smithy, barracks, archery range, stable,
 lodge, lumber yard, mine, shrine, watchtower and boathouse, and the well, lamps, fences, gardens, signposts, barrels and crates between them all come from
 `art/blender/storybook_village.py`, out of the same few pieces (`storey`, `gable`, `door`, `pane`, `chimney`), and are baked the same way. Roads that are built are cobbles:
 `terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The other peoples keep their own buildings for now.
-`house.py`, `town_buildings.py` and `outbuildings.py` are how the plain ones looked before.
 
-Some other models are made in Blender as well, at full size: the Siege Ram and Catapult; the caravan, siege ladder, siege tower,
-steam cannon, mantlet, trebuchet, cauldron of boiling oil, and the wall fittings (arrow, crossbow and ballista towers, the
-wall catapult's mangonel and the archer posts' hoardings, with their rows), from `art/blender/siege.py`; the Siege Works,
-from `art/blender/siege_works.py`; the gates (timber, stone and fortified, alone or in rows, with their leaves) and the rampart gatehouse, from
-`art/blender/gates.py`; the traps (the pit, the line and the hanging log), from `art/blender/traps.py`; the plain House and its rows, from
-`art/blender/house.py`; the Keep, Tavern, Market, Smithy, Barracks, Stable and Mill, from `art/blender/town_buildings.py`; the
-Village, Mine, Shrine, Watchtower and Boathouse, the Lumber Yard, the hunters' Lodge and an outlaw's Camp, from
-`art/blender/outbuildings.py`; the other peoples'
-houses and keeps, from `art/blender/peoples.py`, and their own country buildings (the same, of turf, leaves, crag, hides or
-clay, with their marks on roofs, walls and the ground), from `art/blender/peoples_outbuildings.py`; the pieces of delves, from `art/blender/dungeons.py`; and the boats (fishing
-skiff, river ferry, war galley and drakkar), from `art/blender/boats.py`,
-whose oars row like the legs of a ModelKit model. See `tools/blender_mcp/README.md`.
+Some other models are made in Blender as well, at full size: the siege engines, the caravan, the cauldron of boiling oil, and the wall's ballista and mangonel, from
+`art/blender/siege.py`; the Siege Works, from `siege_works.py`; the traps (the pit, the line and the hanging log), from `traps.py`; an outlaw's camp, from
+`outbuildings.py`; the other peoples' houses and keeps, from `peoples.py`, and their own country buildings (of turf, leaves, crag, hides or clay, with
+their marks on roofs, walls and the ground), from `peoples_outbuildings.py`; the pieces of delves, from `dungeons.py`; and the boats, from `boats.py`, whose oars
+row like the legs of a ModelKit model. `house.py`, `town_buildings.py` and `props.py` also hold the doors, windows and roofs that these borrow. See
+`tools/blender_mcp/README.md`.
 
 Buildings have pictures of planks, stone, thatch, shingles and plaster over their colours. Which one goes by the colour:
 see `SURFACES` in `build_models.gd`. Wood has its grain along the piece, and roofs in the team's colour get shingles.

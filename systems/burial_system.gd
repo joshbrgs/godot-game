@@ -296,7 +296,7 @@ func _cemetery_near(player_id: int, at: Vector3) -> Building:
 	for radius: float in [20.0, 24.0, 16.0, 28.0, 32.0, 12.0]:
 		for i in 16:
 			var cells := _game.placement.cells_at(data, keep.global_position + Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0) * radius, 0)
-			if _has_room(cells, player_id) and _game.placement.check(data, cells.position, 0, player_id) == PlacementSystem.Result.OK:
+			if _has_room(cells, player_id) and _game.placement.check(data, cells.position, 0, player_id) == PlacementSystem.Result.OK and not _game.placement.has_trees(cells):
 				var cemetery := _game.entities.spawn_building(data, player_id, cells.position, 0)
 				cemetery.add_work(data.build_time)
 				return cemetery
@@ -308,7 +308,7 @@ func _has_room(cells: Rect2i, player_id: int) -> bool:
 	var around := cells.grow(1)
 	for y in range(around.position.y, around.end.y):
 		for x in range(around.position.x, around.end.x):
-			if _game.placement.check_cell(Vector2i(x, y), player_id) != PlacementSystem.Result.OK:
+			if _game.placement.check_cell(Vector2i(x, y), player_id) != PlacementSystem.Result.OK or _game.forest.has_tree(Vector2i(x, y)):
 				return false
 	return true
 

@@ -74,7 +74,7 @@ func grow_at(keep: Building) -> bool:
 
 
 func _has_room(cell: Vector2i, at: Vector2, player_id: int) -> bool:
-	if _game.placement.check_cell(cell, player_id) != PlacementSystem.Result.OK or _game.roads.road_in(Vector2i((at / RoadSystem.CELL).floor())) != RoadSystem.Kind.NONE:
+	if _game.placement.check_cell(cell, player_id) != PlacementSystem.Result.OK or _game.forest.has_tree(cell) or _game.roads.road_in(Vector2i((at / RoadSystem.CELL).floor())) != RoadSystem.Kind.NONE:
 		return false
 	if _game.forest.count_near(at, CROWD_RADIUS) >= CROWD:
 		return false

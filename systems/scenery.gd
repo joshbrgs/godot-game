@@ -21,6 +21,8 @@ const CROWDED := 3.5
 const FULL_SIZE := 1024.0
 ## Blocks further than this from the camera aren't drawn.
 const VISIBLE_RANGE := 130.0
+## How far from a building nothing grows.
+const ELBOW_ROOM := 0.7
 
 ## The model of each; see [StorybookModels].
 const MODELS: Dictionary[StringName, String] = {&"tuft": "tuft", &"fern": "small_fern", &"bush": "small_bush", &"daisies": "daisies", &"poppies": "poppies",
@@ -80,14 +82,16 @@ func setup(terrain: Terrain) -> void:
 				_draw(kind, found[kind])
 
 
-## Makes room for a building.
-func clear(cells: Rect2i) -> void:
+## Makes room for a building, and with [param around] also just outside it, or stones would stick out of its walls.
+func clear(cells: Rect2i, around := false) -> void:
 	bare.fill_rect(Rect2i(cells.position + Vector2i.ONE * _half, cells.size), Color.WHITE)
 	bare_texture.update(bare)
-	for y in range(cells.position.y, cells.end.y):
-		for x in range(cells.position.x, cells.end.x):
+	var room := Rect2(cells.position * Terrain.SPACING, cells.size * Terrain.SPACING).grow(ELBOW_ROOM)
+	var wider := cells.grow(1) if around else cells
+	for y in range(wider.position.y, wider.end.y):
+		for x in range(wider.position.x, wider.end.x):
 			var place: Array = _places.get(Vector2i(x, y), [])
-			if place:
+			if place and room.has_point(place[2]):
 				(place[0] as MultiMesh).set_instance_transform(place[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN * 50.0))
 				_places.erase(Vector2i(x, y))
 
@@ -123,7 +127,7 @@ func _draw(kind: StringName, items: Dictionary) -> void:
 	var index := 0
 	for cell: Vector2i in items:
 		all.set_instance_transform(index, items[cell].translated(-middle))
-		_places[cell] = [all, index]
+		_places[cell] = [all, index, Vector2(items[cell].origin.x, items[cell].origin.z)]
 		index += 1
 	var visual := MultiMeshInstance3D.new()
 	visual.multimesh = all

@@ -132,12 +132,19 @@ func test_a_lumber_yard_takes_workers() -> void:
 	_check(game.economy.crew_of(yard) == 3, "and chop around it (%d)" % game.economy.crew_of(yard))
 
 
-func test_trees_block_building_until_chopped() -> void:
+func test_trees_and_stones_make_way_for_buildings() -> void:
 	var tower := game.get_building_data(&"watchtower")
 	var cell: Vector2i = game.forest.nearest(0, GROVE, 10.0)
-	_check(game.placement.check(tower, cell, 0, 0) == PlacementSystem.Result.TREES, "tree in the way")
-	game.forest.chop(cell, Forest.WOOD_PER_TREE)
-	_check(game.placement.check(tower, cell, 0, 0) != PlacementSystem.Result.TREES, "cleared")
+	var there := game.forest.position_of(cell)
+	var trees := game.forest.count_near(Vector2(there.x, there.z), 30.0)
+	_check(game.placement.check(tower, cell, 0, 0) != PlacementSystem.Result.OCCUPIED, "a tree isn't in the way")
+	game.entities.spawn_building(tower, 0, cell, 0)
+	_check(not game.forest.has_tree(cell), "it goes")
+	var left := game.forest.count_near(Vector2(there.x, there.z), 30.0)
+	_check(left < trees and left > trees - 9, "with those that would stick out of the walls, but no others (%d of %d)" % [left, trees])
+	_check(not game.scenery._places.has(cell), "and so do stones and flowers")
+	var saved := game.forest.save_state()
+	_check(saved.cut.has(cell), "for good")
 
 
 func test_every_grove_is_usable() -> void:
