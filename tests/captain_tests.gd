@@ -325,7 +325,7 @@ func test_horses_gather_speed_and_run_people_over() -> void:
 	await _ticks(30)
 	_check(slow < 0.3 and rider.led().gallop() > 0.7, "they need a run-up, %.2f then %.2f" % [slow, rider.led().gallop()])
 	await _until(func() -> bool: return rider.global_position.z < 0.0, 3.0)
-	_check(enemy.health.fraction() < 1.0, "right through them")
+	_check(not is_instance_valid(enemy) or enemy.health.fraction() < 1.0, "right through them")
 	var spears := _unit(&"spearman", 1, rider.global_position + Vector3(0, 0, -9))
 	spears.stance = Unit.Stance.HOLD
 	spears.process_mode = Node.PROCESS_MODE_DISABLED
