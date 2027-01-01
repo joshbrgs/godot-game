@@ -25,7 +25,7 @@ const CONTROLS: Dictionary[String, Array] = {
 	],
 	"Building": [
 		["Man a wall or building, make a lord", "Right-click it", "X on it"],
-		["Build, train or upgrade", "The buttons, or B and [ ]", "Y, D-pad left and right"],
+		["Build, train or upgrade", "The Build button or B, then B and [ ]", "Y, D-pad left and right"],
 		["Turn a building, before or after", "R", "D-pad up"],
 		["Move a building; it is put up again", "Shift+R or the button", "LT + D-pad up"],
 		["Draw a wall, road or earthwork; R for height", "Hold and drag", "Hold A and move"],

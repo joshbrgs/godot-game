@@ -43,6 +43,8 @@ var uses_keys := false
 var army_shape := ArmyFormation.Shape.BLOCK
 ## The build bar shows what can be built rather than what the chosen buildings offer; a new selection resets it.
 var showing_buildings := false
+## Whether the building menu is open. Otherwise there is only a button for it.
+var build_open := false
 var custom_slot := 0
 var aiming := Aim.NONE
 ## What the next click uses while aiming an ability.
@@ -433,14 +435,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"cancel"):
 		if ghost.is_active():
 			ghost.stop()
+		elif build_open:
+			build_open = false
+			showing_buildings = false
 		elif selection.items().is_empty() and event is InputEventKey:
 			menu_requested.emit()
 		else:
 			selection.replace([])
 	elif event.is_action_pressed(&"build_menu"):
-		if building_options() and placeable().is_empty():
+		if building_options() and placeable().is_empty() and not showing_buildings:
 			choose(highlighted_option())
+		elif not build_open and event is InputEventKey:
+			build_open = true # Once to look at it, and again to begin.
 		else:
+			build_open = true
 			_cycle_building(1 if ghost.is_active() else 0)
 	elif ghost.is_active() and _handle_placement(event):
 		pass

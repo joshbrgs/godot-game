@@ -14,8 +14,11 @@ var _notice_left := 0.0
 var _tiles: Array[OptionTile] = []
 var _looked_at: Resource
 var _looked_for := 0.0
-## Whether the build bar is open, or folded down to its heading; the heading, with how many workers are free, stays.
-var _open := true
+## Whether what the chosen buildings offer is open, or folded down to its heading. What can be built is folded away behind its
+## button until it is wanted: see [member PlayerController.build_open].
+var _orders_open := true
+## Who does what, beside what can be built.
+var _jobs := JobsPanel.new()
 var _fold := Button.new()
 var _free := Label.new()
 ## Beside the fold button when the chosen buildings offer something: switches the bar to building and back.
@@ -61,11 +64,10 @@ func _ready() -> void:
 	var drop := BuildDrop.new(controller)
 	add_child(drop)
 	move_child(drop, 0) # Below everything else, so that letting go over the bar takes nothing.
-	var jobs := JobsPanel.new()
-	jobs.add_theme_stylebox_override(&"panel", _build_panel.get_theme_stylebox(&"panel"))
-	$Right.add_child(jobs)
-	$Right.move_child(jobs, _build_panel.get_index())
-	game.ready.connect(jobs.setup.bind(game, controller))
+	_jobs.add_theme_stylebox_override(&"panel", _build_panel.get_theme_stylebox(&"panel"))
+	$Right.add_child(_jobs)
+	$Right.move_child(_jobs, _build_panel.get_index())
+	game.ready.connect(_jobs.setup.bind(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
 	var loading := LoadingScreen.new()
 	add_child(loading)
@@ -103,17 +105,27 @@ func _add_heading() -> void:
 	_fold.flat = true
 	_fold.focus_mode = Control.FOCUS_NONE
 	_fold.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_fold.pressed.connect(func() -> void: _open = not _open)
+	_fold.pressed.connect(func() -> void:
+		if _builds():
+			controller.build_open = not controller.build_open
+		else:
+			_orders_open = not _orders_open)
 	heading.add_child(_fold)
 	_tab.focus_mode = Control.FOCUS_NONE
 	_tab.pressed.connect(func() -> void:
 		controller.showing_buildings = not controller.showing_buildings
-		_open = true
+		controller.build_open = controller.showing_buildings
+		_orders_open = true
 		_rebuild_bar())
 	heading.add_child(_tab)
 	_free.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_free.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	heading.add_child(_free)
+
+
+## Whether the bar shows what can be built, rather than what the chosen buildings offer.
+func _builds() -> bool:
+	return not _tiles.is_empty() and _tiles[0].option is BuildingData
 
 
 ## For a new match: the road there, and then the basics.
@@ -237,9 +249,16 @@ func _update_bar() -> void:
 	var caravans := game.placement.free_caravans(Match.LOCAL_PLAYER).size()
 	var for_keeps := game.placement.free_caravans(Match.LOCAL_PLAYER, game.get_building_data(&"keep")).size()
 	var highlighted: Resource = controller.ghost.data if controller.ghost.is_active() else controller.highlighted_option()
-	_build_bar.visible = _open
-	var builds := not _tiles.is_empty() and _tiles[0].option is BuildingData
-	_fold.text = "%s %s" % ["−" if _open else "+", "Build" if builds else "Orders"]
+	var builds := _builds()
+	var open := controller.build_open if builds else _orders_open
+	_build_bar.visible = open
+	_jobs.visible = builds and open
+	_free.visible = builds and open
+	_fold.flat = open
+	_fold.add_theme_constant_override(&"icon_max_width", 20)
+	_fold.icon = null if open else preload("res://art/icons/symbols/hammer.svg")
+	_fold.text = ("%s" if not open else "− %s") % ("Build" if builds else "Orders")
+	_fold.tooltip_text = "Close (Esc)" if open else "What can be built (B)" if builds else ""
 	_tab.visible = controller.has_orders_and_buildings()
 	_tab.text = "Orders" if builds else "Build"
 	var free := FreeHands.count(game, Match.LOCAL_PLAYER)

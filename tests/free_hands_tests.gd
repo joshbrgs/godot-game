@@ -49,3 +49,30 @@ func test_with_a_building_chosen_the_bar_can_still_build() -> void:
 	controller.selection.replace([home.selectable])
 	await _ticks(1)
 	_check(not controller.showing_buildings, "choosing anew shows its orders again")
+
+
+func test_the_building_menu_waits_behind_its_button() -> void:
+	controller.selection.replace([])
+	var hud := get_tree().root.find_children("*", "CanvasLayer", true, false).filter(func(c: Node) -> bool: return c is HUD).front() as HUD
+	_check(hud != null, "there is a HUD")
+	for i in 2:
+		await get_tree().process_frame
+	var bar := hud._build_bar
+	_check(not controller.build_open and not bar.visible, "folded away at first")
+	var key := InputEventAction.new()
+	key.action = &"build_menu"
+	key.pressed = true
+	controller.build_open = true
+	for i in 2:
+		await get_tree().process_frame
+	_check(bar.is_visible_in_tree(), "there once asked for")
+	key.action = &"cancel"
+	controller._unhandled_input(key)
+	for i in 2:
+		await get_tree().process_frame
+	_check(not controller.build_open and not bar.visible, "and gone again")
+	key.action = &"build_menu"
+	controller._unhandled_input(key)
+	_check(controller.build_open and controller.ghost.is_active(), "a gamepad opens it and begins at once")
+	controller.ghost.stop()
+	controller.build_open = false
