@@ -12,6 +12,7 @@ const PLANTS: Dictionary[Terrain.Ground, Dictionary] = {
 	Terrain.Ground.SAND: {&"reeds": 0.24, &"rock": 0.03},
 	Terrain.Ground.ROCK: {&"dry_grass": 0.03, &"rock": 0.025},
 	Terrain.Ground.BEACH: {&"dry_grass": 0.03, &"rock": 0.02},
+	Terrain.Ground.SWAMP: {&"lilies": 0.085, &"reeds": 0.05, &"fern": 0.01, &"mushrooms": 0.01, &"red_mushrooms": 0.006},
 	Terrain.Ground.CLAY: {&"dry_grass": 0.07, &"rock": 0.03},
 }
 ## These keep together: only where the noise for them is high, and then so much more often.
@@ -27,9 +28,9 @@ const ELBOW_ROOM := 0.7
 
 ## The model of each; see [StorybookModels].
 const MODELS: Dictionary[StringName, String] = {&"tuft": "tuft", &"fern": "small_fern", &"bush": "small_bush", &"daisies": "daisies", &"poppies": "poppies",
-	&"bluebells": "bluebells", &"rock": "small_rock", &"dry_grass": "dry_grass", &"reeds": "reeds", &"mushrooms": "small_mushrooms", &"red_mushrooms": "small_mushrooms_red"}
+	&"bluebells": "bluebells", &"rock": "small_rock", &"dry_grass": "dry_grass", &"reeds": "reeds", &"lilies": "lilies", &"mushrooms": "small_mushrooms", &"red_mushrooms": "small_mushrooms_red"}
 ## These don't bend in the wind.
-const STIFF: Array[StringName] = [&"rock", &"mushrooms", &"red_mushrooms", &"bush"]
+const STIFF: Array[StringName] = [&"rock", &"mushrooms", &"red_mushrooms", &"bush", &"lilies"]
 const STONES := preload("res://art/stones.tres")
 
 ## Which ground has been built on, one pixel for each cell. For [Undergrowth].
@@ -75,9 +76,13 @@ func setup(terrain: Terrain) -> void:
 							share *= CROWDED if patches.get_noise_3d(cell_x, cell_z, i * 90.0) > PATCH else 0.0
 						luck -= share
 						if luck < 0.0:
+							if kind == &"lilies" and not terrain.is_water(at.x, at.y):
+								break
 							if not found.has(kind):
 								found[kind] = {}
 							found[kind][Vector2i(cell_x, cell_z)] = _place(terrain, at, random.randf_range(0.7, 1.5), random)
+							if kind == &"lilies":
+								found[kind][Vector2i(cell_x, cell_z)].origin.y = Terrain.WATER_LEVEL + 0.01
 							break
 			for kind in found:
 				_draw(kind, found[kind])

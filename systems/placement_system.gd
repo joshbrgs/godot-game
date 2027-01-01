@@ -260,7 +260,7 @@ func check_cell(cell: Vector2i, player_id: int) -> Result:
 		return Result.OCCUPIED
 	if _game.digs.covers(area) or _game.delves.covers(area) or _game.beasts.covers(area):
 		return Result.OCCUPIED
-	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL or _game.terrain.is_brook(cell):
+	if _game.terrain.height_range(area).x < Terrain.WATER_LEVEL or _game.terrain.is_brook(cell) or _game.terrain.is_swamp(center.x, center.y):
 		return Result.WATER
 	if _game.terrain.is_mountain(cell):
 		return Result.TOO_STEEP

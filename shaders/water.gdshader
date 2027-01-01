@@ -11,6 +11,8 @@ uniform vec3 foam : source_color = vec3(0.97, 1.0, 1.0);
 uniform vec3 mirrored : source_color = vec3(0.70, 0.90, 1.0);
 // Height of the ground, one pixel for each corner of a cell. Set by Terrain.
 uniform sampler2D heights : filter_linear, repeat_disable, hint_default_black;
+// How much of it is a bog, which is green, thick and still.
+uniform sampler2D mire : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform float water_level = -0.45;
@@ -100,12 +102,32 @@ void fragment() {
 	float stars = sparkle(world * 1.1, 0.5) * (1.0 - smoothstep(28.0, 55.0, away)) + sparkle(world * 0.36 + 5.0, 0.55) * smoothstep(22.0, 50.0, away) * (1.0 - smoothstep(150.0, 260.0, away));
 	stars *= smoothstep(0.1, 0.5, depth);
 
+	float bog = smoothstep(0.15, 0.6, texture(mire, (world / cell_size + cells * 0.5 + 0.5) / (cells + 1.0)).r);
+	float scum = 0.0;
+	if (bog > 0.0) {
+		// Duckweed in rafts that drift, with dark water between them, and a bubble now and then.
+		vec2 drift = world + vec2(TIME * 0.05, sin(TIME * 0.07) * 0.6);
+		float raft = value_noise(drift * 0.33).x * 0.6 + value_noise(drift * 1.15 + 7.0).x * 0.4;
+		scum = smoothstep(0.5, 0.58, raft);
+		float leaves = hash(floor(drift * 9.0));
+		vec3 murk = mix(vec3(0.19, 0.29, 0.09), vec3(0.06, 0.125, 0.05), smoothstep(0.0, 0.4, depth));
+		murk = mix(murk, vec3(0.30, 0.42, 0.26), across * 0.55);
+		vec3 weed = mix(vec3(0.27, 0.40, 0.09), vec3(0.50, 0.62, 0.17), leaves) * (0.85 + 0.3 * one.x);
+		vec2 cell = floor(world * 0.8);
+		float beat = fract(TIME * 0.22 + hash(cell + 9.0));
+		float ring = abs(length(fract(world * 0.8) - 0.5) - beat * 0.35);
+		float bubble = step(0.86, hash(cell + 51.0)) * smoothstep(0.03, 0.0, ring) * (1.0 - beat) * near;
+		color = mix(color, mix(mix(murk, weed, scum), vec3(0.62, 0.72, 0.42), bubble * 0.8), bog);
+		stars *= 1.0 - bog;
+	}
+
 	ALBEDO = mix(color, vec3(1.0), stars) * light;
 	EMISSION = vec3(0.0);
 	float seen = mix(0.26, 0.93, smoothstep(0.0, 2.6, depth));
 	ALPHA = mix(1.0, max(max(max(seen, across * 0.85), line * 0.9), max(dancing * 0.5, stars)), light);
-	ROUGHNESS = mix(0.4, 0.14, near);
-	SPECULAR = 0.55 * light;
+	ALPHA = mix(ALPHA, mix(1.0, mix(0.72, 0.965, smoothstep(0.0, 0.22, depth)), light), bog);
+	ROUGHNESS = mix(mix(0.4, 0.14, near), mix(0.22, 0.85, scum), bog);
+	SPECULAR = mix(0.55, 0.3, bog) * light;
 }
 
 void light() {

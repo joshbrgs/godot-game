@@ -163,6 +163,10 @@ func update_path() -> void:
 		_waypoint = 1
 
 
+## Swamps don't slow these.
+var wades := false
+
+
 func face(point: Vector3, delta: float) -> void:
 	_turn_towards(point - _body.global_position, delta)
 
@@ -170,7 +174,7 @@ func face(point: Vector3, delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not _navmesh_ready():
 		return
-	_pace = navigation.pace_at(_body.global_position) if is_moving() and water == null else 1.0
+	_pace = navigation.pace_at(_body.global_position) if is_moving() and water == null and not wades else 1.0
 	if _is_climbing:
 		_pace *= climbing_pace
 	if _moving:

@@ -107,6 +107,11 @@ var wet := PackedFloat32Array()
 ## Where water falls from a plateau into a pool: where it goes over the edge, and z the way it falls.
 var falls: Array[Transform3D] = []
 
+## Bogs. Null on maps from before there were any.
+var swamps: Swamps
+## How much of the ground is one, at each ground point.
+var mire := PackedFloat32Array()
+
 ## Beaches, sea and mountains around the land. Null on maps from before there were any, which just end.
 var coast: Coast
 ## How much of the ground is a beach, at each ground point.
@@ -130,7 +135,7 @@ var _shapes := PackedInt32Array()
 var _turns := PackedFloat32Array()
 
 
-func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := true, edge := true, with_bays := PackedInt32Array(), gloom := false) -> void:
+func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := true, edge := true, with_bays := PackedInt32Array(), gloom := false, bogs := false) -> void:
 	land_size = p_size
 	size = p_size + (Coast.margin_of(p_size) * 2 if edge else 0)
 	isles = p_isles
@@ -139,7 +144,7 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := t
 	_players = players
 	_random.seed = map_seed
 	_row = size / Terrain.SPACING + 1
-	for grid: PackedFloat32Array in [_shore, _hilliness, _ford_strength, roads, heights, woods, rises, _inside, clay, wet, beach, _sea]:
+	for grid: PackedFloat32Array in [_shore, _hilliness, _ford_strength, roads, heights, woods, rises, _inside, clay, wet, beach, _sea, mire]:
 		grid.resize(_row * _row) # Packed arrays inside a literal are references.
 	_shore.fill(1000.0)
 	_sea.fill(1000.0)
@@ -162,6 +167,9 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := t
 	if land:
 		forms = LandForms.new(self, map_seed)
 		forms.place(players)
+	if bogs:
+		swamps = Swamps.new(self, map_seed)
+		swamps.place(players)
 	_add_mountains()
 	_add_home_resources(first)
 	_add_deposits()
@@ -182,7 +190,7 @@ func _init(p_size: int, players: int, map_seed: int, p_isles := false, land := t
 
 ## Whether nothing of [LandForms] is in the way, nor the vampires.
 func _has_room(at: Vector2, margin: float) -> bool:
-	return (forms == null or forms.leaves_room(at, margin)) and _distance_to(haunts, at) > HAUNT + margin
+	return (forms == null or forms.leaves_room(at, margin)) and (swamps == null or swamps.leaves_room(at, margin)) and _distance_to(haunts, at) > HAUNT + margin
 
 
 ## Whether no road or site levelled the ground around there.
@@ -636,6 +644,8 @@ func _shape_ground(map_seed: int) -> void:
 					heights[i] = minf(heights[i], Terrain.WATER_LEVEL - (Coast.SEA_DEPTH + Terrain.WATER_LEVEL) * smoothstep(0.0, 26.0, -_sea[i]) + _sea[i] * 0.08)
 	if forms:
 		forms.shape(func(point: Vector2) -> float: return noise.get_noise_2d(point.x * 4.0, point.y * 4.0) * 0.35)
+	if swamps:
+		swamps.shape(map_seed)
 	_raise_mountains(map_seed)
 
 

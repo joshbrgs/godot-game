@@ -17,7 +17,7 @@ const OPEN_SEA := 520.0
 ## How high the planks of a bridge are.
 const DECK_LEVEL := -0.1
 
-enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP, CLAY, BEACH }
+enum Ground { GRASS, ROAD, ROCK, SNOW, SAND, DEEP, CLAY, BEACH, SWAMP }
 
 const COLORS: Dictionary[Ground, Color] = {
 	Ground.GRASS: Color("62953f"),
@@ -28,6 +28,7 @@ const COLORS: Dictionary[Ground, Color] = {
 	Ground.DEEP: Color("2f5566"),
 	Ground.CLAY: Color("c9825a"),
 	Ground.BEACH: Color("dcc49a"),
+	Ground.SWAMP: Color("4c5a34"),
 }
 const PAVED_COLOR := Color("9a968c")
 ## Between these heights grass gives way to snow.
@@ -66,6 +67,9 @@ var _clay := PackedFloat32Array()
 var _wet := PackedFloat32Array()
 ## And how much is a beach; see [Coast].
 var _beach := PackedFloat32Array()
+## And how much is a bog; see [Swamps].
+var _mire := PackedFloat32Array()
+var _mire_texture: ImageTexture
 var _clay_texture: ImageTexture
 var _dirt_texture: ImageTexture
 var _land: ImageTexture
@@ -96,6 +100,8 @@ func setup(plan: MapPlan = null, reshaped: Dictionary = {}) -> void:
 			_clay = plan.clay
 			_wet = plan.wet
 			_beach = plan.beach
+		if plan.swamps and plan.swamps.all:
+			_mire = plan.mire
 	_quads = size / SPACING
 	if plan == null:
 		_generate_valley()
@@ -114,6 +120,14 @@ func setup(plan: MapPlan = null, reshaped: Dictionary = {}) -> void:
 		_add_water()
 	if plan and plan.falls:
 		_add_brooks(plan)
+
+
+## Where the ground is soft, wet or not, and slows everybody who is on foot or has wheels.
+func is_swamp(x: float, z: float) -> bool:
+	if _mire.is_empty() or is_indoors(x):
+		return false
+	var corner := Vector2i(clampi(roundi((x + size / 2.0) / SPACING), 0, _quads), clampi(roundi((z + size / 2.0) / SPACING), 0, _quads))
+	return _mire[corner.y * (_quads + 1) + corner.x] > 0.5
 
 
 func bounds() -> Rect2:
@@ -293,6 +307,8 @@ func ground_at(x: float, z: float) -> Ground:
 	var height := height_at(x, z)
 	if height < WADING_LEVEL:
 		return Ground.DEEP
+	if is_swamp(x, z):
+		return Ground.SWAMP
 	if height < WATER_LEVEL + 0.05:
 		return Ground.SAND
 	var quad := _quads_in(Rect2(x, z, 0.01, 0.01)).position
@@ -311,6 +327,8 @@ func ground_at(x: float, z: float) -> Ground:
 
 ## The colour of the ground there, for example for a minimap.
 func color_at(x: float, z: float) -> Color:
+	if is_swamp(x, z):
+		return Color("44603a") if is_water(x, z) else COLORS[Ground.SWAMP]
 	if is_water(x, z):
 		return Color("35607f") if height_at(x, z) < WADING_LEVEL else Color("6f93a0")
 	var quad := _quads_in(Rect2(x, z, 0.01, 0.01)).position
@@ -389,6 +407,11 @@ func _prepare_roads() -> void:
 		material.set_shader_parameter(&"dirt", _dirt_texture)
 	if _woods:
 		material.set_shader_parameter(&"wooded", _wooded())
+	if _mire:
+		var bog := Image.create_from_data(_quads + 1, _quads + 1, false, Image.FORMAT_RF, _mire.to_byte_array())
+		bog.convert(Image.FORMAT_L8)
+		_mire_texture = ImageTexture.create_from_image(bog)
+		material.set_shader_parameter(&"mire", _mire_texture)
 	if _clay:
 		var both := PackedByteArray()
 		both.resize(_clay.size() * 3)
@@ -578,6 +601,8 @@ func _add_water() -> void:
 	water_material.set_shader_parameter(&"cells", float(_quads))
 	water_material.set_shader_parameter(&"cell_size", float(SPACING))
 	water_material.set_shader_parameter(&"water_level", WATER_LEVEL)
+	if _mire_texture:
+		water_material.set_shader_parameter(&"mire", _mire_texture)
 	visual.mesh = plane
 	visual.position.y = WATER_LEVEL
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

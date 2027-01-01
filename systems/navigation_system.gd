@@ -74,6 +74,9 @@ var map: RID
 const ROAD_DETOUR := 1.25
 const ROAD_SLACK := 6.0
 
+## How fast one gets through a swamp, next to firm ground.
+const SWAMP_PACE := 0.5
+
 var _terrain: Terrain
 var _roads: RoadSystem
 var _path_queue: Array[Mover] = []
@@ -172,7 +175,9 @@ func find_path(from: Vector3, to: Vector3, player_id := NOBODY) -> PackedVector3
 
 ## What to multiply a unit's speed by there.
 func pace_at(point: Vector3) -> float:
-	return _roads.pace_at(point) if _roads else 1.0
+	var pace := _roads.pace_at(point) if _roads else 1.0
+	# A road through a swamp is as good as any.
+	return pace * SWAMP_PACE if pace <= 1.0 and _terrain.is_swamp(point.x, point.z) else pace
 
 
 ## Whether the map changed near [param path] just now, from point [param start] on.

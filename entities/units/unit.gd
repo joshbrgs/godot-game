@@ -201,6 +201,7 @@ func setup(p_game: Match, p_data: UnitData, p_entity_id: int, p_owner_id: int) -
 	mover.player_id = owner_id
 	mover.set_navigation_map(game.navigation.map)
 	mover.radius = data.radius
+	mover.wades = data.wades
 	mover.climbing_pace = ClimbSystem.PACE if game.climbs.can_climb(self) else 1.0
 	if data.is_boat:
 		_set_afloat()

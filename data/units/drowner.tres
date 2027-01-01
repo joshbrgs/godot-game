@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
+[ext_resource type="Texture2D" path="res://art/icons/units/drowner.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/drowner.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 17.0
+cooldown = 1.2
+reach = 1.5
+multipliers = Dictionary[int, float]({})
+hit_sound = &"bite"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 60
+
+[resource]
+script = ExtResource("1")
+id = &"drowner"
+display_name = "Drowner"
+description = "It lay on the bed of the swamp until it heard somebody wade by."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 5.0
+wades = true
+max_health = 110.0
+armor = 0
+fearless = true
+radius = 0.8
+soldiers = 1
+soldier_scale = 1.0
+body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_height = 1.8
+rig_cloth = Color(0.25, 0.3, 0.2, 1)
+rig_folk = &"drowner"
+rig_outfit = &"fen"
+rig_stoop = 0.45
+rig_build = Vector3(1.0, 1.0, 1.0)
+rig_head = 1.0
+rig_weapon = &"none"
+attack = SubResource("attack")
+cost = SubResource("cost")

@@ -28,6 +28,7 @@ const SKINS: Dictionary[StringName, Array] = {
 	&"vampire": [Color("e8e4e0"), Color("dcd6d2"), Color("d0ccd0"), Color("e2dad8")],
 	&"stalker": [Color("6e4238"), Color("5f3a32"), Color("7a4c3c")],
 	&"banshee": [Color("8ea6b4"), Color("9cb2ba")],
+	&"drowner": [Color("7f9a78"), Color("6c8c7c"), Color("8a9a66")],
 	&"werewolf": [Color("4a4038"), Color("5a4c3e"), Color("3c3530"), Color("6a5a48"), Color("7a7068")],
 }
 ## Hair colours by folk; grey and white are added with age.
@@ -44,6 +45,7 @@ const HAIR_COLORS: Dictionary[StringName, Array] = {
 	&"vampire": [Color("14100e"), Color("1e1a17"), Color("e8e6e2"), Color("3b2a1e")],
 	&"stalker": [Color("1e1a17")],
 	&"banshee": [Color("3c5468"), Color("50687a")],
+	&"drowner": [Color("3a4a34")],
 	&"werewolf": [Color("1e1a17"), Color("2e2219"), Color("3b2a1e"), Color("5a3e28")],
 }
 const GREYS: Array[Color] = [Color("8a8682"), Color("a8a5a0"), Color("cfccc6")]
@@ -59,6 +61,7 @@ const HAIR: Dictionary[StringName, Dictionary] = {
 	&"troll": {&"": 70, &"hair_mohawk": 15, &"hair_topknot": 15},
 	&"stalker": {&"": 1},
 	&"banshee": {&"hair_drowned": 1},
+	&"drowner": {&"": 1},
 	&"vampire": {&"hair_short": 35, &"hair_tail": 35, &"hair_long": 30},
 	&"werewolf": {&"": 1},
 }
@@ -73,6 +76,7 @@ const BEARDS: Dictionary[StringName, Dictionary] = {
 	&"troll": {&"": 1},
 	&"stalker": {&"": 1},
 	&"banshee": {&"": 1},
+	&"drowner": {&"": 1},
 	&"vampire": {&"": 85, &"moustache": 15},
 	&"werewolf": {&"": 1},
 }
@@ -83,7 +87,7 @@ const FOLK_PARTS: Dictionary[StringName, Array] = {&"elf": [&"ears"], &"troll": 
 const FACES: Dictionary[StringName, Dictionary] = {
 	&"human": {&"round": 5, &"long": 2, &"broad": 2}, &"elf": {&"long": 4, &"round": 1},
 	&"dwarf": {&"broad": 5, &"round": 1}, &"orc": {&"brute": 1}, &"goblin": {&"goblin": 1}, &"troll": {&"brute": 1},
-	&"stalker": {&"hollow": 1}, &"banshee": {&"gaunt": 1},
+	&"stalker": {&"hollow": 1}, &"banshee": {&"gaunt": 1}, &"drowner": {&"fen": 1},
 	&"vampire": {&"long": 1}, &"wight": {&"gaunt": 1}, &"undead": {&"gaunt": 1}, &"werewolf": {&"wolf": 1},
 }
 ## Eyes by folk.
@@ -96,14 +100,14 @@ const EYES: Dictionary[StringName, Array] = {
 const GEAR: Dictionary[Role, Dictionary] = {Role.VILLAGER: {&"pouch": 0.55, &"knife": 0.3, &"satchel": 0.25},
 	Role.SOLDIER: {&"pouch": 0.4, &"knife": 0.35}, Role.LORD: {&"cape": 0.75, &"amulet": 0.5, &"pouch": 0.3}}
 ## Folks who carry nothing of the kind.
-const BARE_FOLKS: Array[StringName] = [&"werewolf", &"troll", &"wight", &"undead", &"vampire", &"stalker", &"banshee"]
+const BARE_FOLKS: Array[StringName] = [&"werewolf", &"troll", &"wight", &"undead", &"vampire", &"stalker", &"banshee", &"drowner"]
 ## The colour of a vampire's cloak.
 const CLOAK := Color("24161d")
 ## Eyes that shine in the dark, by folk.
 const EYES_GLOW: Dictionary[StringName, Color] = {&"undead": Color("9fe8ff"), &"wight": Color("bff4ff"),
-	&"stalker": Color("ff5a2a"), &"banshee": Color("ff6a3a"), &"vampire": Color("ff2a2a"), &"werewolf": Color("ffb030"), &"troll": Color("ff9a3a")}
+	&"stalker": Color("ff5a2a"), &"banshee": Color("ff6a3a"), &"drowner": Color("d6ff8a"), &"vampire": Color("ff2a2a"), &"werewolf": Color("ffb030"), &"troll": Color("ff9a3a")}
 ## Whom nobody can see a scar on.
-const UNMARKED: Array[StringName] = [&"stalker", &"banshee"]
+const UNMARKED: Array[StringName] = [&"stalker", &"banshee", &"drowner"]
 ## Whose skin is a coat of fur.
 const FURRED: Array[StringName] = [&"werewolf"]
 ## What villagers wear on their heads now and then, by how likely, and in what.

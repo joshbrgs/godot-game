@@ -30,6 +30,8 @@ const MODELS: Dictionary[Kind, String] = {
 	Kind.OAK: "tree_oak",
 	Kind.DEAD: "tree_dead",
 	Kind.PLUM: "tree_plum",
+	Kind.WILLOW: "tree_willow",
+	Kind.STILT: "tree_stilt",
 }
 ## Above this only pines grow, with snow on them.
 const TREE_LINE := 2.4
@@ -52,7 +54,7 @@ const VISIBLE_RANGE := 260.0
 enum Model { SIMPLE, NEAR, FAR }
 enum Look { HIDDEN, DIMMED, LIT }
 ## Only for looks: the wood is the same.
-enum Kind { PINE, SPRUCE, BIRCH, OAK, DEAD, PLUM }
+enum Kind { PINE, SPRUCE, BIRCH, OAK, DEAD, PLUM, WILLOW, STILT }
 
 
 class Block:
@@ -198,6 +200,9 @@ func kind_of(cell: Vector2i) -> Kind:
 	if _kinds.has(cell):
 		return _kinds[cell]
 	var luck := posmod(cell.x * 31 + cell.y * 57 + cell.x * cell.y, 101)
+	var swampy := position_of(cell)
+	if _game.terrain.is_swamp(swampy.x, swampy.z):
+		return Kind.DEAD if luck % 7 == 0 else Kind.STILT if luck % 5 < 3 else Kind.WILLOW
 	if luck % DEAD_TREES == 0:
 		return Kind.DEAD
 	if position_of(cell).y > TREE_LINE + luck / 101.0:
@@ -495,7 +500,7 @@ func _can_grow(cell: Vector2i) -> bool:
 	if not _game.terrain.bounds().encloses(area.grow(2.0)):
 		return false
 	var heights := _game.terrain.height_range(area)
-	if heights.y - heights.x > MAX_UNEVENNESS or heights.x < Terrain.WATER_LEVEL:
+	if heights.y - heights.x > MAX_UNEVENNESS or heights.x < (Terrain.WADING_LEVEL if _game.terrain.is_swamp(area.get_center().x, area.get_center().y) else Terrain.WATER_LEVEL):
 		return false
 	if _game.terrain.is_mountain(cell) or _game.terrain.is_brook(cell):
 		return false

@@ -9,7 +9,7 @@ const BLOOD := Color(0.42, 0.03, 0.03)
 const SPARK := Color(1.0, 0.72, 0.3)
 const GRIT := Color(0.55, 0.5, 0.44)
 
-enum Kind { BLOOD, SPARKS, GRIT }
+enum Kind { BLOOD, SPARKS, GRIT, WATER }
 
 var _game: Match
 var _pools: Dictionary[Kind, Array] = {}
@@ -23,7 +23,7 @@ var _struck := -1
 
 func setup(game: Match) -> void:
 	_game = game
-	for kind: Kind in [Kind.BLOOD, Kind.SPARKS, Kind.GRIT]:
+	for kind: Kind in [Kind.BLOOD, Kind.SPARKS, Kind.GRIT, Kind.WATER]:
 		_pools[kind] = []
 		_next[kind] = 0
 	game.combat.contact.connect(func(captain: Unit, at: Vector3, _part: HurtBoxes.Part) -> void:
@@ -104,6 +104,16 @@ static func _make(kind: Kind) -> GPUParticles3D:
 			motion.particle_flag_align_y = true
 			look.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 			look.cull_mode = BaseMaterial3D.CULL_DISABLED
+		Kind.WATER:
+			spray.amount = 34
+			spray.lifetime = 0.9
+			motion.spread = 48.0
+			motion.initial_velocity_min = 2.0
+			motion.initial_velocity_max = 5.2
+			motion.scale_min = 0.6
+			motion.scale_max = 2.0
+			motion.color = Color(0.34, 0.44, 0.2)
+			dot.size = Vector2(0.07, 0.07)
 		Kind.GRIT:
 			spray.amount = 14
 			spray.lifetime = 0.6

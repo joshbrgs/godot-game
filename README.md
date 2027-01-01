@@ -552,6 +552,18 @@ that the land is wide, each of another kind. A lair shows as a red dot on the ma
 
 `Beasts` keeps them. Trophies are `Technology` resources that no building teaches.
 
+### Swamps and drowners
+
+Every new map has **swamps**: green, murky water under willows and trees on stilts, with mist over it and lights at night that lead nowhere.
+
+- Anybody on foot can wade straight through, but only at **half their pace**. A road through a swamp is as quick as any other.
+- Nothing can be built in there except roads.
+- **Drowners** lie under the water in groups. You can't see them, and nothing tells you where they are, until somebody comes within about five metres
+  (eight at night, half of that for those who sneak). Then they come up all around and attack. They don't go far from their water, and lie down in it again once
+  everybody is gone. Each night another one joins every group.
+
+`Swamps` places them on the map, `Drowners` keeps who lies in them, and `SwampAir` is the mist and the lights. Matches saved before there were swamps stay without.
+
 ### Workers in danger
 
 Workers can't fight. When an enemy who can comes within eleven metres, they drop their work and run to the nearest tavern, home, village or keep, and

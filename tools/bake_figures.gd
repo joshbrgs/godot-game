@@ -11,7 +11,7 @@ const LEFT_OUT: Array[StringName] = [&"mouth", &"scar", &"eyepatch", &"amulet", 
 const SHARE := 0.11
 const FEWEST := 16
 ## Folks whose skin is the one the people they belong to have; see skin_tone in shaders/model.gdshader.
-const OWN_SKIN: Array[StringName] = [&"undead", &"troll", &"vampire", &"werewolf", &"wight", &"stalker", &"banshee"]
+const OWN_SKIN: Array[StringName] = [&"undead", &"troll", &"vampire", &"werewolf", &"wight", &"stalker", &"banshee", &"drowner"]
 const SKIN := Color(0.788, 0.604, 0.471)
 ## The colour that everything of the wights has.
 const PALE := Color("b8dcec")

@@ -293,6 +293,37 @@ def body_drowned(m):
 			m.tube([(*p, 0.014), (p.x * 1.1, p.y * 1.1, z - 0.13, 0.012), (p.x * 1.12, p.y * 1.12, z - 0.27, 0.002)], ("3e5230", "7c9044"), sides=4, rings=4, weights=torso)
 
 
+def body_fen(m):
+	"""Somebody who has been under water for years: thin, slick, with fins, webs and weed."""
+	flesh = lambda at, n: mix(rgb("6e7a70"), rgb("ffffff"), 0.4 + 0.45 * n.z + 0.5 * rise(0.0, 0.16, -at.y) * (abs(at.x) < 0.16) + 0.3 * noise.noise(at * 17))
+	legs(m, 0.86, "skin", paws=True)
+	trunk(m, 0.9, flesh, "skin", rough=0.02)
+	m.ball((0.13, 0.085, 0.13), (0, -0.1, 1.08), flesh, fine=2, weights=torso, dye="skin") # Swollen with water.
+	for i in range(5):
+		for x in (-1, 1):
+			z = 1.4 - 0.05 * i
+			m.tube([(0.165 * x, -0.02, z, 0.013), (0.12 * x, -0.13, z - 0.015, 0.013), (0.03 * x, -0.165, z - 0.01, 0.007)], flesh, sides=5, rings=5, weights=torso, dye="skin")
+	skirt(m, 0.66, dye="trousers", rough=0.14)
+	arms(m, "skin", "skin", None, 0.84)
+	fin = lambda at, n: mix(rgb("5d8a78"), rgb("d2e2a0"), 0.5 + 2.2 * (at.y - 0.18))
+	for i in range(8): # Down its back.
+		z = 1.5 - 0.07 * i
+		long = (0.1, 0.19, 0.25, 0.25, 0.2, 0.15, 0.1, 0.07)[i]
+		m.tube([(0, 0.12, z, 0.045), (0, 0.13 + long * 0.6, z + 0.05, 0.03), (0, 0.13 + long, z + 0.11, 0.003)], fin, sides=4, rings=3, flat=0.3, weights=torso)
+	for x in (-1, 1):
+		for k in range(3): # From the elbows.
+			m.tube([((0.5 + 0.05 * k) * x, ARM_Y + 0.03, ARM_Z, 0.03), ((0.45 + 0.05 * k) * x, ARM_Y + 0.13 - 0.02 * k, ARM_Z + 0.01, 0.003)], ("4e7a68", "a8c48a"), sides=4, rings=2, flat=0.35, weights=arm)
+		for k in range(4): # Long webbed fingers.
+			y = ARM_Y - 0.055 + 0.036 * k
+			m.tube([(0.84 * x, y, ARM_Z - 0.01, 0.017), (0.96 * x, y + (k - 1.5) * 0.014, ARM_Z - 0.02, 0.014), (1.07 * x, y + (k - 1.5) * 0.022, ARM_Z - 0.08, 0.002)], lambda at, n: mix(rgb("ffffff"), rgb("2c3a34"), (abs(at.x) - 0.95) * 9), sides=4, rings=4, weights=fist, dye="skin")
+		m.beam((0.84 * x, ARM_Y, ARM_Z - 0.012), (0.97 * x, ARM_Y, ARM_Z - 0.022), (0.13, 0.008), ("6f9484", "b6cca0"), bevel=0, weights=fist)
+	for i in range(9): # Weed about its neck and shoulders.
+		a = i * 2.4
+		x, y, z = math.cos(a) * 0.19, 0.01 + math.sin(a) * 0.15, 1.49 - 0.02 * (i % 3)
+		m.ball((0.06, 0.05, 0.045), (x, y, z), ("2c4a2c", "7c9a44"), fine=1, rough=0.4, weights=torso)
+		m.tube([(x, y, z, 0.018), (x * 1.12, y * 1.15, z - 0.17, 0.014), (x * 1.1, y * 1.12, z - 0.24 - 0.05 * (i % 4), 0.002)], ("2c4a2c", "6c8c40"), sides=4, rings=4, weights=torso)
+
+
 # Heads and faces -----------------------------------------------------------------------------------------------------------
 
 # How wide, how long the chin, how big the nose, how heavy the brow; where the eyes are (out, up) and their size.
@@ -437,6 +468,40 @@ def face_hollow(m):
 		def squash(amount, eye=eye):
 			return lambda at: eye + (at - eye) * amount
 		m.ball((0.017, 0.012, 0.017), eye, "ffffff", fine=1, jitter=0, dye="eyes", glow=True, shapes={"blink": squash(0.1), "wide": squash(1.35), "angry": squash(1.2), "sad": squash(0.7), "joy": squash(1.1)})
+
+
+def head_fen(m):
+	"""Flat and wide as a toad's, all mouth, with a fin for hair."""
+	def paint(at, normal):
+		return mix(rgb("6e7a70"), rgb("ffffff"), 0.42 + 0.35 * normal.z + 0.7 * rise(1.72, 1.6, at.z) + 0.35 * noise.noise(at * 15))
+	m.clump([(0, 0.03, 1.8, (0.195, 0.2, 0.14)), (0, -0.1, 1.775, (0.175, 0.13, 0.075)), (0, -0.07, 1.6, (0.165, 0.14, 0.05)), (0, 0.07, 1.66, (0.13, 0.1, 0.12))] +
+		[(0.115 * x, -0.09, 1.855, (0.07, 0.07, 0.065)) for x in (-1, 1)] + [(0.155 * x, 0.0, 1.68, (0.045, 0.09, 0.1)) for x in (-1, 1)], paint, 620, voxel=0.02, rough=0.006, grain=14, dye="skin")
+	m.box((0.27, 0.2, 0.09), (0, -0.07, 1.675), "2a0f18", bevel=0.3)
+	for i in range(11): # Needles, no two alike.
+		u = (i - 5) / 5
+		x, y = 0.145 * u, -0.215 + 0.1 * u * u
+		long = m.dice.uniform(0.035, 0.07)
+		m.tube([(x, y, 1.725, 0.011), (x, y - 0.006, 1.725 - long, 0.001)], "e8e4c4", sides=4, rings=1)
+		m.tube([(x + 0.012, y + 0.01, 1.632, 0.011), (x + 0.012, y + 0.002, 1.632 + long * 0.8, 0.001)], "e8e4c4", sides=4, rings=1)
+	for i in range(6):
+		y = -0.13 + 0.07 * i
+		high = (0.07, 0.13, 0.18, 0.19, 0.16, 0.11)[i]
+		m.tube([(0, y, 1.9, 0.045), (0, y + 0.03, 1.93 + high * 0.6, 0.03), (0, y + 0.075, 1.93 + high, 0.003)], ("5d8a78", "d2e2a0"), sides=4, rings=3, flat=0.3)
+	for x in (-1, 1):
+		for k in range(4): # Where ears would be.
+			m.tube([(0.18 * x, 0.03, 1.77, 0.032), ((0.25 + 0.015 * k) * x, 0.07, 1.86 - 0.055 * k, 0.022), ((0.33 - 0.01 * k) * x, 0.12, 1.91 - 0.085 * k, 0.003)], ("5d8a78", "c4d898"), sides=4, rings=3, flat=0.35)
+
+
+def face_fen(m):
+	"""Pale lamps at the sides of its head."""
+	for x in (-1, 1):
+		eye = Vector((0.118 * x, -0.145, 1.868))
+
+		def squash(amount, grow=1.0, eye=eye):
+			return lambda at: eye + Vector(((at - eye).x * grow, (at - eye).y, (at - eye).z * amount))
+		lids = {"blink": squash(0.1), "wide": squash(1.2, 1.2), "angry": squash(0.7), "sad": squash(0.8), "joy": squash(0.4)}
+		m.ball((0.046, 0.032, 0.046), eye, "ffffff", fine=2, jitter=0, dye="eyes", glow=True, shapes=lids)
+		m.ball((0.011, 0.01, 0.03), eye + Vector((0, -0.027, 0)), "0c1410", fine=1, jitter=0, shapes=lids)
 
 
 def face_wolf(m):
@@ -737,10 +802,10 @@ def cape(m):
 
 
 BODIES = {"body_cloth": body_cloth, "body_apron": body_apron, "body_robe": body_robe, "body_bare": body_bare, "body_padded": body_padded, "body_mail": body_mail,
-	"body_barrow_mail": body_barrow, "body_plate": body_plate, "body_fur": body_fur, "body_hollow": body_hollow, "body_drowned": body_drowned, "cape": cape}
+	"body_barrow_mail": body_barrow, "body_plate": body_plate, "body_fur": body_fur, "body_hollow": body_hollow, "body_drowned": body_drowned, "body_fen": body_fen, "cape": cape}
 ON_HEAD = {"head_" + kind: head_of(kind) for kind in HEADS}
 ON_HEAD.update({"face_" + kind: face_of(kind) for kind in HEADS})
-ON_HEAD.update({"head_hollow": head_hollow, "face_hollow": face_hollow, "hair_drowned": hair_drowned, "head_wolf": head_wolf, "face_wolf": face_wolf, "mouth": mouth, "hair_short": hair_short, "hair_long": hair_long, "hair_tail": hair_tail,
+ON_HEAD.update({"head_fen": head_fen, "face_fen": face_fen, "head_hollow": head_hollow, "face_hollow": face_hollow, "hair_drowned": hair_drowned, "head_wolf": head_wolf, "face_wolf": face_wolf, "mouth": mouth, "hair_short": hair_short, "hair_long": hair_long, "hair_tail": hair_tail,
 	"hair_braid": hair_braid, "hair_mohawk": hair_mohawk, "hair_topknot": hair_topknot, "moustache": moustache,
 	"beard_short": lambda m: whiskers(m, 0.02), "beard_full": lambda m: whiskers(m, 0.13), "beard_long": lambda m: whiskers(m, 0.34, 1.06, 360),
 	"helmet": helmet, "helmet_kettle": helmet_kettle, "helmet_great": helmet_great, "helmet_dwarf": helmet_dwarf, "helmet_spectacle": helmet_spectacle,

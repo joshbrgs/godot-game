@@ -95,6 +95,8 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var sight := 11.0
 ## How far it clears the fog of war. Must be more than [member sight].
 @export var vision := 15.0
+## Swamps don't slow it; see [Swamps].
+@export var wades := false
 ## Can't stand the sun; see [NightRaids].
 @export var burns_in_daylight := false
 ## Animals: nothing to take from them. See [SpoilsSystem].

@@ -170,6 +170,89 @@ def dead_tree(name, seed, scale=1.0, far=False):
 	m.finish(FOLDER, scale=scale)
 
 
+def willow(name, seed, dark, light, scale=1.0, far=False):
+	"""It leans over the water, and its branches hang down to it like hair."""
+	m = Model(name, seed)
+	d = m.dice
+	bark = ("2c2a30", "6a665c")
+	m.tube([(0, 0, -0.5, 0.55), (0.05, 0, 0.4, 0.4), (-0.25, 0.05, 1.3, 0.34), (0.15, 0, 2.5, 0.3), (0.75, 0.05, 3.5, 0.2)], bark, sides=5 if far else 9, rings=4 if far else 11, twist=1.3, rough=0.0 if far else 0.09)
+	if not far:
+		roots(m, 7, 0.38, 1.5, bark)
+	crown = [(0.55, 0, 4.25, (1.35, 1.25, 0.6)), (-0.4, 0.35, 3.85, (0.95, 0.9, 0.5)), (1.35, -0.3, 3.8, (0.95, 0.9, 0.5)), (0.3, -0.85, 3.8, (0.9, 0.8, 0.45)), (0.7, 0.9, 3.85, (0.9, 0.8, 0.45))]
+	for x, y, z, r in crown[1:]:
+		m.tube([(0.1, 0, 2.3, 0.16), (x * 0.5 + 0.1, y * 0.5, z - 0.7, 0.11), (x, y, z - 0.1, 0.05)], bark, sides=3 if far else 6, rings=2 if far else 5)
+	paint = leafy(dark, light, 0.6, 4.7)
+	m.clump(crown, paint, 130 if far else 620, voxel=0.12, rough=0.14, grain=2.2)
+	# Curtains, in two rings, each strand a flat ribbon that narrows.
+	for ring, (count, out, low) in enumerate(((11 if far else 21, 2.05, 0.55), (0 if far else 13, 1.35, 1.5))):
+		for i in range(count):
+			a = TAU * (i + d.uniform(-0.3, 0.3)) / count
+			r = out * d.uniform(0.82, 1.08)
+			x, y = 0.5 + math.cos(a) * r, math.sin(a) * r * 0.92
+			top, foot = d.uniform(3.7, 4.1), low + d.uniform(-0.3, 0.9)
+			wide = d.uniform(0.16, 0.26) * (1.7 if far else 1.0)
+			m.tube([(0.5 + (x - 0.5) * 0.72, y * 0.72, top + 0.15, wide * 0.8), (x, y, top - 0.45, wide), (x * 1.06, y * 1.06, (top + foot) / 2, wide * 0.72), (x * 1.04, y * 1.04, foot, 0.015)],
+				paint, sides=4 if far else 5, rings=3 if far else 7, flat=0.45, rough=0.0 if far else 0.12)
+	m.finish(FOLDER, reach=1.6, scale=scale)
+
+
+def stilt_tree(name, seed, scale=1.0, far=False):
+	"""It stands on its roots above the bog, with a hollow like a face, bare claws for branches, and rags of moss."""
+	m = Model(name, seed)
+	d = m.dice
+	bark = ("1c1f22", "4b5046")
+	moss = ("2f4630", "8aa05a")
+	m.tube([(0, 0, 1.0, 0.3), (0.08, 0, 1.5, 0.44), (-0.2, 0.05, 2.3, 0.33), (0.22, 0, 3.3, 0.24), (-0.12, 0.05, 4.3, 0.15), (0.3, 0, 5.2, 0.03)], bark, sides=5 if far else 9, rings=5 if far else 14, twist=1.9, rough=0.0 if far else 0.1)
+	for i in range(6 if far else 9):
+		a = TAU * (i + d.uniform(-0.3, 0.3)) / (6 if far else 9)
+		x, y, out = math.cos(a), math.sin(a), d.uniform(0.85, 1.5)
+		m.tube([(x * 0.12, y * 0.12, 1.55, 0.13), (x * 0.42, y * 0.42, 1.3, 0.12), (x * out * 0.8, y * out * 0.8, 0.55, 0.085), (x * out, y * out, -0.7, 0.04)], bark, sides=4 if far else 6, rings=3 if far else 8, rough=0.0 if far else 0.06)
+	if not far:
+		for x in (-0.13, 0.13):
+			m.ball((0.06, 0.06, 0.1), (x + 0.0, -0.37, 1.86), "07080a", fine=1)
+		m.ball((0.1, 0.07, 0.15), (0.02, -0.38, 1.52), "07080a", fine=1)
+	for i in range(7):
+		a, z = i * 2.4, 2.3 + 0.36 * i
+		size = 1.75 - 0.15 * i
+		x, y = math.cos(a), math.sin(a)
+		elbow = (x * size * 0.55, y * size * 0.55, z + 0.42)
+		tip = (x * size, y * size, z + 0.2)
+		m.tube([(0, 0, z - 0.1, 0.12), (*elbow, 0.08), (*tip, 0.045), (x * size * 1.12, y * size * 1.12, z - 0.25, 0.006)], bark, sides=3 if far else 5, rings=3 if far else 8)
+		if not far:
+			for turn in (-0.6, 0.7):
+				c, s = math.cos(a + turn), math.sin(a + turn)
+				m.tube([(*elbow, 0.05), (elbow[0] + c * 0.45, elbow[1] + s * 0.45, z + 0.62, 0.03), (elbow[0] + c * 0.8, elbow[1] + s * 0.8, z + 0.42, 0.004)], bark, sides=4, rings=4)
+		for k in range(1 if far else 3): # Moss hangs from it.
+			t = 0.5 + 0.22 * k
+			long = d.uniform(0.5, 1.25)
+			p = (x * size * t, y * size * t, z + 0.36)
+			m.tube([(p[0], p[1], p[2], 0.07), (p[0] * 1.02, p[1] * 1.02, p[2] - long * 0.5, 0.1), (p[0] * 1.03, p[1] * 1.03, p[2] - long, 0.008)], moss, sides=4, rings=2 if far else 4, flat=0.5)
+	m.finish(FOLDER, reach=1.4, scale=scale)
+
+
+def lilies(name, seed):
+	"""Pads flat on the water, with a pale flower. Its foot is the surface."""
+	m = Model(name, seed)
+	for i in range(6):
+		a = i * 2.4
+		r = 0.17 + 0.16 * i * 0.72
+		size = m.dice.uniform(0.13, 0.24)
+		x, y = math.cos(a) * r, math.sin(a) * r
+		n, mesh = 9, bmesh.new()
+		hub = mesh.verts.new((x, y, 0.012))
+		turn = m.dice.uniform(0, TAU)
+		rim = [mesh.verts.new((x + math.cos(turn + k * 5.6 / n) * size, y + math.sin(turn + k * 5.6 / n) * size, 0.022 + 0.008 * (k % 2))) for k in range(n + 1)]
+		for k in range(n):
+			mesh.faces.new((hub, rim[k], rim[k + 1]))
+		m.add(mesh, ("3d6238", "93b558"))
+	for ring, (count, out, high) in enumerate(((7, 0.085, 0.05), (5, 0.05, 0.085))):
+		for k in range(count):
+			a = TAU * k / count + ring
+			m.ball((0.035, 0.018, 0.05), (0.1 + math.cos(a) * out, 0.05 + math.sin(a) * out, high), ("d6a8c4", "fff2f6"), fine=1, turn=(0, 0, math.degrees(a)))
+	m.ball(0.025, (0.1, 0.05, 0.1), "ffcf5a", fine=1)
+	m.finish(FOLDER, shade=0.25, reach=0.2, angle=30, ground=False)
+
+
 # Stones and plants -----------------------------------------------------------------------------------------------------
 
 STONE = ("39384d", "7d7c8c")
@@ -827,6 +910,8 @@ for end, close, above in ((CLOSE, True, False), (FAR, False, False), (ABOVE, Fal
 		"tree_birch" + end: lambda n, f=not close, s=size(1.25, 0.62): oak(n, 14, "a5552f", "ffc860", PALE, s, f),
 		"tree_spruce" + end: lambda n, f=not close, s=size(1.35, 0.6): spruce(n, 4, "173a44", "5c9c78", 5 if f else 7, 8.8, 2.3, False, s, f, 0.44, 0.66, WARM),
 		"tree_snowy" + end: lambda n, f=not close, s=size(1.35, 0.6): spruce(n, 9, "173444", "4f8a7c", 5 if f else 8, 9.0, 2.25, True, s, f, 0.44, 0.66, WARM),
+		"tree_willow" + end: lambda n, f=not close, s=size(1.45, 0.72): willow(n, 6, "24453c", "a3b865", s, f),
+		"tree_stilt" + end: lambda n, f=not close, s=size(1.3, 0.66): stilt_tree(n, 11, s, f),
 		"tree_dead" + end: lambda n, f=not close, s=size(1.25, 0.6): dead_tree(n, 5, s, f),
 	})
 MODELS.update({
@@ -841,6 +926,7 @@ MODELS.update({
 	"small_mushrooms_red": lambda n: small_mushrooms(n, 5, ("8e2636", "f0604e"), "ffd9a0"),
 	"small_rock": lambda n: small_rock(n, 2),
 	"reeds": lambda n: reeds(n, 2),
+	"lilies": lambda n: lilies(n, 3),
 })
 
 if __name__ == "__main__":

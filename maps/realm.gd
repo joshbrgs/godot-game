@@ -17,7 +17,7 @@ func _ready() -> void:
 	var settings := MatchSettings.current
 	if not MatchSave.pending:
 		settings.find_bays()
-	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast, settings.bays, settings.gloom)
+	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast, settings.bays, settings.gloom, settings.bogs)
 	player_count = plan.starts.size()
 	rebel_seats = REBEL_SEATS
 	($EconomySystem as EconomySystem).deposits = plan.ore
@@ -47,6 +47,7 @@ func _ready() -> void:
 	for i in plan.haunts.size():
 		dark_lands.place(plan.haunts[i] * Vector3(1, 0, 1), plan.haunt_turns[i], int(plan.haunts[i].y), hash([settings.map_seed, "haunt", i]))
 	beasts.settle(plan, settings.map_seed)
+	drowners.settle(plan, settings.map_seed)
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 	if MatchSettings.opening and not MatchSettings.settled:

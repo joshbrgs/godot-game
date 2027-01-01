@@ -54,7 +54,7 @@ func test_doors_in_the_mountains() -> void:
 		var before := delve.position + Vector3.FORWARD.rotated(Vector3.UP, delve.facing) * 1.5
 		var path := game.navigation.find_path(_beside(game.plan.starts[0]), before)
 		_check(path.size() > 0 and _flat_distance(path[-1], before) < 2.0, "%s can be reached" % delve.title())
-		var behind := delve.position - Vector3.FORWARD.rotated(Vector3.UP, delve.facing) * 6.0
+		var behind := delve.position - Vector3.FORWARD.rotated(Vector3.UP, delve.facing) * 8.0
 		_check(game.terrain.height_at(behind.x, behind.z) > delve.position.y + 1.5, "%s is in the rock" % delve.title())
 
 

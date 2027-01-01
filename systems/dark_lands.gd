@@ -351,48 +351,6 @@ func _fence(land: Land) -> void:
 
 
 func _lay_mist(land: Land) -> void:
-	var mist := CPUParticles3D.new()
-	mist.amount = 80
-	mist.lifetime = 16.0
-	mist.preprocess = 16.0
-	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	mist.emission_box_extents = Vector3(REACH * 0.72, 0.5, REACH * 0.72)
-	mist.direction = Vector3.RIGHT
-	mist.spread = 180.0
-	mist.flatness = 1.0
-	mist.gravity = Vector3.ZERO
-	mist.initial_velocity_min = 0.15
-	mist.initial_velocity_max = 0.6
-	mist.angle_max = 360.0
-	mist.scale_amount_min = 9.0
-	mist.scale_amount_max = 17.0
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.56, 0.54, 0.72, 0.0))
-	fade.set_color(1, Color(0.56, 0.54, 0.72, 0.0))
-	fade.add_point(0.35, Color(0.56, 0.54, 0.72, 0.34))
-	fade.add_point(0.65, Color(0.52, 0.5, 0.7, 0.34))
-	mist.color_ramp = fade
-	var puff := GradientTexture2D.new()
-	puff.fill = GradientTexture2D.FILL_RADIAL
-	puff.fill_from = Vector2(0.5, 0.5)
-	puff.fill_to = Vector2(1.0, 0.5)
-	puff.gradient = Gradient.new()
-	puff.gradient.set_color(0, Color.WHITE)
-	puff.gradient.set_color(1, Color(1, 1, 1, 0))
-	var paint := StandardMaterial3D.new()
-	paint.albedo_texture = puff
-	paint.vertex_color_use_as_albedo = true
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	paint.proximity_fade_enabled = true
-	paint.proximity_fade_distance = 1.5
-	var quad := QuadMesh.new()
-	quad.material = paint
-	quad.size = Vector2(1.0, 0.45)
-	mist.mesh = quad
-	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mist.position = land.at + Vector3.UP * 1.2
-	mist.visibility_aabb = AABB(Vector3(-REACH, -4, -REACH), Vector3(REACH * 2, 16, REACH * 2))
+	var mist := SwampAir.mist(land.at + Vector3.UP * 1.2, REACH * 0.72, 80, Color(0.56, 0.54, 0.72), 0.34)
 	add_child(mist)
 	_mist.append(mist)

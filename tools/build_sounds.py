@@ -198,6 +198,15 @@ def pour():
     return 0.5 * hiss + splash + mix(seconds, *bubbles)
 
 
+def splash():
+    """Somebody comes up out of thick water."""
+    seconds = 1.3
+    surge = band(noise(seconds), 90, 1300) * swell(seconds, 0.05, 0.5) * 1.6
+    spray = band(noise(seconds), 1500, 7000) * swell(seconds, 0.1, 0.45) * 0.5
+    drops = [(some(0.3, 1.1), some(0.1, 0.3) * tone(glide(some(300, 600), some(600, 1100), 0.06, 0.02), 0.06) * swell(0.06, 0.008, 0.03)) for _ in range(14)]
+    return surge + spray + mix(seconds, *drops)
+
+
 def collapse():
     seconds = 2.8
     t = time(seconds)
@@ -728,7 +737,7 @@ def fire():
 EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), arrow_hit: (3, 0.5), spell: (3, 0.6), hex: (2, 0.6),
-    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), blast: (2, 0.95), fuse: (1, 0.4), pour: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
+    catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), blast: (2, 0.95), fuse: (1, 0.4), pour: (2, 0.6), splash: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
     pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), shriek: (3, 0.55), whisper: (3, 0.35), creak: (3, 0.4), raven: (3, 0.45), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),

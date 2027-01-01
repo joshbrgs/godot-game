@@ -547,7 +547,7 @@ func _dress_head(skeleton: Skeleton3D, look: Features) -> Array[MeshInstance3D]:
 	var on_head: Array[StringName] = []
 	if not (helmed and _helmet_model() == "helmet_great"):
 		on_head.append_array([StringName("head_" + look.face), StringName("face_" + look.face)])
-		if not look.furred and look.face != &"hollow":
+		if not look.furred and look.face not in [&"hollow", &"fen"]:
 			on_head.append(&"mouth")
 		if look.scarred:
 			on_head.append(&"scar")

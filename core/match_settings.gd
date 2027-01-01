@@ -40,6 +40,8 @@ var land := true
 var coast := true
 ## With the vampires' country on it; see [DarkLands]. The same goes for that.
 var gloom := true
+## With swamps; see [Swamps]. The same goes for those.
+var bogs := true
 ## Players whose land has an inlet of the sea up to where they begin; see [member Faction.by_the_water].
 var bays: PackedInt32Array = []
 var nights := NightRaids.Danger.NORMAL
@@ -49,7 +51,7 @@ var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, gloom = gloom, bays = bays, curses = curses}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, gloom = gloom, bogs = bogs, bays = bays, curses = curses}
 
 
 func load_state(state: Dictionary) -> void:
@@ -62,6 +64,7 @@ func load_state(state: Dictionary) -> void:
 	land = state.get("land", false)
 	coast = state.get("coast", false)
 	gloom = state.get("gloom", false)
+	bogs = state.get("bogs", false)
 	bays = state.get("bays", PackedInt32Array())
 	curses = state.get("curses", CurseSystem.Spread.RARE)
 	faction = state.get("faction", FACTIONS[0])

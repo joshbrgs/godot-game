@@ -12,6 +12,8 @@ uniform sampler2D wooded : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D blighted : filter_linear, repeat_disable, hint_default_black;
 // Red: how much of the ground is clay. Green: the bed of a brook.
 uniform sampler2D clay : filter_linear, repeat_disable, hint_default_black;
+// How much of it is a bog.
+uniform sampler2D mire : filter_linear, repeat_disable, hint_default_black;
 uniform float cells = 64.0;
 uniform float cell_size = 2.0;
 uniform vec3 dirt_color : source_color = vec3(0.47, 0.41, 0.31);
@@ -227,6 +229,14 @@ void fragment() {
 		vec4 layer = picture(SAND, world, across.xz, down.xz);
 		layer.rgb *= mix(deep_color, sand_color, smoothstep(wading_level, water_level, at.y)) * shade * mix(1.0, 1.22, bed.b * smoothstep(water_level, water_level + 0.5, at.y));
 		lay(color, layer, sand);
+	}
+	float bog = smoothstep(0.2, 0.75, texture(mire, (grid + 0.5) / (cells + 1.0)).r + ragged * 0.5);
+	if (bog > 0.0) {
+		// Black mud below the water, moss above it.
+		vec3 mud = mix(vec3(0.105, 0.095, 0.05), vec3(0.20, 0.17, 0.085), patches);
+		vec3 moss = mix(vec3(0.15, 0.23, 0.07), vec3(0.34, 0.42, 0.13), value_noise(world * 0.45));
+		vec3 tone = mix(mud, moss, smoothstep(water_level - 0.02, water_level + 0.12, at.y + ragged * 0.12) * mix(0.75, 1.0, patches));
+		color = mix(color, vec4(tone * mix(0.9, 1.1, facet_shade), 0.5), bog);
 	}
 	if (snow > 0.0) {
 		vec4 layer = picture(SNOW, world, across.xz, down.xz);
