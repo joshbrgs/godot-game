@@ -98,7 +98,7 @@ func test_a_party_eats_what_it_carries() -> void:
 func test_winning_lifts_them_and_the_dead_weigh() -> void:
 	var one := _unit(&"soldier", Vector3(0, 0, 0))
 	var two := _unit(&"soldier", Vector3(5, 0, 0))
-	await _ticks(2)
+	await _ticks(12) # Until the grid knows them.
 	game.battles.decided.emit(0, {won = true, undecided = false, position = Vector3.ZERO, ours = {}, theirs = {}, loot = {}, fallen = 0})
 	_check(one.spirits > CompanySystem.CONTENT, "a victory")
 	var was := one.spirits
