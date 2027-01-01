@@ -1,7 +1,7 @@
 class_name CaptainOrders
 extends RefCounted
 ## A captain's orders to the army from within it: first which sections, then what, on a wheel around the middle of the view.
-## Everyone within [constant HORN] hears them. See [OrderWheel], which draws it, and [SectionCommand].
+## Everyone within [constant HORN] hears them, and everybody else as well once birds carry them: see [Ravens]. See [OrderWheel], which draws it, and [SectionCommand].
 
 enum Entry { GO, FOLLOW, CHARGE, ADVANCE, HOLD, FALL_BACK, SHAPES }
 
@@ -121,7 +121,8 @@ func hearers(number: int) -> Array[Unit]:
 	var own := _captain.unit()
 	if own == null:
 		return []
-	return _game.combat.units_near(own.global_position, HORN).filter(func(unit: Unit) -> bool:
+	var near := _game.entities.units_of(own.owner_id) if _game.ravens.carry_messages(own.owner_id) else _game.combat.units_near(own.global_position, HORN)
+	return near.filter(func(unit: Unit) -> bool:
 		return unit.owner_id == own.owner_id and Sections.marches(unit) and (number == 0 or Sections.of(unit) == number))
 
 

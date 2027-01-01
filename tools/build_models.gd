@@ -97,7 +97,7 @@ const FOOTPRINTS: Dictionary[String, Vector2i] = {
 	"house": Vector2i(2, 2), "keep": Vector2i(4, 4), "barracks": Vector2i(3, 2), "boathouse": Vector2i(3, 3),
 	"village": Vector2i(3, 3), "market": Vector2i(2, 2), "mine": Vector2i(2, 2), "mill": Vector2i(2, 2), "tavern": Vector2i(3, 3),
 	"shrine": Vector2i(2, 2), "watchtower": Vector2i(1, 1), "stable": Vector2i(3, 2), "lodge": Vector2i(2, 2),
-	"lumber_yard": Vector2i(2, 1), "old_mine": Vector2i(3, 2), "forgotten_shrine": Vector2i(2, 2), "smithy": Vector2i(2, 2), "wall": Vector2i(1, 1),
+	"lumber_yard": Vector2i(2, 1), "old_mine": Vector2i(3, 2), "forgotten_shrine": Vector2i(2, 2), "smithy": Vector2i(3, 3), "wall": Vector2i(1, 1),
 	"gate": Vector2i(1, 1),
 }
 const WIDER := 1.3

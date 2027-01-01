@@ -77,6 +77,8 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 		_game.navigation.set_obstacle(building.entity_id, building.footprint)
 		_game.roads.remove(building.cells))
 	building.completed.connect(_game.economy.refresh_income)
+	if data.open_front > 0.0:
+		building.completed.connect(func() -> void: _game.navigation.set_obstacle(building.entity_id, building.blocked()))
 	if data.walkway > 0.0:
 		building.completed.connect(_open_walkway.bind(building))
 	if data.row_models:

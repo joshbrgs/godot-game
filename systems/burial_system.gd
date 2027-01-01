@@ -234,6 +234,7 @@ func _on_lost(unit: Unit) -> void:
 
 
 func _lay_to_rest(unit: Unit) -> void:
+	_game.feats.mourn(unit.owner_id)
 	unit.squad.introduce(_game.faction_of(unit.owner_id))
 	var state := {name = unit.squad.names[0], rank = unit.squad.rank, type = unit.data.id, owner = unit.owner_id, position = Vector3.ZERO, since = 0.0}
 	if unit.data.is_lord:

@@ -58,6 +58,8 @@ static func keeper_name(building: Building) -> String:
 ## Where its keeper stands.
 static func spot(building: Building) -> Vector3:
 	var front := building.front()
+	if building.data.open_front > 0.0: # In there, at work.
+		return building.door(0.6) - front * building.data.open_front + front.cross(Vector3.UP) * ASIDE
 	return building.door(0.9) + front.cross(Vector3.UP) * ASIDE
 
 

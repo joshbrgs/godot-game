@@ -427,6 +427,8 @@ func _add_buildings(options: Array[Option]) -> void:
 ## [param place] takes the building's data and returns a cell, or null if there is none.
 func _add_building(options: Array[Option], score: float, id: StringName, place: Callable) -> void:
 	var data := _ai.game.get_building_data(id)
+	if _ai.game.feats.missing(data, _ai.player_id):
+		return
 	var option := Option.new(score, data.cost, Callable())
 	option.place = place.bind(data)
 	option.buy = func(cell: Vector2i) -> void: _build(data, cell)

@@ -274,7 +274,7 @@ func _update_bar() -> void:
 		tile.disabled = not account.can_afford(tile.cost) if tile.cost else (for_keeps if is_keep else caravans) < tile.caravans
 		if tile.cost and tile.caravans > 0 and caravans >= tile.caravans:
 			tile.disabled = false
-		if tile.option is BuildingData and game.economy.base_tier(Match.LOCAL_PLAYER) < (tile.option as BuildingData).base_tier:
+		if tile.option is BuildingData and game.feats.missing(tile.option as BuildingData, Match.LOCAL_PLAYER):
 			tile.disabled = true # Says so when it is tried.
 		tile.highlighted = tile.option == highlighted and (controller.using_gamepad or controller.ghost.is_active() or controller.uses_keys)
 
@@ -296,6 +296,9 @@ func _update_card(delta: float) -> void:
 		%CardTitle.text = OptionTile.title_of(wanted.option)
 		%CardCost.text = wanted.price()
 		%CardText.text = Describe.option(wanted.option, game.faction_of(Match.LOCAL_PLAYER))
+		var missing := game.feats.missing(wanted.option as BuildingData, Match.LOCAL_PLAYER) if wanted.option is BuildingData else ""
+		if missing:
+			%CardCost.text = missing
 
 
 func _on_last_stand() -> void:

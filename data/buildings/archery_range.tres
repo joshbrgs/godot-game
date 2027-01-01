@@ -48,6 +48,7 @@ health_bonus = 0.25
 [resource]
 script = ExtResource("1")
 id = &"archery_range"
+needs = Array[StringName]([&"barracks"])
 display_name = "Archery Range"
 description = "Trains archers, and teaches them to shoot further and harder."
 icon = ExtResource("icon")

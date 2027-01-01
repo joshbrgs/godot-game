@@ -34,6 +34,7 @@ trains = Array[ExtResource("30")]([ExtResource("31")])
 [resource]
 script = ExtResource("1")
 id = &"tavern"
+needs = Array[StringName]([&"house"])
 display_name = "Tavern"
 description = "Villagers nearby leave more gold here than at a market, but it needs food and firewood to stay open."
 icon = ExtResource("icon")

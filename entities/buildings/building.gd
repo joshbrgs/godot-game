@@ -218,6 +218,16 @@ func front() -> Vector3:
 	return Vector3.BACK.rotated(Vector3.UP, _turn_of_body())
 
 
+## Where nobody can walk once it is finished: all of it, but for the front of those that are open there.
+func blocked() -> Rect2:
+	var out := front() * data.open_front
+	var area := footprint
+	if data.open_front > 0.0:
+		area.size -= Vector2(absf(out.x), absf(out.z))
+		area.position += Vector2(maxf(-out.x, 0.0), maxf(-out.z, 0.0))
+	return area
+
+
 ## Just outside its door, [param gap] from the walls.
 func door(gap: float) -> Vector3:
 	return approach_point(global_position + front() * 20.0, gap)

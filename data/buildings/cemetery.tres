@@ -14,6 +14,7 @@ ore = 40
 [resource]
 script = ExtResource("1")
 id = &"cemetery"
+needs_fallen = true
 display_name = "Cemetery"
 description = "Wagons bring the dead of rank home to lie here. Soldiers trained nearby grow up on their deeds, and begin with some experience."
 icon = ExtResource("icon")

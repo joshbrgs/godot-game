@@ -56,6 +56,7 @@ trains = Array[ExtResource("30")]([ExtResource("trebuchet")])
 [resource]
 script = ExtResource("1")
 id = &"siege_works"
+needs = Array[StringName]([&"smithy"])
 display_name = "Siege Works"
 description = "Wrights build rams and mantlets here, then catapults and siege towers, and at last trebuchets. Needs a Stronghold."
 icon = ExtResource("icon")

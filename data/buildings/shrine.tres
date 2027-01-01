@@ -35,6 +35,7 @@ trains = Array[ExtResource("30")]([ExtResource("50")])
 [resource]
 script = ExtResource("1")
 id = &"shrine"
+needs = Array[StringName]([&"market"])
 is_rural = true
 is_library = true
 display_name = "Library"

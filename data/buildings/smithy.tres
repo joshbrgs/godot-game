@@ -48,12 +48,14 @@ health_bonus = 0.25
 [resource]
 script = ExtResource("1")
 id = &"smithy"
+needs = Array[StringName]([&"barracks"])
 display_name = "Smithy"
 description = "Makes armour and shields for your squads (I), and better blades and mail for everybody. What it can make depends on how large it is."
 icon = ExtResource("icon")
 scene = ExtResource("2")
-size = Vector2i(2, 2)
-height = 4.0
+size = Vector2i(3, 3)
+open_front = 2.9
+height = 5.5
 max_health = 700.0
 build_time = 35.0
 max_unevenness = 1.0

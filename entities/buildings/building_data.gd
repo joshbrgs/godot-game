@@ -25,6 +25,12 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 @export var trains: Array[UnitData] = []
 ## Tier of keep that its owner needs before it can be put up, or 0: see [method EconomySystem.base_tier].
 @export var base_tier := 0
+## Which others have to stand first, how many battles its owner has to have won, and whether somebody of rank has to have fallen. See [Feats].
+@export var needs: Array[StringName] = []
+@export var victories := 0
+@export var needs_fallen := false
+## Keeps ravens; see [Ravens].
+@export var is_aviary := false
 ## A player who has none of these left loses.
 @export var is_base := false
 ## Other buildings may be placed this close to it once it is finished, in metres. Only
@@ -64,6 +70,8 @@ enum Source { NOTHING, ORE, FIELDS, WOODS }
 ## Three of them for each tier. And what such rows are called.
 @export var row_models: Array[Mesh] = []
 @export var row_names: Array[String] = []
+## How deep one can walk in under its roof from the front, in metres, once it is finished.
+@export var open_front := 0.0
 ## Can't be destroyed; belongs to whoever drives the others away. See [CaptureSystem].
 @export var capturable := false
 ## Belongs to the vampires; see [DarkLands].

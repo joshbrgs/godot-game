@@ -182,6 +182,8 @@ func _draw() -> void:
 		if camera.is_position_behind(middle):
 			continue
 		var at := camera.unproject_position(middle).round()
+		if not get_viewport_rect().grow(40.0).has_point(at):
+			continue
 		while taken.any(func(other: Vector2) -> bool: return absf(other.x - at.x) < 30.0 and absf(other.y - at.y) < 26.0):
 			at.x += 30.0
 		taken.append(at)

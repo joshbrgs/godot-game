@@ -310,6 +310,8 @@ func _show_building(building: Building) -> Array[UnitData]:
 		return []
 	if building.data.is_cemetery or building.data.is_effigy:
 		_info.text = game.burials.describe(building) + "\n" + _more(building.data.description)
+	if building.data.is_aviary and own:
+		_info.text = "%s\n%s" % [game.ravens.describe(building), "Send one: point at the ground and give the order to go there"]
 	if building.awaits > 0:
 		_info.text = "%d of %d caravans are here.\n%s" % [building.founders - building.awaits, building.founders, _info.text]
 	elif not building.is_complete():

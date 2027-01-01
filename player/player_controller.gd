@@ -743,7 +743,7 @@ func _wants_in(building: Building, ids: PackedInt32Array) -> bool:
 func _set_rally() -> void:
 	var ground: Variant = _ground_under_pointer()
 	if ground != null:
-		for building in selected_producers():
+		for building: Building in selected_producers() + selected_buildings().filter(func(b: Building) -> bool: return b.data.is_aviary):
 			game.commands.submit(RallyCommand.new(Match.LOCAL_PLAYER, building.entity_id, ground))
 
 

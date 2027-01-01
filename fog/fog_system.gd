@@ -190,6 +190,9 @@ func _viewers(vision: PlayerVision, player_id: int) -> Dictionary[Vector2i, floa
 		if building.owner_id == player_id and building.is_started():
 			var cell := vision.cell_of(building.global_position)
 			viewers[cell] = maxf(viewers.get(cell, 0.0), building.data.vision * reach)
+	for at in _game.ravens.lookouts(player_id):
+		var cell := vision.cell_of(at)
+		viewers[cell] = maxf(viewers.get(cell, 0.0), Ravens.SEES * reach)
 	return viewers
 
 

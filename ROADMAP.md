@@ -32,8 +32,8 @@ New things wait until what is there has been played: an hour by whoever makes it
 3. ~~**The fallen lie as they fell**~~, done: searched in person, or handed out with the battle, with arms, food and supplies as well as gold.
    The cemetery is a building of its own.
 4. ~~**Food and trade**~~, done: [trading and your party](README.md#trading-and-your-party).
-5. **Places to walk into**: open smithies, and ~~libraries in place of temples. Tomes no longer lie about: they come from digs, temples and mines~~ (done).
-6. **An aviary**, and **buildings that have to be earned** before they can be built.
+5. ~~**Places to walk into**~~, done: open smithies, and libraries in place of temples. Tomes no longer lie about: they come from digs, temples and mines.
+6. ~~**An aviary**, and **buildings that have to be earned**~~, done: [what has to come first](README.md#what-has-to-come-first). Left: computer players building aviaries.
 7. **Who is out there** (done): far fewer wights. Bandits, vampires, werewolves and goblins instead, and a ghost only now and then. A gaunt thing with a skull
    for a head that stalks people through the woods at night, rarely; and banshees.
 8. **Menus**: ~~the building menu folded away behind a button~~ (done), ~~the inventory in three columns~~ (done).

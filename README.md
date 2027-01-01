@@ -99,6 +99,27 @@ for each soldier a day. The line below the view says for how many days that last
 Every squad has **spirits**. Full stomachs, victories, and a round in the tavern raise them. Hunger, marching on without sleep, defeats, comrades who fall, and a realm where people go hungry lower them.
 Those who have had enough grumble, then say that they will leave, and then do. `TradeSystem` and `CompanySystem` have the numbers.
 
+### What has to come first
+
+Some buildings are locked until you have earned them; their card in the building menu says what is missing.
+
+| Building | Needs |
+|---|---|
+| Tavern | a house |
+| Archery range, smithy | a barracks |
+| Stable | a barracks and a market |
+| Library | a market |
+| Siege works | a Stronghold and a smithy |
+| Cemetery | somebody of rank who has fallen |
+| Aviary | a library and two battles won |
+
+It counts for computer players as well. `needs`, `victories` and `needs_fallen` of `BuildingData` say so, and `Feats` checks them.
+
+An **aviary** keeps a raven, and a second one when improved. With the aviary selected, order it somewhere as you would set a rally point: the raven flies there, tells you how many enemies it sees,
+and circles for a while, and you see what it sees. Then it comes home to rest. As long as an aviary stands, a captain's orders reach every section, not only those within 140 m.
+
+A **smithy** is open on three sides: walk in to trade with the smith at the anvil.
+
 ### Things that break
 
 `Debris` is a small simulation of falling and bouncing, with gravity, spin and friction. Felled trees tip over away from whoever cut them and shake the

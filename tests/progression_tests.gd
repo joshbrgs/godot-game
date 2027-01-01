@@ -43,6 +43,8 @@ func test_keep_tier_gates_and_rewards() -> void:
 	keep.upgrader.finish_tier()
 	_check(game.economy.worker_limit(0) == workers + 2, "room for more workers")
 	_check(game.economy.population_cap(0) == housing + 10, "and more population")
+	_check("Smithy" in game.feats.missing(data, 0), "it takes a smithy, too")
+	_finished(&"smithy", Vector3(-16, 0, -8))
 	game.commands.submit(BuildCommand.new(0, _ids(&"worker"), data.id, cell))
 	await _ticks(2)
 	_check(_any(&"siege_works"), "now one can be put up")

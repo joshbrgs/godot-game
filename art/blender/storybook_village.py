@@ -525,67 +525,94 @@ def mill(name, kind):
 
 
 def smithy(name, kind):
-	"""Open in front, with the forge glowing inside."""
+	"""Open in front and on both sides, and deep enough to walk in; the forge glows before a stone wall at the back. Everything from
+	y = 0.1 backwards is in the way, which is what open_front in smithy.tres says."""
 	m = Model(name, 260 + kind)
-	slabs(m, -2.0, 2.0, -1.9, 1.9, 0.08, 0.6, ("6f675f", "a0937f"))
-	high = 2.5
-	footing(m, -1.9, 1.9, 0.3, 1.8, 0.3, (0, 1, 3))
-	solid(m, (-1.86, 1.0, 0), (1.86, 1.76, high))
-	for i, half, middle in ((3, 1.9, (0, 1.78)), (0, 0.75, (1.88, 1.05)), (1, 0.75, (-1.88, 1.05))):
+	slabs(m, -2.9, 2.9, -2.9, 2.8, 0.06, 0.75, ("6f675f", "a0937f"))
+	high = 3.0
+	footing(m, -2.75, 2.75, 1.2, 2.7, 0.3, (0, 1, 3))
+	solid(m, (-2.7, 1.9, 0), (2.7, 2.66, high))
+	for i, half, middle in ((3, 2.75, (0, 2.68)), (0, 0.75, (2.72, 1.95)), (1, 0.75, (-2.72, 1.95))):
 		stones(m, face(middle, SIDES[i]), (-half, half), (0.3, high), STONE, moss=0.2)
-	inside = face((0, 1.0), (0, -1))
-	stones(m, inside, (-1.86, 1.86), (0.1, high), ("5f5a5c", "8f867c"), skip=lambda u, h: abs(u) < 0.55 and h < 1.5)
+	inside = face((0, 1.9), (0, -1))
+	stones(m, inside, (-2.7, 2.7), (0.1, high), ("5f5a5c", "8f867c"), skip=lambda u, h: abs(u) < 0.7 and h < 1.6)
 	for s in (-1, 1):
-		solid(m, (s * 1.88 - 0.05, 0.3, 0), (s * 1.88 + 0.05, 1.0, high))
-		stones(m, face((s * 1.83, 0.65), (-s, 0)), (-0.35, 0.35), (0.1, high), STONE)
-	# The forge.
-	stones(m, face((0, 0.35), (0, -1)), (-0.75, 0.75), (0.05, 0.75), STONE, tall=0.35, long=0.4)
-	solid(m, (-0.72, 0.36, 0), (0.72, 1.0, 0.76))
-	m.ball((0.55, 0.28, 0.12), (0, 0.62, 0.8), ("3a2a2c", "5a3a34"), fine=2, rough=0.4, grain=3)
-	for i in range(9):
-		m.ball(0.09, (m.dice.uniform(-0.38, 0.38), 0.62 + m.dice.uniform(-0.18, 0.18), 0.88), FLAME, fine=1, rough=0.3, glow=True)
-	m.lathe([(0.85, 1.55), (0.5, 2.3), (0.4, 2.9)], STONE, sides=8, at=(0, 0.8, 0), stretch=(1, 0.75), dye="stone")
-	chimney(m, 0, 0.9, 2.9, 6.1 + 0.3 * kind, 0.42)
-	for x in (-1.8, 1.8):
-		m.beam((x, -1.6, 0), (x, -1.6, high), 0.2, TIMBER, dye="wood")
-		m.beam((x, -1.6, high - 0.7), (x * 0.66, -1.6, high - 0.05), 0.13, TIMBER, dye="wood")
-		m.beam((x, -1.75, high), (x, 1.8, high), 0.2, TIMBER, dye="wood")
-	m.beam((-2.0, -1.6, high), (2.0, -1.6, high), 0.22, TIMBER, dye="wood")
-	eaves, ridge = high + 0.1, high + 2.1
+		solid(m, (s * 2.72 - 0.05, 1.2, 0), (s * 2.72 + 0.05, 1.9, high))
+		stones(m, face((s * 2.67, 1.55), (-s, 0)), (-0.35, 0.35), (0.1, high), STONE)
+	# The forge, its hood, and a bellows beside it.
+	stones(m, face((0, 1.0), (0, -1)), (-0.95, 0.95), (0.05, 0.85), STONE, tall=0.4, long=0.5)
+	for s in (-1, 1):
+		stones(m, face((s * 0.93, 1.45), (s, 0)), (-0.45, 0.45), (0.05, 0.85), STONE, tall=0.4, long=0.5)
+	solid(m, (-0.92, 1.01, 0), (0.92, 1.9, 0.86))
+	m.ball((0.7, 0.34, 0.13), (0, 1.4, 0.9), ("3a2a2c", "5a3a34"), fine=2, rough=0.4, grain=3)
+	for i in range(13):
+		m.ball(0.1, (m.dice.uniform(-0.5, 0.5), 1.38 + m.dice.uniform(-0.22, 0.22), 1.0), FLAME, fine=1, rough=0.3, glow=True)
+	m.lathe([(1.0, 1.75), (0.6, 2.5), (0.45, 3.3)], STONE, sides=8, at=(0, 1.6, 0), stretch=(1, 0.72), dye="stone")
+	m.lathe([(1.06, 1.68), (1.06, 1.8)], IRON, sides=8, at=(0, 1.6, 0), stretch=(1, 0.72))
+	chimney(m, 0, 1.75, 3.2, 6.9 + 0.35 * kind, 0.46)
+	m.ball((0.3, 0.42, 0.2), (1.4, 1.5, 0.75), ("6e4630", "a8744c"), fine=2)
+	m.box((0.62, 0.9, 0.07), (1.4, 1.5, 0.94), PLANK)
+	m.beam((1.4, 1.1, 0.95), (1.4, 0.55, 1.25), 0.06, WOOD)
+	for x in (1.15, 1.65):
+		m.beam((x, 1.5, 0), (x, 1.5, 0.7), 0.1, WOOD)
+	m.lathe([(0.07, 0.0), (0.03, 0.45)], IRON, sides=6, at=(1.15, 1.5, 0.75), turn=(0, -90, 0))
+	# Posts at the front, and halfway at the sides where the roof is heaviest.
+	for x in (-2.7, 2.7):
+		for y in (-2.65, -0.3):
+			m.beam((x, y, 0), (x, y, high), 0.22, TIMBER, dye="wood")
+			m.lathe([(0.22, 0.0), (0.18, 0.28)], STONE, sides=7, at=(x, y, 0), dye="stone")
+			m.beam((x, y + 0.02, high - 0.8), (x * 0.72, y + 0.02, high - 0.05), 0.14, TIMBER, dye="wood")
+		m.beam((x, -2.6, high - 0.7), (x, -1.9, high - 0.05), 0.13, TIMBER, dye="wood")
+		m.beam((x, -2.85, high), (x, 2.7, high), 0.22, TIMBER, dye="wood")
+	for y in (-2.65, -0.3):
+		m.beam((-2.9, y, high), (2.9, y, high), 0.24, TIMBER, dye="wood")
+	eaves, ridge = high + 0.1, high + 2.7
 	if kind > 1:
-		walls = storey(m, -1.85, 1.85, -1.65, 1.7, high + 0.1, high + 1.35, (4, 3), ((1,), (1,), (1, 2), (1, 2)))
-		for u in (-0.5, 0.5):
-			pane(m, walls[2], u, high + 0.38, 0.55, 0.6, RED if kind == 2 else TEAL, True)
-		pane(m, walls[0], 0, high + 0.38, 0.55, 0.6)
-		pane(m, walls[1], 0, high + 0.38, 0.55, 0.6)
-		eaves, ridge = high + 1.35, high + 3.2
+		walls = storey(m, -2.75, 2.75, -2.7, 2.65, high + 0.1, high + 1.4, (6, 5), ((1, 3), (1, 3), (1, 4), (1, 4)))
+		for u in (-1.35, 1.35):
+			pane(m, walls[2], u, high + 0.4, 0.6, 0.64, RED if kind == 2 else TEAL, True)
+		for i in (0, 1):
+			for u in (-1.05, 1.05):
+				pane(m, walls[i], u, high + 0.4, 0.55, 0.62)
+		eaves, ridge = high + 1.4, high + 4.0
 	for s in (-1, 1):
-		gable_wall(m, s * 1.85, 1.68, eaves, ridge, s)
-	gable(m, -1.85, 1.85, 1.72, eaves, ridge, ROSE, over=0.25)
-	# The anvil on its block, a tub, tools, and the sign.
-	m.lathe([(0.27, 0.05), (0.24, 0.48)], WOOD, sides=8, at=(-0.55, -0.75, 0), rough=0.06)
-	m.box((0.5, 0.2, 0.13), (-0.55, -0.75, 0.68), ("5a5668", "9a97a8"), bevel=0.2)
-	m.box((0.2, 0.16, 0.16), (-0.55, -0.75, 0.55), IRON)
-	m.lathe([(0.02, 0.0), (0.09, 0.22)], ("5a5668", "9a97a8"), sides=6, at=(-0.98, -0.75, 0.68), turn=(0, 90, 0))
-	m.lathe([(0.3, 0.05), (0.34, 0.5), (0.3, 0.5), (0.29, 0.4)], PLANK, sides=10, at=(0.75, -0.7, 0), close=(True, False))
-	m.lathe([(0.3, 0.42), (0.01, 0.43)], "3f7fa6", sides=10, at=(0.75, -0.7, 0))
+		gable_wall(m, s * 2.75, 2.68, eaves, ridge, s)
+	gable(m, -2.75, 2.75, 2.72, eaves, ridge, ROSE, over=0.28)
+	# The anvil on its block, a tub, tools on the wall, and the sign.
+	x, y = -1.35, 0.5
+	m.lathe([(0.32, 0.05), (0.28, 0.55)], WOOD, sides=8, at=(x, y, 0), rough=0.06)
+	m.box((0.56, 0.24, 0.15), (x, y, 0.79), ("5a5668", "9a97a8"), bevel=0.2)
+	m.box((0.24, 0.2, 0.18), (x, y, 0.63), IRON)
+	m.lathe([(0.02, 0.0), (0.1, 0.26)], ("5a5668", "9a97a8"), sides=6, at=(x - 0.5, y, 0.79), turn=(0, 90, 0))
+	m.beam((x + 0.1, y - 0.05, 0.9), (x + 0.34, y + 0.2, 0.92), 0.05, PLANK)
+	m.box((0.12, 0.12, 0.1), (x + 0.08, y - 0.07, 0.91), IRON)
+	m.lathe([(0.36, 0.05), (0.4, 0.58), (0.35, 0.58), (0.34, 0.46)], PLANK, sides=10, at=(0.35, 0.55, 0), close=(True, False))
+	m.lathe([(0.35, 0.49), (0.01, 0.5)], "3f7fa6", sides=10, at=(0.35, 0.55, 0))
+	m.beam((-2.45, 1.82, 1.95), (-1.05, 1.82, 1.95), 0.07, WOOD)
 	for i in range(3 + kind):
-		x = -1.55 + 0.3 * i + (1.9 if i > 2 else 0)
-		m.beam((x, 0.93, 1.15), (x, 0.93, 1.85), 0.05, PLANK)
-		m.box((0.2, 0.09, 0.11), (x, 0.9, 1.85), ("5a5668", "9a97a8"))
-	for i in range(3):
-		m.ball(0.14, (1.35 + 0.2 * (i % 2), 0.0 + 0.2 * i, 0.16), ("2b2833", "4b4657"), fine=1, rough=0.3)
+		u = -2.35 + 0.28 * i
+		m.beam((u, 1.8, 1.25), (u, 1.8, 1.95), 0.05, PLANK)
+		m.box((0.2, 0.09, 0.11), (u, 1.77, 1.28), ("5a5668", "9a97a8"))
+	# What is for sale: blades and a shield on the right.
+	m.beam((1.0, 1.82, 2.15), (2.5, 1.82, 2.15), 0.07, WOOD)
+	for i in range(2 + kind):
+		u = 1.15 + 0.3 * i
+		m.box((0.075, 0.03, 0.72), (u, 1.79, 1.72), ("b8bccb", "eef0f6"), bevel=0.3)
+		m.box((0.24, 0.05, 0.05), (u, 1.79, 2.08), GOLD)
+	for i in range(5):
+		m.ball(0.17, (2.2 + 0.22 * (i % 2), 0.45 + 0.2 * i, 0.16), ("2b2833", "4b4657"), fine=1, rough=0.3)
 
 	def hammer(at):
 		m.beam((at.x, at.y, at.z - 0.18), (at.x, at.y, at.z + 0.1), 0.05, GOLD)
 		m.box((0.13, 0.27, 0.12), (at.x, at.y, at.z + 0.1), GOLD)
-	sign(m, face((1.8, -1.68), (0, -1)), 0, high - 0.1, hammer)
-	lantern(m, face((-1.8, -1.68), (0, -1)), 0, 1.6, 0.85)
+	sign(m, face((2.7, -2.75), (0, -1)), 0, high - 0.1, hammer)
+	lantern(m, face((-2.7, -2.75), (0, -1)), 0, 1.9, 0.95)
+	lantern(m, face((0.0, -0.42), (0, -1)), 0, high - 0.55, 0.9)
 	if kind == 3:
-		banner(m, face((0, -1.72), (0, -1)), 0, high + 1.25, 0.5, 1.1, 0.1)
+		banner(m, face((0, -2.75), (0, -1)), 0, high + 1.3, 0.6, 1.15, 0.1)
 		for s in (-1, 1):
-			finial(m, s * 2.0, 0, ridge + 0.25)
-	barrel(m, 1.5, -1.0)
+			finial(m, s * 2.9, 0, ridge + 0.25)
+	barrel(m, -2.3, 0.75)
 	m.finish(VILLAGE, reach=1.0, angle=35)
 
 

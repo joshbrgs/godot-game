@@ -17,6 +17,7 @@ ore = 40
 [resource]
 script = ExtResource("1")
 id = &"stable"
+needs = Array[StringName]([&"barracks", &"market"])
 display_name = "Stable"
 description = "The only place that trains cavalry, and that sells horses to squads on foot."
 icon = ExtResource("icon")

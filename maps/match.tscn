@@ -150,6 +150,7 @@
 [ext_resource type="Resource" path="res://data/buildings/watchtower.tres" id="12"]
 [ext_resource type="Resource" path="res://data/buildings/market.tres" id="19"]
 [ext_resource type="Resource" path="res://data/buildings/shrine.tres" id="20"]
+[ext_resource type="Resource" path="res://data/buildings/aviary.tres" id="b_aviary"]
 [ext_resource type="Script" path="res://economy/economy_system.gd" id="21"]
 [ext_resource type="Script" path="res://systems/victory_system.gd" id="23"]
 [ext_resource type="Script" path="res://fog/fog_system.gd" id="24"]
@@ -228,7 +229,7 @@ soldier = ExtResource("14")
 archer = ExtResource("16")
 rider = ExtResource("17")
 ladder = ExtResource("ladder")
-buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("b_siege_works"), ExtResource("b_range"), ExtResource("b_stable"), ExtResource("b_smithy"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs"), ExtResource("b_earthwork"), ExtResource("b_camp"), ExtResource("b_dig"), ExtResource("b_effigy"), ExtResource("b_cemetery")])
+buildings = Array[ExtResource("15")]([ExtResource("10"), ExtResource("11"), ExtResource("b_siege_works"), ExtResource("b_range"), ExtResource("b_stable"), ExtResource("b_smithy"), ExtResource("12"), ExtResource("19"), ExtResource("b_mine"), ExtResource("b_mill"), ExtResource("b_lodge"), ExtResource("26"), ExtResource("b_tavern"), ExtResource("20"), ExtResource("b_aviary"), ExtResource("house"), ExtResource("village"), ExtResource("road"), ExtResource("b_bridge"), ExtResource("b_boathouse"), ExtResource("wall"), ExtResource("b_rampart"), ExtResource("b_stairs"), ExtResource("b_earthwork"), ExtResource("b_camp"), ExtResource("b_dig"), ExtResource("b_effigy"), ExtResource("b_cemetery")])
 camps = Array[ExtResource("91")]([ExtResource("92"), ExtResource("93"), ExtResource("94")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
