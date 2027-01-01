@@ -1163,6 +1163,22 @@ assets are all CC0, so there is nobody to ask or name; which ones is listed at t
 
 The boulders of first person are a photo scan from there too; `tools/build_scans.gd` says how to add more.
 
+### The storybook look
+
+A trial of another look for the whole game: low poly, but round and soft, sweet and a little dark. It isn't in matches
+yet. See it with
+
+    godot --path . res://maps/storybook.tscn
+
+Left and right (LB and RB) go from view to view, up and down (Y) from night to dusk to day.
+
+- `art/blender/storybook.py` makes the trees, stones, plants, cottage, camp, mountains and castle, and
+  `storybook_people.py` the people and what they carry, on the mannequin's skeleton, so that every animation of the game
+  fits them. Both use `storybook_kit.py`, which rounds things, cuts them into facets and paints colours and shade on.
+- They need Blender (`blender -b --python art/blender/storybook.py -- . oak cottage`) or its Python module
+  (`pip install bpy`, then `python3 art/blender/storybook.py -- . oak cottage`). Without names they make everything.
+- `shaders/storybook.gdshader` is the paint for all of it, with one more each for the sky and the water.
+
 ### Models from Blender
 
 The axe and the pick are Blender files that you can change by hand, or with Claude through [the Blender tools](tools/blender_mcp/README.md).
