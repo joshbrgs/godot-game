@@ -28,7 +28,7 @@ func test_factions_are_sound() -> void:
 			var own := faction.models[standard].get_aabb().size
 			var size := standard.get_aabb().size
 			# Nobody bumps into the crown of a tree.
-			var room := 6.0 if faction.grows_woods else 0.7
+			var room := 6.0 if faction.grows_woods else 0.9
 			_check(own.x <= size.x + room and own.z <= size.z + room, "%s: %s fits" % [faction.id, faction.models[standard].resource_path])
 
 

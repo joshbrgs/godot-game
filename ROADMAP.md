@@ -35,6 +35,12 @@ New things wait until what is there has been played: an hour by whoever makes it
    badly fed or badly led may leave.
 5. **Places to walk into**: open smithies, and ~~libraries in place of temples. Tomes no longer lie about: they come from digs, temples and mines~~ (done).
 6. **An aviary**, and **buildings that have to be earned** before they can be built.
+7. **Who is out there** (done): far fewer wights. Bandits, vampires, werewolves and goblins instead, and a ghost only now and then. A gaunt thing with a skull
+   for a head that stalks people through the woods at night, rarely; and banshees.
+8. **Menus**: the building menu folded away behind a button. The inventory in three columns: what lies there or is for sale, the captain with what they wear
+   and carry, and what the party has.
+9. **Soldiers, not squads**: everybody is somebody of their own, hired in groups of any size, and commanded in numbered formations (line, shield wall, loose, wedge,
+   square, circle, column), from above and in person.
 
 ## The dark lands, to build
 

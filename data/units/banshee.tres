@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
+[ext_resource type="Texture2D" path="res://art/icons/units/banshee.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/banshee.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 20.0
+cooldown = 1.6
+reach = 1.0
+multipliers = Dictionary[int, float]({})
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 170
+
+[resource]
+script = ExtResource("1")
+id = &"banshee"
+has_nothing = true
+display_name = "Banshee"
+description = "She weeps by the water where she died. Her scream takes the heart out of whole companies."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 4.6
+max_health = 190.0
+armor = 0
+fearless = true
+burns_in_daylight = true
+averts = Dictionary[int, float]({0: 0.35, 1: 0.5, 2: -0.4})
+radius = 0.8
+soldiers = 1
+soldier_scale = 1.0
+body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_height = 1.75
+rig_cloth = Color(0.3, 0.34, 0.33, 1)
+rig_folk = &"banshee"
+rig_outfit = &"drowned"
+rig_beardless = true
+rig_floats = true
+rig_build = Vector3(0.92, 1.0, 0.92)
+rig_head = 1.0
+rig_weapon = &"none"
+attack = SubResource("attack")
+cost = SubResource("cost")

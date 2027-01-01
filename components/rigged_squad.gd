@@ -370,6 +370,10 @@ func _make_body(index: int) -> Node3D:
 		var head := skeleton.find_bone(HEAD)
 		if head >= 0:
 			skeleton.set_bone_pose_scale(head, Vector3.ONE * _data.rig_head)
+	if _data.rig_stoop:
+		var stoop := Stoop.new()
+		stoop.angle = _data.rig_stoop
+		(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(stoop)
 	var lift := ShieldUp.new()
 	(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(lift)
 	body.set_meta(&"shield_up", lift)
@@ -543,7 +547,7 @@ func _dress_head(skeleton: Skeleton3D, look: Features) -> Array[MeshInstance3D]:
 	var on_head: Array[StringName] = []
 	if not (helmed and _helmet_model() == "helmet_great"):
 		on_head.append_array([StringName("head_" + look.face), StringName("face_" + look.face)])
-		if not look.furred:
+		if not look.furred and look.face != &"hollow":
 			on_head.append(&"mouth")
 		if look.scarred:
 			on_head.append(&"scar")
@@ -669,7 +673,7 @@ func _follow(delta: float) -> void:
 			continue
 		# The rig looks towards +z, and squads towards -z.
 		var hover := Vector3.ZERO
-		if _data.rig_spirit:
+		if _data.rig_spirit or _data.rig_floats:
 			hover.y = (HOVER + sin(Time.get_ticks_msec() * 0.0015 + i * 1.7) * HOVER * 0.3) * size
 		body.transform = Transform3D(placed.basis.orthonormalized() * Basis.from_scale(_data.rig_build * size * _fit) * Basis(Vector3.UP, PI), placed.origin + hover)
 		if i == _leans and _leaning != 0.0:

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/runt.png" id="e0"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/runt.res" id="e2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="e3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="e4"]
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="e5"]
+
+[ext_resource type="Resource" path="res://data/loot/bandit_purse.tres" id="loot"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e3")
+damage = 7.5
+cooldown = 1.0
+reach = 0.8
+multipliers = Dictionary[int, float]({1: 1.8, 3: 0.75})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("e4")
+gold = 45
+
+[resource]
+script = ExtResource("e5")
+id = &"goblin"
+display_name = "Goblins"
+description = "They live in holes, steal what isn't nailed down, and come in crowds."
+icon = ExtResource("e0")
+scene = ExtResource("e1")
+body_mesh = ExtResource("e2")
+rig = ExtResource("rig")
+rig_height = 1.12
+rig_cloth = Color(0.498, 0.580, 0.251, 1)
+rig_folk = &"goblin"
+rig_build = Vector3(1.1, 0.9, 1.05)
+rig_head = 1.15
+rig_shield = &"shield"
+attack = SubResource("s1")
+cost = SubResource("s2")
+speed = 5.9
+max_health = 78.0
+armor = 0
+radius = 0.85
+soldiers = 6
+soldier_scale = 0.6
+loot = ExtResource("loot")
+gear_lift = -0.38
+gear_bulk = 0.9

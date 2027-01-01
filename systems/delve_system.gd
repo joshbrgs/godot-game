@@ -20,6 +20,7 @@ const BASE_THREAT := 40.0
 const PER_LEVEL := 60.0
 const PER_CHAMBER := 14.0
 const MOST_AT_ONCE := 4
+const GHOSTLY := 0.12
 ## What the doors are called, by [enum Delve.Kind].
 const FOUND: PackedStringArray = ["A door in the mountain: %s", "A door in the mountain: %s", "A castle: %s"]
 ## Those who sneak are only noticed from this close.
@@ -43,6 +44,9 @@ const LESSON := 120.0
 @export var werewolf: UnitData
 @export var elder: UnitData
 @export var wight: UnitData
+## Who moved in where there is a roof.
+@export var goblins: UnitData
+@export var bandits: UnitData
 @export var vampire: UnitData
 @export var ancient: UnitData
 ## Who sits at the end of a temple, and in the hall of the castle.
@@ -94,7 +98,7 @@ func covers(area: Rect2) -> bool:
 
 
 func get_unit_data(id: StringName) -> UnitData:
-	for data: UnitData in [spiders, mother, werewolf, elder, wight, vampire, ancient, king, lord]:
+	for data: UnitData in [spiders, mother, werewolf, elder, wight, goblins, bandits, vampire, ancient, king, lord]:
 		if data and data.id == id:
 			return data
 	return null
@@ -137,21 +141,29 @@ func dwellers(delve: Delve, chamber: int) -> Array[UnitData]:
 			return who
 		who = [king]
 		if delve.level > 1:
-			who = [king, wight, wight]
+			who = [king, wight, goblins]
 		if delve.level > 2:
-			who = [king, elder, wight, wight]
+			who = [king, elder, wight, goblins]
 		return who
 	var random := delve.random(chamber)
 	var left := BASE_THREAT + PER_LEVEL * delve.level + PER_CHAMBER * mini(chamber, delve.layout().last)
 	while who.size() < MOST_AT_ONCE:
 		var strong := vampire if delve.kind == Delve.Kind.CASTLE else werewolf
-		var weak := spiders if is_mine else wight
+		var weak := _squatter(is_mine, random)
 		var next := strong if left >= strong.cost.total() and random.randf() < 0.7 else weak
 		if next.cost.total() > left and who:
 			break
 		who.append(next)
 		left -= next.cost.total()
 	return who
+
+
+## Spiders in mines, mostly, and goblins and bandits anywhere. Seldom somebody who was buried there.
+func _squatter(is_mine: bool, random: RandomNumberGenerator) -> UnitData:
+	var roll := random.randf()
+	if is_mine:
+		return spiders if roll < 0.6 else goblins
+	return wight if roll < GHOSTLY else goblins if roll < 0.6 else bandits
 
 
 ## Call while anybody is inside.

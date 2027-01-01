@@ -433,8 +433,13 @@ looks move; the unit itself stays level.
 
 ## Day and night
 
-A day lasts 12 minutes. At night, packs of wolves, trolls, wights, werewolves and vampires come out of the dark and
-head for the nearest homes. They get stronger with each night and leave at dawn (`NightRaids`).
+A day lasts 12 minutes. At night, packs of wolves, goblins, bandits, werewolves, vampires and trolls come out of the dark and
+head for the nearest homes. They get stronger with each night and leave at dawn (`NightRaids`). A ghost is among them only now and then: blades and arrows hardly touch it, magic does.
+
+Two things keep to themselves (`Stalkers`), on some nights only. **The gaunt** is twice as tall as a man and wears somebody's skull. It follows one
+of your people through the woods, you before all others, and stands quite still while it is looked at. Look away for too long, or come too
+near, and it strikes from behind; hurt badly, it is gone. **Banshees** weep at the water's edge near your homes. Whoever comes within 13 m
+hears them scream, which takes the heart out of soldiers and the breath out of you.
 
 Nights are dark and blue. In person you see much less far, as the mist closes in, and now and then something howls, creaks or whispers out
 there, near enough to turn around for (`Soundscape.IN_THE_DARK`). Mostly nothing is there.
@@ -669,7 +674,7 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
 - Then **rule or raze**: a keep with a new lord keeps what is there. Razed before that, all that it was worth lies in a heap in front of
   the ruins, with the chest, and has to be brought to another keep. Honourable lords don't like that.
 - **Wild things** keep a hoard: trolls sit on gold and ore and now and then something with a name, bandits carry a purse, food, arrows
-  or arms, wights some grave goods, and a barrow king old armour.
+  or arms, ghosts some grave goods, and a barrow king old armour.
 - The computer's squads take what they find as well, and its wagons fetch what is worth the trip.
 
 `SpoilsSystem` decides what there is and who takes it, `Spoils` is one heap, and `LootCommand` picks it up in person.
@@ -744,7 +749,7 @@ you come along.
 
 - **Abandoned mines** belong to cave spiders and werewolves. Webs across a passage and spider bites slow you down, and eggs hatch if you
   walk past them. A brood mother has the last chamber.
-- **Forgotten temples** belong to wights and werewolves, and a king under his barrow sits at the end. The vampires have [a castle of their own](#the-dark-lands).
+- **Forgotten temples** belong to goblins, bandits and werewolves, and a king under his barrow sits at the end. The vampires have [a castle of their own](#the-dark-lands).
 - They sleep, one chamber at a time, until you walk in. Sneak (C) and you can pass quite close.
 - When a chamber is clear, light the fire there: it binds wounds, once. You can also leave, rest and come back with more people. What you
   cleared stays clear.
@@ -1049,7 +1054,7 @@ gold, 60 wood) let you train Spearmen as well, who beat riders and lose to sword
 Ironguards are sturdy all-rounders that Stormcallers melt. Siege Rams only attack buildings.
 
 Every attack does damage by blade, arrow, magic or by crushing (siege weapons, boiling oil), and
-armour averts a share of one kind: Ironguards and siege engines shrug off some arrows, wights fear
+armour averts a share of one kind: Ironguards and siege engines shrug off some arrows, ghosts fear
 only magic. Padded Coats, Riveted Rings and Tempered Plate at the smithy and Warding Sigils at the
 shrine add to it for the whole army, never beyond 80%. Nothing averts crushing. It is `kind` in
 `AttackData` and `averts` in `UnitData`.

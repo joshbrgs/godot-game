@@ -47,6 +47,9 @@ const BOW: AttackData = preload("res://data/sidearms/bow.tres")
 @export var rig_helmet := &""
 ## Whether they are a spirit (wights): pale light that floats and fades below the knees; see shaders/spirit.gdshader.
 @export var rig_spirit := false
+## Whether their feet don't touch the ground, and how far they bend forward, in radians.
+@export var rig_floats := false
+@export var rig_stoop := 0.0
 ## What their body holds instead of [member weapon], for the look only: a troll's club, or "none" for bare hands.
 ## "none" for [member rig_helmet] leaves the head bare whatever they wear, and crowned ones wear a circlet.
 @export var rig_weapon := &""

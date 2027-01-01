@@ -19,7 +19,7 @@ const STAYS := 2.5
 const READING := 9.0
 const LESSON := 30.0
 ## What can be hunted, with the gold for each and how many at first. The first ones come first.
-const PREY: Dictionary[StringName, Vector2i] = {&"wolf": Vector2i(9, 8), &"bandit": Vector2i(11, 8), &"wight": Vector2i(14, 8), &"troll": Vector2i(70, 2)}
+const PREY: Dictionary[StringName, Vector2i] = {&"wolf": Vector2i(9, 8), &"bandit": Vector2i(11, 8), &"goblin": Vector2i(10, 8), &"troll": Vector2i(70, 2)}
 const SUPPLIES: Dictionary[StringName, Vector2i] = {&"food": Vector2i(150, 90), &"wood": Vector2i(150, 80), &"ore": Vector2i(100, 95)}
 const GIVERS: PackedStringArray = [
 	"The innkeeper", "An old hunter", "The miller's widow", "A travelling pedlar", "The village elder", "A worried shepherd",
@@ -28,7 +28,7 @@ const GIVERS: PackedStringArray = [
 const HUNTS: Dictionary[StringName, String] = {
 	&"wolf": "Something takes our sheep at night, and it howls. We want it gone.",
 	&"bandit": "They wait where the road bends. Nobody gets to market with a full purse any more.",
-	&"wight": "The dead on the barrow don't lie still. Put them back to rest.",
+	&"goblin": "Hens, a kettle, the good rope. They come up out of the ground at night.",
 	&"troll": "It eats the goats whole. Please send more than one of you.",
 }
 const ERRANDS: Dictionary[StringName, String] = {

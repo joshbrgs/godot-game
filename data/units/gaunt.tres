@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
+[ext_resource type="Texture2D" path="res://art/icons/units/gaunt.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/gaunt.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 46.0
+cooldown = 1.1
+reach = 1.7
+multipliers = Dictionary[int, float]({})
+hit_sound = &"bite"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 380
+
+[resource]
+script = ExtResource("1")
+id = &"gaunt"
+display_name = "Gaunt"
+description = "It wears somebody's skull. It follows people through the woods at night, and waits until they look away."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+speed = 7.2
+max_health = 520.0
+armor = 0
+fearless = true
+burns_in_daylight = true
+averts = Dictionary[int, float]({1: 0.35})
+radius = 0.8
+soldiers = 1
+soldier_scale = 1.15
+body_mesh = ExtResource("model")
+rig = ExtResource("rig")
+rig_height = 2.5
+rig_cloth = Color(0.36, 0.3, 0.24, 1)
+rig_folk = &"stalker"
+rig_outfit = &"hollow"
+rig_stoop = 0.75
+rig_build = Vector3(1.0, 1.0, 1.0)
+rig_head = 1.0
+rig_weapon = &"none"
+attack = SubResource("attack")
+cost = SubResource("cost")

@@ -13,8 +13,8 @@ func test_armour_averts_its_own_kind() -> void:
 	game.research.complete(0, game.research.get_technology(&"riveted_rings"))
 	_check(is_equal_approx(_harm(game.soldier.attack, soldier), 10.2), "rings do")
 	var bones := _unit(&"wight", 1, Vector3(5, 0, 0))
-	_check(bones.averted(AttackData.Kind.ARROW) > 0.0 and bones.averted(AttackData.Kind.MAGIC) < 0.0, "wights fear only magic")
-	_check(Describe.armor(bones.averted) == "Takes 30% less from arrows, 30% more from magic", "and it says so")
+	_check(bones.averted(AttackData.Kind.ARROW) > 0.0 and bones.averted(AttackData.Kind.MAGIC) < 0.0, "ghosts fear only magic")
+	_check(Describe.armor(bones.averted) == "Takes 30% less from blades, 50% less from arrows, 50% more from magic", "and it says so")
 
 
 func test_abilities_have_to_be_learned() -> void:

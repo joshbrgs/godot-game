@@ -48,14 +48,14 @@ func test_worse_creatures_come_later() -> void:
 	var early := game.night_raids.strength_against(0)
 	for i in 5:
 		for unit in game.night_raids.send_pack(0, 600.0):
-			_check(unit.data.id in [&"wolf", &"wight"], "only wolves and wights in the first night")
+			_check(unit.data.id in [&"wolf", &"goblin", &"bandit"], "only wolves, goblins and bandits in the first night")
 	_set_hour(24.0 * 5 + 22.0)
 	_check(game.night_raids.strength_against(0) > early * 3.0, "they grow stronger")
 	var kinds: Dictionary[StringName, bool] = {}
 	for i in 12:
 		for unit in game.night_raids.send_pack(0, 900.0):
 			kinds[unit.data.id] = true
-	_check(kinds.size() == 5, "all kinds in the sixth: %s" % [kinds.keys()])
+	_check(kinds.size() >= 6, "all kinds in the sixth: %s" % [kinds.keys()])
 	_check(game.night_raids.strength_against(1) == 0.0, "nobody bothers who has nothing")
 
 

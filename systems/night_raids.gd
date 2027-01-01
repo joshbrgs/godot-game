@@ -2,7 +2,7 @@ class_name NightRaids
 extends Node
 ## Every night, packs of creatures come out of the dark for what players have built, and for
 ## outlying buildings most of all. They belong to the neutral player. More and worse ones come as nights
-## go by. In daylight they turn back; vampires and wights burn. Vampires leave those alone who are feared.
+## go by. In daylight they turn back; vampires and ghosts burn. Vampires leave those alone who are feared.
 
 enum Danger { NONE, NORMAL, DEADLY }
 
@@ -23,9 +23,10 @@ const BURN := 0.12
 const GONE_AFTER := 90.0
 
 
-## Which come, and [member first_nights] from which night on.
+## Which come, [member first_nights] from which night on, and [member often] how likely each is, next to the others.
 @export var creatures: Array[UnitData] = []
 @export var first_nights: PackedInt32Array = []
+@export var often: PackedFloat32Array = []
 @export var danger := Danger.NONE
 
 var _game: Match
@@ -80,15 +81,19 @@ func send_pack(player_id: int, strength: float) -> Array[Unit]:
 	if lair == null:
 		return pack
 	var choices: Array[UnitData] = []
+	var odds := PackedFloat32Array()
 	for i in creatures.size():
 		if first_nights[i] <= _game.day_night.night() and not _spares(creatures[i], player_id):
 			choices.append(creatures[i])
+			odds.append(often[i] if i < often.size() else 1.0)
 	var left := minf(strength, MAX_PACK)
 	while choices and pack.size() < 12:
-		var data: UnitData = choices[_random.randi() % choices.size()]
+		var pick := _random.rand_weighted(odds)
+		var data := choices[pick]
 		if data.cost.total() > left:
 			if data.cost.total() > left + 40.0 or pack:
-				choices.erase(data)
+				choices.remove_at(pick)
+				odds.remove_at(pick)
 				continue
 		left -= data.cost.total()
 		var beside := Vector3.BACK.rotated(Vector3.UP, 2.4 * pack.size()) * sqrt(pack.size()) * 1.8
@@ -153,6 +158,11 @@ func _physics_process(delta: float) -> void:
 
 func _hunt(unit: Unit, target: Building) -> void:
 	unit.issue_order(UnitOrder.attack_move(target.approach_point(unit.global_position, unit.data.radius + 0.5)))
+
+
+## From now on it is one of those who are gone by morning.
+func add(unit: Unit, lair: Vector3) -> void:
+	_out[unit.entity_id] = lair
 
 
 ## Dawn.

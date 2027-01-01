@@ -219,6 +219,80 @@ def body_fur(m):
 	m.tube([(0, 0.15, 0.96, 0.05), (0, 0.33, 0.9, 0.085), (0.02, 0.5, 0.76, 0.095), (0.05, 0.6, 0.55, 0.01)], CLOTH, sides=8, rings=8, rough=0.08, weights=waist, dye="skin")
 
 
+SINEW = ("7a7a7a", "ffffff")
+BONE = ("b0a07c", "f4ead0")
+
+
+def body_hollow(m):
+	"""Skin over bones, far too tall and bent, with claws that nearly reach the ground."""
+	flesh = lambda at, n: mix(rgb("707070"), rgb("ffffff"), 0.45 + 0.4 * n.z + 0.35 * noise.noise(at * 22))
+	for x in (-1, 1):
+		m.tube([(0.1 * x, 0.0, 0.94, 0.075), (0.115 * x, 0.0, 0.78, 0.07), (0.105 * x, -0.005, 0.56, 0.044), (0.1 * x, -0.005, 0.5, 0.055), (0.1 * x, 0.015, 0.36, 0.05), (0.1 * x, 0.02, 0.14, 0.034)],
+			flesh, sides=7, rings=10, weights=beside(leg, x), dye="skin", rough=0.03)
+		m.clump([(0.1 * x, 0.04, 0.07, (0.05, 0.07, 0.07)), (0.103 * x, -0.09, 0.045, (0.06, 0.13, 0.04))], flesh, 90, voxel=0.018, rough=0.0, weights=boot, dye="skin")
+		for k in (-1, 0, 1):
+			m.tube([(0.103 * x + 0.04 * k, -0.17, 0.045, 0.02), (0.105 * x + 0.06 * k, -0.26, 0.045, 0.016), (0.106 * x + 0.066 * k, -0.34, 0.01, 0.002)], BONE, sides=5, rings=3, weights=boot)
+	# A spine, what hangs on it, and ribs one could count.
+	m.lathe([(0.13, 0.9), (0.14, 0.96), (0.085, 1.03), (0.075, 1.12), (0.1, 1.2)], flesh, sides=9, stretch=(1.0, 0.72), at=(0, 0.03, 0), weights=torso, dye="skin")
+	m.clump([(0, 0.045, 1.25, (0.11, 0.07, 0.13)), (0, 0.03, 1.4, (0.14, 0.085, 0.08))] + [(0.15 * x, 0.02, 1.42, (0.09, 0.07, 0.06)) for x in (-1, 1)], "4a4a4a", 220, voxel=0.024, rough=0.0, weights=torso, dye="skin")
+	for i in range(6):
+		z = 1.405 - 0.058 * i
+		r = 0.172 - 0.006 * abs(i - 1.5) ** 1.6
+		for x in (-1, 1):
+			m.tube([(0.02 * x, 0.12, z + 0.03, 0.016), (r * 0.85 * x, 0.08, z + 0.02, 0.019), (r * x, -0.02, z - 0.01, 0.019), (r * 0.7 * x, -0.115, z - 0.03, 0.016), (0.025 * x, -0.135, z - 0.015, 0.012)],
+				flesh, sides=5, rings=9, weights=torso, dye="skin")
+	for i in range(9): # Spikes of bone down its back, the longest between the shoulders.
+		z = 1.47 - 0.062 * i
+		long = (0.2, 0.26, 0.22, 0.13, 0.1, 0.08, 0.08, 0.07, 0.06)[i]
+		x = (0.05, -0.04, 0.03, 0, 0, 0, 0, 0, 0)[i]
+		m.tube([(x, 0.11, z, 0.026), (x * 1.5, 0.11 + long * 0.55, z + long * 0.35, 0.017), (x * 1.8, 0.11 + long * 0.8, z + long * 0.95, 0.003)], BONE, sides=5, rings=4, weights=torso)
+	# Its neck comes forward, in cords.
+	for a, r in ((0.0, 0.055), (1.0, 0.028), (-1.0, 0.028), (0.5, 0.024), (-0.5, 0.024)):
+		m.tube([(0.075 * a, 0.03, 1.45, r), (0.06 * a, -0.03 - 0.03 * (1 - abs(a)), 1.58, r * 0.85), (0.045 * a, -0.045, 1.72, r * 0.8)], flesh, sides=6, rings=6, weights=lambda at: head(at) if at.z > 1.52 else torso(at), dye="skin")
+	for x in (-1, 1):
+		m.ball((0.085, 0.08, 0.075), (0.19 * x, 0.015, 1.455), flesh, fine=1, rough=0.1, weights=arm, dye="skin")
+		m.tube([(0.16 * x, ARM_Y - 0.01, 1.44, 0.06), (0.3 * x, ARM_Y, ARM_Z, 0.045), (0.43 * x, ARM_Y, ARM_Z, 0.032), (0.47 * x, ARM_Y + 0.012, ARM_Z, 0.046), (0.56 * x, ARM_Y, ARM_Z, 0.042), (0.74 * x, ARM_Y, ARM_Z, 0.027)],
+			flesh, sides=7, rings=12, weights=arm, dye="skin", rough=0.03)
+		m.tube([(0.47 * x, ARM_Y + 0.04, ARM_Z, 0.018), (0.44 * x, ARM_Y + 0.13, ARM_Z + 0.02, 0.002)], BONE, sides=5, rings=2, weights=arm)
+		m.ball((0.06, 0.055, 0.03), (0.79 * x, ARM_Y, ARM_Z - 0.004), flesh, fine=1, weights=fist, dye="skin")
+		for k in range(4):
+			y = ARM_Y - 0.05 + 0.034 * k
+			long = (0.3, 0.37, 0.36, 0.28)[k]
+			m.tube([(0.83 * x, y, ARM_Z - 0.01, 0.014), ((0.83 + long * 0.45) * x, y * 1.0 + (k - 1.5) * 0.018, ARM_Z + 0.012, 0.015), ((0.83 + long * 0.75) * x, y + (k - 1.5) * 0.026, ARM_Z - 0.03, 0.012), ((0.83 + long) * x, y + (k - 1.5) * 0.03, ARM_Z - 0.12, 0.002)],
+				lambda at, n: mix(rgb("ffffff"), rgb("4a4a4a"), (abs(at.x) - 0.95) * 6), sides=5, rings=7, weights=fist, dye="skin")
+		m.tube([(0.78 * x, ARM_Y - 0.05, ARM_Z - 0.01, 0.014), (0.86 * x, ARM_Y - 0.13, ARM_Z - 0.02, 0.012), (0.9 * x, ARM_Y - 0.2, ARM_Z - 0.09, 0.002)], flesh, sides=5, rings=4, weights=fist, dye="skin")
+
+
+def body_drowned(m):
+	"""What she was buried in, or drowned in: a long dress in rags, with weed and moss on it."""
+	dress = lambda at, n: mix(rgb("6c6c6c"), rgb("ffffff"), 0.3 + 0.35 * n.z + 0.5 * rise(0.2, 1.3, at.z) + 0.3 * noise.noise(Vector((at.x * 14, at.y * 14, at.z * 5))))
+	trunk(m, 0.9, dress, "shirt", rough=0.02)
+	m.lathe([(0.34, 0.2), (0.31, 0.45), (0.26, 0.7), (0.19, 0.9), (0.17, 1.02)], dress, sides=15, stretch=(1.0, 0.84), rough=0.07, at=(0, 0.01, 0), weights=torso, close=(False, False), dye="shirt")
+	for i in range(15): # Its hem is in tatters.
+		a = TAU * i / 15
+		c, s = math.cos(a), math.sin(a)
+		long = m.dice.uniform(0.1, 0.24)
+		m.beam((c * 0.325, 0.01 + s * 0.275, 0.3), (c * 0.345, 0.01 + s * 0.29, 0.22 - long), (0.1, 0.012), dress, bevel=0, weights=torso, dye="shirt")
+	for z, r in ((1.02, 0.18), (1.07, 0.182), (1.12, 0.186)): # A cord, wound about her.
+		m.lathe([(r, z - 0.016), (r + 0.014, z), (r, z + 0.016)], ("3a3a34", "6c6a58"), sides=12, stretch=(1.0, 0.82), at=(0, 0.01, 0), turn=(4, 3, 0), weights=torso, close=(False, False))
+	arms(m, "shirt", "skin", None, 0.82)
+	for x in (-1, 1):
+		for i in range(5): # Sleeves, or what is left of them.
+			a = TAU * i / 5
+			y, z = ARM_Y + math.cos(a) * 0.07, ARM_Z + math.sin(a) * 0.06
+			m.beam((0.4 * x, y, z), (m.dice.uniform(0.52, 0.62) * x, y * 1.05, z - 0.06), (0.07, 0.012), dress, bevel=0, weights=arm, dye="shirt")
+		for k in range(4):
+			y = ARM_Y - 0.05 + 0.034 * k
+			m.tube([(0.87 * x, y, ARM_Z - 0.02, 0.014), (0.96 * x, y, ARM_Z - 0.03, 0.01), (1.02 * x, y, ARM_Z - 0.07, 0.002)], lambda at, n: mix(rgb("ffffff"), rgb("3a3a44"), (abs(at.x) - 0.9) * 9), sides=4, rings=4, weights=fist, dye="skin")
+	for i in range(16): # Weed.
+		a, z = i * 2.4, 0.45 + 0.065 * i
+		r = along([(0.315,), (0.26,), (0.195,), (0.19,), (0.205,)], (z - 0.45) / 0.98)[0]
+		p = Vector((math.cos(a) * r, 0.01 + math.sin(a) * r * 0.84, z))
+		m.ball((0.055, 0.045, 0.07), p, ("3e5230", "869a48"), fine=1, rough=0.4, weights=torso)
+		if i % 2:
+			m.tube([(*p, 0.014), (p.x * 1.1, p.y * 1.1, z - 0.13, 0.012), (p.x * 1.12, p.y * 1.12, z - 0.27, 0.002)], ("3e5230", "7c9044"), sides=4, rings=4, weights=torso)
+
+
 # Heads and faces -----------------------------------------------------------------------------------------------------------
 
 # How wide, how long the chin, how big the nose, how heavy the brow; where the eyes are (out, up) and their size.
@@ -335,6 +409,36 @@ def head_wolf(m):
 		m.tube([(0.045 * x, -0.28, 1.7, 0.013), (0.045 * x, -0.285, 1.64, 0.002)], "fff6dc", sides=5, rings=2)
 
 
+def head_hollow(m):
+	"""Somebody's skull, long and old. Its jaw hangs."""
+	def paint(at, normal):
+		worn = 0.5 + 0.35 * normal.z + 0.35 * noise.noise(at * 16)
+		return mix(rgb(BONE[0]), rgb(BONE[1]), worn)
+	m.clump([(0, 0.02, 1.84, (0.18, 0.21, 0.165)), (0, -0.11, 1.755, (0.125, 0.12, 0.1)), (0, -0.19, 1.69, (0.075, 0.075, 0.07))] +
+		[(0.1 * x, -0.13, 1.735, (0.06, 0.08, 0.035)) for x in (-1, 1)] + [(0.065 * x, -0.185, 1.845, (0.065, 0.04, 0.026)) for x in (-1, 1)], paint, 620, voxel=0.02, rough=0.004, grain=14)
+	for x in (-1, 1):
+		m.ball((0.046, 0.035, 0.05), (0.07 * x, -0.198, 1.79), "120c10", fine=2)
+		m.tube([(0.012 * x, -0.262, 1.755, 0.013), (0.022 * x, -0.262, 1.715, 0.016)], "120c10", sides=6, rings=2)
+		m.tube([(0.12 * x, -0.03, 1.68, 0.03), (0.115 * x, -0.07, 1.57, 0.03), (0.07 * x, -0.2, 1.535, 0.028), (0.0, -0.245, 1.535, 0.026)], paint, sides=6, rings=8)
+		m.beam((0.05 * x, -0.12, 1.955), (0.085 * x, 0.02, 1.975), 0.008, "4a3a30", bevel=0)
+	for i in range(8):
+		u = (i - 3.5) / 3.5
+		y = -0.25 + 0.05 * u * u
+		m.box((0.016, 0.014, 0.04 + 0.012 * (i in (1, 6))), (0.064 * u, y, 1.632), "efe2c0", bevel=0.2)
+		m.box((0.015, 0.013, 0.034), (0.06 * u, y + 0.006, 1.57), "e2d2aa", bevel=0.2)
+	m.box((0.1, 0.1, 0.03), (0, -0.16, 1.6), "1c0e12", bevel=0)
+
+
+def face_hollow(m):
+	"""Two sparks, far back."""
+	for x in (-1, 1):
+		eye = Vector((0.07 * x, -0.226, 1.79))
+
+		def squash(amount, eye=eye):
+			return lambda at: eye + (at - eye) * amount
+		m.ball((0.017, 0.012, 0.017), eye, "ffffff", fine=1, jitter=0, dye="eyes", glow=True, shapes={"blink": squash(0.1), "wide": squash(1.35), "angry": squash(1.2), "sad": squash(0.7), "joy": squash(1.1)})
+
+
 def face_wolf(m):
 	for x in (-1, 1):
 		eye = Vector((0.083 * x, -0.165, 1.81))
@@ -366,6 +470,14 @@ def hair_long(m):
 	for x in (-1, 1):
 		balls += [(0.17 * x, 0.07, 1.62, (0.07, 0.07, 0.14)), (0.15 * x, 0.09, 1.42, (0.055, 0.05, 0.18))]
 	tress(m, balls)
+
+
+def hair_drowned(m):
+	"""Long, wet, and half over her face."""
+	balls = scalp() + [(0, 0.15, 1.42, (0.16, 0.055, 0.3)), (0, 0.17, 1.15, (0.13, 0.04, 0.2))]
+	for x in (-1, 1):
+		balls += [(0.175 * x, 0.04, 1.6, (0.055, 0.07, 0.17)), (0.17 * x, -0.03, 1.36, (0.045, 0.045, 0.2)), (0.15 * x, -0.1, 1.16, (0.03, 0.03, 0.16)), (0.12 * x, -0.15, 1.74, (0.032, 0.03, 0.14)), (0.135 * x, -0.14, 1.52, (0.026, 0.026, 0.15))]
+	tress(m, balls, 620, 0.03)
 
 
 def hair_tail(m):
@@ -625,10 +737,10 @@ def cape(m):
 
 
 BODIES = {"body_cloth": body_cloth, "body_apron": body_apron, "body_robe": body_robe, "body_bare": body_bare, "body_padded": body_padded, "body_mail": body_mail,
-	"body_barrow_mail": body_barrow, "body_plate": body_plate, "body_fur": body_fur, "cape": cape}
+	"body_barrow_mail": body_barrow, "body_plate": body_plate, "body_fur": body_fur, "body_hollow": body_hollow, "body_drowned": body_drowned, "cape": cape}
 ON_HEAD = {"head_" + kind: head_of(kind) for kind in HEADS}
 ON_HEAD.update({"face_" + kind: face_of(kind) for kind in HEADS})
-ON_HEAD.update({"head_wolf": head_wolf, "face_wolf": face_wolf, "mouth": mouth, "hair_short": hair_short, "hair_long": hair_long, "hair_tail": hair_tail,
+ON_HEAD.update({"head_hollow": head_hollow, "face_hollow": face_hollow, "hair_drowned": hair_drowned, "head_wolf": head_wolf, "face_wolf": face_wolf, "mouth": mouth, "hair_short": hair_short, "hair_long": hair_long, "hair_tail": hair_tail,
 	"hair_braid": hair_braid, "hair_mohawk": hair_mohawk, "hair_topknot": hair_topknot, "moustache": moustache,
 	"beard_short": lambda m: whiskers(m, 0.02), "beard_full": lambda m: whiskers(m, 0.13), "beard_long": lambda m: whiskers(m, 0.34, 1.06, 360),
 	"helmet": helmet, "helmet_kettle": helmet_kettle, "helmet_great": helmet_great, "helmet_dwarf": helmet_dwarf, "helmet_spectacle": helmet_spectacle,

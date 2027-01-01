@@ -11,7 +11,7 @@
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
-damage = 10.0
+damage = 16.0
 cooldown = 1.2
 reach = 0.8
 multipliers = Dictionary[int, float]({})
@@ -25,17 +25,17 @@ script = ExtResource("1")
 id = &"wight"
 fearless = true
 burns_in_daylight = true
-display_name = "Wights"
-description = "Restless guards of forgotten places."
+display_name = "Ghost"
+description = "Somebody who never left. Blades and arrows hardly touch it; magic does."
 icon = ExtResource("icon")
 scene = ExtResource("2")
 speed = 3.8
 max_health = 130.0
 armor = 0
-averts = Dictionary[int, float]({1: 0.3, 2: -0.3})
-radius = 0.85
-soldiers = 5
-soldier_scale = 0.68
+averts = Dictionary[int, float]({0: 0.3, 1: 0.5, 2: -0.5})
+radius = 0.5
+soldiers = 1
+soldier_scale = 0.95
 body_mesh = ExtResource("model")
 rig = ExtResource("rig")
 rig_cloth = Color(0.42, 0.46, 0.5, 1)

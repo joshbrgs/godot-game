@@ -26,6 +26,8 @@ const ORE := 40.0
 const TOME_CHANCE := 0.4
 const WEAPON_CHANCE := 0.25
 const RESTLESS := 0.35
+## How often that is a ghost.
+const GHOSTLY := 0.15
 ## For the last tome, if one knows all of them.
 const PAPER_GOLD := 400.0
 const GHOST_GOLD := 600.0
@@ -44,6 +46,9 @@ const BANE := 1.5
 const RELICS: LootTable = preload("res://data/loot/relics.tres")
 
 @export var wight: UnitData
+## Who digs down there too, and who waits for others to do the digging.
+@export var goblins: UnitData
+@export var bandits: UnitData
 @export var king: UnitData
 @export var vampire: UnitData
 ## Joins whoever strikes off the chains.
@@ -163,7 +168,7 @@ func decide(camp: Building, choice: StringName) -> void:
 			site.phase = DigSite.Phase.DIGGING
 			site.gold += GHOST_GOLD
 			_tell(camp, "%d gold. Around you, the dead sit up" % GHOST_GOLD)
-			_wake(site, camp, [wight, wight, wight])
+			_wake(site, camp, [wight, wight])
 
 
 ## Whether the dead are up, or anyone else is there who would fight.
@@ -212,7 +217,7 @@ func describe_finds(site: DigSite) -> String:
 
 
 func get_unit_data(id: StringName) -> UnitData:
-	for data: UnitData in [wight, king, vampire, prisoner]:
+	for data: UnitData in [wight, goblins, bandits, king, vampire, prisoner]:
 		if data and data.id == id:
 			return data
 	return null
@@ -302,7 +307,8 @@ func _finish_layer(site: DigSite, camp: Building) -> void:
 		_tell(camp, "Someone is down there, and speaks. The diggers wait for your word")
 	elif site.depth >= 2 and random.randf() < RESTLESS:
 		_tell(camp, "Something climbs out of the dig!")
-		_wake(site, camp, [wight] if site.depth < 3 else [wight, wight])
+		var who: UnitData = wight if random.randf() < GHOSTLY else goblins if random.randf() < 0.6 else bandits
+		_wake(site, camp, [who] if site.depth < 3 or who == wight else [who, who])
 
 
 func _open(site: DigSite, camp: Building, how: StringName) -> void:
@@ -312,7 +318,7 @@ func _open(site: DigSite, camp: Building, how: StringName) -> void:
 	var suits := how == (&"silver" if is_vampire else &"fire")
 	var who: Array[UnitData] = [vampire]
 	if not is_vampire:
-		who = [wight, wight, wight, wight]
+		who = [goblins, wight, goblins, goblins]
 		if site.sleeper == DigSite.Sleeper.KING:
 			who = [king, wight, wight, wight]
 		if suits:

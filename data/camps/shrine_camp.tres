@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/buildings/forgotten_shrine.tres" id="3"]
 [ext_resource type="Resource" path="res://data/units/troll.tres" id="4"]
-[ext_resource type="Resource" path="res://data/units/wight.tres" id="5"]
+[ext_resource type="Resource" path="res://data/units/goblin.tres" id="5"]
 
 [resource]
 script = ExtResource("1")

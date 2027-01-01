@@ -52,6 +52,9 @@
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="unit_data"]
 [ext_resource type="Resource" path="res://data/units/wolf.tres" id="wolf"]
 [ext_resource type="Resource" path="res://data/units/wight.tres" id="wight"]
+[ext_resource type="Resource" path="res://data/units/goblin.tres" id="goblin"]
+[ext_resource type="Resource" path="res://data/units/bandit.tres" id="bandit_kind"]
+[ext_resource type="Resource" path="res://data/units/banshee.tres" id="banshee"]
 [ext_resource type="Resource" path="res://data/units/werewolf.tres" id="werewolf"]
 [ext_resource type="Resource" path="res://data/units/pale_lord.tres" id="pale_lord"]
 [ext_resource type="Resource" path="res://data/units/vampire.tres" id="vampire"]
@@ -286,8 +289,9 @@ script = ExtResource("village_life")
 
 [node name="NightRaids" type="Node" parent="."]
 script = ExtResource("night_raids")
-creatures = Array[ExtResource("unit_data")]([ExtResource("wolf"), ExtResource("wight"), ExtResource("werewolf"), ExtResource("vampire"), ExtResource("troll")])
-first_nights = PackedInt32Array(1, 1, 2, 3, 4)
+creatures = Array[ExtResource("unit_data")]([ExtResource("wolf"), ExtResource("goblin"), ExtResource("bandit_kind"), ExtResource("werewolf"), ExtResource("vampire"), ExtResource("troll"), ExtResource("wight"), ExtResource("banshee")])
+first_nights = PackedInt32Array(1, 1, 1, 2, 3, 4, 2, 4)
+often = PackedFloat32Array(1, 1, 1, 0.9, 0.8, 0.5, 0.12, 0.15)
 
 [node name="EconomySystem" type="Node" parent="."]
 script = ExtResource("21")
@@ -307,6 +311,8 @@ guard = ExtResource("spg")
 
 [node name="DigSystem" type="Node3D" parent="."]
 script = ExtResource("digs")
+goblins = ExtResource("goblin")
+bandits = ExtResource("bandit_kind")
 wight = ExtResource("wight")
 king = ExtResource("barrow_king")
 vampire = ExtResource("ancient_vampire")
@@ -320,6 +326,8 @@ spiders = ExtResource("cave_spiders")
 mother = ExtResource("brood_mother")
 elder = ExtResource("elder_werewolf")
 werewolf = ExtResource("werewolf")
+goblins = ExtResource("goblin")
+bandits = ExtResource("bandit_kind")
 wight = ExtResource("wight")
 vampire = ExtResource("vampire")
 ancient = ExtResource("ancient_vampire")
