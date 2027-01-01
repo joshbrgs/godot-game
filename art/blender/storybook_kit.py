@@ -55,6 +55,9 @@ class Model:
 		self.dice = random.Random(seed)
 		self.points, self.faces, self.colours, self.bones = [], [], [], []
 		self.dyes = []
+		# What moves by itself, as tools/model_kit.gd has it: (kind, pivot up, pivot along the game's z, swing), and which of them each
+		# face belongs to. See moving().
+		self.parts, self.part, self.part_of = [(0, 0.0, 0.0, 0.0)], 0, []
 		# Where points go in each shape the model can take on, by its name.
 		self.shapes = {}
 
@@ -88,8 +91,22 @@ class Model:
 				colour = tuple(c * light for c in colour)
 			self.dyes.append(DYES.index(dye(middle, face.normal) if callable(dye) else dye))
 			self.faces.append([first + v.index for v in face.verts])
+			self.part_of.append(self.part)
 			self.colours.append((*colour, 0.0 if glow else 1.0))
 		mesh.free()
+
+	def moving(self, kind="", up=0.0, along=0.0, swing=0.0):
+		"""What is added from now on turns about a point that high and that far along y: LEG_A, LEG_B, ARM, or WHEEL, whose swing is
+		how far it turns in a second. Nothing for what stands still."""
+		if not kind:
+			self.part = 0
+			return
+		if kind == "WHEEL":
+			kind, swing = "LEG_A", 100.0 + swing
+		part = ({"LEG_A": 1, "LEG_B": 2, "ARM": 3}[kind], up, -along, swing)
+		if part not in self.parts:
+			self.parts.append(part)
+		self.part = self.parts.index(part)
 
 	# Shapes ------------------------------------------------------------------------------------------------------------
 
@@ -225,12 +242,14 @@ class Model:
 		data.color_attributes.active_color = layer
 		if scale != 1.0:
 			data.transform(Matrix.Scale(scale, 4))
-		if any(self.dyes):
+		if any(self.dyes) or len(self.parts) > 1:
 			uv = data.uv_layers.new(name="Dye")
-			for face, code in zip(data.polygons, self.dyes):
+			for face, code, part in zip(data.polygons, self.dyes, self.part_of):
 				for k in face.loop_indices:
-					uv.data[k].uv = ((code + 0.5) / 16.0, 0.5)
+					uv.data[k].uv = ((code + 0.5) / 16.0, (part + 0.5) / 64.0 if len(self.parts) > 1 else 0.5)
 		obj = bpy.data.objects.new(self.name, data)
+		if len(self.parts) > 1:
+			obj["parts"] = [float(x) for part in self.parts for x in part]
 		bpy.context.collection.objects.link(obj)
 		_only(obj)
 		bpy.ops.object.shade_smooth_by_angle(angle=math.radians(angle))
@@ -254,7 +273,7 @@ class Model:
 			armature.select_set(True)
 		path = os.path.join(folder, self.name + ".glb")
 		bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
-			export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_skins=bool(armature))
+			export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_extras=True, export_skins=bool(armature))
 		print("STORYBOOK %s: %d triangles" % (self.name, sum(len(f) - 2 for f in self.faces)))
 		_drop(obj)
 

@@ -9,6 +9,7 @@ const FROM := "res://art/models/storybook/"
 ## Where the models of each folder go.
 const TO: Dictionary[String, String] = {
 	"castle": "res://art/models/buildings/", "village": "res://art/models/buildings/", "elves": "res://art/models/buildings/", "vikingr": "res://art/models/buildings/", "props": "res://art/models/props/",
+	"engines": "res://art/models/units/", "fittings": "res://art/models/buildings/", "beasts": "res://art/models/units/", "mounts": "res://art/models/mounts/",
 }
 ## As DYES in art/blender/storybook_kit.py.
 const TEAM := 6
@@ -41,7 +42,10 @@ func _initialize() -> void:
 
 static func bake(path: String) -> ArrayMesh:
 	var scene := (load(path) as PackedScene).instantiate()
-	var found := (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.surface_get_arrays(0)
+	var visual := scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var found := visual.mesh.surface_get_arrays(0)
+	# What moves by itself, four numbers each. See Model.moving() in art/blender/storybook_kit.py.
+	var moving: Array = (visual.get_meta("extras", {}) as Dictionary).get("parts", [])
 	scene.free()
 	var points: PackedVector3Array = found[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = found[Mesh.ARRAY_NORMAL]
@@ -51,19 +55,23 @@ static func bake(path: String) -> ArrayMesh:
 		dyes = found[Mesh.ARRAY_TEX_UV]
 	var uvs := PackedVector2Array()
 	uvs.resize(points.size())
-	var nothing := PackedVector2Array()
-	nothing.resize(points.size())
+	var uv2s := PackedVector2Array()
+	uv2s.resize(points.size())
 	for i in points.size():
 		var dye := int(dyes[i].x * 16.0) if dyes else 0
 		colors[i].a = 0.0 if dye == TEAM else 1.0
 		uvs[i] = Vector2(Kit.code(Kit.Surface.STONE if dye == STONE else Kit.Surface.WOOD if dye == WOOD else Kit.Surface.PLAIN, 0), 0)
+		if moving:
+			var part := int((1.0 - dyes[i].y) * 64.0) * 4
+			uvs[i] += Vector2(moving[part], moving[part + 1])
+			uv2s[i] = Vector2(moving[part + 2], moving[part + 3])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_TEX_UV2] = nothing
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_INDEX] = found[Mesh.ARRAY_INDEX]
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _simpler(arrays))

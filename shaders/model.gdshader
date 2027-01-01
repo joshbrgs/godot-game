@@ -118,7 +118,10 @@ void vertex() {
 	wear = weathered > 0.5 ? fract(UV2.y) : 0.0;
 	float blow = alone ? INSTANCE_CUSTOM.z : abs(float(INSTANCE_ID) - raised.y) < 0.5 ? raised.x : 0.0;
 	vec2 pivot = vec2(UV.y, UV2.x);
-	if (part == 1) {
+	if (part == 1 && UV2.y > 50.0) {
+		// A wheel, which turns on for as long as it rolls.
+		VERTEX = swing(VERTEX, pivot, -TIME * (UV2.y - 100.0) * step(0.25, walks));
+	} else if (part == 1) {
 		VERTEX = swing(VERTEX, pivot, stride * UV2.y);
 	} else if (part == 2) {
 		VERTEX = swing(VERTEX, pivot, -stride * UV2.y);

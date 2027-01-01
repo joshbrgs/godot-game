@@ -25,6 +25,17 @@ New things wait until what is there has been played: an hour by whoever makes it
 4. **Moats**: see below.
 5. **[Skelerealms](#skelerealms-to-add)**: try the addon out for life in first person.
 
+## Asked for, in this order
+
+1. **Remodelling**: siege engines and wagons, horses, riders and animals, effigies, then the interiors.
+2. **The dark lands and the nights**, [below](#the-dark-lands-to-build).
+3. **The fallen lie as they fell**, instead of markers. In person you can search them right away. From above, what a battle and a sacked keep
+   are worth is handed out once it is over. Chests to open. High ranks can be carried home to a cemetery, which is a building of its own.
+4. **Food and trade**: barter with innkeepers, smiths, market sellers, fishermen and farmers, and buy food for your party. Soldiers who are
+   badly fed or badly led may leave.
+5. **Places to walk into**: open smithies, and libraries in place of temples. Tomes no longer lie about: they come from digs, temples and mines.
+6. **An aviary**, and **buildings that have to be earned** before they can be built.
+
 ## The dark lands, to build
 
 Wished for, and not started. They come once the remodelling above is done.

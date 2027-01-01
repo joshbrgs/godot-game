@@ -22,6 +22,10 @@ const LEG_RIGHT := 2
 const ARM := 3
 
 
+## As above, unless whoever else uses this wants more of them.
+var share := SHARE
+
+
 func _initialize() -> void:
 	_bake.call_deferred()
 
@@ -57,6 +61,7 @@ func _figure(data: Resource, id: String, look := 0) -> ArrayMesh:
 	player.pause()
 	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	skeleton.force_update_all_bone_transforms()
+	_pose(skeleton)
 	var size: Vector3 = data.rig_build / data.rig_build.y * data.rig_height / 2.0
 	var turned := Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(size), Vector3.ZERO)
 	var hips := turned * _at(skeleton, &"thigh_l")
@@ -69,6 +74,11 @@ func _figure(data: Resource, id: String, look := 0) -> ArrayMesh:
 		_add(tool, shown, skeleton, turned, data, hips, shoulder)
 	body.queue_free()
 	return tool.commit()
+
+
+## For those who do something else than stand.
+func _pose(_skeleton: Skeleton3D) -> void:
+	pass
 
 
 static func _at(skeleton: Skeleton3D, bone: StringName) -> Vector3:
@@ -152,9 +162,9 @@ func _colour(shown: MeshInstance3D, dye: int, painted: Color, data: Resource) ->
 
 
 ## The corners of its triangles once most of them are gone.
-static func _fewer(arrays: Array) -> PackedInt32Array:
+func _fewer(arrays: Array) -> PackedInt32Array:
 	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var wanted := maxf(all.size() / 3.0 * SHARE, FEWEST)
+	var wanted := maxf(all.size() / 3.0 * share, FEWEST)
 	var plain := []
 	plain.resize(Mesh.ARRAY_MAX)
 	plain[Mesh.ARRAY_VERTEX] = arrays[Mesh.ARRAY_VERTEX]

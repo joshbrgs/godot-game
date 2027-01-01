@@ -1187,7 +1187,8 @@ Left and right (LB and RB) go from view to view, up and down (Y) from night to d
   `storybook_people.py` the people and what they carry, on the mannequin's skeleton, so that every animation of the game
   fits them. `storybook_castle.py` and `storybook_village.py` make the buildings, and `storybook_elves.py` those of the elves: ivory
   stone, roofs of turquoise scales that sweep up at the eaves, and golden ridges that end in curls, grown together with living trees. `storybook_vikingr.py` makes those of the Vikingr: dark staves,
-  roofs of thatch, turf and shingles, dragon heads, shields, drying fish and jetties. All use `storybook_kit.py`, which rounds things, cuts them into facets and paints colours and shade on.
+  roofs of thatch, turf and shingles, dragon heads, shields, drying fish and jetties. `storybook_engines.py` makes wagons, siege engines and what stands on walls, with wheels that turn,
+  and `storybook_beasts.py` animals, mounts and spiders; `tools/bake_riders.gd` then seats people of the storybook on the mounts. All use `storybook_kit.py`, which rounds things, cuts them into facets and paints colours and shade on.
 - They need Blender (`blender -b --python art/blender/storybook.py -- . oak cottage`) or its Python module
   (`pip install bpy`, then `python3 art/blender/storybook.py -- . oak cottage`). Without names they make everything.
 - `shaders/storybook.gdshader` is the paint for all of it, with one more each for the sky and the water.
