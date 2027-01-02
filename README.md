@@ -1221,13 +1221,13 @@ orders it, and `WallPlan` is the button.
 
 ### Long sieges
 Keeps don't fall in an afternoon. Each has **stores**, and as long as they last those inside mend what is broken: a keep never has less of its health left than of its stores.
-At least four enemy squads within 58 m, and no fewer than the defenders out there, make a **siege**, which empties them: after 10 hours on a small map, a day on a medium one, up to
-two on the largest. Every building with an income that burns near the keep costs it 7% more.
+At least four enemy squads within 58 m, and no fewer than the defenders out there, make a **siege** once they have stayed for 25 seconds. That empties the stores: after 10 hours on a small map, a day on a medium one, up to
+two on the largest. Every building with an income that burns near a besieged keep costs it 4% more. What comes out of the woods at night besieges nobody.
 
 - Once the enemies are gone, the stores **fill up again**, half as fast. Break a siege from outside, or from within.
 - Both sides are told when a siege begins, when it is lifted and when the stores are empty. The card of the keep says how long they last.
 - Whoever takes a keep finds stores for a third of that time, so it can be won back sooner.
-- **Computer players besiege nobody** before day 2 on a small map, 6 on a medium one and up to 14 on the largest, and rest for days after they have taken a keep. They camp outside
+- **Computer players besiege nobody** before day 2 on a small map, 6 on a medium one and up to 14 on the largest, and rest for days after they have taken a keep. Until then they only raid what stands well away from any keep. They camp outside
   and storm it once the stores are empty. Hard ones come sooner and easy ones later.
 - Villages and what stands outside hold no stores, and fall as before. The valley of the quick match has none of this.
 

@@ -308,7 +308,10 @@ func _finish_layer(site: DigSite, camp: Building) -> void:
 	elif site.depth >= 2 and random.randf() < RESTLESS:
 		_tell(camp, "Something climbs out of the dig!")
 		var who: UnitData = wight if random.randf() < GHOSTLY else goblins if random.randf() < 0.6 else bandits
-		_wake(site, camp, [who] if site.depth < 3 or who == wight else [who, who])
+		var pack: Array[UnitData] = [who]
+		if site.depth >= 3 and who != wight:
+			pack.append(who)
+		_wake(site, camp, pack)
 
 
 func _open(site: DigSite, camp: Building, how: StringName) -> void:

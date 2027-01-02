@@ -167,8 +167,16 @@ func unload(wagon: Unit) -> void:
 
 
 func _smithies(player_id: int) -> Array[Building]:
-	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
-		return b.data.id == &"smithy" and b.owner_id == player_id and b.is_complete())
+	return _game.entities.houses_of(player_id).filter(func(b: Building) -> bool:
+		return b.data.id == &"smithy" and b.is_complete())
+
+
+## All of [param units], which are that player's, for whom [method is_at_armoury] is so. Much quicker than asking for each.
+func those_at_armoury(player_id: int, units: Array[Unit]) -> Array[Unit]:
+	var places := _keeps(player_id) + _smithies(player_id)
+	return units.filter(func(u: Unit) -> bool:
+		var at := _game.interiors.outside(u.global_position)
+		return places.any(func(k: Building) -> bool: return k.distance_to(at) <= ARMOURY_REACH))
 
 
 ## Whether weapons can be handed to that unit, or taken from it, where it is.
@@ -220,8 +228,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _keeps(player_id: int) -> Array[Building]:
-	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
-		return b.data.is_base and b.owner_id == player_id and b.is_complete() and not b.breached)
+	return _game.entities.houses_of(player_id).filter(func(b: Building) -> bool:
+		return b.data.is_base and b.is_complete() and not b.breached)
 
 
 ## Whoever beat it takes it along.

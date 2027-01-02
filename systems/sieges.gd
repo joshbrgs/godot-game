@@ -11,7 +11,10 @@ const INTERVAL := 30
 const AROUND := 58.0
 const ENOUGH := 4
 ## How much a building with an income near the keep was worth to it, as a share of the stores.
-const LOSS := 0.07
+const LOSS := 0.04
+## Seconds that they have to stay before it is a siege, and that they have to be gone before it is over. Whoever only passes by, or
+## burns a mill and runs, besieges nobody.
+const SETTLED := 25.0
 ## Stores fill up again at that share of the pace at which a siege empties them.
 const REFILL := 0.5
 ## What whoever takes a keep finds in it.
@@ -32,6 +35,8 @@ var _game: Match
 var _stores: Dictionary[int, float] = {}
 ## Who is being besieged now, and who told them.
 var _besieged: Dictionary[int, bool] = {}
+## Seconds for which that has not been so any more, or not yet.
+var _turning: Dictionary[int, float] = {}
 ## When each player took their last keep.
 var _taken: Dictionary[int, float] = {}
 
@@ -75,10 +80,10 @@ func taken(keep: Building, by: int) -> void:
 		_hold(keep)
 
 
-## Squads of enemies around it that could fight.
+## Squads of enemies around it that could fight. What comes out of the woods at night lays siege to nobody.
 func besiegers(keep: Building) -> Array[Unit]:
 	return _game.combat.units_near(keep.global_position, AROUND).filter(func(u: Unit) -> bool:
-		return u.data.attack != null and not u.data.is_boat and _game.diplomacy.are_enemies(u.owner_id, keep.owner_id))
+		return u.data.attack != null and not u.data.is_boat and u.owner_id != _game.neutral and _game.diplomacy.are_enemies(u.owner_id, keep.owner_id))
 
 
 ## For the screen.
@@ -114,11 +119,12 @@ func _physics_process(delta: float) -> void:
 	var standing: Dictionary[int, bool] = {}
 	for keep in _keeps():
 		standing[keep.entity_id] = true
-		_look_at(keep, gone)
+		_look_at(keep, gone, delta * INTERVAL)
 	for id: int in _stores.keys():
 		if not standing.has(id):
 			_stores.erase(id)
 			_besieged.erase(id)
+			_turning.erase(id)
 
 
 func _keeps() -> Array[Building]:
@@ -126,19 +132,26 @@ func _keeps() -> Array[Building]:
 		return b.data.is_base and b.is_complete() and b.owner_id != _game.neutral)
 
 
-func _look_at(keep: Building, gone: float) -> void:
+func _look_at(keep: Building, gone: float, seconds: float) -> void:
 	var enemies := besiegers(keep)
 	var is_cut_off := enemies.size() >= ENOUGH and enemies.size() >= _defenders(keep)
 	var before := stores(keep)
-	if is_cut_off:
+	var id := keep.entity_id
+	var turns := is_cut_off if not _besieged.has(id) else enemies.is_empty()
+	_turning[id] = _turning.get(id, 0.0) + seconds if turns else 0.0
+	if is_cut_off and _besieged.has(id):
 		_set_stores(keep, before - gone, enemies)
 	elif before < 1.0 and enemies.is_empty():
 		_set_stores(keep, before + gone * REFILL, enemies)
-	if is_cut_off and not _besieged.has(keep.entity_id):
+	if _turning[id] < SETTLED:
+		pass
+	elif is_cut_off and not _besieged.has(id):
+		_turning[id] = 0.0
 		_besieged[keep.entity_id] = true
 		_tell(keep, enemies, "The %s is under siege. Its stores last for %s" % [keep.title(), DiplomacySystem.describe_days(days_left(keep))])
 		changed.emit(keep)
-	elif enemies.is_empty() and _besieged.has(keep.entity_id):
+	elif enemies.is_empty() and _besieged.has(id):
+		_turning[id] = 0.0
 		_besieged.erase(keep.entity_id)
 		_tell(keep, enemies, "The siege of the %s is lifted" % keep.title())
 		changed.emit(keep)
@@ -172,11 +185,11 @@ func _tell(keep: Building, enemies: Array[Unit], text: String) -> void:
 			EventBus.tell(player_id, text, EventBus.Weight.GRAVE)
 
 
-## What fed it is gone.
+## What fed it is gone, and nobody can bring anything in.
 func _on_building_lost(building: Building) -> void:
 	if lasts <= 0.0 or building.data.income <= 0.0 or not building.is_complete():
 		return
 	for keep in _keeps():
-		if keep.owner_id == building.owner_id and keep.distance_to(building.global_position) <= keep.build_radius():
+		if is_besieged(keep) and keep.owner_id == building.owner_id and keep.distance_to(building.global_position) <= keep.build_radius():
 			_set_stores(keep, stores(keep) - LOSS, besiegers(keep))
 			return

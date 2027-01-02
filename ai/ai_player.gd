@@ -116,8 +116,16 @@ func _look_after_finds() -> void:
 		var goal: Variant = game.cargo.way_home(wagon) if wagon.is_idle() and not army.is_away(wagon) else null
 		if goal != null:
 			submit(MoveCommand.new(player_id, PackedInt32Array([wagon.entity_id]), goal))
-	for weapon: Dictionary in game.cargo.armoury(player_id):
-		var bearer := game.digs.best_bearer(weapon, units().filter(game.cargo.is_at_armoury))
+	var store := game.cargo.armoury(player_id)
+	if store.is_empty():
+		return
+	var there := game.cargo.those_at_armoury(player_id, units())
+	var seen := {} # There can be hundreds, but of few kinds.
+	for weapon: Dictionary in store:
+		if seen.has(weapon.name):
+			continue
+		seen[weapon.name] = true
+		var bearer := game.digs.best_bearer(weapon, there)
 		if bearer:
 			submit(EquipCommand.new(player_id, bearer.entity_id, weapon.name))
 			return
@@ -125,7 +133,7 @@ func _look_after_finds() -> void:
 
 ## Those who lost their horses get new ones, once they are home and there is money.
 func _replace_horses() -> void:
-	var stables := game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == player_id and b.data.sells_horses and b.is_complete())
+	var stables := game.entities.houses_of(player_id).filter(func(b: Building) -> bool: return b.data.sells_horses and b.is_complete())
 	if stables.is_empty():
 		return
 	for unit in units():
@@ -165,15 +173,17 @@ func _buy_gear() -> void:
 	var account := game.economy.account(player_id)
 	if account.gold < RESERVE:
 		return
-	var veterans := units().filter(func(u: Unit) -> bool: return u.squad.alive * 2 > u.squad.size and game.cargo.is_at_armoury(u))
+	var veterans := game.cargo.those_at_armoury(player_id, units()).filter(func(u: Unit) -> bool: return u.squad.alive * 2 > u.squad.size)
 	veterans.sort_custom(func(a: Unit, b: Unit) -> bool: return a.squad.experience > b.squad.experience)
 	var choice := game.cargo.wares(player_id)
 	choice.reverse()
+	choice = choice.filter(func(gear: GearData) -> bool:
+		var price := game.cargo.price(player_id, gear)
+		return (account.gold >= price.gold * RICH and account.ore >= price.ore * RICH
+				and account.wood >= price.wood * RICH and account.food >= price.food * RICH))
 	for unit: Unit in veterans.slice(0, 4):
 		for gear in choice:
-			var price := game.cargo.price(player_id, gear)
-			if (game.digs.can_bear(unit, gear.item()) and account.gold >= price.gold * RICH and account.ore >= price.ore * RICH
-					and account.wood >= price.wood * RICH and account.food >= price.food * RICH):
+			if game.digs.can_bear(unit, gear.item()):
 				submit(BuyGearCommand.new(player_id, gear.id, unit.entity_id))
 				return
 
@@ -231,7 +241,7 @@ func units() -> Array[Unit]:
 
 
 func buildings() -> Array[Building]:
-	return game.entities.all_buildings().filter(func(b: Building) -> bool: return b.owner_id == player_id)
+	return game.entities.buildings_of(player_id)
 
 
 ## Our oldest keep, or null.

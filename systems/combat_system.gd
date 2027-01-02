@@ -315,7 +315,7 @@ func hit(attack: AttackData, attacker_id: int, target: Health, multiplier: float
 	attacker.squad.practise(attack.kind, share)
 	if squad:
 		_teach(attacker, squad.value_of(before - squad.alive))
-	elif target.is_dead():
+	elif target.is_dead() and (target.entity as Building).data.cost:
 		_teach(attacker, (target.entity as Building).data.cost.total() * Squad.BUILDING_EXPERIENCE)
 
 

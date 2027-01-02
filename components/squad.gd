@@ -1011,6 +1011,8 @@ func _share_out() -> int:
 			names[next] = names[standing]
 			names[standing] = name
 		next = standing - 1
+	if standing == 1: # All that is left is his.
+		wounds[0] = _health.current
 	return standing
 
 

@@ -21,6 +21,8 @@ const LEG := 16.0
 const SKIRMISH_RADIUS := 20.0
 ## Until it may lay siege it only raids what stands further than this from a keep; see [method AiPlayer.may_besiege].
 const OUTSKIRTS := 30.0
+## Where keeps have stores it stays further away, or that would already be a siege.
+const FAR_OUT := Sieges.AROUND + 6.0
 ## How far from a keep it waits for the stores to run out, and how much of them may be left when it storms.
 const ENCAMPED := 42.0
 const STORMS := 0.03
@@ -638,8 +640,9 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	var keeps: Array[BuildingSighting] = []
 	if not _ai.may_besiege():
 		keeps = _ai.intel.buildings().filter(func(b: BuildingSighting) -> bool: return b.data.is_base and _ai.intel.is_hostile(b.owner_id))
+	var outskirts := FAR_OUT if _ai.game.sieges.lasts > 0.0 else OUTSKIRTS
 	for building in _ai.intel.buildings():
-		if keeps.any(func(keep: BuildingSighting) -> bool: return keep.distance_to(building.position) < OUTSKIRTS):
+		if keeps.any(func(keep: BuildingSighting) -> bool: return keep.distance_to(building.position) < outskirts):
 			continue
 		if building.owner_id == _ai.game.neutral or not _ai.intel.is_hostile(building.owner_id) or building.data.is_line() or building.data.is_effigy or building.data.is_cemetery:
 			continue

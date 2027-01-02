@@ -161,6 +161,12 @@ func _settle(what: StringName) -> void:
 	await _until(func() -> bool: return w.site() == null, 120.0)
 
 
+func test_the_last_one_bears_their_own_wounds() -> void:
+	_me().health.take_damage(5.0, 0)
+	await _ticks(2)
+	_check(absf(_me().squad.wounds[0] - _me().health.current) < 0.01, "%s and %s" % [_me().squad.wounds[0], _me().health.current])
+
+
 func test_struck_down_one_comes_to_at_the_inn() -> void:
 	await _ticks(90)
 	game.economy.account(0).gold = 100.0

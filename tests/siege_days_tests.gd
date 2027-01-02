@@ -92,6 +92,8 @@ func test_keeps_hold_out() -> void:
 		var enemy := game.entities.spawn_unit(game.soldier, 1, Vector3(30 + i * 2, 0, 12))
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	await _ticks(Sieges.INTERVAL * 2)
+	_check(not game.sieges.is_besieged(keep), "not yet")
+	await _ticks(roundi(Sieges.SETTLED) * 30 + Sieges.INTERVAL)
 	_check(game.sieges.is_besieged(keep) and game.sieges.describe(keep) != "", "under siege")
 	keep.health.take_damage(INF, 0)
 	_check(not keep.breached and keep.health.fraction() > 0.9, "it can't fall yet")
@@ -102,7 +104,7 @@ func test_keeps_hold_out() -> void:
 	before = game.sieges.stores(keep)
 	mill.health.take_damage(INF, 0)
 	await _ticks(2)
-	_check(game.sieges.stores(keep) < before - 0.05, "sooner without a market")
+	_check(game.sieges.stores(keep) < before - 0.03, "sooner without a market")
 	game.sieges._set_stores(keep, 0.0, [])
 	await _ticks(40)
 	keep.health.take_damage(INF, 0)

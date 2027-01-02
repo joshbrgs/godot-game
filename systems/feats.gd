@@ -42,8 +42,8 @@ func missing(data: BuildingData, player_id: int) -> String:
 
 
 func _has(player_id: int, id: StringName) -> bool:
-	return _game.entities.all_buildings().any(func(b: Building) -> bool:
-		return b.owner_id == player_id and b.data.id == id and b.is_complete())
+	return _game.entities.buildings_of(player_id).any(func(b: Building) -> bool:
+		return b.data.id == id and b.is_complete())
 
 
 func save_state() -> Dictionary:

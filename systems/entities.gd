@@ -20,6 +20,9 @@ var _restoring := false
 var _units: Dictionary[int, Unit] = {}
 var _buildings: Dictionary[int, Building] = {}
 var _by_owner: Dictionary[int, Dictionary] = {}
+## The same for buildings, and once more without walls and roads, which are most of them.
+var _held: Dictionary[int, Dictionary] = {}
+var _houses: Dictionary[int, Dictionary] = {}
 ## All but those that [Slumber] put to sleep.
 var _awake: Dictionary[int, Unit] = {}
 
@@ -53,6 +56,9 @@ func spawn_building(data: BuildingData, owner_id: int, cell: Vector2i, turns: in
 	building.reset_physics_interpolation()
 	building.health.died.connect(remove.bind(building.entity_id))
 	_buildings[building.entity_id] = building
+	_held.get_or_add(owner_id, {})[building.entity_id] = building
+	if not data.is_line():
+		_houses.get_or_add(owner_id, {})[building.entity_id] = building
 	building_changes += 1
 	_game.fog.on_building_spawned(building)
 	_game.scenery.clear(building.cells, true)
@@ -110,6 +116,8 @@ func remove(id: int, quietly := false) -> void:
 		building.garrison.release(building.health.is_dead())
 		_game.interiors.on_building_removed(building)
 		_buildings.erase(id)
+		_held[building.owner_id].erase(id)
+		_houses.get_or_add(building.owner_id, {}).erase(id)
 		building_changes += 1
 		_game.placement.release(building.cells)
 		_game.navigation.close_passage(id)
@@ -186,6 +194,20 @@ func all_buildings() -> Array[Building]:
 
 func all_units() -> Array[Unit]:
 	return _units.values()
+
+
+## Much quicker than going through all of them.
+func buildings_of(owner_id: int) -> Array[Building]:
+	var found: Array[Building] = []
+	found.assign(_held.get(owner_id, {}).values())
+	return found
+
+
+## Quicker still: without walls, roads and bridges.
+func houses_of(owner_id: int) -> Array[Building]:
+	var found: Array[Building] = []
+	found.assign(_houses.get(owner_id, {}).values())
+	return found
 
 
 ## Much quicker than going through all of them.
