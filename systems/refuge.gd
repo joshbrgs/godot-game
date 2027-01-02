@@ -55,7 +55,7 @@ func send(unit: Unit) -> bool:
 		return false
 	unit.take_shelter(door)
 	if unit.owner_id == Match.LOCAL_PLAYER and _told.get(unit.owner_id, -INF) + NOTICE < _game.time_played:
-		EventBus.notice.emit(unit.owner_id, "Workers run from %s" % (danger.data.display_name if danger else "danger"))
+		EventBus.tell(unit.owner_id, "Workers run from %s" % (danger.data.display_name if danger else "danger"), EventBus.Weight.NEWS, &"refuge")
 		_told[unit.owner_id] = _game.time_played
 	return true
 

@@ -94,7 +94,7 @@ func remove(id: int, quietly := false) -> void:
 		if _units[id].health.is_dead():
 			unit_lost.emit(_units[id])
 			if _units[id].passengers:
-				EventBus.notice.emit(_units[id].owner_id, "A %s went down with %s" % [_units[id].data.display_name, _units[id].describe_passengers()])
+				EventBus.tell(_units[id].owner_id, "A %s went down with %s" % [_units[id].data.display_name, _units[id].describe_passengers()])
 		_game.navigation.close_passage(id)
 		_by_owner[_units[id].owner_id].erase(id)
 		_awake.erase(id)

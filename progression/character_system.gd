@@ -141,7 +141,7 @@ func earn(player_id: int, amount: float) -> void:
 		character.stat_points += PER_LEVEL
 		character.skill_points += 1
 		rose.emit(player_id)
-		EventBus.notice.emit(player_id, "Level %d! %d points for stats and a skill to choose" % [character.level, character.stat_points])
+		EventBus.tell(player_id, "Level %d! %d points for stats and a skill to choose" % [character.level, character.stat_points])
 	changed.emit(player_id)
 
 

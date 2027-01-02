@@ -431,7 +431,7 @@ func add_work(seconds: float) -> void:
 		if needs_lord() and led and _placement.keeps_of(owner_id).filter(func(b: Building) -> bool: return b != self and b.is_ruled()).is_empty():
 			garrison.appoint(0) # Whoever led the settlers here.
 		elif needs_lord():
-			EventBus.notice.emit(owner_id, "The keep stands empty: send a unit to become its lord")
+			EventBus.tell(owner_id, "The keep stands empty: send a unit to become its lord")
 
 
 func needs_repair() -> bool:
@@ -578,7 +578,7 @@ func _on_upgraded(project: Resource) -> void:
 	if (technology and technology.is_fitting) or data.row_models:
 		_entities.update_joints(self)
 	_economy.refresh_income()
-	EventBus.notice.emit(owner_id, "%s finished" % project.display_name)
+	EventBus.tell(owner_id, "%s finished" % project.display_name, EventBus.Weight.SMALL)
 
 
 ## Call when a wall or stairs next to this one appear, go, or have something else on them.

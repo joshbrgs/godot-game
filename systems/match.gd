@@ -80,6 +80,7 @@ var watch := Watch.new()
 var prison := PrisonSystem.new()
 var plunder := PlunderSystem.new()
 var trophies := TrophySystem.new()
+var legacy := LegacySystem.new()
 var sections := Sections.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
@@ -203,7 +204,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Dragon", dragon], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Landmarks", landmarks], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch], ["PrisonSystem", prison], ["PlunderSystem", plunder], ["TrophySystem", trophies]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Dragon", dragon], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Landmarks", landmarks], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch], ["PrisonSystem", prison], ["PlunderSystem", plunder], ["TrophySystem", trophies], ["LegacySystem", legacy]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -234,6 +235,7 @@ func _ready() -> void:
 	prison.setup(self)
 	plunder.setup(self)
 	trophies.setup(self)
+	legacy.setup(self)
 	tradesfolk.name = "Tradesfolk"
 	add_child(tradesfolk)
 	tradesfolk.setup(self)
@@ -400,6 +402,7 @@ func save_state() -> Dictionary:
 		prison = prison.save_state(),
 		plunder = plunder.save_state(),
 		trophies = trophies.save_state(),
+		legacy = legacy.save_state(),
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
@@ -447,6 +450,7 @@ func _load_pending() -> bool:
 	prison.load_state(state.get("prison", {}))
 	plunder.load_state(state.get("plunder", {}))
 	trophies.load_state(state.get("trophies", {}))
+	legacy.load_state(state.get("legacy", {}))
 	quests.load_state(state.get("quests", {}))
 	folk.load_state(state.get("folk", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.

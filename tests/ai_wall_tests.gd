@@ -117,6 +117,7 @@ func _explore(around: Vector3) -> void:
 ## Everything of player 0 behind a closed ring of ramparts, and an army of the AI in front of it.
 func test_ai_climbs_into_a_walled_town() -> void:
 	var ai: AiPlayer = game.find_children("*", "AiPlayer", true, false)[0]
+	ai.patience = 0.0 # Straight for the keep.
 	var middle := Vector3.INF
 	for building in game.entities.all_buildings():
 		if building.owner_id == 0 and building.data.is_base:

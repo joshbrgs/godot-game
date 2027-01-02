@@ -46,16 +46,16 @@ func test_badly_hurt_they_keep_further_off() -> void:
 	var enemy := _foe(unit)
 	await _ticks(60)
 	var fresh := 0.0
-	for i in 90:
+	for i in 240:
 		unit.health.heal(1000.0)
-		fresh += unit.global_position.distance_to(enemy.global_position) / 90.0
+		fresh += unit.global_position.distance_to(enemy.global_position) / 240.0
 		await _ticks(1)
 	enemy.health.take_damage(enemy.health.current * 0.8, 0)
-	await _ticks(30)
+	await _ticks(60)
 	var hurt := 0.0
-	for i in 90:
+	for i in 240:
 		unit.health.heal(1000.0)
-		hurt += unit.global_position.distance_to(enemy.global_position) / 90.0
+		hurt += unit.global_position.distance_to(enemy.global_position) / 240.0
 		await _ticks(1)
 	_check(hurt > fresh + 0.25, "%.2f against %.2f" % [hurt, fresh])
 

@@ -251,9 +251,9 @@ func _physics_process(_delta: float) -> void:
 		if not beast.model.visible and _game.fog.is_explored(Match.LOCAL_PLAYER, beast.lair):
 			beast.model.visible = true
 			if beast.unit_id and _game.fog.enabled:
-				EventBus.notice.emit(Match.LOCAL_PLAYER, "Statues around a nest. They look frightened" if beast.kind == Kind.COCKATRICE else "Scorched rock, and a heap of gold. Something breathes in there" if beast.kind == Kind.DRAGON else "Bones before a hole under the roots. Something large lives here")
+				EventBus.tell(Match.LOCAL_PLAYER, "Statues around a nest. They look frightened" if beast.kind == Kind.COCKATRICE else "Scorched rock, and a heap of gold. Something breathes in there" if beast.kind == Kind.DRAGON else "Bones before a hole under the roots. Something large lives here")
 			elif beast.kind == Kind.DRAGON and beast.slain_by < 0 and _game.fog.enabled:
-				EventBus.notice.emit(Match.LOCAL_PLAYER, "Scorched rock, and gold under it that nobody could lift. It is warm here. Something sleeps, deep down")
+				EventBus.tell(Match.LOCAL_PLAYER, "Scorched rock, and gold under it that nobody could lift. It is warm here. Something sleeps, deep down")
 		var unit := _game.entities.get_unit(beast.unit_id) if beast.unit_id else null
 		if unit and not unit.health.is_dead() and not (beast.kind == Kind.DRAGON and _game.dragon.is_out()):
 			_live(beast, unit, INTERVAL / float(Engine.physics_ticks_per_second))
@@ -371,7 +371,7 @@ func _haunt(beast: Beast, unit: Unit) -> bool:
 		beast.faded = night
 		for other in _game.combat.units_near(unit.global_position, 20.0):
 			if other.owner_id != _game.neutral:
-				EventBus.notice.emit(other.owner_id, "The Hollow Hart is gone between two trees. It went home")
+				EventBus.tell(other.owner_id, "The Hollow Hart is gone between two trees. It went home")
 				break
 		Audio.play_at(&"whisper", unit.global_position, 4.0)
 		unit.clear_orders()
@@ -442,7 +442,7 @@ func _tell(beast: Beast, player_id: int, what: StringName, words: String) -> voi
 	var key := StringName("%s_%d" % [what, player_id])
 	if not beast.told.has(key):
 		beast.told[key] = true
-		EventBus.notice.emit(player_id, words)
+		EventBus.tell(player_id, words)
 
 
 func _on_lost(unit: Unit) -> void:
@@ -459,7 +459,7 @@ func _on_lost(unit: Unit) -> void:
 	var trophy := trophy_of(beast.kind)
 	_game.research.complete(killer.owner_id, trophy)
 	for player_id in _game.player_count:
-		EventBus.notice.emit(player_id, "%s: from now on %s" % [trophy.display_name, trophy.description] if player_id == killer.owner_id else "Somebody killed the %s" % unit.data.display_name)
+		EventBus.tell(player_id, "%s: from now on %s" % [trophy.display_name, trophy.description] if player_id == killer.owner_id else "Somebody killed the %s" % unit.data.display_name)
 
 
 ## In the thickest woods there are, far from everybody. The fenwyrm wants water close by.

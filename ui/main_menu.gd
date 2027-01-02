@@ -8,11 +8,18 @@ const DIFFICULTIES: PackedStringArray = ["Easy", "Normal", "Hard"]
 const NIGHTS: PackedStringArray = ["Peaceful", "Dangerous", "Deadly"]
 const CURSES: PackedStringArray = ["None", "Rare", "Common"]
 const LANDS: PackedStringArray = ["Rivers with fords", "Isles, for boats"]
+const PEACES: PackedStringArray = ["None", "Short", "Long"]
 const SEEDS := 9999
 
 var _settings := MatchSettings.current
 ## The button that leads to the open page.
 var _opener: Button
+var _peace: Stepper
+var _heirloom: Stepper
+## Ids of what the house can send along.
+var _heirlooms: Array[StringName] = []
+var _house := HousePage.new()
+var _house_button := Button.new()
 
 @onready var _size: Stepper = %Size
 @onready var _land: Stepper = %Land
@@ -28,7 +35,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Audio.play_music(&"menu")
 	_size.choices = PackedStringArray(MatchSettings.SIZES.keys())
-	_size.stepped.connect(func(i: int) -> void: _settings.size = MatchSettings.SIZES.values()[i])
+	_size.stepped.connect(func(i: int) -> void:
+		_settings.size = MatchSettings.SIZES.values()[i]
+		_refresh())
 	_land.choices = LANDS
 	_land.stepped.connect(func(i: int) -> void: _settings.isles = i == 1)
 	for i in MatchSettings.MAX_OPPONENTS:
@@ -40,6 +49,14 @@ func _ready() -> void:
 	_nights.stepped.connect(func(i: int) -> void: _settings.nights = i as NightRaids.Danger)
 	_curses.choices = CURSES
 	_curses.stepped.connect(func(i: int) -> void: _settings.curses = i as CurseSystem.Spread)
+	_peace = _add_stepper("Peace at first", func(i: int) -> void:
+		_settings.peace = i as MatchSettings.Peace
+		_refresh())
+	_heirloom = _add_stepper("From your house", func(i: int) -> void:
+		_settings.heirloom = _heirlooms[i]
+		_refresh())
+	_set_out_in_a_row()
+	_add_house()
 	for id in MatchSettings.FACTIONS:
 		_faction.choices.append(MatchSettings.load_faction(id).display_name)
 	_faction.stepped.connect(func(i: int) -> void:
@@ -83,7 +100,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close()
 
 
+func _add_stepper(title: String, on_step: Callable) -> Stepper:
+	var stepper := Stepper.create(title, PackedStringArray(), 0, on_step)
+	stepper.custom_minimum_size = _curses.custom_minimum_size
+	%Setup.add_child(stepper)
+	%Setup.move_child(stepper, _seed.get_index())
+	return stepper
+
+
+## So that the page isn't higher than the screen.
+func _set_out_in_a_row() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 6)
+	%Setup.add_child(row)
+	for button: Button in [%Back, %Valley, %Start]:
+		button.reparent(row)
+		button.custom_minimum_size.x = 0.0
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	%Valley.text = "Quick match"
+	%Valley.tooltip_text = "In a small valley, without most of what the land has to offer"
+
+
+func _add_house() -> void:
+	_house_button.text = "Your house"
+	_house_button.custom_minimum_size = %Load.custom_minimum_size
+	_house_button.add_theme_font_size_override(&"font_size", 20)
+	%Load.add_sibling(_house_button)
+	%Setup.get_parent().add_child(_house)
+	_house.hide()
+	_house.closed.connect(_close)
+	_house_button.pressed.connect(func() -> void:
+		_open(_house, _house_button)
+		_house.open())
+
+
 func _refresh() -> void:
+	_peace.choices = PEACES.duplicate()
+	for i in range(1, PEACES.size()):
+		var days: int = MatchSettings.PEACE_DAYS[_settings.size] * i
+		_peace.choices[i] = "%s: %s" % [PEACES[i], "1 day" if days == 1 else "%d days" % days]
+	_peace.select(_settings.peace)
+	_peace.tooltip_text = "How long nobody makes war on anybody, while the land is settled. A day takes %d minutes" % roundi(DayNight.DAY_LENGTH / 60.0)
+	var renown := House.renown()
+	_heirlooms.clear()
+	_heirloom.choices = PackedStringArray()
+	for step in House.STEPS.slice(0, House.step(renown) + 1):
+		_heirlooms.append(step[2])
+		_heirloom.choices.append(step[3])
+	if _settings.heirloom not in _heirlooms:
+		_settings.heirloom = &""
+	_heirloom.select(_heirlooms.find(_settings.heirloom))
+	_heirloom.tooltip_text = House.STEPS[_heirlooms.find(_settings.heirloom)][4]
+	_heirloom.visible = _heirlooms.size() > 1
 	_size.select(MatchSettings.SIZES.values().find(_settings.size))
 	_land.select(int(_settings.isles))
 	_opponents.select(_settings.opponents - 1)

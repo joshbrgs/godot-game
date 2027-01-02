@@ -182,7 +182,7 @@ func _physics_process(_delta: float) -> void:
 			land.last_march = _game.day_night.night()
 			var prey := _pick_prey(land)
 			if prey >= 0 and march(land, prey):
-				EventBus.notice.emit(prey, "Torches on the road from %s. An army of the dead is coming" % castle.title())
+				EventBus.tell(prey, "Torches on the road from %s. An army of the dead is coming" % castle.title(), EventBus.Weight.GRAVE)
 				if prey == Match.LOCAL_PLAYER:
 					Audio.play(&"horn", -4.0)
 	_was_night = night
@@ -260,7 +260,7 @@ func _set_free(land: Land) -> void:
 			_game.entities.remove(id) # They wake up, and go home.
 	land.watch.clear()
 	for player_id in _game.player_count:
-		EventBus.notice.emit(player_id, "The lord of %s is dust. Its thralls wake up and go home, and nobody marches from there any more" % castle_of(land).title())
+		EventBus.tell(player_id, "The lord of %s is dust. Its thralls wake up and go home, and nobody marches from there any more" % castle_of(land).title())
 
 
 func _look(land: Land) -> void:
@@ -268,7 +268,7 @@ func _look(land: Land) -> void:
 		if player_id not in land.known and _game.fog.is_explored(player_id, land.at):
 			land.known.append(player_id)
 			if _game.time_played > 2.0:
-				EventBus.notice.emit(player_id, "The grass is dead here, and every curtain is drawn. Above it all stands %s" % castle_of(land).title())
+				EventBus.tell(player_id, "The grass is dead here, and every curtain is drawn. Above it all stands %s" % castle_of(land).title())
 
 
 ## [param angle] in degrees from the way that the castle looks.

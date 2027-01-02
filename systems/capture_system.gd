@@ -50,8 +50,8 @@ func _check(building: Building, seconds: float) -> void:
 	building.show_capture(progress(id))
 	if _claims[id].held >= HOLD_TIME:
 		_claims.erase(id)
-		EventBus.notice.emit(claimant, "%s captured" % building.data.display_name)
-		EventBus.notice.emit(building.owner_id, "%s lost" % building.data.display_name)
+		EventBus.tell(claimant, "%s captured" % building.data.display_name)
+		EventBus.tell(building.owner_id, "%s lost" % building.data.display_name)
 		_game.entities.change_owner(building, claimant)
 
 

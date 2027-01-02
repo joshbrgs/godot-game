@@ -47,12 +47,30 @@ var _ended: Dictionary[Vector2i, float] = {}
 ## Of kingdoms that split off.
 var _names: Dictionary[int, String] = {}
 var _warned: Dictionary[Vector2i, bool] = {}
+## When the peace ends that everybody began with.
+var _peace_until := 0.0
+var _peace_told := false
 ## What each holds against another, by who remembers and whom. Below zero it is thanks. It fades.
 var _grudges: Dictionary[Vector2i, float] = {}
 
 
 func setup(game: Match) -> void:
 	_game = game
+
+
+## Nobody makes war on anybody for so many days, while the land is settled. Breaking it is breaking one's word, as with any truce.
+func begin_peace(days: float) -> void:
+	if days <= 0.0:
+		return
+	_peace_until = _game.time_played + days * DayNight.DAY_LENGTH
+	for a in _game.founder_count():
+		for b in range(a + 1, _game.founder_count()):
+			_truces[_pair(a, b)] = _peace_until
+	changed.emit()
+
+
+func is_settling() -> bool:
+	return _game.time_played < _peace_until
 
 
 func are_enemies(a: int, b: int) -> bool:
@@ -85,9 +103,10 @@ static func at_start(text: String) -> String:
 	return text.left(1).to_upper() + text.substr(1)
 
 
+## Boats and walls that were left behind are no kingdom.
 func is_alive(player_id: int) -> bool:
-	return not _game.entities.units_of(player_id).is_empty() or _game.entities.all_buildings().any(
-			func(b: Building) -> bool: return b.owner_id == player_id)
+	return _game.entities.units_of(player_id).any(func(u: Unit) -> bool: return not u.data.is_boat) or _game.entities.all_buildings().any(
+			func(b: Building) -> bool: return b.owner_id == player_id and not b.data.is_line())
 
 
 ## Whether that seat is or was somebody's.
@@ -154,7 +173,7 @@ func propose(from: int, to: int, days: int, gold: int) -> void:
 	offer.gold = gold
 	offer.until = _game.time_played + PATIENCE
 	offers.append(offer)
-	EventBus.notice.emit(to, at_start("%s ask for a truce. See the Court (K)" % name_of(from)))
+	EventBus.tell(to, at_start("%s ask for a truce. See the Court (K)" % name_of(from)))
 	changed.emit()
 
 
@@ -171,7 +190,7 @@ func answer(player_id: int, from: int, accepts: bool) -> void:
 		accepts = false
 	if not accepts:
 		_refused[Vector2i(from, player_id)] = _game.time_played + SULKING
-		EventBus.notice.emit(from, at_start("%s want no truce" % name_of(player_id)))
+		EventBus.tell(from, at_start("%s want no truce" % name_of(player_id)))
 		changed.emit()
 		return
 	account.gold -= absi(offer.gold)
@@ -179,7 +198,7 @@ func answer(player_id: int, from: int, accepts: bool) -> void:
 	_truces[_pair(from, player_id)] = _game.time_played + offer.days * DayNight.DAY_LENGTH
 	for each: Array in [[from, player_id], [player_id, from]]:
 		_game.renown.add(each[0], RenownSystem.Deed.TRUCE)
-		EventBus.notice.emit(each[0], "Truce with %s, for %s" % [name_of(each[1]), describe_days(offer.days)])
+		EventBus.tell(each[0], "Truce with %s, for %s" % [name_of(each[1]), describe_days(offer.days)])
 	changed.emit()
 
 
@@ -193,8 +212,8 @@ func break_truce(player_id: int, other: int) -> void:
 	_game.renown.add(player_id, RenownSystem.Deed.BROKEN_WORD)
 	for each in _game.player_count:
 		if each != player_id:
-			EventBus.notice.emit(each, at_start("%s broke their truce with %s" % [name_of(player_id), "you" if each == other else name_of(other)]))
-	EventBus.notice.emit(player_id, "The truce with %s is broken" % name_of(other))
+			EventBus.tell(each, at_start("%s broke their truce with %s" % [name_of(player_id), "you" if each == other else name_of(other)]), EventBus.Weight.GRAVE)
+	EventBus.tell(player_id, "The truce with %s is broken" % name_of(other))
 	changed.emit()
 
 
@@ -229,7 +248,7 @@ static func describe_days(days: float) -> String:
 
 
 func save_state() -> Dictionary:
-	return {truces = _truces, met = _met, broken = _broken, refused = _refused, ended = _ended, names = _names, grudges = _grudges,
+	return {truces = _truces, met = _met, broken = _broken, refused = _refused, ended = _ended, names = _names, grudges = _grudges, peace_until = _peace_until,
 		offers = offers.map(func(o: Offer) -> Array: return [o.from, o.to, o.days, o.gold, o.until])}
 
 
@@ -242,6 +261,7 @@ func load_state(state: Dictionary) -> void:
 	_ended.assign(state.get("ended", {}))
 	_names.assign(state.get("names", {}))
 	_grudges.assign(state.get("grudges", {}))
+	_peace_until = state.get("peace_until", 0.0)
 	for each: Array in state.get("offers", []):
 		var offer := Offer.new()
 		offer.from = each[0]
@@ -258,21 +278,42 @@ func _physics_process(delta: float) -> void:
 	_meet()
 	for pair in _grudges:
 		_grudges[pair] = move_toward(_grudges[pair], 0.0, FORGIVING * delta * INTERVAL / DayNight.DAY_LENGTH)
+	_end_peace()
 	for pair: Vector2i in _truces.keys():
 		if _truces[pair] - _game.time_played <= WARNING and not _warned.has(pair):
 			_warned[pair] = true
 			for each: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
-				EventBus.notice.emit(each[0], "The truce with %s ends in %s" % [name_of(each[1]), describe_days(truce_left(pair.x, pair.y) / DayNight.DAY_LENGTH)])
+				EventBus.tell(each[0], "The truce with %s ends in %s" % [name_of(each[1]), describe_days(truce_left(pair.x, pair.y) / DayNight.DAY_LENGTH)])
 		if _truces[pair] <= _game.time_played:
 			_truces.erase(pair)
 			_warned.erase(pair)
 			_ended[pair] = _game.time_played
 			for each: Array in [[pair.x, pair.y], [pair.y, pair.x]]:
-				EventBus.notice.emit(each[0], "The truce with %s is over" % name_of(each[1]))
+				EventBus.tell(each[0], "The truce with %s is over" % name_of(each[1]), EventBus.Weight.GRAVE)
 			changed.emit()
 	for offer: Offer in offers.duplicate():
 		if offer.until <= _game.time_played:
 			answer(offer.to, offer.from, false)
+
+
+## All at once, and told once, rather than as so many truces.
+func _end_peace() -> void:
+	if _peace_until <= 0.0 or _peace_until - _game.time_played > WARNING:
+		return
+	var is_over := _peace_until <= _game.time_played
+	for pair: Vector2i in _truces.keys():
+		if _truces[pair] == _peace_until:
+			_warned[pair] = true
+			if is_over: # No respite after it: whoever wants a truce can ask for one at once.
+				_truces.erase(pair)
+				_warned.erase(pair)
+	if is_over:
+		_peace_until = 0.0
+		EventBus.tell(Match.LOCAL_PLAYER, "The land is settled, and the peace is over. From now on kingdoms make war", EventBus.Weight.GRAVE)
+		changed.emit()
+	elif not _peace_told:
+		_peace_told = true
+		EventBus.tell(Match.LOCAL_PLAYER, "The peace between the kingdoms ends in %s. See to your walls" % describe_days(WARNING / DayNight.DAY_LENGTH), EventBus.Weight.GRAVE)
 
 
 ## Whoever has seen a building or soldiers of the others can send somebody over.

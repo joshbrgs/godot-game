@@ -98,7 +98,7 @@ func promote(unit: Unit) -> void:
 	if unit.curse:
 		lord.curse = unit.curse.save_state()
 	_game.entities.remove(unit.entity_id)
-	EventBus.notice.emit(_building.owner_id, "%s rules the %s" % [lord.name, _building.title()])
+	EventBus.tell(_building.owner_id, "%s rules the %s" % [lord.name, _building.title()])
 
 
 ## [param from] is the unit the lord came from. Those who never earned a rank have no talent.

@@ -64,7 +64,7 @@ func update(delta: float) -> void:
 		value = minf(value + CALMS * delta, 1.0)
 	if routing and not _foes_near and value >= RALLIES:
 		routing = false
-		EventBus.notice.emit(_unit.owner_id, "%s rally" % _unit.data.display_name)
+		EventBus.tell(_unit.owner_id, "%s rally" % _unit.data.display_name, EventBus.Weight.SMALL, &"nerve")
 		_unit.rally()
 
 
@@ -89,14 +89,14 @@ func shake(cost: float) -> void:
 	if value < BREAKS:
 		routing = true
 		fled = true
-		EventBus.notice.emit(_unit.owner_id, "%s are fleeing!" % _unit.data.display_name)
+		EventBus.tell(_unit.owner_id, "%s are fleeing!" % _unit.data.display_name, EventBus.Weight.NEWS, &"fleeing")
 		_unit.rout()
 		_shake_friends(FRIEND_FLED)
 		for foe in foes_near(NEAR):
 			if not foe.nerve.routing:
 				foe.nerve.value = minf(foe.nerve.value + FOE_FLED, 1.0)
 	elif was_steady and value < WAVERS:
-		EventBus.notice.emit(_unit.owner_id, "%s are wavering" % _unit.data.display_name)
+		EventBus.tell(_unit.owner_id, "%s are wavering" % _unit.data.display_name, EventBus.Weight.SMALL, &"nerve")
 
 
 ## They were wiped out: it shakes those of theirs around.

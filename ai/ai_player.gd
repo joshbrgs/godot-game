@@ -14,6 +14,8 @@ enum Difficulty { EASY, NORMAL, HARD }
 var think_interval: float
 ## No attack before this many seconds; see [method attack_time].
 var first_attack_time: float
+## It raids before it lays siege: no keep before so many times [method attack_time].
+var patience: float
 ## Gold value of the first attack force, and how much each later one adds.
 var first_attack_strength: float
 var attack_growth: float
@@ -53,9 +55,9 @@ var _economy_next := false
 func _ready() -> void:
 	game = get_parent()
 	match difficulty:
-		Difficulty.EASY: _tune(4.0, 360.0, 400.0, 100.0)
-		Difficulty.NORMAL: _tune(2.0, 240.0, 500.0, 200.0)
-		Difficulty.HARD: _tune(0.75, 150.0, 600.0, 250.0)
+		Difficulty.EASY: _tune(4.0, 360.0, 400.0, 100.0, 6.0)
+		Difficulty.NORMAL: _tune(2.0, 240.0, 500.0, 200.0, 4.0)
+		Difficulty.HARD: _tune(0.75, 150.0, 600.0, 250.0, 2.0)
 	intel = AiIntel.new(self)
 	scout = AiScout.new(self)
 	economy = AiEconomy.new(self)
@@ -100,11 +102,12 @@ func _physics_process(delta: float) -> void:
 	_economy_next = not _economy_next
 
 
-func _tune(interval: float, attack_time: float, strength_wanted: float, growth: float) -> void:
+func _tune(interval: float, attack_time: float, strength_wanted: float, growth: float, p_patience: float) -> void:
 	think_interval = interval
 	first_attack_time = attack_time
 	first_attack_strength = strength_wanted
 	attack_growth = growth
+	patience = p_patience
 
 
 ## Sends loaded wagons on that lost their way, and hands out what lies in the armoury.
@@ -178,6 +181,11 @@ func _buy_gear() -> void:
 ## When the first attack may start. Everything is further apart on large maps.
 func attack_time() -> float:
 	return first_attack_time * maxf(sqrt(game.terrain.size / 128.0), 1.0)
+
+
+## Whether it is time to go after keeps.
+func may_besiege() -> bool:
+	return time >= attack_time() * patience
 
 
 ## What it remembers and plans. The rest it can see for itself.

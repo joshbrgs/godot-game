@@ -99,7 +99,7 @@ func please(keep: Building, amount: float, reason := "") -> void:
 	if _grade(before) != _grade(lord.mood):
 		_refresh(keep)
 		if lord.mood < BITTER and before >= BITTER:
-			EventBus.notice.emit(keep.owner_id, "%s is bitter. A feast might help" % lord.name)
+			EventBus.tell(keep.owner_id, "%s is bitter. A feast might help" % lord.name)
 	changed.emit()
 
 
@@ -178,7 +178,7 @@ func hold_feast(keep: Building) -> void:
 		guest.garrison.lord.away = feast.until
 		_refresh(guest)
 	feasts[keep.entity_id] = feast
-	EventBus.notice.emit(keep.owner_id, "A feast in the hall of %s%s" % [
+	EventBus.tell(keep.owner_id, "A feast in the hall of %s%s" % [
 			keep.garrison.lord.name, "" if feast.guests.size() == 1 else ", with %d guest%s" % [feast.guests.size() - 1, "" if feast.guests.size() == 2 else "s"]])
 	changed.emit()
 
@@ -305,7 +305,7 @@ func _check_feast(id: int) -> void:
 		feasts.erase(id)
 		_send_home(feast)
 		if keep:
-			EventBus.notice.emit(keep.owner_id, "Enemies! The feast breaks up")
+			EventBus.tell(keep.owner_id, "Enemies! The feast breaks up", EventBus.Weight.GRAVE)
 		changed.emit()
 		return
 	if _game.time_played < feast.until:
@@ -322,7 +322,7 @@ func _check_feast(id: int) -> void:
 	for unit in _game.entities.units_of(player_id):
 		if keep.distance_to(unit.global_position) <= FEAST_REACH:
 			_game.burials.hearten(unit)
-	EventBus.notice.emit(player_id, "The feast is over, and the lords ride home in good spirits")
+	EventBus.tell(player_id, "The feast is over, and the lords ride home in good spirits")
 	changed.emit()
 
 
@@ -342,7 +342,7 @@ func _guests_of(keep: Building) -> Array[Building]:
 func _consider_leaving(keep: Building, seconds: float) -> void:
 	var lord := keep.garrison.lord
 	if not lord.has("fed_up"):
-		EventBus.notice.emit(keep.owner_id, "%s talks to your rivals, and will be gone within the day" % lord.name)
+		EventBus.tell(keep.owner_id, "%s talks to your rivals, and will be gone within the day" % lord.name, EventBus.Weight.GRAVE)
 	lord.fed_up = lord.get("fed_up", 0.0) + seconds
 	if lord.fed_up < PATIENCE:
 		return
@@ -357,8 +357,8 @@ func _consider_leaving(keep: Building, seconds: float) -> void:
 	lord.mood = FRESH
 	lord.reasons = [["A new master", 0.0]]
 	keep.garrison.release() # They stay true.
-	EventBus.notice.emit(keep.owner_id, "%s has gone over to %s, with the %s" % [lord.name, _game.diplomacy.name_of(next), keep.title()])
-	EventBus.notice.emit(next, "%s comes over to you, with a %s" % [lord.name, keep.title()])
+	EventBus.tell(keep.owner_id, "%s has gone over to %s, with the %s" % [lord.name, _game.diplomacy.name_of(next), keep.title()], EventBus.Weight.GRAVE)
+	EventBus.tell(next, "%s comes over to you, with a %s" % [lord.name, keep.title()])
 	_game.entities.change_owner(keep, next)
 
 
@@ -405,7 +405,7 @@ func _secede(keep: Building, seat: int) -> void:
 	for each in _game.player_count:
 		if each != before and not _game.diplomacy.has_met(each, before):
 			continue
-		EventBus.notice.emit(each, "%s has had enough of %s, and wears a crown now" % [lord.name, "you" if each == before else _game.diplomacy.name_of(before)])
+		EventBus.tell(each, "%s has had enough of %s, and wears a crown now" % [lord.name, "you" if each == before else _game.diplomacy.name_of(before)], EventBus.Weight.GRAVE)
 	changed.emit()
 
 

@@ -197,7 +197,7 @@ func _turn_out() -> void:
 			duty.kind = Kind.SALLY
 			duty.home_id = home.entity_id
 			_duties[id] = duty
-		EventBus.notice.emit(home.owner_id, "The %s turns out to fight" % home.title())
+		EventBus.tell(home.owner_id, "The %s turns out to fight" % home.title(), EventBus.Weight.SMALL, &"watch")
 
 
 func _see_to(id: int) -> void:

@@ -19,6 +19,8 @@ const RECALL_RADIUS := 45.0
 ## Length of each leg of an advance. Fast units wait at its end for slow ones.
 const LEG := 16.0
 const SKIRMISH_RADIUS := 20.0
+## Until it may lay siege it only raids what stands further than this from a keep; see [method AiPlayer.may_besiege].
+const OUTSKIRTS := 30.0
 
 ## Raid a camp when this much stronger than its guards.
 const RAID_ODDS := 1.6
@@ -340,6 +342,8 @@ func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
 	var economy := _ai.game.economy
 	if _ai.game.water.is_split() and not _ai.navy.can_cross():
 		return false
+	if not _ai.may_besiege() and reserve and _pick_target(_center(reserve), AiPlayer.strength(reserve)) == null:
+		return false # Nothing out there to raid.
 	var population := economy.population(_ai.player_id)
 	var wanted := _ai.first_attack_strength + _waves * _ai.attack_growth
 	return AiPlayer.strength(reserve) >= wanted or population >= economy.limit_of(_ai.player_id) - 2
@@ -429,6 +433,10 @@ func _advance(force: Array[Unit]) -> void:
 		return
 	if target == null:
 		target = _pick_target(center, ours)
+		if target == null and not _ai.may_besiege():
+			_disband()
+			_send(force, _rally_point(), false)
+			return
 	# Without anything to attack, go and look for it.
 	_target_id = target.entity_id if target else 0
 	if target == null and (_search_goal == Vector3.INF or _ai.game.fog.can_see(_ai.player_id, _search_goal)):
@@ -612,7 +620,12 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	var dominant := ours > _ai.intel.strength() * 1.3 + LordSystem.WORTH
 	var best: BuildingSighting = null
 	var best_score := -INF
+	var keeps: Array[BuildingSighting] = []
+	if not _ai.may_besiege():
+		keeps = _ai.intel.buildings().filter(func(b: BuildingSighting) -> bool: return b.data.is_base and _ai.intel.is_hostile(b.owner_id))
 	for building in _ai.intel.buildings():
+		if keeps.any(func(keep: BuildingSighting) -> bool: return keep.distance_to(building.position) < OUTSKIRTS):
+			continue
 		if building.owner_id == _ai.game.neutral or not _ai.intel.is_hostile(building.owner_id) or building.data.is_line() or building.data.is_effigy or building.data.is_cemetery:
 			continue
 		var score := 10.0

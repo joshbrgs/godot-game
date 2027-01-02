@@ -127,8 +127,8 @@ func seize_lord(lord: Dictionary, owner_id: int, victor: int, at: Vector3) -> Ca
 func hold_lord(lord: Dictionary, owner_id: int, victor: int) -> Captives:
 	var type: StringName = lord.get("type", &"")
 	var captives := _add(victor, owner_id, type if type else _game.soldier.id, 1, lord.get("rank", 0), lord)
-	EventBus.notice.emit(victor, "%s lives, and is your prisoner. See Spoils in the book" % lord.name)
-	EventBus.notice.emit(owner_id, "%s is a prisoner of %s" % [lord.name, _game.diplomacy.name_of(victor)])
+	EventBus.tell(victor, "%s lives, and is your prisoner. See Spoils in the book" % lord.name)
+	EventBus.tell(owner_id, "%s is a prisoner of %s" % [lord.name, _game.diplomacy.name_of(victor)])
 	changed.emit(victor)
 	return captives
 
@@ -188,11 +188,11 @@ func ransom(captives: Captives) -> void:
 		return
 	if captives.owner_id == _game.neutral:
 		_game.economy.account(captives.captor).gold += ransom_for(captives)
-		EventBus.notice.emit(captives.captor, "Their friends bring %d gold for %s" % [ransom_for(captives), title_of(captives)])
+		EventBus.tell(captives.captor, "Their friends bring %d gold for %s" % [ransom_for(captives), title_of(captives)])
 		_remove(captives)
 		return
 	captives.asked_until = _game.time_played + PATIENCE
-	EventBus.notice.emit(captives.owner_id, DiplomacySystem.at_start("%s hold %s of yours, and want %d gold. See Spoils in the book" % [
+	EventBus.tell(captives.owner_id, DiplomacySystem.at_start("%s hold %s of yours, and want %d gold. See Spoils in the book" % [
 			_game.diplomacy.name_of(captives.captor), title_of(captives), ransom_for(captives)]))
 	changed.emit(captives.captor)
 
@@ -212,7 +212,7 @@ func answer(captives: Captives, pays: bool) -> void:
 	captives.asked_until = -INF
 	account.gold -= price
 	_game.economy.account(captives.captor).gold += price
-	EventBus.notice.emit(captives.captor, DiplomacySystem.at_start("%s paid %d gold for %s" % [_game.diplomacy.name_of(captives.owner_id), price, title_of(captives)]))
+	EventBus.tell(captives.captor, DiplomacySystem.at_start("%s paid %d gold for %s" % [_game.diplomacy.name_of(captives.owner_id), price, title_of(captives)]))
 	if captives.captor == Match.LOCAL_PLAYER:
 		Audio.play(&"coins")
 	_send_home(captives)
@@ -221,7 +221,7 @@ func answer(captives: Captives, pays: bool) -> void:
 func _decline(captives: Captives) -> void:
 	captives.asked_until = -INF
 	captives.ask_again = _game.time_played + SULKING
-	EventBus.notice.emit(captives.captor, DiplomacySystem.at_start("%s won't pay for %s" % [_game.diplomacy.name_of(captives.owner_id), title_of(captives)]))
+	EventBus.tell(captives.captor, DiplomacySystem.at_start("%s won't pay for %s" % [_game.diplomacy.name_of(captives.owner_id), title_of(captives)]))
 	changed.emit(captives.captor)
 
 
@@ -252,7 +252,7 @@ func execute(captives: Captives) -> void:
 	_game.court.judge(captives.captor, -6.0 * weight, "You had prisoners killed", 3.0 * weight)
 	_game.diplomacy.wrong(captives.captor, captives.owner_id, MINDS * weight)
 	EventBus.notice.emit(captives.captor, "%s will not fight anybody again" % title_of(captives))
-	EventBus.notice.emit(captives.owner_id, DiplomacySystem.at_start("%s had %s killed" % [_game.diplomacy.name_of(captives.captor), title_of(captives)]))
+	EventBus.tell(captives.owner_id, DiplomacySystem.at_start("%s had %s killed" % [_game.diplomacy.name_of(captives.captor), title_of(captives)]))
 	_remove(captives)
 
 
@@ -287,7 +287,7 @@ func _look_after(player_id: int) -> void:
 	for captives in own:
 		if room > 0 and (captives.is_lord() or count_of(player_id) <= room):
 			continue
-		EventBus.notice.emit(player_id, "%s got away" % title_of(captives))
+		EventBus.tell(player_id, "%s got away" % title_of(captives))
 		_send_home(captives)
 
 
@@ -325,7 +325,7 @@ func _remove(captives: Captives) -> void:
 
 func _send_home(captives: Captives) -> void:
 	if captives.owner_id != _game.neutral and _come_out(captives, captives.owner_id):
-		EventBus.notice.emit(captives.owner_id, "%s %s home" % [title_of(captives), "is" if captives.is_lord() else "are"])
+		EventBus.tell(captives.owner_id, "%s %s home" % [title_of(captives), "is" if captives.is_lord() else "are"])
 	_remove(captives)
 
 

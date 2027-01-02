@@ -56,7 +56,8 @@ func _ready() -> void:
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
 	EventBus.notice.connect(func(player_id: int, _text: String) -> void:
-		if player_id == Match.LOCAL_PLAYER:
+		# News make a sound once they are shown; see [Notices].
+		if player_id == Match.LOCAL_PLAYER and EventBus.weight == EventBus.Weight.REPLY:
 			play(&"notice"))
 	get_tree().node_added.connect(func(node: Node) -> void:
 		if node is BaseButton:

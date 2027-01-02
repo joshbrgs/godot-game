@@ -56,7 +56,7 @@ func add(player_id: int, deed: Deed, times := 1) -> void:
 	var before := of(player_id)
 	_renown[player_id] = clampf(before + WORTH[deed] * times, -MOST, MOST)
 	if _grade(before) != _grade(of(player_id)) and _grade(of(player_id)) != 2:
-		EventBus.notice.emit(player_id, "Your name travels: %s" % describe(player_id).to_lower())
+		EventBus.tell(player_id, "Your name travels: %s" % describe(player_id).to_lower())
 	changed.emit()
 
 

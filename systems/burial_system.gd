@@ -111,7 +111,7 @@ func bury(player_id: int, dead: Array, at: Vector3) -> void:
 	var cemetery := _cemetery_near(player_id, at)
 	if cemetery == null:
 		(_waiting.get_or_add(player_id, []) as Array).append_array(dead)
-		EventBus.notice.emit(player_id, "%s %s in the chapel. Build a cemetery to lay them to rest" % [
+		EventBus.tell(player_id, "%s %s in the chapel. Build a cemetery to lay them to rest" % [
 				", ".join(dead.map(Fallen.title_of)), "waits" if dead.size() == 1 else "wait"])
 		return
 	var rows: Array = _graves.get_or_add(cemetery.entity_id, [])
@@ -122,7 +122,7 @@ func bury(player_id: int, dead: Array, at: Vector3) -> void:
 			hearten(unit)
 	_game.court.judge(player_id, minf(4.0 * dead.size(), 8.0), "The dead were buried")
 	_game.renown.add(player_id, RenownSystem.Deed.BURIED, mini(dead.size(), 2))
-	EventBus.notice.emit(player_id, "%s %s at rest. Those who were there take heart" % [
+	EventBus.tell(player_id, "%s %s at rest. Those who were there take heart" % [
 			", ".join(dead.map(Fallen.title_of)), "is" if dead.size() == 1 else "are"])
 
 
@@ -204,7 +204,7 @@ func _collect(player_id: int) -> void:
 			aboard.append(fallen.save_state())
 			_take_away(fallen)
 		haul.fallen = aboard
-		EventBus.notice.emit(player_id, "A wagon brings home %s" % ", ".join(aboard.map(Fallen.title_of)))
+		EventBus.tell(player_id, "A wagon brings home %s" % ", ".join(aboard.map(Fallen.title_of)))
 		var others := _own_near(player_id, wagon.global_position, OTHERS)
 		_game.cargo.load_up(wagon, haul)
 		if others:
@@ -246,7 +246,7 @@ func _lay_to_rest(unit: Unit) -> void:
 	if remains:
 		state.yaw = remains.who.yaw
 	var fallen := lay_down(state, remains.position if remains else unit.global_position)
-	EventBus.notice.emit(unit.owner_id, "%s has fallen. A wagon can bring them home" % fallen.title())
+	EventBus.tell(unit.owner_id, "%s has fallen. A wagon can bring them home" % fallen.title())
 
 
 ## An effigy takes the body that lies next to it.
@@ -270,14 +270,14 @@ func _tear_down(id: int) -> void:
 	for unit in _game.combat.units_near(fallen.position, DREAD):
 		if unit.owner_id == fallen.owner_id:
 			hearten(unit)
-	EventBus.notice.emit(fallen.owner_id, "The effigy of %s is down. A wagon can bring them home" % fallen.title())
+	EventBus.tell(fallen.owner_id, "The effigy of %s is down. A wagon can bring them home" % fallen.title())
 
 
 ## Nothing is left of them to bury.
 func devour(fallen: Fallen, by_player: int) -> void:
 	_take_away(fallen)
 	_game.renown.add(by_player, RenownSystem.Deed.ATE_THE_DEAD)
-	EventBus.notice.emit(fallen.owner_id, DiplomacySystem.at_start("%s have eaten %s" % [_game.diplomacy.name_of(by_player), fallen.title()]))
+	EventBus.tell(fallen.owner_id, DiplomacySystem.at_start("%s have eaten %s" % [_game.diplomacy.name_of(by_player), fallen.title()]))
 
 
 ## Whoever that was isn't dead after all.

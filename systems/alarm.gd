@@ -37,7 +37,7 @@ func _on_landed(_attack: AttackData, target: Health, at: Vector3) -> void:
 	time = _game.time_played
 	place = at
 	var building := target.entity as Building
-	EventBus.notice.emit(Match.LOCAL_PLAYER, "%s under attack" % (building.title() if building else (target.entity as Unit).data.display_name))
+	EventBus.tell(Match.LOCAL_PLAYER, "%s under attack" % (building.title() if building else (target.entity as Unit).data.display_name), EventBus.Weight.GRAVE)
 	raised.emit(at)
 
 

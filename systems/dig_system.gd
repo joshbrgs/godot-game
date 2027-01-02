@@ -438,7 +438,7 @@ func _spread_word(site: DigSite, camp: Building) -> void:
 			continue
 		_game.fog.explore(player_id, camp.global_position, 14.0)
 		_game.fog.remember(player_id, camp)
-		EventBus.notice.emit(player_id, "Word gets around: %s found something, and are digging for more. It is on your map" % (faction.display_name if faction else "others"))
+		EventBus.tell(player_id, "Word gets around: %s found something, and are digging for more. It is on your map" % (faction.display_name if faction else "others"))
 
 
 # Weapons ----------------------------------------------------------------------------------------------------------
@@ -554,7 +554,7 @@ func _pass_on(unit: Unit) -> void:
 func _pass(unit: Unit, weapon: Dictionary) -> void:
 	var killer := _game.entities.get_unit(unit.last_attacker)
 	if killer and killer.owner_id != unit.owner_id and can_bear(killer, weapon):
-		EventBus.notice.emit(unit.owner_id, "%s has fallen into the hands of the enemy" % weapon.name)
+		EventBus.tell(unit.owner_id, "%s has fallen into the hands of the enemy" % weapon.name)
 		arm(killer, weapon)
 		return
 	var friend := best_bearer(weapon, _game.combat.units_near(unit.global_position, FIGHT_RADIUS).filter(
@@ -562,7 +562,7 @@ func _pass(unit: Unit, weapon: Dictionary) -> void:
 	if friend:
 		arm(friend, weapon)
 	else:
-		EventBus.notice.emit(unit.owner_id, "%s lies where they fell" % weapon.name)
+		EventBus.tell(unit.owner_id, "%s lies where they fell" % weapon.name)
 		_game.spoils.drop(unit.global_position, {weapons = [weapon]})
 
 
@@ -578,7 +578,7 @@ func _teach(_site: DigSite, camp: Building, random: RandomNumberGenerator) -> bo
 
 
 func _tell(camp: Building, text: String) -> void:
-	EventBus.notice.emit(camp.owner_id, text)
+	EventBus.tell(camp.owner_id, text)
 
 
 func _area_of(site: DigSite) -> Rect2:

@@ -485,7 +485,7 @@ func _lose_mount(is_captains: bool) -> void:
 			horses = Horses.NONE
 			squad.set_horses(horses)
 		if not is_captains:
-			EventBus.notice.emit(owner_id, "%s: all on foot now" % data.display_name)
+			EventBus.tell(owner_id, "%s: all on foot now" % data.display_name, EventBus.Weight.SMALL, &"horses")
 	show_mounts()
 	if (is_captains or mover.is_moving()) and health.current > 1.0:
 		# A bad fall, but nobody dies of it.
@@ -1295,7 +1295,7 @@ func resume_orders(state: Dictionary) -> void:
 
 func _on_promoted() -> void:
 	refresh_stats()
-	EventBus.notice.emit(owner_id, "%s promoted to %s" % [data.display_name, squad.rank_name()])
+	EventBus.tell(owner_id, "%s promoted to %s" % [data.display_name, squad.rank_name()], EventBus.Weight.SMALL, &"rank")
 
 
 func _start(new_order: UnitOrder) -> void:

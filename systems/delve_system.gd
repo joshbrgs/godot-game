@@ -239,13 +239,13 @@ func _physics_process(_delta: float) -> void:
 			if not player_id in delve.known and _game.fog.is_explored(player_id, delve.position):
 				delve.known.append(player_id)
 				if _game.time_played > 2.0:
-					EventBus.notice.emit(player_id, FOUND[delve.kind] % delve.title() + ". It looks %s. One would have to go in there in person" % [
+					EventBus.tell(player_id, FOUND[delve.kind] % delve.title() + ". It looks %s. One would have to go in there in person" % [
 							 Delve.HARDNESS[delve.level - 1]])
 		delve.model.visible = _game.fog.is_explored(Match.LOCAL_PLAYER, delve.position)
 		if delve.kind != Delve.Kind.CASTLE and _game.time_played > delve.emptied + REFILLS_AFTER and _game.interiors.room_of(id_of(delve)) == null:
 			delve.refill()
 			for player_id in delve.known:
-				EventBus.notice.emit(player_id, "There is light behind the door of %s again. Something moved in" % delve.title())
+				EventBus.tell(player_id, "There is light behind the door of %s again. Something moved in" % delve.title())
 
 
 func _spawn(delve: Delve, data: UnitData, at: Vector3) -> Unit:
@@ -308,7 +308,8 @@ func _finish(delve: Delve, people_in: Array) -> void:
 	for player_id in _game.player_count:
 		if people_in.any(func(u: Unit) -> bool: return u.owner_id == player_id):
 			_game.characters.earn(player_id, LESSON * delve.level)
-			EventBus.notice.emit(player_id, "%s is yours. Behind the chest, a hidden stair leads out" % delve.title())
+			_game.legacy.count(player_id, &"depths")
+			EventBus.tell(player_id, "%s is yours. Behind the chest, a hidden stair leads out" % delve.title())
 
 
 func _open_chest(unit: Unit, room: DelveRoom, chamber: int) -> void:

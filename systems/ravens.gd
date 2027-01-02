@@ -176,7 +176,7 @@ func _tell(bird: Bird, player_id: int) -> void:
 		if _game.diplomacy.are_enemies(unit.owner_id, player_id) and not unit.sneaking and not unit.is_hidden() and unit.data.attack:
 			squads += 1
 			heads += unit.squad.alive
-	EventBus.notice.emit(player_id, "Your raven sees nobody to be afraid of" if squads == 0
+	EventBus.tell(player_id, "Your raven sees nobody to be afraid of" if squads == 0
 			else "Your raven sees %d enemies in %d squad%s" % [heads, squads, "" if squads == 1 else "s"])
 
 

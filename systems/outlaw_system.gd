@@ -861,7 +861,7 @@ func _say(friend: OldFriend, words: String, telltale := "") -> void:
 
 
 func _tell(words: String) -> void:
-	EventBus.notice.emit(Match.LOCAL_PLAYER, words)
+	EventBus.tell(Match.LOCAL_PLAYER, words)
 
 
 # The way back --------------------------------------------------------------------------------------------------------

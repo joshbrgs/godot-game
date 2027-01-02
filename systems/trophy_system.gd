@@ -75,7 +75,7 @@ func win(player_id: int, kind: StringName, of := -1, count := 1) -> void:
 	trophy.count = count
 	(_won.get_or_add(player_id, []) as Array).append(trophy)
 	_game.court.stir(player_id, JOY, "A trophy for the hall", CourtSystem.Nature.PROUD, true)
-	EventBus.notice.emit(player_id, "For your hall: %s" % describe(trophy))
+	EventBus.tell(player_id, "For your hall: %s" % describe(trophy))
 	changed.emit(player_id)
 
 

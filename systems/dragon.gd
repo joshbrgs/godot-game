@@ -106,7 +106,7 @@ func wake() -> void:
 	_game.beasts.rouse(own)
 	next_flight = _game.time_played + FIRST_FLIGHT * DayNight.DAY_LENGTH
 	for player_id in _game.player_count:
-		EventBus.notice.emit(player_id, "The mountain broke open in the night. The dragon is awake")
+		EventBus.tell(player_id, "The mountain broke open in the night. The dragon is awake", EventBus.Weight.GRAVE)
 	Audio.play(&"roar", -4.0)
 
 
@@ -121,7 +121,7 @@ func fly_out(player_id: int) -> bool:
 	_fled = false
 	_take_off(own)
 	_enter(Phase.OUT, own)
-	EventBus.notice.emit(player_id, "A shadow passes over the hills. The dragon is coming for your %s" % town.title().to_lower())
+	EventBus.tell(player_id, "A shadow passes over the hills. The dragon is coming for your %s" % town.title().to_lower(), EventBus.Weight.GRAVE)
 	if player_id == Match.LOCAL_PLAYER:
 		Audio.play(&"bell")
 	return true
@@ -169,7 +169,7 @@ func _sleep_on() -> void:
 	elif day >= OMEN_DAY and not _told:
 		_told = true
 		for player_id in _game.player_count:
-			EventBus.notice.emit(player_id, "The wells are warm, and the old people look at the mountains. Put up towers, they say")
+			EventBus.tell(player_id, "The wells are warm, and the old people look at the mountains. Put up towers, they say")
 
 
 func _enter(next: Phase, own: Unit) -> void:

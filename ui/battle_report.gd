@@ -50,7 +50,7 @@ func _on_decided(player_id: int, report: Dictionary) -> void:
 		return
 	if report.fallen < BattleSystem.WORTH_TELLING:
 		if CargoSystem.describe(report.loot):
-			EventBus.notice.emit(player_id, "From the fallen: %s" % loot_of(report.loot))
+			EventBus.tell(player_id, "From the fallen: %s" % loot_of(report.loot), EventBus.Weight.SMALL, &"fallen")
 		return
 	_title.text = "Victory" if report.won else "Nobody holds the field" if report.undecided else "The field is lost"
 	_title.add_theme_color_override(&"font_color", WON if report.won else LOST)

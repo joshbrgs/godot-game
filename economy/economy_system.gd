@@ -36,8 +36,12 @@ const LUMBER_YARD_RADIUS := 22.0
 ## Gold per second everyone gets, so that nobody can spend themselves into a dead end.
 const BASIC_INCOME := 0.3
 
-## Workers a player can have, including those in training. Keep upgrades raise it.
+## Workers a player can have, including those in training. Keep upgrades raise it, and so does each further keep.
 const WORKER_LIMIT := 14
+const WORKERS_PER_KEEP := 3
+## So much larger an army may be for each keep after the first, as a share of [member population_limit], and for how many of them.
+const ARMY_PER_KEEP := 0.15
+const MOST_KEEPS := 4
 
 ## Most units a player can have, however many homes.
 @export var population_limit := 60
@@ -321,10 +325,19 @@ func population_cap(player_id: int) -> int:
 	return mini(total, limit_of(player_id))
 
 
-## Most units that a player can have, whatever they build.
+## Most units that a player can have, however many homes they build.
 func limit_of(player_id: int) -> int:
 	var faction := _game.faction_of(player_id)
-	return roundi(population_limit * (1.0 + (faction.brood / 2.0 if faction else 0.0)))
+	return roundi(population_limit * (1.0 + (faction.brood / 2.0 if faction else 0.0) + ARMY_PER_KEEP * _further_keeps(player_id)))
+
+
+## Land is what makes a realm larger.
+func _further_keeps(player_id: int) -> int:
+	var count := 0
+	for building in _game.entities.all_buildings():
+		if building.data.is_base and building.owner_id == player_id and building.is_complete():
+			count += 1
+	return clampi(count - 1, 0, MOST_KEEPS)
 
 
 func worker_limit(player_id: int) -> int:
@@ -334,8 +347,8 @@ func worker_limit(player_id: int) -> int:
 			var slots := 0
 			for tier in building.upgrader.reached():
 				slots += tier.worker_slots
-			extra = maxi(extra, slots) # Several keeps don't add up.
-	return WORKER_LIMIT + extra
+			extra = maxi(extra, slots) # The upgrades of several keeps don't add up.
+	return WORKER_LIMIT + extra + WORKERS_PER_KEEP * _further_keeps(player_id)
 
 
 ## Tier of the player's best finished keep; 0 without one.
@@ -500,7 +513,7 @@ func _physics_process(delta: float) -> void:
 		if _accounts[i].advance(delta):
 			changed = true
 			if _accounts[i].is_short:
-				EventBus.notice.emit(i, "Villagers are leaving: they need %s" % (
-						"food" if _accounts[i].food < Account.RELIEF else "firewood"))
+				EventBus.tell(i, "Villagers are leaving: they need %s" % (
+						"food" if _accounts[i].food < Account.RELIEF else "firewood"), EventBus.Weight.NEWS, &"leaving")
 	if changed:
 		refresh_income()

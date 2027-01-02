@@ -90,7 +90,7 @@ func escape(from: Vector3, woken_by: int, health: float) -> void:
 	var off := Vector3.BACK.rotated(Vector3.UP, randf() * TAU) * randf_range(0.2, 0.7)
 	tracks = off
 	for player_id in _game.player_count:
-		EventBus.notice.emit(player_id, "An ancient vampire is loose. Lock your doors at night")
+		EventBus.tell(player_id, "An ancient vampire is loose. Lock your doors at night", EventBus.Weight.GRAVE)
 
 
 func save_state() -> Dictionary:
@@ -185,7 +185,7 @@ func _go_home(unit: Unit) -> void:
 func _leave_tracks() -> void:
 	nights += 1
 	for player_id in _game.player_count:
-		EventBus.notice.emit(player_id, "The vampire hunted last night. Tracks lead to somewhere within the red circle on your map" if nights == 1
+		EventBus.tell(player_id, "The vampire hunted last night. Tracks lead to somewhere within the red circle on your map" if nights == 1
 				else "More tracks: the circle around the vampire's lair is smaller now")
 
 
@@ -197,10 +197,10 @@ func _on_lost(unit: Unit) -> void:
 	var killer := _game.entities.get_unit(unit.last_attacker)
 	if killer and killer.owner_id != _game.neutral:
 		_game.economy.account(killer.owner_id).gold += REWARD
-		EventBus.notice.emit(killer.owner_id, "The ancient vampire is dust. It had %d gold, from people who no longer need it" % REWARD)
+		EventBus.tell(killer.owner_id, "The ancient vampire is dust. It had %d gold, from people who no longer need it" % REWARD)
 	for player_id in _game.player_count:
 		if killer == null or player_id != killer.owner_id:
-			EventBus.notice.emit(player_id, "The ancient vampire is dead")
+			EventBus.tell(player_id, "The ancient vampire is dead")
 
 
 ## False for ledges high up on a mountain, where it could neither come down nor be found.

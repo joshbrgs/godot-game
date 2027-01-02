@@ -736,6 +736,43 @@ second on top of what they earn. A house takes about 20 seconds for one worker, 
 stairs, earthworks and bridges go up faster, piece by piece. Soldiers take about twice as long to train as before,
 and the second and third tiers of a building cost half as much again.
 
+- **Peace at first.** Nobody makes war on anybody while the land is settled: a day on a small map, two on a medium one, up to a week on the
+  largest. "Peace at first" in the menu doubles that, or does without. You are warned three hours before it ends. Outlaws and the night keep no peace.
+- **Raids come before sieges.** Computer kingdoms first go for what stands far from a keep, and for keeps only later: on a medium map after about
+  half an hour on normal.
+- **Land makes room.** Each keep after the first, up to four of them, lets you have 15% more units and three more workers. During the peace
+  computer kingdoms settle new land rather than build walls.
+- **Wholesale.** A finished market sells wood, ore and food by the load of 50, for gold. Each load makes the next of the same kind a fifth dearer,
+  until 25 seconds have passed for each of them (`TradeSystem.buy_wholesale`). Computer players use it too.
+
+## Goals beyond winning
+
+Only the last kingdom standing wins. But there are eleven **ambitions** of three steps each on the Legacy page of the book (L or I, then turn to it): villagers,
+keeps, conquests, battles, places found, mines and temples, kinds of monster, notices answered, your own level, gold and days. They don't end the
+match. Each step is worth 5, 15 and 40 renown.
+
+- **The chronicle** beside them has all news of the match with day and hour, so nothing is lost if you were busy.
+- **Your house** keeps the renown of every realm, won or lost, and the start menu lists them all. At 40, 110, 220, 380 and 600 it can send something
+  along with the next one: an old map, old soldiers, a full chest, a sword with a name, or a fourth wagon. One each time.
+- **Rule on** after a victory keeps the match going for whatever is left to do.
+
+The numbers are in `LegacySystem` and `House`. The house is in `user://house.json`, apart from saved matches. An older save played again never lowers
+what a realm was worth.
+
+## News
+
+There are answers and news. **Answers** to what you just did ("Not enough gold") show at once, above everything else. **News** wait in a queue
+(`Notices`), and stay for as long as it takes to read them:
+
+| Weight | For example | What happens |
+| --- | --- | --- |
+| Small | A promotion, a mill finished | No sound. Left out when much is going on, or when there was something like it in the last minute |
+| News | A truce offered, a quest done | One at a time, three at most on the screen |
+| Grave | The peace is over, a truce broken, a dragon on its way | Before everything else, two seconds longer, even in a fight |
+
+While you fight in person only grave news show. Under a page, in a conversation or on a loading screen nothing does; it comes afterwards. In code,
+`EventBus.tell(player_id, text, weight, topic)` is for news, and `EventBus.notice.emit(player_id, text)` for answers.
+
 ## Starting out: caravans
 
 A new match on a large map opens in first person: a few words in the dark, and then you walk beside your wagons until they reach a place for
@@ -1047,7 +1084,7 @@ Open the **Court** with K, the cup at the top, or RB from the army on a gamepad.
   until they are back. Enemies at the gate end it early. A second one within two days impresses nobody, and nobody feasts while people starve.
 - **Truces** last a day or two. Offer gold, or ask for some. The computer weighs who looks stronger, whether it is under attack, how
   many rivals there are, and how often you broke your word. Breaking one is allowed, and everybody remembers it, your lords included.
-- Truces only buy time. There is war for at least a day after each, the last two kingdoms hardly ever agree to one, and **only the last
+- Truces only buy time. There is war for at least a day after each (but not after the peace at the start), the last two kingdoms hardly ever agree to one, and **only the last
   kingdom standing wins**, those that split off included.
 
 `DiplomacySystem` knows who is at war; ask its `are_enemies()` rather than comparing owners. `CourtSystem` keeps the moods and the

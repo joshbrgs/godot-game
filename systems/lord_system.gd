@@ -155,9 +155,9 @@ func breach(keep: Building, attacker_id: int) -> void:
 	breached.emit(keep)
 	if unit.relic and attacker and attacker.owner_id != keep.owner_id:
 		EventBus.notice.emit(attacker.owner_id, "%s bears %s" % [lord.name, unit.relic.name])
-	EventBus.notice.emit(keep.owner_id, "The %s is breached! %s makes a last stand%s" % [keep.title(), lord.name, " in the hall" if stand.inside else ""])
+	EventBus.tell(keep.owner_id, "The %s is breached! %s makes a last stand%s" % [keep.title(), lord.name, " in the hall" if stand.inside else ""], EventBus.Weight.GRAVE)
 	if attacker and attacker.owner_id != keep.owner_id:
-		EventBus.notice.emit(attacker.owner_id, ("The %s is breached. Go in, and beat %s in the hall" if stand.inside else "The %s is breached. Beat %s to take it") % [keep.title(), lord.name])
+		EventBus.tell(attacker.owner_id, ("The %s is breached. Go in, and beat %s in the hall" if stand.inside else "The %s is breached. Beat %s to take it") % [keep.title(), lord.name], EventBus.Weight.GRAVE)
 
 
 ## Whether anybody who fights here is led in person.
@@ -186,7 +186,7 @@ func _come_out(keep: Building, stand: Stand) -> void:
 	for enemy in enemies_at(keep):
 		told[enemy.owner_id] = true
 	for player_id: int in told:
-		EventBus.notice.emit(player_id, "%s comes out to fight" % keep.garrison.lord.name)
+		EventBus.tell(player_id, "%s comes out to fight" % keep.garrison.lord.name)
 
 
 func save_state() -> Dictionary:
@@ -260,7 +260,7 @@ func _hold(keep: Building, unit: Unit) -> void:
 	_game.entities.remove(unit.entity_id)
 	keep.set_breached(false)
 	keep.health.restore(keep.health.maximum * HELD)
-	EventBus.notice.emit(keep.owner_id, "%s held the %s. Repair it" % [lord.name, keep.title()])
+	EventBus.tell(keep.owner_id, "%s held the %s. Repair it" % [lord.name, keep.title()])
 
 
 func _fall(keep: Building, victor: int) -> void:
@@ -271,13 +271,14 @@ func _fall(keep: Building, victor: int) -> void:
 	keep.garrison.lord = {}
 	keep.set_breached(false)
 	if victor < 0 or victor == _game.neutral:
-		EventBus.notice.emit(loser, "%s has fallen, and the %s with them" % [lord, title])
+		EventBus.tell(loser, "%s has fallen, and the %s with them" % [lord, title], EventBus.Weight.GRAVE)
 		keep.refresh_stats()
 		keep.health.take_damage(INF, 0)
 		return
 	keep.health.restore(keep.health.maximum * TAKEN)
-	EventBus.notice.emit(loser, "%s has fallen. The %s is lost" % [lord, title])
-	EventBus.notice.emit(victor, "%s has fallen. The %s is yours, to rule or to raze" % [lord, title])
+	_game.legacy.count(victor, &"keeps")
+	EventBus.tell(loser, "%s has fallen. The %s is lost" % [lord, title], EventBus.Weight.GRAVE)
+	EventBus.tell(victor, "%s has fallen. The %s is yours, to rule or to raze" % [lord, title], EventBus.Weight.GRAVE)
 	if _around(keep).any(func(u: Unit) -> bool: return u.owner_id == victor and u.led() != null):
 		_game.characters.earn(victor, CharacterSystem.KEEP_TAKEN)
 	var at := keep.cells.position

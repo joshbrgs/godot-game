@@ -95,7 +95,7 @@ func _teach(building: Building, seconds: float) -> void:
 		return
 	who.state.experience = maxf(who.state.experience, Squad.needed_for(who.data, rank + 1))
 	school.pupil = 0
-	EventBus.notice.emit(building.owner_id, "%s at the %s: %s" % [who.data.display_name, building.title(), Squad.RANKS[rank + 1]])
+	EventBus.tell(building.owner_id, "%s at the %s: %s" % [who.data.display_name, building.title(), Squad.RANKS[rank + 1]], EventBus.Weight.SMALL, &"rank")
 	if not can_learn(building, who.data, who.state.experience):
 		_let_go(building, who.state.id)
 

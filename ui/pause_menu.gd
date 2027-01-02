@@ -91,6 +91,10 @@ func _quit() -> void:
 	get_tree().quit()
 
 
+func leave_to_menu() -> void:
+	_leave(MAIN_MENU)
+
+
 ## To another scene, or to a fresh start of this one.
 func _leave(scene: String) -> void:
 	get_tree().paused = false

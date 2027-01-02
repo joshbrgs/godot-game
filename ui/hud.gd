@@ -2,7 +2,9 @@ class_name HUD
 extends CanvasLayer
 ## Resources along the top; the map, the selection and what can be made along the bottom.
 
-const NOTICE_TIME := 2.5
+## An answer to what the player did is read at a glance, and makes room for the next.
+const REPLY_TIME := 2.5
+const LONGEST_REPLY := 6.0
 ## How long one has to look at something before it is explained.
 const CURIOUS := 0.7
 const LOSS := Color("ff9d85")
@@ -11,6 +13,11 @@ const LOSS := Color("ff9d85")
 @export var controller: PlayerController
 
 var _notice_left := 0.0
+var _news := Notices.new()
+var _report := BattleReport.new()
+var _loading := LoadingScreen.new()
+var _opening: Opening
+var _stay: Button
 var _tiles: Array[OptionTile] = []
 var _looked_at: Resource
 var _looked_for := 0.0
@@ -57,7 +64,11 @@ func _ready() -> void:
 	spoils.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(spoils)
 	move_child(spoils, %QuestPanel.get_index())
-	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel, spoils, %QuestPanel, map]
+	var legacy := LegacyPage.new()
+	legacy.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(legacy)
+	move_child(legacy, %QuestPanel.get_index())
+	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel, spoils, %QuestPanel, legacy, map]
 	for page in pages:
 		page.bind_to(pages)
 		game.ready.connect(page.setup.bind(game, controller))
@@ -79,9 +90,13 @@ func _ready() -> void:
 	var talk := TalkView.new()
 	add_child(talk)
 	game.ready.connect(talk.setup.bind(game, controller))
-	var report := BattleReport.new()
-	add_child(report)
-	game.ready.connect(report.setup.bind(game))
+	add_child(_report)
+	game.ready.connect(_report.setup.bind(game))
+	add_child(_news)
+	move_child(_news, 0) # Below the pages.
+	_news.is_busy = func() -> bool:
+		return controller.menu_open or talk.visible or _loading.visible or (is_instance_valid(_opening) and not _opening.is_queued_for_deletion())
+	game.ready.connect(_news.setup.bind(game))
 	var drop := BuildDrop.new(controller)
 	add_child(drop)
 	move_child(drop, 0) # Below everything else, so that letting go over the bar takes nothing.
@@ -90,9 +105,8 @@ func _ready() -> void:
 	$Right.move_child(_jobs, _build_panel.get_index())
 	game.ready.connect(_jobs.setup.bind(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
-	var loading := LoadingScreen.new()
-	add_child(loading)
-	loading.setup(controller)
+	add_child(_loading)
+	_loading.setup(controller)
 	_add_heading()
 	game.ready.connect(_rebuild_bar) # What it offers depends on the realm, which is ready after this.
 
@@ -152,6 +166,7 @@ func _builds() -> bool:
 ## For a new match: the road there, and then the basics.
 func show_opening() -> void:
 	var opening := Opening.new()
+	_opening = opening
 	add_child(opening)
 	opening.over.connect(func() -> void:
 		if Settings.lessons:
@@ -171,6 +186,7 @@ func _process(delta: float) -> void:
 	_update_top()
 	_update_bar()
 	_update_card(delta)
+	_news.position.y = _report.position.y + _report.size.y + 8.0 if _report.visible else 94.0
 	_notice_left -= delta
 	if _notice_left <= 0.0:
 		_notice.text = ""
@@ -334,11 +350,32 @@ func _on_match_ended(winner: int) -> void:
 	var alone := ""
 	if game.outlaw.days_lasted > 0.0 and winner != Match.LOCAL_PLAYER:
 		alone = "Alone, you lasted %s%s.  " % [DiplomacySystem.describe_days(game.outlaw.days_lasted), ", longer than ever" if game.outlaw.is_record else ""]
-	%OutcomeText.text = alone + "After %s.  Press %s for the menu." % [
-		Describe.duration(game.time_played), "Start" if controller.using_gamepad else "Esc"]
+	var earned := "This realm earned your house %d renown." % game.legacy.points()
+	var total := House.renown()
+	if total > 0:
+		earned += " It is %s now, with %d in all." % [House.title(total).to_lower(), total]
+	%OutcomeText.text = alone + "After %s.  %s" % [Describe.duration(game.time_played), earned]
+	if winner != Match.LOCAL_PLAYER:
+		%OutcomeText.text += "\nPress %s for the menu." % ("Start" if controller.using_gamepad else "Esc")
+	if winner == Match.LOCAL_PLAYER and _stay == null:
+		_stay = Button.new()
+		_stay.text = "Rule on"
+		_stay.tooltip_text = "No kingdom is left to fight, but there are ambitions, monsters and old mines. The match can be saved as before"
+		_stay.pressed.connect(func() -> void:
+			%Result.hide()
+			controller.menu_open = false
+			game.autosave.go_on())
+		%Result.get_child(0).add_child(_stay)
+		var leave := Button.new()
+		leave.text = "To the menu"
+		leave.pressed.connect(func() -> void: %PauseMenu.leave_to_menu())
+		%Result.get_child(0).add_child(leave)
+		controller.menu_open = true
+		_stay.grab_focus()
 
 
+## Only answers: news have a place of their own; see [Notices].
 func _on_notice(player_id: int, text: String) -> void:
-	if player_id == Match.LOCAL_PLAYER:
+	if player_id == Match.LOCAL_PLAYER and EventBus.weight == EventBus.Weight.REPLY:
 		_notice.text = text
-		_notice_left = NOTICE_TIME
+		_notice_left = clampf(Notices.reading_time(text) - 1.5, REPLY_TIME, LONGEST_REPLY)

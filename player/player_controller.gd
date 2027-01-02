@@ -153,6 +153,8 @@ func building_options() -> Array[Resource]:
 	var decisions: Array[Resource] = []
 	if selected_buildings().size() == 1:
 		decisions.assign(game.digs.choices(selected_buildings()[0]))
+		if selected_buildings()[0].data.id == &"market":
+			decisions.append_array(game.trade.wholesale(Match.LOCAL_PLAYER))
 	return units + tiers + _wall_fittings() + decisions
 
 
@@ -244,6 +246,8 @@ func choose(option: Resource) -> void:
 		upgrade(option)
 	elif option is Technology:
 		_fit(option)
+	elif option is Wholesale:
+		game.commands.submit(WholesaleCommand.new(Match.LOCAL_PLAYER, option.kind))
 	elif option is DigChoice:
 		game.commands.submit(DigCommand.new(Match.LOCAL_PLAYER, selected_buildings()[0].entity_id, option.id))
 

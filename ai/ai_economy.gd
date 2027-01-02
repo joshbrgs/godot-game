@@ -29,6 +29,22 @@ const WORTH_REPAIRING := 0.75
 const PLENTY_OF_ORE := 600.0
 ## Share of the workers who chop wood, if there is enough to eat.
 const CHOPPERS := 0.4
+## When gold lies around and something else is scarcer than that, merchants fetch it; for no more than that share of the gold.
+const SCARCE: Dictionary[Account.Kind, float] = {Account.Kind.WOOD: 250.0, Account.Kind.ORE: 120.0, Account.Kind.FOOD: 120.0}
+const FOR_MERCHANTS := 0.3
+## A purchase that didn't cost anything so many times in a row isn't happening, and is left alone for so many seconds.
+const TRIES := 4
+const LEFT_ALONE := 90.0
+## Room in the army that is kept for three wagons, as long as there is land to settle.
+const WAGON_ROOM := 6
+## While everybody is at peace it needs so much less of an army, and land comes before walls.
+const AT_PEACE := 0.5
+## And while gold lies idle for want of wood: below the one, and above the other.
+const MORE_CHOPPERS := 0.65
+const LITTLE_WOOD := 180.0
+const IDLE_GOLD := 250.0
+## With so much to eat in store, nobody else needs to work the fields.
+const PLENTY_OF_FOOD := 800.0
 
 
 class Option:
@@ -43,6 +59,10 @@ class Option:
 		score = p_score
 		cost = p_cost
 		buy = p_buy
+
+	## The same for the same wish, so that it can be recognised.
+	func key() -> String:
+		return "%.3f %s %s" % [score, cost.describe(), place.get_method() if place.is_valid() else buy.get_method()]
 
 	## Only searched when the option's turn comes, because it is slow.
 	func can_place() -> bool:
@@ -67,6 +87,11 @@ var walls: AiWalls
 var _roads: AiRoads
 ## The best purchase that we can't afford yet.
 var _saving_for: Cost
+## The last purchase, how often it was tried without paying anything, and until when those are left alone that never happen.
+var _last_try := ""
+var _last_spent := -1
+var _tries := 0
+var _given_up: Dictionary[String, float] = {}
 var _projects: Dictionary[int, Project] = {}
 ## Where buildings were lost, and until when to keep away.
 var _avoid: Dictionary[Vector3, float] = {}
@@ -100,6 +125,7 @@ func think() -> void:
 	if _ai.home() == null:
 		return
 	_review_projects()
+	_buy_goods()
 	_staff_building_sites()
 	_staff_lines()
 	_repair_something()
@@ -110,16 +136,41 @@ func think() -> void:
 	for option in options:
 		if not _affords_beside_savings(option.cost):
 			continue
-		if not option.can_place():
+		if _given_up.get(option.key(), 0.0) > _ai.time or not option.can_place():
 			continue
 		if not _ai.account().can_afford(option.cost):
 			_saving_for = option.cost
 			continue
+		_notice_failure(option)
 		if option.place.is_valid():
 			option.buy.call(option.cell)
 		else:
 			option.buy.call()
 		return
+
+
+## Something may keep a purchase from happening that it can't see, such as a way that is blocked. Trying for ever would keep it from
+## everything that matters less.
+func _notice_failure(option: Option) -> void:
+	var key := option.key()
+	_tries = _tries + 1 if key == _last_try and _ai.account().spent == _last_spent else 1
+	_last_try = key
+	_last_spent = _ai.account().spent
+	if _tries >= TRIES:
+		_tries = 0
+		_given_up[key] = _ai.time + LEFT_ALONE
+
+
+## One load at a time.
+func _buy_goods() -> void:
+	var account := _ai.account()
+	if account.gold < IDLE_GOLD or not _ai.game.trade.has_market(_ai.player_id):
+		return
+	for kind in SCARCE:
+		if account.amount(kind) < SCARCE[kind] and _ai.game.trade.wholesale_price(_ai.player_id, kind) < account.gold * FOR_MERCHANTS:
+			_ai.submit(WholesaleCommand.new(_ai.player_id, kind))
+			_last_spent += 1 # That isn't what it was after.
+			return
 
 
 ## Whether buying this leaves enough for what we are saving up for. Gold may still be
@@ -140,7 +191,7 @@ func _options() -> Array[Option]:
 	if not _ai.army.under_attack:
 		_add_upgrades(options)
 		_add_research(options)
-		if walls.is_wanted():
+		if walls.is_wanted() and not (_ai.game.diplomacy.is_settling() and _count(&"village") == 0 and _count(&"keep") < 2):
 			_add_walls(options)
 		if _roads.is_wanted():
 			_add_road(options)
@@ -158,6 +209,7 @@ func _options() -> Array[Option]:
 func _add_units(options: Array[Option]) -> void:
 	var economy := _ai.game.economy
 	var room := economy.population_cap(_ai.player_id) - economy.population(_ai.player_id)
+	var for_soldiers := room - (WAGON_ROOM if _wants_land() and not _ai.army.under_attack else 0)
 	for building in _ai.buildings():
 		if not building.is_complete() or building.trainable().is_empty():
 			continue
@@ -174,7 +226,7 @@ func _add_units(options: Array[Option]) -> void:
 				options.append(Option.new(0.67 if boat.fish_rate > 0.0 or boat.carries > 0 else 0.6, boat.cost, _train.bind(building, boat)))
 		elif building.producer.queue().size() < TRAINING_QUEUE and not building.upgrader.is_upgrading():
 			var unit := _best_unit(building.trainable().filter(func(u: UnitData) -> bool: return not u.is_caravan))
-			if unit and room >= unit.population:
+			if unit and for_soldiers >= unit.population:
 				var score := 0.55
 				if _ai.army.under_attack:
 					score = 1.0
@@ -340,7 +392,20 @@ func _staff_lines() -> void:
 
 ## Army to have before spending on upgrades and skills.
 func _wanted_strength() -> float:
-	return minf(ARMY_PER_MINUTE * _ai.time / 60.0, MAX_WANTED_ARMY)
+	return minf(ARMY_PER_MINUTE * _ai.time / 60.0, MAX_WANTED_ARMY) * (AT_PEACE if _ai.game.diplomacy.is_settling() else 1.0)
+
+
+## Whether there are keeps or villages that it could still found.
+func _wants_land() -> bool:
+	return _count(&"market") >= 2 and _count(&"barracks") >= 1 and (_count(&"keep") < _most_keeps() or _count(&"village") < _most_villages())
+
+
+func _most_keeps() -> int:
+	return 2 + _ai.game.terrain.size / 256
+
+
+func _most_villages() -> int:
+	return 1 + _ai.game.terrain.size / 512
 
 
 func _add_buildings(options: Array[Option]) -> void:
@@ -417,13 +482,13 @@ func _add_buildings(options: Array[Option]) -> void:
 			_add_settlement(options, 0.62 if _ai.digger.is_due() else 0.45, &"dig_camp", func(_data: BuildingData) -> Variant: return site)
 			if _ai.digger.is_due():
 				return
-	if _count(&"village") < 1 + _ai.game.terrain.size / 512 and markets >= 2 and barracks >= 1:
-		_add_settlement(options, 0.55, &"village", _place_expansion)
+	if _count(&"village") < _most_villages() and markets >= 2 and barracks >= 1:
+		_add_settlement(options, 0.71 if _ai.game.diplomacy.is_settling() else 0.6, &"village", _place_expansion)
 	if keeps < 2:
 		_add_settlement(options, 0.3, &"keep", _place_in_base)
 	# More land means more income, which matters more once home is built up.
-	if markets >= 2 and barracks >= 1 and keeps < 2 + _ai.game.terrain.size / 256:
-		_add_settlement(options, 0.6 if markets >= 3 else 0.5, &"keep", _place_expansion)
+	if markets >= 2 and barracks >= 1 and keeps < _most_keeps():
+		_add_settlement(options, 0.705 if _ai.game.diplomacy.is_settling() else 0.6 if markets >= 3 else 0.55, &"keep", _place_expansion)
 
 
 ## [param place] takes the building's data and returns a cell, or null if there is none.
@@ -646,7 +711,7 @@ func _assign_gatherers() -> void:
 		elif worker.order.state == &"Gather":
 			at_work[worker.order.kind].append(worker)
 	var total := idle.size() + at_work[Account.Kind.WOOD].size() + at_work[Account.Kind.ORE].size() + at_work[Account.Kind.FOOD].size()
-	var choppers: int = ceili(total * CHOPPERS) if trees != null else 0
+	var choppers: int = ceili(total * (MORE_CHOPPERS if _lacks_wood() else CHOPPERS)) if trees != null else 0
 	var chopping := at_work[Account.Kind.WOOD].size()
 	var job := _open_job(chopping < choppers)
 	if idle:
@@ -659,6 +724,12 @@ func _assign_gatherers() -> void:
 		_gather(at_work[Account.Kind.WOOD][0], job.data.income_kind, job.global_position)
 	elif trees != null and chopping < choppers - 1 and at_work[Account.Kind.ORE] and _ai.account().ore > PLENTY_OF_ORE / 2.0:
 		_gather(at_work[Account.Kind.ORE][0], Account.Kind.WOOD, trees)
+	elif trees != null and chopping < choppers - 1 and at_work[Account.Kind.FOOD] and _ai.account().food > PLENTY_OF_FOOD:
+		_gather(at_work[Account.Kind.FOOD][0], Account.Kind.WOOD, trees)
+
+
+func _lacks_wood() -> bool:
+	return _ai.account().wood < LITTLE_WOOD and _ai.account().gold > IDLE_GOLD
 
 
 ## The mine or mill that needs somebody most, or null. While trees need hands more, only if there is nothing to eat.
@@ -669,7 +740,7 @@ func _open_job(trees_first: bool) -> Building:
 	if trees_first:
 		return null
 	var ore := _short_place(Account.Kind.ORE) if _ai.account().ore < PLENTY_OF_ORE else null
-	return ore if ore else food
+	return ore if ore else food if _ai.account().food < PLENTY_OF_FOOD else null
 
 
 func _is_hungry() -> bool:

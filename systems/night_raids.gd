@@ -44,7 +44,7 @@ func setup(game: Match) -> void:
 		_sent = 0
 		if danger != Danger.NONE:
 			for player_id in game.player_count:
-				EventBus.notice.emit(player_id, "Night falls. Something stirs in the dark."))
+				EventBus.tell(player_id, "Night falls. Something stirs in the dark.", EventBus.Weight.SMALL, &"night"))
 	game.day_night.day_broke.connect(_turn_back)
 
 

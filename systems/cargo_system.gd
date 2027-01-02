@@ -162,7 +162,7 @@ func unload(wagon: Unit) -> void:
 		_game.burials.bury(wagon.owner_id, haul.fallen, wagon.global_position)
 		haul.erase("fallen")
 	if describe(haul):
-		EventBus.notice.emit(wagon.owner_id, ("A wagon is home with %s" if wagon.data.is_caravan else "Spoils brought home: %s") % describe(haul))
+		EventBus.tell(wagon.owner_id, ("A wagon is home with %s" if wagon.data.is_caravan else "Spoils brought home: %s") % describe(haul))
 	delivered.emit(wagon.owner_id, haul)
 
 
@@ -241,5 +241,5 @@ func _change_hands(wagon: Unit) -> void:
 	taken.rotation.y = wagon.rotation.y
 	taken.health.restore(taken.health.maximum * BATTERED)
 	load_up(taken, haul)
-	EventBus.notice.emit(wagon.owner_id, "They took a wagon with %s. Win it back before it reaches their keep" % describe(haul))
-	EventBus.notice.emit(taker, "A wagon with %s is yours, if you bring it home" % describe(haul))
+	EventBus.tell(wagon.owner_id, "They took a wagon with %s. Win it back before it reaches their keep" % describe(haul))
+	EventBus.tell(taker, "A wagon with %s is yours, if you bring it home" % describe(haul))

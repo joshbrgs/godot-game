@@ -408,7 +408,7 @@ func _plunder(building: Building, attacker: Unit) -> void:
 	if faction == null or faction.plunder <= 0.0 or not building.is_complete() or building.data.cost == null:
 		return
 	_game.economy.account(attacker.owner_id).refund(building.data.cost, faction.plunder)
-	EventBus.notice.emit(attacker.owner_id, "%s plundered" % building.data.display_name)
+	EventBus.tell(attacker.owner_id, "%s plundered" % building.data.display_name, EventBus.Weight.SMALL, &"plunder")
 
 
 ## Whether that is up on a rampart.

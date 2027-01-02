@@ -3,7 +3,11 @@ extends PanelContainer
 ## The basics, one thing at a time, for whoever starts a new match. Each is ticked off once it was done. They don't come
 ## back after the last one, unless asked for in the settings.
 
-const DONE_TIME := 0.9
+const DONE_TIME := 1.6
+## Nothing goes away sooner, even if it was done long ago: one should be able to read it.
+const LEAST_TIME := 3.5
+## Whatever was done by then was done before it came up, and is left out.
+const BEFORE := 0.1
 const LAST_TIME := 16.0
 
 ## What to do, with the mouse and keyboard, and with a gamepad; and the method that tells whether it was done.
@@ -28,6 +32,8 @@ const HUNT: Array[String] = ["Click your worker and build a hunting lodge (B) by
 var _game: Match
 var _controller: PlayerController
 var _step := 0
+## Whether it was done since it came up.
+var _met := false
 var _done_for := 0.0
 var _time := 0.0
 var _turned := 0.0
@@ -69,12 +75,16 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_watch()
+	_met = _met or _done_for <= 0.0 and call(STEPS[_step][2])
 	if _done_for > 0.0:
 		_done_for -= delta
 		if _done_for <= 0.0:
 			_step += 1
 			_forget()
-	elif call(STEPS[_step][2]):
+	elif _met and _time < BEFORE and _step < STEPS.size() - 1: # Nothing to learn there.
+		_step += 1
+		_forget()
+	elif _met and _time > LEAST_TIME:
 		if _step == STEPS.size() - 1:
 			_finish()
 			return
@@ -107,6 +117,7 @@ func _watch() -> void:
 
 
 func _forget() -> void:
+	_met = false
 	_time = 0.0
 	_turned = 0.0
 	_gone = 0.0

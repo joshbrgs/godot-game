@@ -35,10 +35,17 @@ func is_possible() -> bool:
 	return not _ended and get_tree().current_scene == _game
 
 
+## The match is over, but whoever won would like to stay.
+func go_on() -> void:
+	_ended = false
+	save()
+
+
 func save() -> void:
 	if not is_possible():
 		return
 	restart_clock()
+	_game.legacy.hand_down()
 	if MatchSave.write(_game, true) != OK:
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "Could not save the match")
 

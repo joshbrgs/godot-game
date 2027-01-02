@@ -419,8 +419,8 @@ func seize(keep: Building, victor: int) -> Dictionary:
 	taken.weapons = gear
 	var text := CargoSystem.describe(taken)
 	if text:
-		EventBus.notice.emit(victor, "In its stores: %s" % text)
-		EventBus.notice.emit(loser, "They have your stores there: %s" % text)
+		EventBus.tell(victor, "In its stores: %s" % text)
+		EventBus.tell(loser, "They have your stores there: %s" % text)
 	var random := RandomNumberGenerator.new()
 	random.randomize()
 	var chest := KEEP_CHEST.roll(random, looting(victor) * keep.upgrader.tier, _game.digs.taken())
@@ -482,7 +482,7 @@ func sack(keep: Building) -> void:
 	drop(at, haul)
 	_game.court.judge(owner, -SACKED, "You sacked a keep", SACKED, true)
 	_game.renown.add(owner, RenownSystem.Deed.SACKED)
-	EventBus.notice.emit(owner, "Sacked. %s lie in front of the ruins: bring it to a keep" % CargoSystem.describe(haul))
+	EventBus.tell(owner, "Sacked. %s lie in front of the ruins: bring it to a keep" % CargoSystem.describe(haul))
 
 
 ## Names of what lies around and in chests, none of which is found twice.

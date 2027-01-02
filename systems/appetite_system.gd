@@ -63,7 +63,7 @@ func _physics_process(delta: float) -> void:
 			_feed(eater.owner_id, BODY)
 	for player_id: int in _eaten.keys():
 		if _game.time_played - _told.get(player_id, -INF) >= TELL_EVERY:
-			EventBus.notice.emit(player_id, "The fallen fill your stores: %d food" % roundi(_eaten[player_id]))
+			EventBus.tell(player_id, "The fallen fill your stores: %d food" % roundi(_eaten[player_id]), EventBus.Weight.SMALL, &"feed")
 			_told[player_id] = _game.time_played
 			_eaten.erase(player_id)
 

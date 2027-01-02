@@ -119,7 +119,7 @@ func begin(player_id: int, hall: Building) -> void:
 	sack.player_id = player_id
 	_sacks[hall.entity_id] = sack
 	EventBus.notice.emit(player_id, "They go from door to door. Hold the village for a moment")
-	EventBus.notice.emit(hall.owner_id, DiplomacySystem.at_start("%s are sacking your village!" % _game.diplomacy.name_of(player_id)))
+	EventBus.tell(hall.owner_id, DiplomacySystem.at_start("%s are sacking your village!" % _game.diplomacy.name_of(player_id)), EventBus.Weight.GRAVE)
 
 
 func save_state() -> Dictionary:
@@ -153,7 +153,7 @@ func _physics_process(delta: float) -> void:
 		elif sack.idle > PAUSE:
 			_sacks.erase(id)
 			hall.show_capture(0.0)
-			EventBus.notice.emit(sack.player_id, "The village got away with it")
+			EventBus.tell(sack.player_id, "The village got away with it")
 
 
 func _finish(hall: Building, player_id: int) -> void:
@@ -171,8 +171,8 @@ func _finish(hall: Building, player_id: int) -> void:
 	_game.court.stir(victim, -4.0, "A village was sacked", CourtSystem.Nature.PROUD)
 	_game.diplomacy.wrong(player_id, victim, GRUDGE)
 	_hand_over(haul, player_id, hall)
-	EventBus.notice.emit(player_id, "The village is sacked: %s" % BattleReport.loot_of(haul))
-	EventBus.notice.emit(victim, DiplomacySystem.at_start("%s sacked your village. Whoever lived there has fled" % _game.diplomacy.name_of(player_id)))
+	EventBus.tell(player_id, "The village is sacked: %s" % BattleReport.loot_of(haul))
+	EventBus.tell(victim, DiplomacySystem.at_start("%s sacked your village. Whoever lived there has fled" % _game.diplomacy.name_of(player_id)))
 	if player_id == Match.LOCAL_PLAYER:
 		Audio.play(&"coins")
 	sacked.emit(hall, player_id, haul)

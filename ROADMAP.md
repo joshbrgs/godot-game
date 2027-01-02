@@ -19,6 +19,9 @@ heroes and no demons. Whoever leads is somebody who lived long enough: a soldier
 New things wait until what is there has been played: an hour by whoever makes it, then a few friends without any help. The
 [play log](README.md#play-log) shows where it drags or confuses.
 
+0. ~~Goals and a legacy~~, done: [peace, ambitions, the chronicle and your house](README.md#goals-beyond-winning). Next for long matches: **events**
+   every few days that change the map (a plague, a pretender, a hard winter, a great tournament), fallen kingdoms that rise again, and a captain
+   who grows old and leaves the realm to an heir.
 1. **What the play logs show**: the first half hour above all, then pace and prices.
 2. **Real people instead of blocks**: the first and largest step of [Graphics](#graphics). Needs human and horse models to begin with.
 3. **Each people its own way to play**: all six do now. Next, a balance between them, and keeps inside mountains for the Dwarves; see [below](#the-peoples).

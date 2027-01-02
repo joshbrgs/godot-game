@@ -309,7 +309,7 @@ func _physics_process(_delta: float) -> void:
 func _spring(trap: Trap, unit: Unit) -> void:
 	if trap.is_keg:
 		_game.powder.explode(trap.at, trap.owner_id)
-		EventBus.notice.emit(trap.owner_id, "Somebody walked into your trap")
+		EventBus.tell(trap.owner_id, "Somebody walked into your trap", EventBus.Weight.SMALL, &"trap")
 		sprung.emit(trap.at, unit)
 		return
 	var before := unit.health.current
@@ -334,7 +334,7 @@ func _spring(trap: Trap, unit: Unit) -> void:
 		_game.debris.burst(trap.at, 9, Debris.WOOD, Vector3(0.8, 0.1, 0.8), Vector3.UP * 0.8, 0.2)
 		_game.debris.dust(trap.at, 1.0)
 		Audio.play_at(&"crash", trap.at, -4.0)
-	EventBus.notice.emit(trap.owner_id, "Somebody walked into your trap")
+	EventBus.tell(trap.owner_id, "Somebody walked into your trap", EventBus.Weight.SMALL, &"trap")
 	sprung.emit(trap.at, unit)
 
 

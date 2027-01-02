@@ -36,8 +36,10 @@ func _ready() -> void:
 	for player_id in founder_count():
 		var keep := plan.starts[player_id]
 		_start_journey(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
+	diplomacy.begin_peace(settings.peace_days())
 	for player_id in settings.bays:
 		_start_harbour(player_id)
+	legacy.bring.call_deferred(settings.heirloom)
 	for i in plan.camps.size():
 		_place_camp(camps[plan.camp_kinds[i]], plan.camps[i] * Vector3(1, 0, 1), int(plan.camps[i].y))
 	for i in plan.digs.size():

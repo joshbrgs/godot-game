@@ -101,7 +101,7 @@ func light(at: Vector3, player_id: int, unit_id := 0, left := FUSE) -> void:
 		Audio.play_at(&"fuse", at, -4.0)
 	for building in _game.placement.buildings_around(at, TOUCHES + 1.0):
 		if _is_target(building, player_id):
-			EventBus.notice.emit(building.owner_id, "A burning powder charge! Put it out")
+			EventBus.tell(building.owner_id, "A burning powder charge! Put it out", EventBus.Weight.GRAVE)
 			break
 
 
@@ -118,7 +118,7 @@ func _physics_process(delta: float) -> void:
 		charge.light.light_energy = randf_range(1.0, 2.5)
 		if _is_put_out(charge):
 			_remove(charge)
-			EventBus.notice.emit(charge.owner_id, "They have put out your charge")
+			EventBus.tell(charge.owner_id, "They have put out your charge", EventBus.Weight.SMALL)
 		elif charge.left <= 0.0:
 			_remove(charge)
 			explode(charge.at, charge.owner_id, charge.unit_id)

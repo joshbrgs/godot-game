@@ -24,15 +24,59 @@ const LOT := 10
 const TREASURE := 160
 ## What wood, ore and food in the price of something are worth in gold.
 const WORTH: Dictionary[String, float] = {"wood": 0.8, "ore": 1.5, "food": 0.8}
+## What a whole load costs at one's own market from above, for each bit of it; how much dearer each of the last loads makes the next;
+## and how many seconds it takes until one of those is forgotten. See [Wholesale].
+const WHOLESALE: Dictionary[Account.Kind, float] = {Account.Kind.WOOD: 1.6, Account.Kind.ORE: 2.8, Account.Kind.FOOD: 1.6}
+const DEARER := 0.2
+const FORGOTTEN := 25.0
 
 
 var _game: Match
 ## By building id: {day, goods, items}.
 var _stock: Dictionary[int, Dictionary] = {}
+## When the market has forgotten all that somebody bought, by player and kind.
+var _busy_until: Dictionary[Vector2i, float] = {}
 
 
 func setup(game: Match) -> void:
 	_game = game
+
+
+func _exit_tree() -> void:
+	Wholesale.forget_all()
+
+
+## What that player's markets can have brought in, and for how much right now.
+func wholesale(player_id: int) -> Array[Wholesale]:
+	var found: Array[Wholesale] = []
+	for kind in WHOLESALE:
+		found.append(Wholesale.of(kind, wholesale_price(player_id, kind)))
+	return found
+
+
+func wholesale_price(player_id: int, kind: Account.Kind) -> int:
+	var recent := ceilf(maxf(_busy_until.get(Vector2i(player_id, kind), 0.0) - _game.time_played, 0.0) / FORGOTTEN)
+	return roundi(WHOLESALE[kind] * Wholesale.LOT * (1.0 + DEARER * recent))
+
+
+func has_market(player_id: int) -> bool:
+	return _game.entities.all_buildings().any(func(b: Building) -> bool:
+		return b.data.id == &"market" and b.owner_id == player_id and b.is_complete())
+
+
+func buy_wholesale(player_id: int, kind: Account.Kind) -> void:
+	if not WHOLESALE.has(kind):
+		return
+	if not has_market(player_id):
+		EventBus.notice.emit(player_id, "That takes a market")
+		return
+	if not _game.economy.try_spend(player_id, Wholesale.of(kind, wholesale_price(player_id, kind)).cost):
+		return
+	_game.economy.account(player_id).add(kind, Wholesale.LOT)
+	var key := Vector2i(player_id, kind)
+	_busy_until[key] = maxf(_busy_until.get(key, 0.0), _game.time_played) + FORGOTTEN
+	if player_id == Match.LOCAL_PLAYER:
+		Audio.play(&"coins")
 
 
 ## The building of whoever one could trade with right there, or null: one's own people, and those one isn't at war with.
@@ -132,8 +176,9 @@ func trade(unit: Unit, building: Building, what: String, buying: bool) -> String
 
 
 func save_state() -> Dictionary:
-	return _stock
+	return {stock = _stock, busy = _busy_until}
 
 
 func load_state(state: Dictionary) -> void:
-	_stock.assign(state)
+	_stock.assign(state.get("stock", state)) # Older saves have nothing but that.
+	_busy_until.assign(state.get("busy", {}))

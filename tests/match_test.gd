@@ -17,6 +17,7 @@ var settled := true
 
 
 func start_match() -> void:
+	MatchSettings.current.peace = MatchSettings.Peace.NONE # Most of them are about what happens after it.
 	game = map.instantiate()
 	add_child(game)
 	controller = game.get_node("PlayerController")

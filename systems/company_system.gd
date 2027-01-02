@@ -127,7 +127,7 @@ func _eat(player_id: int, party: Array[Unit], days: float) -> void:
 		_hungry[player_id] = true
 	if _hungry[player_id] and party.size() > 1 and player_id == Match.LOCAL_PLAYER and _game.time_played >= _remind_at:
 		_remind_at = _game.time_played + REMINDS
-		EventBus.notice.emit(player_id, "Your party has nothing left to eat. Buy food, or go home")
+		EventBus.tell(player_id, "Your party has nothing left to eat. Buy food, or go home", EventBus.Weight.GRAVE)
 
 
 func _take(party: Array[Unit]) -> bool:
@@ -164,11 +164,11 @@ func cheer(unit: Unit, by: float) -> void:
 	if unit.spirits >= was:
 		return
 	if was >= GRUMBLES and unit.spirits < GRUMBLES:
-		EventBus.notice.emit(unit.owner_id, "%s grumble: %s" % [unit.data.display_name, why(unit)])
+		EventBus.tell(unit.owner_id, "%s grumble: %s" % [unit.data.display_name, why(unit)], EventBus.Weight.SMALL, &"grumble")
 	elif was >= MEANS_IT and unit.spirits < MEANS_IT:
-		EventBus.notice.emit(unit.owner_id, "%s will leave you soon: %s" % [unit.data.display_name, why(unit)])
+		EventBus.tell(unit.owner_id, "%s will leave you soon: %s" % [unit.data.display_name, why(unit)])
 	elif unit.spirits <= 0.0 and not unit.health.is_dead():
-		EventBus.notice.emit(unit.owner_id, "%s have had enough, and leave you" % unit.data.display_name)
+		EventBus.tell(unit.owner_id, "%s have had enough, and leave you" % unit.data.display_name)
 		_game.entities.remove(unit.entity_id)
 
 

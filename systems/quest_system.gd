@@ -265,7 +265,7 @@ func _post_rewards(player_id: int, places: Array[Building]) -> void:
 		quest.position = beast.lair
 		quest.gold = Beasts.BOUNTIES[beast.kind]
 		_pin(player_id, quest)
-		EventBus.notice.emit(player_id, "%d gold for the %s, says the board at the %s" % [quest.gold, _game.get_unit_data(quest.what).display_name.to_lower(), closest.title().to_lower()])
+		EventBus.tell(player_id, "%d gold for the %s, says the board at the %s" % [quest.gold, _game.get_unit_data(quest.what).display_name.to_lower(), closest.title().to_lower()], EventBus.Weight.SMALL, &"quest")
 		changed.emit()
 
 
@@ -369,7 +369,7 @@ func _look_after(player_id: int, quest: Quest) -> void:
 		_finish(player_id, quest)
 		return
 	_taken[player_id].erase(quest)
-	EventBus.notice.emit(player_id, "Somebody was faster: %s" % title_of(quest))
+	EventBus.tell(player_id, "Somebody was faster: %s" % title_of(quest), EventBus.Weight.SMALL, &"quest")
 	changed.emit()
 
 
@@ -388,11 +388,12 @@ func _on_harmed(attacker: Unit, target: Health, felled: int) -> void:
 func _finish(player_id: int, quest: Quest) -> void:
 	_taken[player_id].erase(quest)
 	_finished += 1
+	_game.legacy.count(player_id, &"quests")
 	ended.emit(player_id, quest, true)
 	_game.economy.account(player_id).add(Account.Kind.GOLD, quest.gold)
 	_game.characters.earn(player_id, LESSON)
 	_game.renown.add(player_id, RenownSystem.Deed.QUEST)
-	EventBus.notice.emit(player_id, "Done: %s. %d gold" % [title_of(quest), quest.gold])
+	EventBus.tell(player_id, "Done: %s. %d gold" % [title_of(quest), quest.gold])
 	if player_id == Match.LOCAL_PLAYER:
 		Audio.play(&"coins")
 	changed.emit()

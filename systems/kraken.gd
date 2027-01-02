@@ -118,7 +118,7 @@ func seize(boat: Unit) -> void:
 	grip.body.add_child(grip.head)
 	grip.body.visible = _game.fog.can_see(boat.owner_id, grip.at) and boat.owner_id == Match.LOCAL_PLAYER or _game.fog.can_see(Match.LOCAL_PLAYER, grip.at)
 	grips.append(grip)
-	EventBus.notice.emit(boat.owner_id, "The kraken has the %s" % boat.data.display_name)
+	EventBus.tell(boat.owner_id, "The kraken has the %s" % boat.data.display_name, EventBus.Weight.GRAVE)
 	if grip.body.visible:
 		Audio.play_at(&"growl", grip.at, 8.0)
 		Audio.play_at(&"water", grip.at, 4.0)

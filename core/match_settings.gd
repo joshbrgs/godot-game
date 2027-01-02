@@ -14,6 +14,9 @@ const SIZES: Dictionary[String, int] = {
 ## Per player, by map size.
 const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 1024: 200, 1536: 240, 2048: 240, 3072: 280}
 const MAX_OPPONENTS := 5
+## How long nobody makes war on anybody while the land is settled, in days by map size; see [method DiplomacySystem.begin_peace].
+enum Peace { NONE, SHORT, LONG }
+const PEACE_DAYS: Dictionary[int, int] = {256: 1, 512: 2, 768: 3, 1024: 4, 1536: 5, 2048: 6, 3072: 7}
 ## Files in data/factions, in the order of the menu.
 const FACTIONS: Array[StringName] = [
 	&"empire", &"vikingr", &"elves", &"dwarves",
@@ -46,12 +49,15 @@ var bogs := true
 var bays: PackedInt32Array = []
 var nights := NightRaids.Danger.NORMAL
 var curses := CurseSystem.Spread.RARE
+var peace := Peace.SHORT
+## What the player's house sends along; see [House].
+var heirloom := &""
 ## The player's own.
 var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, gloom = gloom, bogs = bogs, bays = bays, curses = curses}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, gloom = gloom, bogs = bogs, bays = bays, curses = curses, peace = peace, heirloom = heirloom}
 
 
 func load_state(state: Dictionary) -> void:
@@ -67,7 +73,13 @@ func load_state(state: Dictionary) -> void:
 	bogs = state.get("bogs", false)
 	bays = state.get("bays", PackedInt32Array())
 	curses = state.get("curses", CurseSystem.Spread.RARE)
+	peace = state.get("peace", Peace.NONE)
+	heirloom = state.get("heirloom", &"")
 	faction = state.get("faction", FACTIONS[0])
+
+
+func peace_days() -> int:
+	return PEACE_DAYS.get(size, 2) * peace
 
 
 ## Draws who everyone is, for a new match, and gives a bay to those who live by the water.

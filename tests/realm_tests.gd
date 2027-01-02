@@ -125,6 +125,7 @@ func _start_realm(size: int, opponents: int, map_seed: int, faction := MatchSett
 	settings.size = size
 	settings.opponents = opponents
 	settings.map_seed = map_seed
+	settings.peace = MatchSettings.Peace.NONE
 	MatchSettings.current = settings
 	game = preload("res://maps/realm.tscn").instantiate()
 	add_child(game)

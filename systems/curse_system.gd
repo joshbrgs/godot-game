@@ -57,7 +57,7 @@ func infect(unit: Unit, kind: Curse.Kind) -> void:
 	if kind == Curse.Kind.NONE or not can_catch(unit):
 		return
 	unit.set_curse(Curse.of(kind))
-	EventBus.notice.emit(unit.owner_id, "A squad (%s) was bitten and has a fever. They turn within a day, unless a mender or a library helps" % unit.data.display_name)
+	EventBus.tell(unit.owner_id, "A squad (%s) was bitten and has a fever. They turn within a day, unless a mender or a library helps" % unit.data.display_name)
 
 
 ## At once, without a fever.
@@ -67,7 +67,7 @@ func turn(unit: Unit, kind: Curse.Kind) -> void:
 	curse.treatment = 0.0
 	unit.set_curse(curse)
 	unit.set_weariness(0.0)
-	EventBus.notice.emit(unit.owner_id, "A squad (%s) has turned into %s. Cure them or embrace it: see the army" % [unit.data.display_name, Curse.NAMES[curse.kind].to_lower()])
+	EventBus.tell(unit.owner_id, "A squad (%s) has turned into %s. Cure them or embrace it: see the army" % [unit.data.display_name, Curse.NAMES[curse.kind].to_lower()])
 	if unit.owner_id == Match.LOCAL_PLAYER:
 		Audio.play(&"growl", -4.0)
 	_look_after(unit)
@@ -121,7 +121,7 @@ func choose(unit: Unit, choice: Curse.Choice) -> void:
 func cure(unit: Unit) -> void:
 	unit.set_curse(null)
 	unit.set_weariness(0.5)
-	EventBus.notice.emit(unit.owner_id, "A squad (%s) is cured of its curse" % unit.data.display_name)
+	EventBus.tell(unit.owner_id, "A squad (%s) is cured of its curse" % unit.data.display_name)
 
 
 ## Whether werewolves have no say in what they are right now.
@@ -161,7 +161,7 @@ func _look_after(unit: Unit) -> void:
 	var night := _game.day_night.is_night()
 	if is_forced(unit) and not curse.changed:
 		unit.set_changed(true)
-		EventBus.notice.emit(unit.owner_id, "A squad (%s) can't hold the beast back" % unit.data.display_name)
+		EventBus.tell(unit.owner_id, "A squad (%s) can't hold the beast back" % unit.data.display_name)
 	elif curse.changed and not night and (unit.weariness >= SPENT or _is_dawn()):
 		unit.set_changed(false)
 
@@ -179,7 +179,7 @@ func _drink(unit: Unit) -> void:
 			building.residents = maxf(building.residents - 1.0, 0.0)
 			building.last_hurt = _game.time_played
 			_game.economy.refresh_income()
-			EventBus.notice.emit(unit.owner_id, "A squad (%s) was thirsty. A villager is missing" % unit.data.display_name)
+			EventBus.tell(unit.owner_id, "A squad (%s) was thirsty. A villager is missing" % unit.data.display_name)
 			return
 	var victim := _neighbour(unit)
 	if victim:
@@ -248,7 +248,7 @@ func _embraced(player_id: int) -> bool:
 func _on_nightfall() -> void:
 	if spread != Spread.NEVER and _game.day_night.is_full_moon():
 		for player_id in _game.player_count:
-			EventBus.notice.emit(player_id, "The moon is full tonight")
+			EventBus.tell(player_id, "The moon is full tonight", EventBus.Weight.SMALL)
 	for player_id in _game.player_count:
 		if _embraced(player_id):
 			_game.court.stir(player_id, -HONOUR, "Cursed soldiers in your ranks", CourtSystem.Nature.HONOURABLE, true)

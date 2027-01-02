@@ -18,6 +18,8 @@ const PATIENCE := 20.0
 const RELIEF := 10.0
 
 var gold := 0.0
+## How often something was paid for. Only counts from the last loading on.
+var spent := 0
 var wood := 0.0
 var ore := 0.0
 var food := 0.0
@@ -39,11 +41,16 @@ func can_afford(cost: Cost) -> bool:
 			gold >= cost.gold and wood >= cost.wood and ore >= cost.ore and food >= cost.food)
 
 
+func amount(kind: Kind) -> float:
+	return [gold, wood, ore, food][kind]
+
+
 ## Takes the cost if there is enough, otherwise takes nothing and returns false.
 func spend(cost: Cost) -> bool:
 	if not can_afford(cost):
 		return false
 	refund(cost, -1.0)
+	spent += 1
 	return true
 
 
