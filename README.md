@@ -1222,7 +1222,7 @@ orders it, and `WallPlan` is the button.
 ### Long sieges
 Keeps don't fall in an afternoon. Each has **stores**, and as long as they last those inside mend what is broken: a keep never has less of its health left than of its stores.
 At least four enemy squads within 58 m, and no fewer than the defenders out there, make a **siege** once they have stayed for 25 seconds. That empties the stores: after 10 hours on a small map, a day on a medium one, up to
-two on the largest. Every building with an income that burns near a besieged keep costs it 4% more. What comes out of the woods at night besieges nobody.
+two on the largest. Every building with an income that burns near a besieged keep costs it 4% more. What comes out of the woods at night besieges nobody, nor does a computer's army that only passes by.
 
 - Once the enemies are gone, the stores **fill up again**, half as fast. Break a siege from outside, or from within.
 - Both sides are told when a siege begins, when it is lifted and when the stores are empty. The card of the keep says how long they last.

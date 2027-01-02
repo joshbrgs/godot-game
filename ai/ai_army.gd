@@ -631,6 +631,14 @@ func _next_leg(center: Vector3, goal: Vector3) -> Vector3:
 	return goal
 
 
+## Whether it is out for that keep or something next to it, and not only on its way past.
+func is_after(keep: Building) -> bool:
+	if _force.is_empty() or not _ai.may_besiege_keeps_of(keep.owner_id):
+		return false
+	var target := _ai.game.fog.recall_building(_ai.player_id, _target_id)
+	return target != null and target.distance_to(keep.global_position) <= Sieges.AROUND
+
+
 ## Keeps of enemies that it knows of, but may not besiege yet.
 func _off_limits() -> Array[BuildingSighting]:
 	return _ai.intel.buildings().filter(func(b: BuildingSighting) -> bool:

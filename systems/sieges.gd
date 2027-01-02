@@ -89,10 +89,15 @@ func taken(keep: Building, by: int) -> void:
 		_hold(keep)
 
 
-## Squads of enemies around it that could fight. What comes out of the woods at night lays siege to nobody.
+## Squads of enemies around it that could fight. What comes out of the woods at night lays siege to nobody, nor do armies of computer
+## players that only pass by or make camp on their way.
 func besiegers(keep: Building) -> Array[Unit]:
+	var passing: Array[int] = []
+	for ai in _game.ai_players():
+		if not ai.army.is_after(keep):
+			passing.append(ai.player_id)
 	return _game.combat.units_near(keep.global_position, AROUND).filter(func(u: Unit) -> bool:
-		return u.data.attack != null and not u.data.is_boat and u.owner_id != _game.neutral and _game.diplomacy.are_enemies(u.owner_id, keep.owner_id))
+		return u.data.attack != null and not u.data.is_boat and u.owner_id != _game.neutral and u.owner_id not in passing and _game.diplomacy.are_enemies(u.owner_id, keep.owner_id))
 
 
 ## For the screen.
