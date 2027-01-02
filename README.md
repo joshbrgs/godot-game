@@ -1227,7 +1227,8 @@ two on the largest. Every building with an income that burns near a besieged kee
 - Once the enemies are gone, the stores **fill up again**, half as fast. Break a siege from outside, or from within.
 - Both sides are told when a siege begins, when it is lifted and when the stores are empty. The card of the keep says how long they last.
 - Whoever takes a keep finds stores for a third of that time, so it can be won back sooner.
-- **Computer players besiege nobody** before day 2 on a small map, 6 on a medium one and up to 14 on the largest, and rest for days after they have taken a keep. Until then they only raid what stands well away from any keep. They camp outside
+- **Computer players besiege nobody** before day 2 on a small map, 6 on a medium one and up to 14 on the largest, and rest for days after they have taken a keep. Until then they only raid what stands well away from any keep.
+  They leave a kingdom's **only keep** alone for two and a half times as long: until day 5, 15 and 35. They camp outside
   and storm it once the stores are empty. Hard ones come sooner and easy ones later.
 - Villages and what stands outside hold no stores, and fall as before. The valley of the quick match has none of this.
 

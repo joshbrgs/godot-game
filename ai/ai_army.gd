@@ -347,7 +347,7 @@ func _is_ready_to_attack(reserve: Array[Unit]) -> bool:
 	var economy := _ai.game.economy
 	if _ai.game.water.is_split() and not _ai.navy.can_cross():
 		return false
-	if not _ai.may_besiege() and reserve and _pick_target(_center(reserve), AiPlayer.strength(reserve)) == null:
+	if reserve and (not _ai.may_besiege() or _off_limits()) and _pick_target(_center(reserve), AiPlayer.strength(reserve)) == null:
 		return false # Nothing out there to raid.
 	var population := economy.population(_ai.player_id)
 	var wanted := _ai.first_attack_strength + _waves * _ai.attack_growth
@@ -429,7 +429,7 @@ func _advance(force: Array[Unit]) -> void:
 	if _raid_until > 0.0 and (target == null or _ai.time > _raid_until):
 		_disband() # It is ours, or somebody else's.
 		return
-	if target and not _ai.intel.is_hostile(target.owner_id):
+	if target and (not _ai.intel.is_hostile(target.owner_id) or (_raid_until == 0.0 and target.data.is_base and not _ai.may_besiege_keeps_of(target.owner_id))):
 		target = null
 	if _raid_until == 0.0 and not _is_at_war():
 		_disband() # Peace, for now.
@@ -438,7 +438,7 @@ func _advance(force: Array[Unit]) -> void:
 		return
 	if target == null:
 		target = _pick_target(center, ours)
-		if target == null and not _ai.may_besiege():
+		if target == null and (not _ai.may_besiege() or _off_limits()):
 			_disband()
 			_send(force, _rally_point(), false)
 			return
@@ -631,15 +631,19 @@ func _next_leg(center: Vector3, goal: Vector3) -> Vector3:
 	return goal
 
 
+## Keeps of enemies that it knows of, but may not besiege yet.
+func _off_limits() -> Array[BuildingSighting]:
+	return _ai.intel.buildings().filter(func(b: BuildingSighting) -> bool:
+		return b.data.is_base and _ai.intel.is_hostile(b.owner_id) and not _ai.may_besiege_keeps_of(b.owner_id))
+
+
 ## Exposed income first; the keep once we clearly have the upper hand.
 func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 	# After the walls there is still the lord to beat.
 	var dominant := ours > _ai.intel.strength() * 1.3 + LordSystem.WORTH
 	var best: BuildingSighting = null
 	var best_score := -INF
-	var keeps: Array[BuildingSighting] = []
-	if not _ai.may_besiege():
-		keeps = _ai.intel.buildings().filter(func(b: BuildingSighting) -> bool: return b.data.is_base and _ai.intel.is_hostile(b.owner_id))
+	var keeps := _off_limits()
 	var outskirts := FAR_OUT if _ai.game.sieges.lasts > 0.0 else OUTSKIRTS
 	for building in _ai.intel.buildings():
 		if keeps.any(func(keep: BuildingSighting) -> bool: return keep.distance_to(building.position) < outskirts):

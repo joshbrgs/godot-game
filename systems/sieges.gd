@@ -24,6 +24,8 @@ const DAYS: Dictionary[int, float] = {256: 0.4, 512: 1.0, 768: 1.25, 1024: 1.5, 
 ## Computer players besiege nobody before that day, and rest for so many days once they have taken a keep.
 const FIRST: Dictionary[int, float] = {256: 2.0, 512: 6.0, 768: 7.0, 1024: 8.0, 1536: 10.0, 2048: 12.0, 3072: 14.0}
 const REST: Dictionary[int, float] = {256: 0.75, 512: 3.0, 768: 3.0, 1024: 3.5, 1536: 4.0, 2048: 4.0, 3072: 4.0}
+## They leave the only keep of a kingdom alone for that many times as long as the first day: a whole kingdom doesn't fall that soon.
+const LAST := 2.5
 
 ## Days that full stores last. 0 if keeps fall as soon as they are beaten down.
 var lasts := 0.0
@@ -70,6 +72,13 @@ func days_left(keep: Building) -> float:
 func is_time(player_id: int, eager := 1.0) -> bool:
 	var day := _game.time_played / DayNight.DAY_LENGTH
 	return day >= first_day * eager and day - _taken.get(player_id, -INF) / DayNight.DAY_LENGTH >= rest_days * eager
+
+
+## Whether computer players still leave this kingdom its only keep.
+func is_spared(owner_id: int, eager := 1.0) -> bool:
+	if _game.time_played / DayNight.DAY_LENGTH >= first_day * LAST * eager:
+		return false
+	return _game.entities.houses_of(owner_id).filter(func(b: Building) -> bool: return b.data.is_base and b.is_complete()).size() <= 1
 
 
 ## Somebody took it: call with what it is now.

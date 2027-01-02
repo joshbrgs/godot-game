@@ -26,6 +26,8 @@ const ABILITY_INTERVAL := 15
 const RICH := 5.0
 ## And the gold that is for everything else, above all at the start.
 const RESERVE := 700.0
+## How long they wait before they besiege anybody, by difficulty.
+const EAGER: Array[float] = [1.5, 1.0, 0.7]
 
 var game: Match
 var intel: AiIntel
@@ -195,7 +197,12 @@ func attack_time() -> float:
 
 ## Whether it is time to go after keeps.
 func may_besiege() -> bool:
-	return time >= attack_time() * patience and game.sieges.is_time(player_id, [1.5, 1.0, 0.7][difficulty])
+	return time >= attack_time() * patience and game.sieges.is_time(player_id, EAGER[difficulty])
+
+
+## The same for the keeps of one kingdom: its only one has to wait much longer.
+func may_besiege_keeps_of(owner_id: int) -> bool:
+	return may_besiege() and not game.sieges.is_spared(owner_id, EAGER[difficulty])
 
 
 ## What it remembers and plans. The rest it can see for itself.

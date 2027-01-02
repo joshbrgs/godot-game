@@ -124,6 +124,19 @@ func test_stores_fill_up_again() -> void:
 	_check(game.sieges.is_time(1) and not game.sieges.is_time(1, 5.0), "computers wait for their day")
 
 
+func test_an_only_keep_is_spared() -> void:
+	await _clear()
+	game.sieges.begin(512)
+	_keep()
+	game.time_played = 8.0 * DayNight.DAY_LENGTH
+	_check(game.sieges.is_time(1) and game.sieges.is_spared(0), "the only one, on day 8")
+	game.time_played = 15.5 * DayNight.DAY_LENGTH
+	_check(not game.sieges.is_spared(0) and game.sieges.is_spared(0, 1.5), "not for ever, if they aren't easy")
+	game.time_played = 8.0 * DayNight.DAY_LENGTH
+	_keep(0, Vector3(70, 0, 0))
+	_check(not game.sieges.is_spared(0), "nor one of two")
+
+
 func test_walls_come_with_the_keep() -> void:
 	await _clear()
 	var keep := _keep()
