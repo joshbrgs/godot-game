@@ -265,7 +265,8 @@ func _hold(keep: Building, unit: Unit) -> void:
 
 func _fall(keep: Building, victor: int) -> void:
 	var title := keep.title()
-	var lord: String = keep.garrison.lord.name
+	var who := keep.garrison.lord
+	var lord: String = who.name
 	var loser := keep.owner_id
 	keep.garrison.lord = {}
 	keep.set_breached(false)
@@ -280,11 +281,13 @@ func _fall(keep: Building, victor: int) -> void:
 	if _around(keep).any(func(u: Unit) -> bool: return u.owner_id == victor and u.led() != null):
 		_game.characters.earn(victor, CharacterSystem.KEEP_TAKEN)
 	var at := keep.cells.position
+	var where := keep.footprint.get_center()
 	var chest := _game.spoils.seize(keep, victor)
 	_game.entities.change_owner(keep, victor)
 	for other in _game.entities.all_buildings():
 		if other.data.is_base and other.cells.position == at:
 			_game.spoils.put_chest(other, chest)
+	_game.prison.seize_lord(who, loser, victor, Vector3(where.x, 0, where.y))
 
 
 func _on_unit_lost(unit: Unit) -> void:

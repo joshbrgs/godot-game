@@ -401,7 +401,7 @@ func _put(unit: Unit, wagon: Unit, place: Place, haul: Dictionary, arrows := 0) 
 func seize(keep: Building, victor: int) -> Dictionary:
 	var loser := keep.owner_id
 	var others := _game.entities.all_buildings().filter(func(b: Building) -> bool: return b.data.is_base and b.owner_id == loser and b != keep).size()
-	var share := minf(TREASURY / (others + 1) * _looting(victor), 1.0)
+	var share := minf(TREASURY / (others + 1) * looting(victor), 1.0)
 	var from := _game.economy.account(loser)
 	var to := _game.economy.account(victor)
 	var taken := {}
@@ -415,6 +415,7 @@ func seize(keep: Building, victor: int) -> Dictionary:
 	for i in ceili(float(store.size()) / (others + 1)):
 		gear.append(store.pop_at(randi() % store.size()))
 	_game.cargo.armoury(victor).append_array(gear)
+	_game.trophies.hand_over(loser, victor, 1.0 / (others + 1))
 	taken.weapons = gear
 	var text := CargoSystem.describe(taken)
 	if text:
@@ -422,7 +423,7 @@ func seize(keep: Building, victor: int) -> Dictionary:
 		EventBus.notice.emit(loser, "They have your stores there: %s" % text)
 	var random := RandomNumberGenerator.new()
 	random.randomize()
-	var chest := KEEP_CHEST.roll(random, _looting(victor) * keep.upgrader.tier, _game.digs.taken())
+	var chest := KEEP_CHEST.roll(random, looting(victor) * keep.upgrader.tier, _game.digs.taken())
 	chest.gold = chest.get("gold", 0.0)
 	chest.weapons = chest.get("weapons", [])
 	return chest
@@ -548,6 +549,11 @@ func keep_body(body: Spoils, kept: bool) -> void:
 		_kept.erase(body)
 
 
+## Whether that is one of rank who waits for a wagon.
+func is_kept(body: Spoils) -> bool:
+	return _kept.has(body)
+
+
 ## How somebody is called who lies there; the mesh is one of art/models/fallen, or what they look like alive.
 static func portrait(unit: Unit, yaw: float) -> Dictionary:
 	return {id = unit.data.id, name = unit.data.display_name, owner = unit.owner_id, yaw = yaw, size = unit.data.soldier_scale}
@@ -641,7 +647,7 @@ func _on_building_lost(building: Building) -> void:
 
 
 ## How much more there is to find for that player than for others. One, if nothing.
-func _looting(player_id: int) -> float:
+func looting(player_id: int) -> float:
 	var faction := _game.faction_of(player_id)
 	return 1.0 + faction.looting if faction else 1.0
 
@@ -649,7 +655,7 @@ func _looting(player_id: int) -> float:
 ## The same for whoever struck the last blow.
 func _looting_of(attacker_id: int) -> float:
 	var attacker := _game.entities.get_unit(attacker_id)
-	return _looting(attacker.owner_id) if attacker else 1.0
+	return looting(attacker.owner_id) if attacker else 1.0
 
 
 func _worth(building: Building, share: float) -> Dictionary:

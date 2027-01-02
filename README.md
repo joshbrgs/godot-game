@@ -853,6 +853,44 @@ Every set is a `GearData` in `data/gear`, listed in `CargoSystem.GEAR`. `BuyGear
   or arms, ghosts some grave goods, and a barrow king old armour.
 - The computer's squads take what they find as well, and its wagons fetch what is worth the trip.
 
+### Prisoners
+
+Some of those who lie on the field are only wounded: about a quarter of the enemy's people (never beasts, the dead or vampires). Whoever wins the
+battle and has a keep takes them prisoner, and the report after the battle says so. A lord whose keep falls is taken alive more often than not.
+
+A keep has room for 8 soldiers, and 6 more with each tier; lords don't count. They eat what your people eat. Without room they get away. They are on the
+**Spoils** page of the book, next to Court, with four things to do:
+
+| | |
+| --- | --- |
+| **Ask for a ransom** | Their ruler pays within a while, or refuses. Then they go home as a squad. Bandits have friends who pay half as much at once |
+| **Win them over** | After half a day to think (a lord needs a whole one) they join your army for gold. A lord brings his rank and his own squad, and can rule a keep again. Honourable lords won't while their ruler lives |
+| **Let them go** | Mercy: honourable lords like it, and their ruler thinks better of you |
+| **Have them killed** | Cruelty: you are feared for it, honourable lords hate it, and their ruler holds it against you |
+
+Others hold your people too, and ask you for gold; the same page shows it. Computer players pay when they can afford it, and decide about theirs by what
+they need and how cruel they are.
+
+### Trophies
+
+What is left of great monsters hangs in your great hall, and so does the banner of every kingdom that lost a keep to you. Each kind lifts the mood
+where your lords settle by 2, up to 14. Whoever takes one of your keeps takes its share of them down.
+
+### Sacking a village
+
+Soldiers who stand at an enemy's village hall, with no defenders within 20 m and nobody in the hall, can sack it: the button with the burning house, J, or the
+prompt in person. It takes 12 seconds, and stops if somebody comes to help. There is gold, food and wood for everybody who lived there, a part of
+what its ruler has in store, and now and then arms. The villagers flee and the houses burn, but they stand, and people come back in time. There is nothing
+more to take for a day and a half.
+
+You will be feared for it, honourable lords frown, and the ruler you robbed remembers it when you ask for a truce. Computer players sack when they are cruel,
+poor, or have something to pay back.
+
+`PrisonSystem`, `TrophySystem` and `PlunderSystem` do the three, through `CaptivesCommand` and `SackCommand`. What one ruler holds against another is in
+`DiplomacySystem.wrong` and `grudge`, and fades. The trophies are made by `art/blender/storybook_trophies.py`.
+
+### How spoils work
+
 `SpoilsSystem` decides what there is and who takes it, `Spoils` is one heap, and `LootCommand` picks it up in person.
 
 What turns up where is in **loot tables** in `data/loot`, made in the inspector rather than in code: a `LootTable` has what is always
@@ -1033,8 +1071,8 @@ The AI does all of this too. `BurialSystem` keeps the dead, the graves and the e
 
 Every ruler has a name, from *Merciful* to *Feared* (`RenownSystem`). It is at the bottom of the Court screen, and next to each kingdom you know.
 
-- **Cruel**: raising effigies, breaking a truce, sacking a keep, burning homes, and eating the dead.
-- **Merciful**: burying your own, and agreeing to a truce. Either fades with time.
+- **Cruel**: raising effigies, breaking a truce, sacking a keep or a village, killing prisoners, burning homes, and eating the dead.
+- **Merciful**: burying your own, agreeing to a truce, and letting prisoners go. Either fades with time.
 - **Orcs and Goblins respect the cruel.** They agree to a truce with them more easily, and with the merciful less so. Everybody else sees it the other way round.
 - **Effigies don't shake** Orcs, Goblins or vampires. Near one that their own side raised, they take heart instead.
 - Their **lords** are pleased by effigies and sacked keeps, and don't care about burials or broken words. Lords of honour elsewhere still mind.
@@ -1382,13 +1420,15 @@ part keeps the measures of the one it replaced, so walls are manned, climbed and
 **The villages** belong together in the same way: crooked timbered houses and their rows, hall, tavern, market, mill, smithy, barracks, archery range, stable,
 lodge, lumber yard, mine, shrine, watchtower and boathouse, and the well, lamps, fences, gardens, signposts, barrels and crates between them all come from
 `art/blender/storybook_village.py`, out of the same few pieces (`storey`, `gable`, `door`, `pane`, `chimney`), and are baked the same way. Roads that are built are cobbles:
-`terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The elves and the Vikingr have buildings of their own in this look; the other peoples keep their older ones for now.
+`terrain.gdshader` lays them stone by stone, lets the road wind a little, and leaves whole stones out at its edges. The elves, the Vikingr and the dwarves have buildings of their own in this look (`storybook_elves.py`, `storybook_vikingr.py`, `storybook_dwarves.py`): the
+dwarves' stand with their backs in the mountain, under slate and bronze, and stone guardians watch the gate of the keep.
+
+**What stands outside of towns** comes from `art/blender/storybook_wilds.py`: camps, digs, old mines, shrines, standing stones, barrows and ruins, the doors in the feet of
+walls, every trap and keg, bridges, the Siege Works, and the wheat. **The boats** come from `art/blender/storybook_boats.py`; their oars row like the legs of a ModelKit model.
 
 Some other models are made in Blender as well, at full size: the siege engines, the caravan, the cauldron of boiling oil, and the wall's ballista and mangonel, from
-`art/blender/siege.py`; the Siege Works, from `siege_works.py`; the traps (the pit, the line and the hanging log), from `traps.py`; an outlaw's camp, from
-`outbuildings.py`; the other peoples' houses and keeps, from `peoples.py`, and their own country buildings (of turf, leaves, crag, hides or clay, with
-their marks on roofs, walls and the ground), from `peoples_outbuildings.py`; the pieces of delves, from `dungeons.py`; and the boats, from `boats.py`, whose oars
-row like the legs of a ModelKit model. `house.py`, `town_buildings.py` and `props.py` also hold the doors, windows and roofs that these borrow. See
+`art/blender/siege.py`; an outlaw's camp, from `outbuildings.py`; and the pieces of delves, from `dungeons.py`. `peoples.py` and `peoples_outbuildings.py` made the
+other peoples' buildings before they had any in the storybook look; only the orcs' and goblins' still come from there. `house.py`, `town_buildings.py` and `props.py` also hold the doors, windows and roofs that these borrow. See
 `tools/blender_mcp/README.md`.
 
 Buildings have pictures of planks, stone, thatch, shingles and plaster over their colours. Which one goes by the colour:
@@ -1549,6 +1589,7 @@ Add `-- test_name` to run just some of them.
 - [x] Vampirism and lycanthropy
 - [x] Loot from battles, buildings and keeps
 - [x] Loot tables, and weapons with a name made of parts
+- [x] Prisoners, trophies in the hall, and villages that can be sacked
 - [x] Fights in person that you can read and feel, and a play log
 - [x] Workers assigned to mines and mills, a smithy, an archery range, longhouses, wide gates
 - [x] Moving earth, and moving buildings

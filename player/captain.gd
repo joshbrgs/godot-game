@@ -782,6 +782,9 @@ func at_hand() -> Array:
 	var spot := _game.outlaw.at_hand(own_unit, pitch)
 	if spot:
 		return [spot[0], _be_an_outlaw.bind(spot[1])]
+	var village := _game.plunder.target_near(own_unit.owner_id, _place)
+	if village:
+		return ["sack the village", func() -> void: _game.commands.submit(SackCommand.new(Match.LOCAL_PLAYER, village.entity_id))]
 	var nearest: Unit = null
 	for other in _game.combat.units_near(_place, ManCommand.REACH + 1.5):
 		if ManCommand.can_push(own_unit, other) and (nearest == null

@@ -53,7 +53,11 @@ func _ready() -> void:
 	map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(map)
 	move_child(map, %QuestPanel.get_index())
-	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel, %QuestPanel, map]
+	var spoils := SpoilsPage.new()
+	spoils.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(spoils)
+	move_child(spoils, %QuestPanel.get_index())
+	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel, spoils, %QuestPanel, map]
 	for page in pages:
 		page.bind_to(pages)
 		game.ready.connect(page.setup.bind(game, controller))

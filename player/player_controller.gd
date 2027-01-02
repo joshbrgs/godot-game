@@ -433,7 +433,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"night_watch") or (held and event.is_action_pressed(&"select_screen") and event is InputEventJoypadButton):
 		keep_watch()
 	elif event.is_action_pressed(&"raise_ladder") or (held and event.is_action_pressed(&"select_army")):
-		if ladder_wall() and not can_blast():
+		if village_to_sack():
+			sack()
+		elif ladder_wall() and not can_blast():
 			raise_ladder()
 		else:
 			lay_trap()
@@ -1094,6 +1096,23 @@ func ladder_wall() -> Building:
 		var wall := RaiseLadderCommand.wall_near(game, Match.LOCAL_PLAYER, (able[0] as Unit).global_position, LADDER_RANGE)
 		_wall_id = wall.entity_id if wall else 0
 	return game.entities.get_building(_wall_id)
+
+
+## The village that the selected squads stand in and could sack, or null.
+func village_to_sack() -> Building:
+	for id in selection.unit_ids():
+		var unit := game.entities.get_unit(id)
+		if unit and unit.data.attack and not unit.data.is_boat:
+			var village := game.plunder.target_near(Match.LOCAL_PLAYER, unit.global_position)
+			if village:
+				return village
+	return null
+
+
+func sack() -> void:
+	var village := village_to_sack()
+	if village:
+		game.commands.submit(SackCommand.new(Match.LOCAL_PLAYER, village.entity_id))
 
 
 func raise_ladder() -> void:

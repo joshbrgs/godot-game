@@ -25,6 +25,9 @@ const RAID_ODDS := 1.6
 const MIN_RAID := 240.0
 const RAID_TIMEOUT := 180.0
 
+## Gold below which it sacks villages, and how big a grudge makes it do so; see [PlunderSystem].
+const POOR := 250.0
+const VENGEFUL := 0.5
 ## Archers to put into each village hall and further keep, while more than this many units are free.
 const GUARDS := 2
 const MIN_RESERVE := 10
@@ -422,6 +425,8 @@ func _advance(force: Array[Unit]) -> void:
 	if _raid_until == 0.0 and not _is_at_war():
 		_disband() # Peace, for now.
 		return
+	if theirs <= 0.0 and _sack(force, center):
+		return
 	if target == null:
 		target = _pick_target(center, ours)
 	# Without anything to attack, go and look for it.
@@ -442,6 +447,26 @@ func _advance(force: Array[Unit]) -> void:
 		_send(force, before_wall)
 		return
 	_send(force, _next_leg(center, goal))
+
+
+## Plunders the village they stand in. Returns whether they are at it.
+func _sack(force: Array[Unit], center: Vector3) -> bool:
+	var plunder := _ai.game.plunder
+	for building in _ai.game.placement.buildings_around(center, PlunderSystem.REACH):
+		if plunder.sacker_of(building) == _ai.player_id:
+			_send(force, building.approach_point(center, 3.0), false)
+			return true
+	var village := plunder.target_near(_ai.player_id, center)
+	if village == null or not _wants_plunder(village.owner_id):
+		return false
+	_ai.submit(SackCommand.new(_ai.player_id, village.entity_id))
+	_send(force, village.approach_point(center, 3.0), false)
+	return true
+
+
+## Cruel peoples always do. Others only if they are poor, or have something to pay back.
+func _wants_plunder(owner_id: int) -> bool:
+	return _ai.game.renown.is_cruel(_ai.player_id) or _ai.account().gold < POOR or _ai.game.diplomacy.grudge(_ai.player_id, owner_id) >= VENGEFUL
 
 
 ## Siege towers and ladders against the wall nearest to [param from], if there is no other way to [param goal]. Returns where to wait in
@@ -595,6 +620,8 @@ func _pick_target(from: Vector3, ours: float) -> BuildingSighting:
 			score = 80.0 if dominant else 20.0
 		elif building.data.income > 0.0:
 			score = 30.0
+		elif _wants_plunder(building.owner_id) and PlunderSystem.is_village(building.data) and not _ai.game.plunder.is_bare(building.entity_id):
+			score = 45.0
 		score -= building.distance_to(from) / 5.0
 		score -= _ai.intel.strength_near(building.position, SKIRMISH_RADIUS) / 40.0
 		if score > best_score:

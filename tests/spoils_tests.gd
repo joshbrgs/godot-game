@@ -75,6 +75,7 @@ func test_named_weapons_lie_there() -> void:
 
 func test_whoever_holds_the_field_gets_it() -> void:
 	await _clear()
+	game.prison.alive = 0.0 # Nobody is only wounded.
 	game._place_finished(&"keep", 0, Vector3(-60, 0, -60))
 	var ours := _unit(&"soldier", 0, Vector3.ZERO)
 	var theirs := _unit(&"archer", 1, Vector3(6, 0, 0))

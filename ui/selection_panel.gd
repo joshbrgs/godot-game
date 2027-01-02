@@ -37,6 +37,7 @@ var _watch: Button
 var _lead: Button
 var _ladder: Button
 var _trap: Button
+var _sack: Button
 var _ability_buttons: Dictionary[Ability, Button] = {}
 
 @onready var _portrait: TextureRect = %Portrait
@@ -74,6 +75,8 @@ func _ready() -> void:
 	_ride.pressed.connect(func() -> void: controller.ride())
 	_ladder = _add_order(preload("res://art/icons/symbols/ladder.svg"), "Raise a ladder at the nearest enemy wall (30 wood). Everyone can climb it, until defenders push it over (J)")
 	_ladder.pressed.connect(func() -> void: controller.raise_ladder())
+	_sack = _add_order(preload("res://art/icons/symbols/sack.svg"), "Sack this village: it takes %d seconds without anybody to defend it. Gold, food and arms for you, and its people flee. You will be feared for it, and honourable lords won't like it (J)" % PlunderSystem.TAKES)
+	_sack.pressed.connect(func() -> void: controller.sack())
 	_trap = _add_order(preload("res://art/icons/symbols/trap.svg"), "Lay a trap on the road or in the woods here (15 wood). Enemies only see it when they sneak (J)")
 	_trap.pressed.connect(func() -> void: controller.lay_trap())
 	_lead = _add_order(preload("res://art/icons/symbols/lead.svg"), "Lead them in person, in first person (Enter)")
@@ -170,6 +173,7 @@ func _process(_delta: float) -> void:
 	if horsemen:
 		_ride.tooltip_text = _horse_text(horsemen)
 	_ladder.visible = not placing and controller.ladder_wall() != null
+	_sack.visible = not placing and controller.village_to_sack() != null
 	_trap.visible = not placing and controller.can_lay_trap()
 	if _trap.visible and game.powder.knows(Match.LOCAL_PLAYER):
 		_trap.tooltip_text = (POWDER_CHARGE % [TrapSystem.KEG_WOOD, TrapSystem.CHARGE_ORE] if controller.can_blast()

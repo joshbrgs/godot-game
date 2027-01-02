@@ -152,12 +152,13 @@ func income_at(data: BuildingData, area: Rect2, owner_id: int, own_id := 0) -> f
 
 ## Call when a building is finished or gone, or people moved.
 func refresh_income() -> void:
-	for each in _accounts:
+	for player_id in _accounts.size():
+		var each := _accounts[player_id]
 		# Nobody pays anything to an outlaw.
 		each.gold_income = BASIC_INCOME if each != _accounts[Match.LOCAL_PLAYER] or not _game.outlaw.active else 0.0
 		each.ore_income = 0.0
 		each.food_income = 0.0
-		each.food_upkeep = 0.0
+		each.food_upkeep = _game.prison.food_upkeep(player_id)
 		each.wood_upkeep = 0.0
 	var homes: Array[Building] = []
 	var shops: Array[Building] = []

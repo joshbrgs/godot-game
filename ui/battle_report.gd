@@ -1,6 +1,6 @@
 class_name BattleReport
 extends PanelContainer
-## After a battle: who won, who fell, and what the field had to give. Goes by itself after a while. See [BattleSystem].
+## After a battle: who won, who fell, who was taken prisoner, and what the field had to give. Goes by itself after a while. See [BattleSystem].
 
 const SHOWN := 16.0
 const FADES := 1.0
@@ -56,8 +56,10 @@ func _on_decided(player_id: int, report: Dictionary) -> void:
 	_title.add_theme_color_override(&"font_color", WON if report.won else LOST)
 	_ours.text = "You lost %s" % count(report.ours)
 	_theirs.text = "They lost %s" % count(report.theirs)
-	_loot.text = "From the fallen: %s" % loot_of(report.loot)
-	_loot.visible = not CargoSystem.describe(report.loot).is_empty()
+	_loot.text = "From the fallen: %s" % loot_of(report.loot) if CargoSystem.describe(report.loot) else ""
+	if report.get("captives", []):
+		_loot.text += "%sPrisoners: %s" % ["\n" if CargoSystem.describe(report.loot) else "", ", ".join(report.captives)]
+	_loot.visible = not CargoSystem.describe(report.loot).is_empty() or not report.get("captives", []).is_empty()
 	_left = SHOWN
 	modulate.a = 1.0
 	reset_size()

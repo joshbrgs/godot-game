@@ -45,7 +45,7 @@ The castles, their villages and the nights are [done](README.md#the-dark-lands),
 [monsters of the deep woods](README.md#monsters-of-the-deep-woods), [workers who run from danger](README.md#workers-in-danger) and the
 [kraken](README.md#the-kraken), and the [swamps with their drowners](README.md#swamps-and-drowners). Still to come:
 
-- **More monsters** besides the [cockatrice](README.md#the-cockatrice) and the [dragon](README.md#the-dragon): a griffin, a hill giant. And a place in the hall for their trophies.
+- **More monsters** besides the [cockatrice](README.md#the-cockatrice) and the [dragon](README.md#the-dragon): a griffin, a hill giant.
 - **A way to drive the kraken off**, for warships that are brave enough.
 
 ## Battles, to build
@@ -120,16 +120,16 @@ For the Goblins and for cruelty, still missing:
 - Raids at night, by a computer that knows its Goblins don't sleep.
 - Goblins you can see on the wall, hand over hand, rather than walking up it.
 - Trees that lose their leaves where the land has died.
-- Cruelty towards prisoners, once there are any; and villagers who flee from whoever is feared.
+- Villagers who flee from whoever is feared.
 
 ## Loot, what is left
 
-Battles, buildings and keeps leave something behind; see the [README](README.md#spoils).
+Battles, buildings and keeps leave something behind, villages can be sacked, and there are prisoners and trophies; see the [README](README.md#spoils).
 
-- Looting single bodies in person, with a look at what each of them had.
-- Sacking villages, not only keeps, and other rulers who hold it against you.
-- Prisoners: lords who can be ransomed, or won over.
-- Trophies in the great hall.
+- Prisoners to see and talk to, in a dungeon under the hall, and some who try to break out.
+- Paying with prisoners in a truce, and exchanging them.
+- Driving off the cattle and the wagons of a village that is sacked.
+- Taking a trophy down, or choosing where it hangs.
 
 ## The last one out, what is left
 
@@ -313,10 +313,10 @@ Boats, boathouses and maps of isles are in the game; see the [README](README.md#
 ## The storybook look, what is left
 
 Woods, plants, ground, sky from sunrise to twilight, castles, villages with their cobbled roads, plateaus, waterfalls and clay canyons, soldiers, their faces and their weapons are in the look of a storybook, low in detail and soft; see the
-[README](README.md#the-storybook-look). What is left, in this order:
+[README](README.md#the-storybook-look). Siege engines, wagons, boats, animals, rooms, camps, ruins and the towns of all the peoples are, too. What is left:
 
-1. **Siege engines and wagons**, then horses, riders and animals, then small things.
-2. The buildings of the other peoples, camps, graveyards and ruins, one people at a time, and hands and icons to match.
+- Hands and the weapons in them, seen in person.
+- Farms and fields up close, and more kinds of trees for each part of the map.
 
 ## First person, what is left
 

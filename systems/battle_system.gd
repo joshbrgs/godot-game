@@ -110,9 +110,10 @@ func _settle(battle: Battle) -> void:
 	for body: Spoils in left:
 		body.battle = null
 	var won := award(battle.victor, left, battle.position) if battle.victor >= 0 else {}
+	var captives := _game.prison.search(battle.victor, left) if battle.victor >= 0 else ([] as Array[Captives])
 	for player_id in battle.sides:
 		if player_id != _game.neutral:
-			decided.emit(player_id, report(battle, player_id, won if player_id == battle.victor else {}))
+			decided.emit(player_id, report(battle, player_id, won if player_id == battle.victor else {}, captives))
 
 
 ## Everything in those heaps is that player's. Returns what it was.
@@ -144,8 +145,8 @@ func award(player_id: int, heaps: Array, at: Vector3) -> Dictionary:
 	return won
 
 
-## For the screen.
-func report(battle: Battle, player_id: int, won: Dictionary) -> Dictionary:
+## For the screen. Of [param captives], whoever holds the field took some; they can be more than before.
+func report(battle: Battle, player_id: int, won: Dictionary, captives: Array[Captives] = []) -> Dictionary:
 	var theirs := {}
 	for other in battle.losses:
 		if other != player_id and _game.diplomacy.are_enemies(other, player_id):
@@ -154,6 +155,7 @@ func report(battle: Battle, player_id: int, won: Dictionary) -> Dictionary:
 	return {
 		won = battle.victor == player_id, undecided = battle.victor == -1, position = battle.position,
 		ours = battle.losses.get(player_id, {}), theirs = theirs, loot = won, fallen = battle.all_fallen(),
+		captives = captives.filter(func(c: Captives) -> bool: return player_id in [c.captor, c.owner_id]).map(_game.prison.title_of),
 	}
 
 

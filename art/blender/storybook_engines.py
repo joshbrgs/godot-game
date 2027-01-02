@@ -70,9 +70,16 @@ def cloth(m, point, cols, rows, paint=TEAM, dye="team", thick=0.03):
 	"""A surface through point(u, v), seen from both sides."""
 	mesh = bmesh.new()
 	grid = [[Vector(point(c / cols, r / rows)) for r in range(rows + 1)] for c in range(cols + 1)]
-	middle = (grid[1][0] - grid[0][0]).cross(grid[0][1] - grid[0][0]).normalized() * thick / 2
+	def out(c, r):
+		# Away from the cloth where it is, or the two sides of a curved one would cross.
+		across = grid[min(c + 1, cols)][r] - grid[max(c - 1, 0)][r]
+		along = grid[c][min(r + 1, rows)] - grid[c][max(r - 1, 0)]
+		way = across.cross(along)
+		if way.length < 1e-6:
+			way = (grid[1][0] - grid[0][0]).cross(grid[0][1] - grid[0][0])
+		return way.normalized() * thick / 2
 	for side in (1, -1):
-		made = [[mesh.verts.new(p + middle * side) for p in line] for line in grid]
+		made = [[mesh.verts.new(p + out(c, r) * side) for r, p in enumerate(line)] for c, line in enumerate(grid)]
 		for a, b in zip(made, made[1:]):
 			for r in range(rows):
 				q = (a[r], b[r], b[r + 1], a[r + 1])

@@ -16,6 +16,10 @@ const SULKING := 60.0
 const RESPITE := DayNight.DAY_LENGTH
 ## They are told so long before one ends.
 const WARNING := DayNight.DAY_LENGTH / 8.0
+## A grudge at most, thanks at most, and how much of either is forgotten in a day.
+const MOST_GRUDGE := 3.0
+const MOST_THANKS := 1.0
+const FORGIVING := 0.25
 
 
 class Offer:
@@ -43,6 +47,8 @@ var _ended: Dictionary[Vector2i, float] = {}
 ## Of kingdoms that split off.
 var _names: Dictionary[int, String] = {}
 var _warned: Dictionary[Vector2i, bool] = {}
+## What each holds against another, by who remembers and whom. Below zero it is thanks. It fades.
+var _grudges: Dictionary[Vector2i, float] = {}
 
 
 func setup(game: Match) -> void:
@@ -192,6 +198,18 @@ func break_truce(player_id: int, other: int) -> void:
 	changed.emit()
 
 
+## [param player_id] did something to [param victim] that they will remember. Below zero, something good.
+func wrong(player_id: int, victim: int, amount: float) -> void:
+	if player_id == victim or maxi(player_id, victim) >= _game.player_count:
+		return
+	_grudges[Vector2i(victim, player_id)] = clampf(grudge(victim, player_id) + amount, -MOST_THANKS, MOST_GRUDGE)
+
+
+## What [param player_id] holds against [param other].
+func grudge(player_id: int, other: int) -> float:
+	return _grudges.get(Vector2i(player_id, other), 0.0)
+
+
 ## Nobody keeps their word to somebody without a keep.
 func end_truces(player_id: int) -> void:
 	for pair: Vector2i in _truces.keys():
@@ -205,12 +223,13 @@ func end_truces(player_id: int) -> void:
 
 static func describe_days(days: float) -> String:
 	if days < 1.0:
-		return "%d hours" % maxi(ceili(days * 24.0), 1)
+		var hours := maxi(ceili(days * 24.0), 1)
+		return "1 hour" if hours == 1 else "%d hours" % hours
 	return "1 day" if roundi(days) == 1 else "%d days" % roundi(days)
 
 
 func save_state() -> Dictionary:
-	return {truces = _truces, met = _met, broken = _broken, refused = _refused, ended = _ended, names = _names,
+	return {truces = _truces, met = _met, broken = _broken, refused = _refused, ended = _ended, names = _names, grudges = _grudges,
 		offers = offers.map(func(o: Offer) -> Array: return [o.from, o.to, o.days, o.gold, o.until])}
 
 
@@ -222,6 +241,7 @@ func load_state(state: Dictionary) -> void:
 	_refused.assign(state.get("refused", {}))
 	_ended.assign(state.get("ended", {}))
 	_names.assign(state.get("names", {}))
+	_grudges.assign(state.get("grudges", {}))
 	for each: Array in state.get("offers", []):
 		var offer := Offer.new()
 		offer.from = each[0]
@@ -232,10 +252,12 @@ func load_state(state: Dictionary) -> void:
 		offers.append(offer)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % INTERVAL != 0:
 		return
 	_meet()
+	for pair in _grudges:
+		_grudges[pair] = move_toward(_grudges[pair], 0.0, FORGIVING * delta * INTERVAL / DayNight.DAY_LENGTH)
 	for pair: Vector2i in _truces.keys():
 		if _truces[pair] - _game.time_played <= WARNING and not _warned.has(pair):
 			_warned[pair] = true

@@ -47,7 +47,7 @@ func _ready() -> void:
 	scroll.add_child(_lords)
 	_name = _label(left, "", &"Quiet")
 	_name.mouse_filter = Control.MOUSE_FILTER_STOP
-	_name.tooltip_text = "Effigies, broken truces, sacked keeps and burnt homes make you feared. Burials and truces make you merciful.\nOrcs and Goblins respect the one, everybody else the other. Vampires leave the feared alone"
+	_name.tooltip_text = "Effigies, broken truces, sacked keeps and villages, burnt homes and dead prisoners make you feared. Burials, truces and freed prisoners make you merciful.\nOrcs and Goblins respect the one, everybody else the other. Vampires leave the feared alone"
 	_lord_text = _label(left, "", &"Quiet")
 	_lord_text.custom_minimum_size.y = 74.0
 	_feast = _row(left, null, "")

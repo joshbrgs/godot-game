@@ -36,6 +36,7 @@ var settler: AiSettler
 var digger: AiDigger
 var undertaker: AiUndertaker
 var diplomat: AiDiplomat
+var warden: AiWarden
 ## Seconds since the match began.
 ## How far it sends the bitten to a shrine.
 const HOSPITAL := 80.0
@@ -65,6 +66,7 @@ func _ready() -> void:
 	digger = AiDigger.new(self)
 	undertaker = AiUndertaker.new(self)
 	diplomat = AiDiplomat.new(self)
+	warden = AiWarden.new(self)
 	EventBus.match_ended.connect(func(_winner: int) -> void: set_physics_process(false))
 
 
@@ -91,6 +93,7 @@ func _physics_process(delta: float) -> void:
 	if _economy_next:
 		economy.think()
 		diplomat.think()
+		warden.think()
 	else:
 		intel.update()
 		army.think()

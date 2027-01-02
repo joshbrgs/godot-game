@@ -15,6 +15,8 @@ const GIFT := 0.4
 const MOST_GIFT := 300
 ## This much gold is worth as much as the others being twice as strong.
 const PERSUASION := 250.0
+## How much what was done to it weighs; see [method DiplomacySystem.wrong].
+const RESENTS := 0.4
 ## It holds a feast below this mood, with so many times the price at hand.
 const GLOOM := 42.0
 const PLENTY := 2.0
@@ -60,6 +62,7 @@ func appeal(from: int, days: int, gold: int) -> float:
 	for building in game.entities.all_buildings():
 		if not game.renown.is_cruel(_ai.player_id) and building.data.is_effigy and building.owner_id == from and game.burials.likeness(building) and game.burials.likeness(building).owner_id == _ai.player_id:
 			score -= 0.3
+	score -= game.diplomacy.grudge(_ai.player_id, from) * RESENTS
 	if _ai.army.is_attacking():
 		score -= 0.4
 	return score

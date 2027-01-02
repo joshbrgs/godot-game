@@ -7,7 +7,7 @@ func test_two_books() -> void:
 	var pages: Array[BookPage] = game.find_child("ArmyPanel", true, false).pages
 	controller.page_requested.emit(&"army")
 	await _ticks(1)
-	_check(_open(pages) == ["Army"] and _tabs(pages) == ["Captain", "Army", "Upgrades", "Court", "Notices", "Map"], "the realm's, from above: %s" % [_tabs(pages)])
+	_check(_open(pages) == ["Army"] and _tabs(pages) == ["Captain", "Army", "Upgrades", "Court", "Spoils", "Notices", "Map"], "the realm's, from above: %s" % [_tabs(pages)])
 	controller.page_requested.emit(&"skills")
 	_check(_open(pages) == ["Upgrades"] and controller.menu_open, "another key turns the page")
 	controller.page_requested.emit(&"skills")
@@ -17,7 +17,7 @@ func test_two_books() -> void:
 	await _ticks(3)
 	controller.page_requested.emit(&"army")
 	await _ticks(1)
-	_check(_open(pages) == ["Inventory"] and _tabs(pages) == ["Inventory", "Equipment", "Skills", "Army", "Court", "Notices", "Map"], "one's own, in person: %s" % [_tabs(pages)])
+	_check(_open(pages) == ["Inventory"] and _tabs(pages) == ["Inventory", "Equipment", "Skills", "Army", "Court", "Spoils", "Notices", "Map"], "one's own, in person: %s" % [_tabs(pages)])
 	for i in 5:
 		_shown(pages)._tabs.turn_to(i)
 		await _ticks(1)

@@ -280,6 +280,13 @@ func devour(fallen: Fallen, by_player: int) -> void:
 	EventBus.notice.emit(fallen.owner_id, DiplomacySystem.at_start("%s have eaten %s" % [_game.diplomacy.name_of(by_player), fallen.title()]))
 
 
+## Whoever that was isn't dead after all.
+func is_alive(called: String, owner_id: int, at: Vector3) -> void:
+	for fallen: Fallen in lying.duplicate():
+		if fallen.name == called and fallen.owner_id == owner_id and _gap(fallen.position, at) < LordSystem.RADIUS * 2.0:
+			_take_away(fallen)
+
+
 func hearten(unit: Unit) -> void:
 	_hearts[unit.entity_id] = _game.time_played + HEART
 

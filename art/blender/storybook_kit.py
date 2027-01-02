@@ -209,8 +209,8 @@ class Model:
 			v.co = Vector(v.co[i] * size[i] * push for i in range(3))
 		self.add(mesh, paint, frame=Matrix.Translation(at) @ _turned(turn), **more)
 
-	def clump(self, balls, paint, triangles, voxel=0.16, rough=0.25, grain=1.2, **more):
-		"""Balls grown into one thing, (x, y, z, radius) or with three radii, and then cut into that many facets."""
+	def clump(self, balls, paint, triangles, voxel=0.16, rough=0.25, grain=1.2, floor=None, **more):
+		"""Balls grown into one thing, (x, y, z, radius) or with three radii, and then cut into that many facets. Nothing is left below floor."""
 		mesh = bmesh.new()
 		stray = Vector((self.dice.uniform(-50, 50), 0, 7))
 		for ball in balls:
@@ -227,6 +227,8 @@ class Model:
 		made = bmesh.new()
 		made.from_mesh(obj.data)
 		_drop(obj)
+		if floor is not None:
+			bmesh.ops.bisect_plane(made, geom=made.verts[:] + made.edges[:] + made.faces[:], plane_co=(0, 0, floor), plane_no=(0, 0, 1), clear_inner=True)
 		self.add(made, paint, **more)
 
 	# Done --------------------------------------------------------------------------------------------------------------

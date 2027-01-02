@@ -20,7 +20,7 @@ const BITTER := 25.0
 ## At this point they begin to talk to others, and after so many seconds they are gone.
 const FED_UP := 10.0
 const PATIENCE := DayNight.DAY_LENGTH / 2.0
-## Moods settle here, by so much a day.
+## Moods settle here, or higher with trophies in the hall, by so much a day.
 const MIDDLE := 50.0
 const FORGETTING := 4.0
 const HUNGER := 40.0 # A day.
@@ -270,6 +270,7 @@ func _physics_process(delta: float) -> void:
 		var keeps := seats(player_id)
 		_count_land(player_id, keeps)
 		var hungry := _game.economy.account(player_id).is_short
+		var settled := MIDDLE + _game.trophies.pride(player_id)
 		for keep in keeps:
 			var lord := keep.garrison.lord
 			if not lord.has("nature"):
@@ -281,7 +282,7 @@ func _physics_process(delta: float) -> void:
 			if hungry:
 				please(keep, -HUNGER * days, "People go hungry")
 			else:
-				please(keep, signf(MIDDLE - lord.mood) * minf(FORGETTING * days, absf(MIDDLE - lord.mood)))
+				please(keep, signf(settled - lord.mood) * minf(FORGETTING * days, absf(settled - lord.mood)))
 			if lord.mood <= FED_UP and not keep.breached and keeps.size() > 1:
 				_consider_leaving(keep, delta * INTERVAL)
 			else:

@@ -131,6 +131,12 @@ const DECOR: Dictionary[StringName, Array] = {
 	LIBRARY: [],
 	RING: [],
 }
+## Where trophies hang in a hall, the best places first. They are places from [constant DECOR].
+const TROPHY_WALLS: Array[Vector3] = [
+	Vector3(-2.6, 0, -10.0), Vector3(2.6, 0, -10.0), Vector3(-4.9, 0, -10.0), Vector3(4.9, 0, -10.0), Vector3(6.4, 0, -6.0), Vector3(-6.4, 0, -6.0),
+	Vector3(6.4, 0, -1.0), Vector3(-6.4, 0, -1.0), Vector3(6.4, 0, 1.4), Vector3(-6.4, 0, 1.4), Vector3(6.4, 0, 5.9), Vector3(-6.4, 0, 5.9),
+	Vector3(6.4, 0, -8.4), Vector3(-6.4, 0, -8.4),
+]
 ## Where loose things are in the way, as [width, depth]; anything not here is walked over or hangs on a wall.
 const UNDERFOOT: Dictionary[StringName, Array] = {
 	&"chest": [0.85, 0.55], &"candle_stand": [0.45, 0.45], &"basket": [0.5, 0.5], &"stool": [0.4, 0.4], &"sacks": [0.9, 0.8],
@@ -176,6 +182,7 @@ var _lights: Array[OmniLight3D] = []
 var _feast: MeshInstance3D
 var _chest: MeshInstance3D
 var _decor: Array = []
+var _trophies: Array[MeshInstance3D] = []
 ## Those who have yielded, and watch from the rail now.
 var _aside: Node3D
 
@@ -213,11 +220,26 @@ func setup(game: Match, building: Building, in_slot: int) -> void:
 		_chest.position = CHEST_AT
 		_chest.rotation.y = PI
 		add_child(_chest)
+	if kind == HALL:
+		_hang_trophies(building)
 	_dress(building)
 
 
 func building() -> Building:
 	return _game.entities.get_building(building_id)
+
+
+## One of each kind, the finest behind the lord's seat. Banners have the colours of those who lost them.
+func _hang_trophies(home: Building) -> void:
+	var won := _game.trophies.of_player(home.owner_id)
+	for i in mini(won.size(), TROPHY_WALLS.size()):
+		var thing := MeshInstance3D.new()
+		thing.mesh = load("res://art/models/props/trophy_%s.res" % won[i].kind)
+		thing.position = TROPHY_WALLS[i]
+		thing.rotation.y = 0.0 if thing.position.z < -9.0 else -PI / 2 * signf(thing.position.x)
+		thing.material_override = _game.get_player_material(won[i].of if won[i].of >= 0 else home.owner_id)
+		add_child(thing)
+		_trophies.append(thing)
 
 
 ## Whether what it belongs to is still there.
@@ -250,6 +272,10 @@ func blocked() -> Array:
 func decor() -> Array:
 	if _decor.is_empty() and kind:
 		_decor = decor_of(kind, building_id)
+		# Trophies hang in the best places.
+		if kind == HALL:
+			var taken := TROPHY_WALLS.slice(0, _game.trophies.of_player(building().owner_id).size()) if building() else []
+			_decor = _decor.filter(func(each: Array) -> bool: return not taken.has(each[1]))
 	return _decor
 
 
@@ -383,7 +409,7 @@ func _dress(home: Building) -> void:
 	add_child(_figures)
 	var material := _game.get_player_material(home.owner_id)
 	for child in get_children():
-		if child is MeshInstance3D:
+		if child is MeshInstance3D and child not in _trophies:
 			child.material_override = material
 	if kind == INN:
 		_fill_inn(home)

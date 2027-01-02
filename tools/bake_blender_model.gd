@@ -1,6 +1,6 @@
 extends SceneTree
 ## Turns a model exported from Blender (.glb) into the kind of mesh ModelKit makes, for shaders/model.gdshader:
-##   godot --headless --path . -s res://tools/bake_blender_model.gd -- res://art/models/units/war_galley.glb res://art/models/units/war_galley.res
+##   godot --headless --path . -s res://tools/bake_blender_model.gd -- res://art/models/props/anvil.glb res://art/models/props/anvil.res
 ##
 ## What it reads from the glTF, which tools/blender_mcp writes (custom properties in Blender are "extras" there):
 ## - Each material's colour becomes the vertex colour. A material with skarnhold_team = true becomes a shade of the
