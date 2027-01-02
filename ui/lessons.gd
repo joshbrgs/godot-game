@@ -9,7 +9,7 @@ const LAST_TIME := 16.0
 ## What to do, with the mouse and keyboard, and with a gamepad; and the method that tells whether it was done.
 const STEPS: Array[Array] = [
 	["Look around with the mouse", "Look around with the right stick", &"_has_looked"],
-	["Walk with W A S D. Shift runs", "Walk with the left stick. Press it to run", &"_has_walked"],
+	["Walk with W A S D. Hold or tap Shift to sprint", "Walk with the left stick. Press it to sprint", &"_has_walked"],
 	["Hold the left button to draw back, let go to strike. Right raises your shield", "Hold RT to draw back, let go to strike. LT raises your shield", &"_has_struck"],
 	["Enter: rise above the map, and lead everyone", "Back: rise above the map, and lead everyone", &"_is_above"],
 	["Drag the map with the left button, or W A S D. Zoom with the wheel, turn with Q and E", "Move and turn with the sticks", &"_has_moved"],

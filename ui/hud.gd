@@ -49,13 +49,22 @@ func _ready() -> void:
 	%IdleButton.pressed.connect(controller.select_idle_worker)
 	# The match is this node's parent, so its own nodes are ready only after this one.
 	# In the order of their tabs, whichever of them are shown; see [BookPage].
-	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel, %QuestPanel]
+	var map := MapPage.new()
+	map.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(map)
+	move_child(map, %QuestPanel.get_index())
+	var pages: Array[BookPage] = [%Inventory, %EquipmentPanel, %CaptainPanel, %ArmyPanel, %UpgradePanel, %CourtPanel, %QuestPanel, map]
 	for page in pages:
 		page.bind_to(pages)
 		game.ready.connect(page.setup.bind(game, controller))
-	game.ready.connect(%Minimap.setup.bind(game, controller))
+	game.ready.connect(func() -> void:
+		%Minimap.setup(game, controller)
+		map.share(%Minimap))
 	game.ready.connect(%Roster.setup.bind(game, controller))
 	game.ready.connect(%CaptainView.setup.bind(game, controller))
+	var compass := Compass.new(game, controller)
+	add_child(compass)
+	move_child(compass, %CaptainView.get_index() + 1)
 	add_child(OutlawView.new(game, controller))
 	_add_army_bar()
 	var cards := SectionCards.new()

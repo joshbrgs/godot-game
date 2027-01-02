@@ -203,15 +203,15 @@ func _process(delta: float) -> void:
 			var days := game.company.provisions(party) / maxf(game.company.eats(party), 0.1)
 			parts.append("Hungry!" if game.company.is_hungry(unit.owner_id) else "Food for %d day%s" % [floori(days), "" if floori(days) == 1 else "s"])
 		_status.text = "    ".join(parts)
-		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   B: sneak   Y: ability" if controller.using_gamepad
-				else "1 follow   2 hold   3 charge   Q other weapon   C sneak   G ability")
+		_keys.text = ("Left: follow   Down: hold   Up: charge   Right: other weapon   Press left: sprint   B: sneak   Y: ability" if controller.using_gamepad
+				else "1 follow   2 hold   3 charge   Q other weapon   Shift sprint   C sneak   G ability")
 		if unit.is_changed():
 			_keys.text = _keys.text.replace("other weapon", "change back").replace("ability", "howl")
 		elif unit.on_their_own:
 			_keys.text = _keys.text.replace("follow", "call squads").replace("hold", "they hold").replace("charge", "they charge")
 		if game.outlaw.active:
-			_keys.text = ("X: use, hold to chop   Look down: camp   Right: other weapon   B: sneak   Y: ability" if controller.using_gamepad
-					else "E: use, hold to chop   Look down: camp   Q other weapon   C sneak   G ability")
+			_keys.text = ("X: use, hold to chop   Look down: camp   Right: other weapon   Press left: sprint   B: sneak   Y: ability" if controller.using_gamepad
+					else "E: use, hold to chop   Look down: camp   Q other weapon   Shift sprint   C sneak   G ability")
 		if led and led.is_serving():
 			_keys.text = "Hold and let go: loose   Move: push it   Back: let go" if controller.using_gamepad else "Hold and let go: loose   W and S: push it   Enter: let go"
 			if captain.engine() == null:
@@ -448,8 +448,8 @@ func _draw_magicka(bar: Rect2) -> void:
 ## Where everything else is, for whoever doesn't know the keys yet.
 func _draw_ways_out() -> void:
 	var font := get_theme_font(&"font", &"Label")
-	var ways: PackedStringArray = (["Start   Menu", "Back   Map", "Press right stick   Your things"] if controller.using_gamepad
-			else ["Esc   Menu", "Enter   Map", "I   Inventory", "T   Equipment", "L   Skills", "K   Court", "O   Notices"])
+	var ways: PackedStringArray = (["Start   Menu", "Back   From above", "A   Waypoint", "Press right stick   Your things"] if controller.using_gamepad
+			else ["Esc   Menu", "Enter   From above", "M   Map", "X   Waypoint", "I   Inventory", "T   Equipment", "L   Skills", "K   Court", "O   Notices"])
 	if game.outlaw.active:
 		ways.remove_at(1)
 	for i in ways.size():

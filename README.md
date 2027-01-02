@@ -242,7 +242,12 @@ build or manage anything from there.
 - **Raise your weapon** to stop part of what comes from the front, and much more with a shield. Raise it just as the blow falls and it does
   nothing, and throws the other one off for a moment.
 - With your squad along, your soldiers are listed by **name and rank** in the bottom left. The first is you, and those at the end of the list fall first. From above
-  they are just a squad, but yours keeps a **gold crown and ring**, and a gold diamond on the minimap. A soldier who becomes a lord keeps their name. There is no minimap in person.
+  they are just a squad, but yours keeps a **gold crown and ring**, and a gold diamond on the minimap. A soldier who becomes a lord keeps their name. There is no minimap in person, but a compass.
+- **The compass** across the top shows your keeps and villages, and inns, enemy keeps, lairs, mines, digs and tomes that you know of and that are near. What you look at says its
+  name and how far it is. **X** (or A) puts a **waypoint** where you look, and takes it away when you look at it again. **M** opens the **map**, a page of the book, where a click
+  does the same. You can have five at once, and one is gone when you get there. `Landmarks` keeps them, `Compass` and `MapPage` show them.
+- **Sprint** with Shift (or a press of the left stick): hold it, or tap it to keep going until you stop. It is faster than any soldier marches, and lasts about ten seconds
+  before you are out of breath.
 - **The other weapon** (Q, or D-pad right): those who shoot also carry a sword, and everyone else a bow. You can [choose what is in each hand](#two-hands). Only you use it; the rest of the squad
   keeps to what it knows. A weapon with a name only helps with its own kind.
 - **Horses**: lead riders, or buy horses for a squad on foot next to one of your **stables** (E, or the horse button from above; 15 gold and 10 food for each soldier). Horses need a

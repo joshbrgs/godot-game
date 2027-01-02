@@ -32,6 +32,15 @@ func setup(p_game: Match, p_controller: PlayerController) -> void:
 	_dots.draw.connect(_draw_dots)
 
 
+## For another of these that shows the same: one picture is enough.
+func borrow(other: Minimap) -> void:
+	game = other.game
+	controller = other.controller
+	_image = other._image
+	texture = other.texture
+	_dots.draw.connect(_draw_dots)
+
+
 func _paint(pixel: Vector2i) -> void:
 	var at := (Vector2(pixel) + Vector2.ONE * 0.5) / _image.get_width() * game.terrain.size - Vector2.ONE * game.terrain.size / 2.0
 	_image.set_pixelv(pixel, game.terrain.color_at(at.x, at.y))
@@ -102,6 +111,8 @@ func _draw_dots() -> void:
 		if quest.has_place():
 			_dots.draw_arc(_map_at(quest.position), 6.5, 0.0, TAU, 20, Color.BLACK, 4.0)
 			_dots.draw_arc(_map_at(quest.position), 6.5, 0.0, TAU, 20, Color("ffd97a"), 2.0)
+	for at in game.landmarks.waypoints:
+		Landmarks.draw(_dots, Landmarks.Kind.WAYPOINT, _map_at(at), 5.5, Landmarks.COLORS[Landmarks.Kind.WAYPOINT])
 	_draw_own_squad()
 	_draw_alarm()
 	_draw_view()

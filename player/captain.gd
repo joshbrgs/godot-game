@@ -19,7 +19,7 @@ signal searching
 enum Mode { AWAY, LEADING, FALLEN }
 
 ## The inputs that open a page of the book; see [BookPage].
-const BOOK: Array[StringName] = [&"army", &"skills", &"captain", &"court", &"quests"]
+const BOOK: Array[StringName] = [&"army", &"skills", &"captain", &"court", &"quests", &"map"]
 const LOOK_SPEED := 0.0024
 const STICK_SPEED := 2.6
 const STEEPEST := 1.35
@@ -41,6 +41,14 @@ const TORCH_BY_DAY := 0.12
 const VIEW := 74.0
 ## The view narrows a little as a bow comes to a full draw.
 const AIMED_VIEW := 60.0
+## It widens while one sprints, which takes about so much of a second.
+const SPRINT_VIEW := 9.0
+const SPRINT_EASE := 5.0
+## A press of the button to sprint that is shorter than this, in ticks, keeps one sprinting.
+const TAP := 8
+## How far off a waypoint can be put down by looking, and how straight one looks at one to take it away, in radians.
+const WAYPOINT_FAR := 600.0
+const WAYPOINT_AIM := 0.05
 ## Seconds to draw back a blade and a bow all the way.
 const DRAW_BLADE := 0.55
 const DRAW_BOW := 0.85
@@ -225,6 +233,10 @@ var guide: Unit
 ## Where one sits on the guide's wagon, on the bench up front, and how far one is from there to on one's feet.
 const SEAT := Vector3(0.62, 1.66, -0.95)
 const GETTING_DOWN := 1.6
+var _sprints := false
+var _sprint_pressed := 0
+var _sprint_held := false
+var _sprint_eased := 0.0
 var _seated := 0.0
 var _seat_at := Vector3.ZERO
 var mode := Mode.AWAY
@@ -690,9 +702,68 @@ func _control(event: InputEvent) -> void:
 			(hand[1] as Callable).call()
 	elif event.is_action_pressed(&"captain_swap"):
 		swap()
+	elif event.is_action_pressed(&"captain_waypoint"):
+		_put_waypoint()
 	elif event.is_action_pressed(&"captain_view"):
 		Settings.change(&"over_shoulder", 1 - Settings.over_shoulder)
 		_boom = 0.0
+
+
+## On the ground that one looks at, however far off. Looking at one that is there takes it away.
+func _put_waypoint() -> void:
+	if _room or unit() == null:
+		return
+	var here := unit().global_position
+	for at in _game.landmarks.waypoints:
+		if absf(angle_difference(yaw, atan2(here.x - at.x, here.z - at.z))) < WAYPOINT_AIM:
+			_game.landmarks.toggle(at)
+			Audio.play(&"click")
+			return
+	var found: Variant = _look_far()
+	if found == null:
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "Look at the ground where you want the waypoint")
+	else:
+		_game.landmarks.toggle(found)
+		Audio.play(&"click")
+
+
+## The ground in the middle of the view, or null for the sky and what is off the map.
+func _look_far() -> Variant:
+	var from := camera.global_position
+	var way := -camera.global_basis.z
+	var half := _game.terrain.size / 2.0 - 2.0
+	var away := 4.0
+	while away < WAYPOINT_FAR:
+		var at := from + way * away
+		if absf(at.x) > half or absf(at.z) > half:
+			return null
+		var ground := _game.terrain.height_at(at.x, at.z)
+		if at.y <= ground:
+			return Vector3(at.x, ground, at.z)
+		away += maxf(0.5, away * 0.01)
+	return null
+
+
+## Whether one sprints now. Holding the button does, and so does a tap, until one stops, turns back, is out of breath or taps
+## again.
+func sprints() -> bool:
+	return _sprints
+
+
+func _keep_sprinting(wish: Vector2) -> void:
+	# Input says "just pressed" on two ticks in a row when they come quicker than frames.
+	var held := Input.is_action_pressed(&"captain_run") and not orders.open
+	var was := _sprint_held
+	_sprint_held = held
+	if held and not was:
+		_sprints = not _sprints
+		_sprint_pressed = Engine.get_physics_frames()
+	elif was and not held and Engine.get_physics_frames() - _sprint_pressed > TAP:
+		_sprints = false
+	elif held and Engine.get_physics_frames() - _sprint_pressed > TAP:
+		_sprints = true # Held while stopping for a moment.
+	if wish.y > 0.3 or (wish.length() < 0.2 and not held) or _game.characters.is_winded(Match.LOCAL_PLAYER):
+		_sprints = false
 
 
 ## One's own gate within reach, the nearest one, or null.
@@ -982,11 +1053,12 @@ func _physics_process(_delta: float) -> void:
 		at_hand()[1].call() # Swings as long as one holds it.
 	_take_aim()
 	var wish := Vector2.ZERO if _controller.menu_open or _passing else Input.get_vector(&"cam_left", &"cam_right", &"cam_up", &"cam_down")
+	_keep_sprinting(wish)
 	if guide:
 		_walk_along()
 		return
 	_game.commands.submit(SteerCommand.new(Match.LOCAL_PLAYER, _steered_id(), Vector3(wish.x, 0, wish.y).rotated(Vector3.UP, yaw), yaw + _aim_eased,
-			Input.is_action_pressed(&"captain_run"), _is_pressed(&"captain_guard") and not _aims(),
+			_sprints, _is_pressed(&"captain_guard") and not _aims(),
 			guard_side if Settings.aimed_guard > 0 else Swing.ANY))
 
 
@@ -1221,7 +1293,8 @@ func _follow(delta: float) -> void:
 	_follow_steed(at)
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * delta))
 	camera.rotation = Vector3(pitch, yaw, 0) + _jolt
-	camera.fov = lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _aims() else VIEW
+	_sprint_eased = move_toward(_sprint_eased, 1.0 if led() and led().is_sprinting() else 0.0, delta * SPRINT_EASE)
+	camera.fov = (lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _aims() else VIEW) + SPRINT_VIEW * smoothstep(0.0, 1.0, _sprint_eased)
 	_look_from_behind(delta)
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
@@ -1256,7 +1329,7 @@ func _look_from_behind(delta: float) -> void:
 	var wanted := SHOULDER_AFLOAT if _helm_id else SHOULDER_RIDING if own_unit.is_riding() else SHOULDER.lerp(SHOULDER_AIMED, aiming)
 	if not _helm_id:
 		wanted *= clampf(own_unit.figure_height() / 1.7, 0.75, 1.6)
-	camera.fov = lerpf(SHOULDER_VIEW, SHOULDER_VIEW_AIMED, aiming)
+	camera.fov = lerpf(SHOULDER_VIEW, SHOULDER_VIEW_AIMED, aiming) + SPRINT_VIEW * smoothstep(0.0, 1.0, _sprint_eased)
 	# First over to the side and then back, so that one's own head isn't in the middle when there is little room behind.
 	var turned := Basis.from_euler(Vector3(pitch, yaw, 0))
 	var aside := turned * Vector3(wanted.x, wanted.y, 0)

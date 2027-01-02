@@ -27,6 +27,9 @@ func _pin(at: Building, kind: Quest.Kind, what: StringName, needed := 10) -> Que
 	quest.gold = 50
 	quest.board = at.entity_id
 	game.quests._pin(0, quest)
+	for id: int in [0]: # Nothing else, whatever was up there by chance.
+		game.quests._next[id] = INF
+		game.quests._pinned[id] = [quest]
 	return quest
 
 

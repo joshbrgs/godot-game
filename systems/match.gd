@@ -71,6 +71,7 @@ var trade := TradeSystem.new()
 var company := CompanySystem.new()
 var feats := Feats.new()
 var ravens := Ravens.new()
+var landmarks := Landmarks.new()
 var marches := Marches.new()
 var folk := Folk.new()
 var training := Training.new()
@@ -199,7 +200,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Dragon", dragon], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Dragon", dragon], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Landmarks", landmarks], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -218,6 +219,7 @@ func _ready() -> void:
 	company.setup(self)
 	feats.setup(self)
 	ravens.setup(self)
+	landmarks.setup(self)
 	marches.setup(self)
 	powder.setup(self)
 	renown.setup(self)
@@ -379,6 +381,7 @@ func save_state() -> Dictionary:
 		trade = trade.save_state(),
 		feats = feats.save_state(),
 		ravens = ravens.save_state(),
+		landmarks = landmarks.save_state(),
 		sections = sections.save_state(),
 		groves = groves.save_state(),
 		powder = powder.save_state(),
@@ -453,6 +456,7 @@ func _load_pending() -> bool:
 	trade.load_state(state.get("trade", {}))
 	feats.load_state(state.get("feats", {}))
 	ravens.load_state(state.get("ravens", []))
+	landmarks.load_state(state.get("landmarks", []))
 	sections.load_state(state.get("sections", {}))
 	wildlife.load_state(state.get("wildlife", []))
 	fog.update_all()

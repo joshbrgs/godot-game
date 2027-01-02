@@ -1184,6 +1184,7 @@ func save_state() -> Dictionary:
 		names = squad.names,
 		merits = squad.merits,
 		health = health.current / hold(),
+		wounds = squad.wounds.slice(0, squad.alive),
 		maximum = health.maximum / hold(),
 		alone = [on_their_own, comrades_id],
 		cooldown = attacker.cooldown_left,
@@ -1259,6 +1260,7 @@ func load_state(state: Dictionary) -> void:
 		ability_left = state.ability_left
 		squad.form(active.formation)
 		refresh_stats()
+	squad.restore_wounds(state.get("wounds", PackedFloat32Array()), state.health)
 	health.restore(state.health)
 	($RankBadge as RankBadge).refresh()
 	attacker.cooldown_left = state.cooldown

@@ -52,6 +52,23 @@ func test_everything_survives() -> void:
 	_check(game.entities.spawn_unit(game.worker, 0, Vector3.ZERO).entity_id > site_id, "no id is used twice")
 
 
+func test_nobody_falls_from_loading() -> void:
+	var unit := game.entities.get_unit(_ids(&"soldier")[0])
+	var each := unit.squad.toughness()
+	for i in 4:
+		unit.squad.struck = i
+		unit.health.take_damage(each * 0.6, 0)
+	unit.squad.struck = -1
+	var id := unit.entity_id
+	var alive := unit.squad.alive
+	var wounds := unit.squad.wounds.duplicate()
+	_check(alive == unit.squad.size, "all of them hurt, none of them dead (%d)" % alive)
+	await _reload()
+	unit = game.entities.get_unit(id)
+	_check(unit.squad.alive == alive, "and nobody falls from loading it (%d of %d)" % [unit.squad.alive, alive])
+	_check(absf(unit.squad.wounds[1] - wounds[1]) < 0.5 and absf(unit.squad.wounds[5] - wounds[5]) < 0.5, "each with their own wounds (%s, %s)" % [unit.squad.wounds, wounds])
+
+
 func test_gathering_goes_on() -> void:
 	var tree: Vector2i = game.forest.nearest(0, Vector3(0, 0, 22), 60.0)
 	var at := game.forest.position_of(tree)

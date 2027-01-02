@@ -886,6 +886,16 @@ func restore(p_alive: int, p_experience: float, p_skills := {}) -> void:
 	rank = _earned_rank()
 
 
+## How badly each of them was hurt, together as much as [param health]: nobody falls for what had happened before. Without
+## [param each] they share it.
+func restore_wounds(each: PackedFloat32Array, health: float) -> void:
+	var all := 0.0
+	for i in mini(each.size(), alive):
+		all += each[i]
+	for i in alive:
+		wounds[i] = each[i] * health / all if all > 0.0 and each.size() >= alive else health / alive
+
+
 func _earned_rank() -> int:
 	return _rank_for(experience)
 
