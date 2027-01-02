@@ -19,6 +19,8 @@ const REACH := 3.5
 const PEACE := 5.0
 ## Of [member UnitData.soldier_scale], as large as below a rider.
 const SCALE := 0.72
+## Metres from the camera within which they have bones.
+const NEAR := 40.0
 
 
 class Loose:
@@ -29,6 +31,8 @@ class Loose:
 	var goal := Vector3.ZERO
 	var since := 0.0
 	var model: MeshInstance3D
+	## On its bones, made once somebody comes close, and drawn instead of [member model] while they are. Or null.
+	var body: BeastBody
 
 
 ## A mount was killed below one of them; [param index] is who rode it.
@@ -120,6 +124,25 @@ func _physics_process(delta: float) -> void:
 					and _game.time_played - unit.last_hurt > PEACE and catchable(unit, CATCH) == mount):
 				catch_one(unit, mount, unit.horses != Unit.Horses.LED)
 				break
+
+
+func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	for mount in loose:
+		var near := camera != null and mount.model.visible and camera.global_position.distance_to(mount.position) < NEAR
+		if near and mount.body == null:
+			var bones := BeastBones.of_mesh(mount.model.mesh)
+			if bones:
+				mount.body = BeastBody.new()
+				mount.body.setup(bones, mount.model.material_override, loose.find(mount))
+				mount.body.size = SCALE
+				mount.model.add_child(mount.body)
+		if mount.body:
+			mount.body.visible = near
+			mount.model.layers = 0 if near else 1
+			if near:
+				mount.body.velocity = Vector3.FORWARD * (0.0 if mount.position.is_equal_approx(mount.goal) else BOLTING)
+				mount.body.advance(delta)
 
 
 func _place(mount: Loose) -> void:

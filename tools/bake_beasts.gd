@@ -1,10 +1,9 @@
 extends SceneTree
 ## Hangs the models of beasts on their bones; see [BeastBones]. Run it after tools/bake_storybook.gd:
 ##   godot --headless --path . -s res://tools/bake_beasts.gd [-- names...]
-## It reads art/models/units/<name>.res and writes art/models/rigs/<name>.res. What a point belongs to is known already, for the shader
+## It reads art/models/units/<name>.res or that of mounts and writes art/models/rigs/<name>.res. What a point belongs to is known already, for the shader
 ## swings legs and wings too; near which bones it is decides the rest. Small things, like teeth and plates, keep their shape.
 
-const FROM := "res://art/models/units/%s.res"
 ## Pieces with fewer points than this don't bend, unless they are on a tail.
 const SMALL := 110
 ## How sharply it goes over from one bone to the next.
@@ -21,7 +20,7 @@ func _initialize() -> void:
 		if wanted and String(name) not in wanted:
 			continue
 		_bones = BeastBones.bones(name)
-		var mesh := _hang(load(FROM % name))
+		var mesh := _hang(load(BeastBones.source_of(name)))
 		var error := ResourceSaver.save(mesh, BeastBones.FOLDER % name, ResourceSaver.FLAG_COMPRESS)
 		print("%s: %d bones%s" % [name, _bones.size(), "" if error == OK else ", NOT SAVED"])
 	quit()

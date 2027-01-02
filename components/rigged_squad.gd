@@ -141,6 +141,10 @@ var _lost := 0
 ## Seconds until each one's single animation is over, or zero while it does what the others do.
 var _busy := PackedFloat32Array()
 var _flinches := PackedFloat32Array()
+## Their mounts, by who has them, made once they have some; and of which kind those are.
+var _steeds: Dictionary[int, BeastBody] = {}
+var _steed_kind := &""
+var _material: Material
 ## Whether each one is in the middle of a blow of their own; see [Companions].
 var _striking := PackedByteArray()
 ## Whether each one strikes with the left hand next, for those with a weapon in each.
@@ -162,6 +166,7 @@ var _speed := 0.0
 func setup(squad: Squad, data: UnitData, material: Material) -> void:
 	_squad = squad
 	_data = data
+	_material = material
 	var team: Variant = material.get_shader_parameter(&"team_color") if material is ShaderMaterial else null
 	_team = team if team is Color else Color.GRAY
 	_shield = _own_shield()
@@ -273,6 +278,8 @@ func flinch(index: int, strength: float) -> void:
 
 func show_hidden(hidden: bool) -> void:
 	_hidden = hidden
+	for i in _steeds:
+		_steeds[i].show_hidden(hidden)
 	for body in _bodies:
 		for part: GeometryInstance3D in body.find_children("*", "GeometryInstance3D", true, false):
 			part.transparency = 0.6 if hidden else 0.0
@@ -386,6 +393,9 @@ func _make_body(index: int) -> Node3D:
 		var stoop := Stoop.new()
 		stoop.angle = _data.rig_stoop
 		(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(stoop)
+	var seat := Seated.new()
+	(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(seat)
+	body.set_meta(&"seated", seat)
 	var lift := ShieldUp.new()
 	(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(lift)
 	body.set_meta(&"shield_up", lift)
@@ -687,6 +697,7 @@ func _follow(delta: float) -> void:
 	var together := _looped_animation(_speed, _squad.is_walking(), _squad.is_fighting())
 	var company := _squad.company()
 	for i in _bodies.size():
+		_lead_steed(i, delta)
 		var body := _bodies[i]
 		var placed := _squad.member(i)
 		var size := placed.basis.get_scale().x
@@ -698,6 +709,7 @@ func _follow(delta: float) -> void:
 		if _data.rig_spirit or _data.rig_floats:
 			hover.y = (HOVER + sin(Time.get_ticks_msec() * 0.0015 + i * 1.7) * HOVER * 0.3) * size
 		body.transform = Transform3D(placed.basis.orthonormalized() * Basis.from_scale(_data.rig_build * size * _fit) * Basis(Vector3.UP, PI), placed.origin + hover)
+		var rides := _sit(i, body, size)
 		if i == _leans and _leaning != 0.0:
 			body.transform.basis = Basis(placed.basis.orthonormalized().z, -_leaning * LEAN) * body.transform.basis
 		var looping := together
@@ -716,13 +728,17 @@ func _follow(delta: float) -> void:
 			if own.blow >= 0.0 and not _striking[i]:
 				_play_strike(i)
 			_striking[i] = int(own.blow >= 0.0)
+		if rides:
+			looping = _looped_animation(0.0, false, looping == &"Sword_Idle" or looping == &"Pistol_Idle" or _squad.is_fighting())
 		if i == 0 and _led_ready and looping == &"Idle":
 			looping = &"Sword_Idle"
 		var player := _players[i]
 		var striking := _busy[i] > 0.0 and player.current_animation == _strike()
 		_lift_shield(body, i, striking, looping, delta)
 		_feel(i, looping, striking, delta)
-		_grip(body, striking)
+		_grip(body, striking and not rides)
+		if rides:
+			_ride(i, body, striking, looping, speed, delta)
 		if _busy[i] > 0.0:
 			_busy[i] -= delta
 			if _busy[i] > 0.0:
@@ -730,6 +746,76 @@ func _follow(delta: float) -> void:
 		if player.current_animation != looping:
 			player.play(looping, BLEND)
 		player.speed_scale = _pace_of(looping, speed, size * _fit * _data.rig_build.y)
+
+
+func steed(index: int) -> BeastBody:
+	return _steeds.get(index) if _steeds.has(index) and _steeds[index].visible else null
+
+
+## Takes their mount along, if they have one.
+func _lead_steed(index: int, delta: float) -> void:
+	var has := index < _squad.alive and _squad.has_steed(index)
+	var steed_of: BeastBody = _steeds.get(index)
+	if has and steed_of == null:
+		if _steed_kind == &"":
+			_steed_kind = BeastBones.of_mesh(_data.steed if _data.steed else Squad.HORSE)
+		if _steed_kind == &"":
+			return
+		steed_of = BeastBody.new()
+		steed_of.setup(_steed_kind, _material, int(_squad.get_instance_id()) + index * 31)
+		add_child(steed_of)
+		_steeds[index] = steed_of
+	if steed_of == null:
+		return
+	steed_of.visible = has
+	if not has:
+		return
+	steed_of.transform = _squad.steed(index)
+	steed_of.size = steed_of.transform.basis.get_scale().x
+	steed_of.advance(delta)
+
+
+## Puts them into the saddle if they ride. Returns whether they do.
+func _sit(index: int, body: Node3D, size: float) -> bool:
+	var seat := body.get_meta(&"seated") as Seated
+	var mount := steed(index)
+	seat.rides = mount != null and _squad.is_mounted(index)
+	if not seat.rides:
+		return false
+	var saddle := mount.transform * mount.saddle()
+	var turned := saddle.basis.orthonormalized()
+	var skeleton := seat.get_skeleton()
+	var hips := skeleton.get_bone_global_rest(skeleton.find_bone(&"pelvis")).origin.y if skeleton else 0.95
+	var grown := _data.rig_build * size * _fit
+	body.transform = Transform3D(turned * Basis.from_scale(grown) * Basis(Vector3.UP, PI), saddle.origin - turned.y * hips * grown.y)
+	return true
+
+
+## What they do with their arms up there.
+func _ride(index: int, body: Node3D, striking: bool, looping: StringName, speed: float, delta: float) -> void:
+	var seat := body.get_meta(&"seated") as Seated
+	var weapon: StringName = body.get_meta(&"weapon", _data.weapon)
+	var thrusts := THRUSTS.has(weapon)
+	var shoots := STANCES.has(weapon) and not thrusts
+	var fights := looping != &"Idle" or striking
+	var led := index == 0 and _led_ready
+	var wanted := 0.0 if led or (shoots and fights) or (striking and not thrusts) else 1.0
+	seat.arms = move_toward(seat.arms, wanted, delta * 7.0)
+	seat.holds = not shoots and body.has_meta(&"held") and body.get_meta(&"held") != null
+	seat.left_busy = bool(body.get_meta(&"shielded", false)) and fights
+	seat.levels = lerpf(seat.levels, 1.0 if thrusts and (fights or _squad.is_fighting()) else 0.15, 1.0 - exp(-5.0 * delta))
+	# Back, and then home.
+	var since := _players[index].current_animation_length - BLEND - _busy[index] if striking else 0.0
+	var thrust := (smoothstep(0.0, 0.3, since) - 2.0 * smoothstep(0.3, 0.42, since) + smoothstep(0.55, 0.85, since)) if striking and thrusts else 0.0
+	seat.draws = lerpf(seat.draws, thrust, 1.0 - exp(-20.0 * delta))
+	seat.bends = lerpf(seat.bends, clampf(speed * 0.028, 0.0, 0.3) + (0.15 if striking else 0.0), 1.0 - exp(-4.0 * delta))
+
+
+func _physics_process(delta: float) -> void:
+	if _shown:
+		for i: int in _steeds:
+			if i < _squad.alive:
+				_steeds[i].notice(_squad.stands_at(i), _squad.facing(i), delta)
 
 
 ## Whether they have just won a fight, and whom they lost in it.

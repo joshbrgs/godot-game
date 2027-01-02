@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/wolf_rider.png" id="e0"]
 [ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="e1"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/wolf_rider.res" id="e2"]
@@ -43,6 +44,12 @@ soldier_scale = 0.78
 train_time = 15.8
 population = 2
 stands_for = &"rider"
+rig = ExtResource("rig")
+rig_outfit = &"padded"
+rig_cloth = Color(0.361, 0.267, 0.196, 1)
+rig_folk = &"goblin"
+rig_build = Vector3(1.0, 0.8, 1.0)
+rig_height = 1.25
 steed = ExtResource("steed")
 foot_mesh = ExtResource("foot")
 weapon = &"sword"

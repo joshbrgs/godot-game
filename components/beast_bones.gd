@@ -72,6 +72,12 @@ const ALL: Dictionary[StringName, Dictionary] = {
 		wing = [Vector3(0.3, 0.3, 1.55), Vector3(1.0, 0.6, 2.05), [Vector3(1.95, 0.75, 2.15), Vector3(2.05, 0.0, 1.95), Vector3(1.6, -0.6, 1.7), Vector3(0.3, -0.35, 1.4)]],
 		gait = [0.0, 0.5], gallop = [0.0, 0.5], runs_from = 99.0, stride = 0.75, lift = 0.24, falls = &"side", girth = 0.38, acts = [&"peck", &"kick", &"peck"],
 	},
+	&"horse": {
+		spine = [Vector2(-0.62, 0.98), Vector2(-0.1, 0.93), Vector2(0.5, 1.02), Vector2(0.77, 1.25), Vector2(0.98, 1.57), Vector2(1.4, 1.34)],
+		tail = [Vector3(0, -0.82, 1.12), Vector3(0, -1.0, 0.97), Vector3(0, -1.02, 0.64), Vector3(0.03, -1.05, 0.36)],
+		legs = [[Vector3(0.16, 0.52, 0.84), Vector3(0.19, 0.55, 0.34), Vector3(0.19, 0.53, 0.06)], [Vector3(0.16, -0.5, 0.84), Vector3(0.19, -0.62, 0.34), Vector3(0.19, -0.53, 0.06)]],
+		gait = [0.0, 0.5, 0.75, 0.25], gallop = [0.0, 0.12, 0.5, 0.62], runs_from = 3.2, stride = 0.62, lift = 0.17, falls = &"side", girth = 0.32, acts = [&"stomp"],
+	},
 	&"dragon": {
 		spine = [Vector2(-1.3, 1.34), Vector2(-0.2, 1.4), Vector2(1.3, 1.62), Vector2(1.85, 2.0), Vector2(2.2, 2.5), Vector2(2.55, 2.98), Vector2(2.95, 3.14), Vector2(4.1, 3.04)],
 		jaw = [Vector2(2.95, 2.92), Vector2(3.9, 2.82)],
@@ -82,7 +88,16 @@ const ALL: Dictionary[StringName, Dictionary] = {
 	},
 }
 ## Those that are another in other colours or another size.
-const LIKE: Dictionary[StringName, StringName] = {&"spirit_wolf": &"wolf", &"brood_mother": &"cave_spiders"}
+const LIKE: Dictionary[StringName, StringName] = {&"spirit_wolf": &"wolf", &"brood_mother": &"cave_spiders", &"charger": &"horse", &"stag": &"deer", &"warg": &"wolf"}
+## Their size next to that one, and where their riders sit.
+const LARGER: Dictionary[StringName, float] = {&"stag": 1.18, &"warg": 1.3333}
+const SEATS: Dictionary[StringName, Vector3] = {&"horse": Vector3(0, -0.06, 1.28), &"charger": Vector3(0, -0.06, 1.28), &"stag": Vector3(0, -0.06, 1.38), &"warg": Vector3(0, -0.06, 1.05)}
+## The models of mounts, by what they are called here.
+const MOUNTS: Dictionary[StringName, String] = {&"horse": "horse", &"charger": "charger", &"stag": "stag", &"warg": "wolf"}
+const OF_MOUNTS := "res://art/models/mounts/%s.res"
+const OF_UNITS := "res://art/models/units/%s.res"
+
+static var _sized: Dictionary[StringName, Dictionary] = {}
 
 
 class Bone:
@@ -100,7 +115,38 @@ static func has(model: StringName) -> bool:
 
 
 static func spec(model: StringName) -> Dictionary:
-	return ALL[LIKE.get(model, model)]
+	if not LARGER.has(model):
+		return ALL[LIKE.get(model, model)]
+	if not _sized.has(model):
+		_sized[model] = _resized(ALL[LIKE[model]], LARGER[model])
+	return _sized[model]
+
+
+static func _resized(what: Variant, by: float) -> Variant:
+	if what is Dictionary:
+		var made := {}
+		for key: StringName in what:
+			made[key] = what[key] if key in [&"gait", &"gallop", &"runs_from"] else _resized(what[key], by)
+		return made
+	if what is Array:
+		return (what as Array).map(func(each: Variant) -> Variant: return _resized(each, by))
+	return what * by if what is float or what is Vector2 or what is Vector3 else what
+
+
+## Which bones belong to that model, or empty.
+static func of_mesh(mesh: Mesh) -> StringName:
+	if mesh == null:
+		return &""
+	var path := mesh.resource_path
+	for name in MOUNTS:
+		if path == OF_MOUNTS % MOUNTS[name]:
+			return name if has(name) else &""
+	var own := StringName(path.get_file().get_basename())
+	return own if path == OF_UNITS % own and has(own) else &""
+
+
+static func source_of(model: StringName) -> String:
+	return OF_MOUNTS % MOUNTS[model] if MOUNTS.has(model) else OF_UNITS % model
 
 
 ## From how it is measured to how the game has it.

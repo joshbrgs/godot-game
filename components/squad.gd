@@ -148,9 +148,9 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 		_pack.setup(self, data, material)
 
 
-## Whether the rig may stand in for the blocks: not on horseback, nor in another shape.
+## Whether the rig may stand in for the blocks: not in another shape.
 func can_be_rigged() -> bool:
-	return not _is_beast and not _data.is_cavalry() and _riding == Unit.Horses.NONE and _mounts == 0
+	return not _is_beast
 
 
 ## Draws the blocks, or leaves them out while the rig is drawn instead.
@@ -466,6 +466,21 @@ func is_mounted(index: int) -> bool:
 
 func _has_mount(index: int) -> bool:
 	return index > 0 and index <= _mounts if _leader_afoot else index < _mounts
+
+
+## Whether that one has a mount, below them or at the reins.
+func has_steed(index: int) -> bool:
+	return (_data.is_cavalry() or _riding != Unit.Horses.NONE) and _has_mount(index)
+
+
+## Where the mount of that one is, and how large it is drawn. It is there even if whoever looks through its rider's eyes doesn't see him.
+func steed(index: int) -> Transform3D:
+	var way := _members[index].basis.orthonormalized()
+	var big := _data.soldier_scale * _growth
+	if _data.is_cavalry():
+		return Transform3D(way.scaled(Vector3.ONE * big), _members[index].origin)
+	var ground := _members[index].origin - lift(index) + way * (Vector3.BACK * REINS * _data.soldier_scale if _riding == Unit.Horses.LED else Vector3.ZERO)
+	return Transform3D(way.scaled(Vector3.ONE * big * HORSE_SIZE), ground)
 
 
 ## From the ground to the top of the head.

@@ -18,6 +18,8 @@ const LYING := 60.0
 ## Seconds until the one who fell makes way for the one who lies there. Close to the eye they stay who they were.
 const FALLEN := 1.6
 const CLOSE := 26.0
+## Seconds to fall off a horse.
+const DROPS := 0.35
 const SINKING := 2.5
 ## How far somebody is thrown, and how high he then lies.
 const THROWN := 0.45
@@ -104,7 +106,20 @@ func _on_mount_killed(unit: Unit, index: int) -> void:
 	if not _is_seen(unit):
 		return
 	var body := Node3D.new()
+	var bones := BeastBones.of_mesh(MountSystem.mesh_of(unit.mount_kind()))
+	if bones and unit.squad.is_rigged():
+		var fallen := BeastBody.new()
+		fallen.setup(bones, _game.get_player_material(unit.owner_id), index)
+		fallen.size = unit.data.soldier_scale
+		fallen.scale = Vector3.ONE * fallen.size
+		var was := unit.squad.rig().steed(index)
+		if was:
+			fallen.copy(was)
+		fallen.die()
+		body.add_child(fallen)
+		body.set_meta(&"falls_itself", true)
 	var part := MeshInstance3D.new()
+	part.visible = body.get_child_count() == 0
 	part.mesh = MountSystem.mesh_of(unit.mount_kind())
 	part.material_override = _game.get_player_material(unit.owner_id)
 	part.scale = Vector3.ONE * unit.data.soldier_scale
@@ -170,7 +185,7 @@ func _topple(body: Node3D, unit: Unit, at: Vector3, high: float, way: Vector3, f
 		to.y = _game.terrain.height_at(to.x, to.z)
 	var upright := facing.orthonormalized()
 	if body.has_meta(&"falls_itself"):
-		_lie_where_fallen(body, Transform3D(upright, Vector3(at.x, to.y, at.z)))
+		_lie_where_fallen(body, Transform3D(upright, Vector3(at.x, to.y, at.z)), high)
 		return
 	var axis := Vector3.UP.cross(way).normalized()
 	var angle := PI / 2.0 * randf_range(0.92, 1.0)
@@ -189,8 +204,12 @@ func _topple(body: Node3D, unit: Unit, at: Vector3, high: float, way: Vector3, f
 
 
 ## For bodies that fall down by themselves: they lie where they are, and sink in later like the others.
-func _lie_where_fallen(body: Node3D, where: Transform3D) -> void:
+func _lie_where_fallen(body: Node3D, where: Transform3D, high := 0.0) -> void:
 	body.global_transform = where.translated(Vector3.UP * Remains.LIFT)
+	if high > 0.05: # Out of the saddle.
+		var drop := body.get_child(0) as Node3D
+		drop.position.y += high
+		drop.create_tween().tween_property(drop, ^"position:y", 0.0, DROPS).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	if _remains.has(body):
 		return
 	var fall := body.create_tween()

@@ -34,6 +34,9 @@ const SHOWS: Array[StringName] = [&"stare", &"roar", &"breath"]
 ## How much of a stride a foot is on the ground, walking and running, and how much longer a stride gets at a run.
 const WALK_DUTY := 0.62
 const RUN_DUTY := 0.42
+## The faster, the longer it is in the air, rather than taking more steps than this many seconds allow.
+const LEAST_DUTY := 0.25
+const QUICKEST := 0.42
 const RUN_STRIDE := 1.9
 ## Seconds between looks elsewhere, how far to the side, and how often a beast that grazes does, for so long.
 const LOOKS := Vector2(1.5, 5.0)
@@ -89,12 +92,16 @@ var _hurt_way := Vector3.ZERO
 var _dead := 0.0
 var _over := 1.0
 var _pose: Dictionary[StringName, float] = {}
+var _last := Vector3.INF
+var _turned := 0.0
+var _seat := Vector3.ZERO
 ## Where every bone is, seen from the beast itself.
 var _at: Array[Transform3D] = []
 
 
 func setup(model: StringName, material: Material, seed_of := 0) -> void:
 	_spec = BeastBones.spec(model)
+	_seat = BeastBones.turned(BeastBones.SEATS.get(model, Vector3.ZERO))
 	_bones = BeastBones.bones(model)
 	_random.seed = seed_of
 	_time = _random.randf() * 20.0
@@ -144,6 +151,24 @@ func gesture(what: StringName, seconds: float) -> void:
 	_name = what
 	_peak = 0.0
 	_hold = seconds
+
+
+## Where it is now, every tick of the physics: from that it knows how fast it goes and turns.
+func notice(at: Vector3, facing: Basis, delta: float) -> void:
+	var turn := facing.get_euler().y
+	if _last.is_finite():
+		var gone := (at - _last) / delta
+		gone = (facing.orthonormalized().inverse() * gone) if gone.length() < 40.0 else Vector3.ZERO
+		velocity = velocity.lerp(gone * Vector3(1, 0, 1), 0.35)
+		turning = lerpf(turning, clampf(angle_difference(_turned, turn) / delta, -6.0, 6.0), 0.3)
+	_last = at
+	_turned = turn
+
+
+## Where somebody sits on it, as it sees it, tilting with its back.
+func saddle() -> Transform3D:
+	var tilt := Basis(Quaternion.IDENTITY.slerp(_at[0].basis.get_rotation_quaternion(), 0.5))
+	return Transform3D(tilt, _at[0] * (_seat - _bones[0].at))
 
 
 ## It was hit that hard, from 0 to 1, and pushed that way as it sees it.
@@ -249,7 +274,8 @@ func _stride() -> float:
 
 
 func _duty() -> float:
-	return lerpf(WALK_DUTY, RUN_DUTY, _running)
+	var pace := maxf(velocity.length() / size, 0.01)
+	return lerpf(WALK_DUTY, clampf(_stride() / (pace * QUICKEST * _slow()), LEAST_DUTY, RUN_DUTY), _running)
 
 
 func _put(what: Dictionary, share: float) -> void:

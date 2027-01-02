@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/knight.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/knight.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -44,6 +45,12 @@ cost = SubResource("cost")
 train_time = 24.5
 population = 2
 has_helmet = true
+rig = ExtResource("rig")
+rig_outfit = &"plate"
+rig_cloth = Color(0.294, 0.318, 0.341, 1)
+rig_helmet = &"helmet_great"
+rig_shield = &"kite"
+rig_build = Vector3(1.06, 1.0, 1.06)
 steed = ExtResource("steed")
 foot_mesh = ExtResource("foot")
 weapon = &"spear"

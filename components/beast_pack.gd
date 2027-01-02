@@ -18,8 +18,6 @@ var _material: Material
 var _bodies: Array[BeastBody] = []
 var _shown := false
 var _hidden := false
-var _last: Array[Vector3] = []
-var _turned := PackedFloat32Array()
 ## How far whoever strikes has the weapon up; see [method raise].
 var _raised := 0.0
 var _raises := -1
@@ -30,15 +28,11 @@ func setup(squad: Squad, data: UnitData, material: Material) -> void:
 	_data = data
 	_model = BeastPack.model_of(data)
 	_material = material
-	_last.resize(squad.size)
-	_last.fill(Vector3.INF)
-	_turned.resize(squad.size)
 
 
 ## The bones a unit has, by the name of its model, or empty.
 static func model_of(data: UnitData) -> StringName:
-	var name := StringName(data.body_mesh.resource_path.get_file().get_basename()) if data.body_mesh else &""
-	return name if BeastBones.has(name) else &""
+	return BeastBones.of_mesh(data.body_mesh)
 
 
 func is_shown() -> bool:
@@ -145,13 +139,4 @@ func _physics_process(delta: float) -> void:
 	if not _shown:
 		return
 	for i in _squad.alive:
-		var at := _squad.stands_at(i)
-		var facing := _squad.facing(i)
-		var turn := facing.get_euler().y
-		if _last[i].is_finite():
-			var gone := (at - _last[i]) / delta
-			gone = (facing.orthonormalized().inverse() * gone) if gone.length() < 40.0 else Vector3.ZERO
-			_bodies[i].velocity = _bodies[i].velocity.lerp(gone * Vector3(1, 0, 1), 0.35)
-			_bodies[i].turning = lerpf(_bodies[i].turning, clampf(angle_difference(_turned[i], turn) / delta, -6.0, 6.0), 0.3)
-		_last[i] = at
-		_turned[i] = turn
+		_bodies[i].notice(_squad.stands_at(i), _squad.facing(i), delta)

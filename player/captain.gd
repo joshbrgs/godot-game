@@ -1427,7 +1427,7 @@ func _pose_self(delta: float) -> void:
 	var guarding := led() != null and led().is_guarding()
 	var busy := drawn > 0.0 or _off_drawn > 0.0 or guarding or _swing < 1.0 or _off_swing < 1.0 or _bashing > 0.0 or _tool != &""
 	_ready_left = READY if busy or _wary else maxf(_ready_left - delta, 0.0)
-	var ready := _ready_left > 0.0 and not own_unit.is_riding() and led() != null and not led().is_down()
+	var ready := _ready_left > 0.0 and led() != null and not led().is_down()
 	var faces := own_unit.get_global_transform_interpolated().basis.get_euler().y
 	if ready or own_unit.is_riding():
 		_facing = lerp_angle(_facing, faces, 1.0 - exp(-16.0 * delta))
@@ -1448,6 +1448,8 @@ func _pose_self(delta: float) -> void:
 	pose.gaze = pose.gaze.lerp(Vector2(turns, clampf(pitch, -0.6, 0.6) * (1.0 - smoothstep(1.5, 2.2, absf(aside)))), 1.0 - exp(-8.0 * delta))
 	pose.lean = pitch * 0.35
 	_pose_arms(pose, rig.first(), guarding)
+	if own_unit.is_riding():
+		pose.twist += clampf(aside, -0.9, 0.9) * 0.6 # The mount goes on ahead.
 
 
 func _pose_arms(pose: LedPose, body: Node3D, guarding: bool) -> void:
@@ -1561,6 +1563,8 @@ func _follow_steed(at: Vector3) -> void:
 	if is_outside():
 		_steed.hide() # It is drawn with its rider.
 	var own_unit := unit()
+	if own_unit.squad.is_rigged():
+		_steed.hide() # So is one with bones, even if he isn't.
 	_steed.mesh = own_unit.data.steed if own_unit.data.steed else Squad.HORSE
 	var turn := own_unit.get_global_transform_interpolated().basis.get_euler().y
 	var place := own_unit.squad.place_of(0).rotated(Vector3.UP, turn)

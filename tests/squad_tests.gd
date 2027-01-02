@@ -85,7 +85,16 @@ func test_rigged_people_up_close() -> void:
 	unit.squad.take_shape(null)
 	unit.squad.set_horses(Unit.Horses.RIDDEN)
 	await _frames(2)
-	_check(not unit.squad.is_rigged(), "and on horseback")
+	unit.squad.set_mounts(3, false)
+	await _frames(2)
+	_check(unit.squad.is_rigged() and rig.steed(0) != null and rig.steed(3) == null, "on horseback, those who have one")
+	var seat := first.get_meta(&"seated") as Seated
+	var hips := first.global_transform * seat.get_skeleton().get_bone_global_pose(seat.get_skeleton().find_bone(&"pelvis")).origin
+	var saddle := rig.steed(0).global_transform * rig.steed(0).saddle().origin
+	_check(seat.rides and hips.distance_to(saddle) < 0.1, "sit in the saddle (%s, %s)" % [hips, saddle])
+	unit.squad.set_horses(Unit.Horses.LED)
+	await _frames(2)
+	_check(not seat.rides and rig.steed(1) != null and rig.steed(1).position.z > unit.squad.member(1).origin.z + 0.5, "or lead it behind them")
 
 
 

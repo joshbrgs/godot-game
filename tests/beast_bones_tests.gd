@@ -4,8 +4,7 @@ extends MatchTest
 
 func test_every_beast_has_bones() -> void:
 	for name: StringName in BeastBones.ALL.keys() + BeastBones.LIKE.keys():
-		var data := load("res://data/units/%s.tres" % name) as UnitData
-		_check(BeastPack.model_of(data) == name, "%s has" % name)
+		_check(BeastBones.of_mesh(load(BeastBones.source_of(name)) as Mesh) == name, "%s has" % name)
 		var mesh := load(BeastBones.FOLDER % name) as ArrayMesh
 		var weights: PackedFloat32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS]
 		_check(weights.size() == mesh.surface_get_array_len(0) * 4, "and every point of it hangs on them")
@@ -68,6 +67,22 @@ func test_up_close_wolves_are_on_bones() -> void:
 	var corpse := squad.figure(2)
 	_check(corpse != null and corpse.has_meta(&"falls_itself"), "the dead fall down by themselves")
 	corpse.free()
+
+
+func test_riders_and_their_mounts_fall() -> void:
+	await _clear()
+	var knights := game.entities.spawn_unit(load("res://data/units/knight.tres") as UnitData, 0, Vector3.ZERO)
+	knights.squad.rig().forced = true
+	await _frames(3)
+	_check(knights.squad.is_rigged() and knights.squad.rig().steed(2) != null, "knights and chargers on bones")
+	game.reactions._on_mount_killed(knights, 1)
+	var mount := game.reactions.bodies.back() as Node3D
+	_check(mount.has_meta(&"falls_itself") and mount.get_child(0) is BeastBody, "a charger that falls down by itself")
+	var rider := knights.squad.figure(0)
+	_check(rider.has_meta(&"falls_itself"), "and so does a knight")
+	rider.free()
+	game.mounts.add(&"stag", 0, Vector3(4, 0, 4), Vector3(4, 0, 4))
+	await _frames(3)
 
 
 func _beast(model: StringName) -> BeastBody:

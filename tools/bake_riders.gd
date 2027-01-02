@@ -4,13 +4,6 @@ extends "res://tools/bake_figures.gd"
 ## It writes art/models/units/<id>.res and <id>_on_foot.res.
 
 const Storybook := preload("res://tools/bake_storybook.gd")
-## What they wear; the units themselves have no bones, for their mounts have none either.
-const LOOKS: Dictionary[StringName, Dictionary] = {
-	&"rider": {rig_outfit = &"mail", rig_cloth = Color("6a4a3c"), rig_helmet = &"helmet"},
-	&"knight": {rig_outfit = &"plate", rig_cloth = Color("4b5157"), rig_helmet = &"helmet_great", rig_shield = &"kite", rig_build = Vector3(1.06, 1.0, 1.06)},
-	&"stag_rider": {rig_outfit = &"padded", rig_cloth = Color("5f7d4a"), rig_folk = &"elf", rig_helmet = &"helmet_elf", rig_build = Vector3(0.9, 1.04, 0.9), rig_height = 1.78},
-	&"wolf_rider": {rig_outfit = &"padded", rig_cloth = Color("5c4432"), rig_folk = &"goblin", rig_build = Vector3(1.0, 0.8, 1.0), rig_height = 1.25},
-}
 ## Where they sit, in the game's axes, and where the tip of the weapon goes: lances lie level, a cleaver points up.
 const SEATS: Dictionary[StringName, Vector3] = {
 	&"rider": Vector3(0, 1.28, 0.06), &"knight": Vector3(0, 1.28, 0.06), &"stag_rider": Vector3(0, 1.38, 0.06), &"wolf_rider": Vector3(0, 1.05, 0.06),
@@ -28,13 +21,10 @@ func _bake() -> void:
 	await process_frame
 	share = NEAR
 	var wanted := OS.get_cmdline_user_args()
-	for id: StringName in LOOKS:
+	for id: StringName in SEATS:
 		if wanted and String(id) not in wanted:
 			continue
-		var data: Resource = load("res://data/units/%s.tres" % id).duplicate()
-		data.rig = load("res://data/units/soldier.tres").rig
-		for key: String in LOOKS[id]:
-			data.set(key, LOOKS[id][key])
+		var data: Resource = load("res://data/units/%s.tres" % id)
 		_sits = false
 		_save(_figure(data, id), String(id) + "_on_foot")
 		_sits = true

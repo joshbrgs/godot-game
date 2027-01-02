@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="UnitData" format=3]
 
+[ext_resource type="PackedScene" path="res://art/people/animations/ual/UAL1_Standard.glb" id="rig"]
 [ext_resource type="Texture2D" path="res://art/icons/units/rider.png" id="icon"]
 [ext_resource type="ArrayMesh" path="res://art/models/units/rider.res" id="model"]
 [ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
@@ -44,6 +45,10 @@ cost = SubResource("cost")
 train_time = 21.0
 population = 2
 has_helmet = true
+rig = ExtResource("rig")
+rig_outfit = &"mail"
+rig_cloth = Color(0.416, 0.290, 0.235, 1)
+rig_helmet = &"helmet"
 steed = ExtResource("steed")
 foot_mesh = ExtResource("foot")
 weapon = &"spear"
