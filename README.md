@@ -398,6 +398,21 @@ Spells are chosen for a hand like weapons. **Firebolt** and **Healing Hands** ev
 - You can draw, or let go, up to 0.3 seconds before the weapon is ready. The blow then comes as soon as it is.
 - "Shake and rumble" in the settings turns off the jolts and the gamepad's rumble.
 
+### Bones
+
+Up close everything that lives moves on a skeleton; from afar it is drawn all at once, as before.
+
+- **Beasts**: wolves, boars, deer, spiders, the guardian, the mossback, the hart, the fenwyrm, the cockatrice and the dragon. Their feet stay where
+  they are put, they walk or gallop, breathe and look about, and each has its own blows, from a wolf's leap to the dragon's breath. `BeastBones`
+  says where the bones are and `tools/bake_beasts.gd` puts them into the models; `BeastBody` moves one, and `BeastPack` a squad of them.
+- **Horses, stags and riding wolves** have the same. Their riders sit in the saddle as it moves (`Seated`), carry lances upright, level them
+  in a charge, and fall off when they die.
+- **Soldiers** cut from both sides and from above, and thrust; hold great weapons and spears without a shield in both hands; draw their bows;
+  raise a weapon to where they expect your blow; and hold it up after a victory. `Fighting` decides what, `LedPose` moves the arms.
+- **Your own blows**, through your eyes and from outside, are the same ones (`Strokes`): they swing in an arc, go a little past their end, and
+  are knocked back by what they meet. Your arms bend at the elbow and come from your shoulders wherever the hand goes (`ViewArm`), and swing along
+  while you sprint. The hands are made by `tools/build_models.gd -- hands sword bow`, and so on.
+
 Units that fight each other from above strike as they always did. `Attacker` winds up, `Reactions` draws flinches and bodies, and `Captain`
 does the rest.
 

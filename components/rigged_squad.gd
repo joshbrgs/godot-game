@@ -25,6 +25,8 @@ const FASTEST := 1.8
 ## Played once and then back to what the squad is doing.
 const STRIKE := &"Sword_Attack"
 const FLINCH := &"Hit_Chest"
+## Blows are not all taken alike, nor does everybody fall the same way.
+const FLINCHES: Array[StringName] = [FLINCH, &"Hit_Head"]
 const DEATH := &"Death01"
 ## These repeat; the library leaves some of them playing once.
 const LOOPED: Array[StringName] = [&"Idle", &"Sword_Idle", &"Pistol_Idle", &"Fixing_Kneeling", &"Walk", &"Jog_Fwd", &"Crouch_Idle", &"Crouch_Fwd"]
@@ -34,6 +36,9 @@ const CHOP := &"Chop"
 const KNEEL := &"Fixing_Kneeling"
 ## The sword's blow mirrored, for the weapon in the left hand of those who carry two; see [method _mirrored].
 const LEFT_STRIKE := &"Sword_Attack_Left"
+## So much faster than in the library, so that the body bends into a blow when the arm is there.
+const STRIKE_PACE := 1.45
+const OTHER_DEATH := &"Death01_Left"
 ## How each weapon is fought with, by [member UnitData.weapon]: the stance between blows, and the blow. The rest are
 ## swung like a sword. The library has no bow, but holding a pistol in both hands looks like drawing one.
 const STANCES: Dictionary[StringName, Array] = {
@@ -60,9 +65,8 @@ const LEFT_GRIP := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector
 const BOW_GRIP := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3(0.03, 0.085, 0.0))
 ## A crossbow points where the fist does.
 const STOCK_GRIP := Transform3D(Basis(), Vector3(-0.02, 0.06, 0.0))
-## Held like this while thrusting: along the forearm, so that the point goes where the fist goes. Carried otherwise,
-## where it would drag along the ground.
-const THRUSTS: Dictionary[StringName, Transform3D] = {&"spear": Transform3D(Basis(), Vector3(-0.02, 0.06, 0.0))}
+## Lowered by those who ride.
+const THRUSTING: Array[StringName] = [&"spear"]
 ## A shield on the outside of the left forearm (-x of its bone), facing away from it.
 const STRAP := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-0.09, 0.14, 0.0))
 const PERSON := preload("res://shaders/person.gdshader")
@@ -141,6 +145,7 @@ var _lost := 0
 ## Seconds until each one's single animation is over, or zero while it does what the others do.
 var _busy := PackedFloat32Array()
 var _flinches := PackedFloat32Array()
+var _fights: Array[Fighting] = []
 ## Their mounts, by who has them, made once they have some; and of which kind those are.
 var _steeds: Dictionary[int, BeastBody] = {}
 var _steed_kind := &""
@@ -149,6 +154,7 @@ var _material: Material
 var _striking := PackedByteArray()
 ## Whether each one strikes with the left hand next, for those with a weapon in each.
 var _left_next := PackedByteArray()
+var _turn_of := PackedByteArray()
 ## How much larger the rig must be drawn than the blocks, for the same height.
 var _fit := 1.0
 var _shown := false
@@ -233,7 +239,7 @@ func corpse(index: int) -> Node3D:
 	mood.settle()
 	mood.show_on(body.get_meta(&"face", []))
 	var player := player_of(body)
-	player.play(DEATH)
+	player.play(OTHER_DEATH if player.has_animation(OTHER_DEATH) and randf() < 0.5 else DEATH)
 	var holder := Node3D.new()
 	holder.add_child(body)
 	holder.set_meta(&"falls_itself", true)
@@ -247,6 +253,9 @@ func raise(value: float, index: int, leaning := 0.0) -> void:
 	var raising := value > 0.0
 	if raising and not _raised:
 		_play_strike(index)
+		var own := _squad.get_parent() as Unit
+		if index < _fights.size() and not (own and own.attacker.is_raising()):
+			_fights[index].begin(_weapon_of(index), false)
 	_raised = raising
 
 
@@ -271,7 +280,7 @@ func flinch(index: int, strength: float) -> void:
 	if index < 0 or index >= _flinches.size():
 		return
 	if strength > _flinches[index] + NEW_BLOW:
-		_play_once(index, FLINCH)
+		_play_once(index, FLINCHES[randi() % FLINCHES.size()])
 		_winces[index] = WINCES
 	_flinches[index] = strength
 
@@ -346,9 +355,12 @@ func _make_bodies() -> void:
 		player.seek(_looks.randf() * player.current_animation_length, true)
 	_busy.resize(_squad.size)
 	_flinches.resize(_squad.size)
+	while _fights.size() < _squad.size:
+		_fights.append(Fighting.new())
 	_winces.resize(_squad.size)
 	_striking.resize(_squad.size)
 	_left_next.resize(_squad.size)
+	_turn_of.resize(_squad.size)
 	_fit = size_of(_data).y / _data.rig_build.y
 	show_hidden(_hidden)
 
@@ -399,10 +411,9 @@ func _make_body(index: int) -> Node3D:
 	var lift := ShieldUp.new()
 	(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(lift)
 	body.set_meta(&"shield_up", lift)
-	if index == 0:
-		var pose := LedPose.new()
-		lift.add_sibling(pose)
-		body.set_meta(&"led_pose", pose)
+	var pose := LedPose.new()
+	lift.add_sibling(pose)
+	body.set_meta(&"led_pose", pose)
 	return body
 
 
@@ -719,14 +730,14 @@ func _follow(delta: float) -> void:
 			speed = company.speed_of(one)
 			looping = _looped_animation(speed, speed > STANDS, one.doing == Companions.Doing.FIGHT)
 			if one.blow >= 0.0 and not _striking[i]:
-				_play_strike(i)
+				_strike_out(i)
 			_striking[i] = int(one.blow >= 0.0)
 		elif _squad.one_of(i):
 			var own := _squad.one_of(i)
 			speed = own.pace
 			looping = _looped_animation(speed, speed > STANDS, _squad.is_fighting())
 			if own.blow >= 0.0 and not _striking[i]:
-				_play_strike(i)
+				_strike_out(i)
 			_striking[i] = int(own.blow >= 0.0)
 		if rides:
 			looping = _looped_animation(0.0, false, looping == &"Sword_Idle" or looping == &"Pistol_Idle" or _squad.is_fighting())
@@ -736,7 +747,7 @@ func _follow(delta: float) -> void:
 		var striking := _busy[i] > 0.0 and player.current_animation == _strike()
 		_lift_shield(body, i, striking, looping, delta)
 		_feel(i, looping, striking, delta)
-		_grip(body, striking and not rides)
+		_fight(i, body, looping, rides, delta)
 		if rides:
 			_ride(i, body, striking, looping, speed, delta)
 		if _busy[i] > 0.0:
@@ -795,7 +806,7 @@ func _sit(index: int, body: Node3D, size: float) -> bool:
 func _ride(index: int, body: Node3D, striking: bool, looping: StringName, speed: float, delta: float) -> void:
 	var seat := body.get_meta(&"seated") as Seated
 	var weapon: StringName = body.get_meta(&"weapon", _data.weapon)
-	var thrusts := THRUSTS.has(weapon)
+	var thrusts := weapon in THRUSTING
 	var shoots := STANCES.has(weapon) and not thrusts
 	var fights := looping != &"Idle" or striking
 	var led := index == 0 and _led_ready
@@ -805,7 +816,7 @@ func _ride(index: int, body: Node3D, striking: bool, looping: StringName, speed:
 	seat.left_busy = bool(body.get_meta(&"shielded", false)) and fights
 	seat.levels = lerpf(seat.levels, 1.0 if thrusts and (fights or _squad.is_fighting()) else 0.15, 1.0 - exp(-5.0 * delta))
 	# Back, and then home.
-	var since := _players[index].current_animation_length - BLEND - _busy[index] if striking else 0.0
+	var since := _players[index].current_animation_length / STRIKE_PACE - BLEND - _busy[index] if striking else 0.0
 	var thrust := (smoothstep(0.0, 0.3, since) - 2.0 * smoothstep(0.3, 0.42, since) + smoothstep(0.55, 0.85, since)) if striking and thrusts else 0.0
 	seat.draws = lerpf(seat.draws, thrust, 1.0 - exp(-20.0 * delta))
 	seat.bends = lerpf(seat.bends, clampf(speed * 0.028, 0.0, 0.3) + (0.15 if striking else 0.0), 1.0 - exp(-4.0 * delta))
@@ -893,7 +904,7 @@ func _lift_shield(body: Node3D, index: int, striking: bool, looping: StringName,
 		return
 	var up := 0.0
 	if body.get_meta(&"shielded", false) and not striking and index < _squad.alive and not (index == 0 and _squad.company()):
-		var fighting: bool = looping == (STANCES[_data.weapon][0] if STANCES.has(_data.weapon) else &"Sword_Idle")
+		var fighting: bool = looping == _stance()
 		up = 1.0 if _squad.braces() or fighting else 0.0
 	if index == 0 and _led_guards and body.get_meta(&"shielded", false):
 		up = 1.0
@@ -910,7 +921,7 @@ func _looped_animation(speed: float, walking: bool, fighting: bool) -> StringNam
 	if work:
 		return work
 	if fighting:
-		return STANCES[_data.weapon][0] if STANCES.has(_data.weapon) else &"Sword_Idle"
+		return _stance()
 	return &"Idle"
 
 
@@ -941,20 +952,54 @@ func _play_strike(index: int) -> void:
 	if index < 0 or index >= _left_next.size():
 		return
 	var left := _data.rig_off_hand and _left_next[index] == 1 and _players[index].has_animation(LEFT_STRIKE)
-	_play_once(index, LEFT_STRIKE if left else _strike())
+	_play_once(index, LEFT_STRIKE if left else _strike(), STRIKE_PACE)
 	if _data.rig_off_hand:
 		_left_next[index] = 1 - _left_next[index]
 
 
-## Holds the weapon for a thrust, or as it is carried.
-func _grip(body: Node3D, thrusting: bool) -> void:
-	var held := (body.get_meta(&"held") if body.has_meta(&"held") else null) as Node3D
-	var weapon: StringName = body.get_meta(&"weapon", _data.weapon)
-	if held == null or not THRUSTS.has(weapon):
+func _weapon_of(index: int) -> StringName:
+	return _bodies[index].get_meta(&"weapon", _data.weapon) if index < _bodies.size() else _data.weapon
+
+
+## A blow by one who fights on his own.
+func _strike_out(index: int) -> void:
+	var with_left: bool = _data.rig_weapon == Fighting.NO_WEAPON and _turn_of[index] == 1 or _data.rig_off_hand and _left_next[index] == 1
+	_turn_of[index] = 1 - _turn_of[index]
+	_play_strike(index)
+	_fights[index].begin(_weapon_of(index), with_left)
+
+
+## What he does with his arms, over whatever the animation does with the rest of him. [Captain] sees to whoever somebody plays.
+func _fight(index: int, body: Node3D, looping: StringName, rides: bool, delta: float) -> void:
+	var unit := _squad.get_parent() as Unit
+	if index == 0 and unit and unit.led():
 		return
-	var where: Transform3D = THRUSTS[weapon] if thrusting else _carried(weapon)
-	if not held.transform.is_equal_approx(where):
-		held.transform = where
+	var pose := body.get_meta(&"led_pose") as LedPose
+	var fighting := _fights[index]
+	var weapon := _weapon_of(index)
+	var ward: int = Swing.ANY
+	var shielded: bool = body.get_meta(&"shielded", false)
+	if unit and unit.attacker.is_raising() and unit.attacker.striker == index and weapon not in [&"bow", &"crossbow"]:
+		fighting.follow(unit.attacker.side, unit.attacker.raised())
+	elif unit and unit.attacker.ward != Swing.ANY and unit.attacker.warder == index:
+		ward = unit.attacker.ward
+	fighting.advance(delta, weapon)
+	if _tool or rides and weapon in THRUSTING or not StorybookModels.exists(ARMS % weapon) and weapon != Fighting.NO_WEAPON or (_winces[index] > WINCES * 0.5 and not fighting.is_busy()):
+		pose.amount = move_toward(pose.amount, 0.0, delta / Fighting.LIFTS)
+		return
+	var stance := _stance()
+	var fights := looping == stance or _squad.braces()
+	var cheers := looping == &"Idle" and not fighting.is_busy() and not rides and _after_fight < CHEERS * (0.35 + 0.1 * (index % 5)) and not _mourning and _after_fight > 0.25 * (index % 4)
+	fighting.show(pose, delta, weapon, _data.rig_off_hand if _data.rig_off_hand else _torch_of(weapon, index), shielded, fights, ward, cheers, body.scale.y)
+
+
+## The leader's torch at night is in his other hand.
+func _torch_of(weapon: StringName, index: int) -> StringName:
+	return &"torch" if _torchlit and index == 0 and weapon not in LEFT_HANDED and not (_bodies[index].get_meta(&"shielded", false)) else &""
+
+
+func _stance() -> StringName:
+	return STANCES[_data.weapon][0] if STANCES.has(_data.weapon) else &"Sword_Idle"
 
 
 ## How the weapon sits in the hand when nobody thrusts with it.
@@ -966,13 +1011,13 @@ func _carried(weapon := _data.weapon) -> Transform3D:
 	return LEFT_GRIP if weapon in LEFT_HANDED else RIGHT_GRIP
 
 
-func _play_once(index: int, animation: StringName) -> void:
+func _play_once(index: int, animation: StringName, pace := 1.0) -> void:
 	if not _shown or index < 0 or index >= _players.size():
 		return
 	var player := _players[index]
 	player.play(animation, BLEND * 0.5)
-	player.speed_scale = 1.0
-	_busy[index] = player.current_animation_length - BLEND
+	player.speed_scale = pace
+	_busy[index] = player.current_animation_length / pace - BLEND
 
 
 func _track_speed(delta: float) -> void:
@@ -1003,6 +1048,8 @@ static func _prepare(rig: PackedScene) -> void:
 	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	if player.has_animation(STRIKE) and not player.has_animation(LEFT_STRIKE):
 		player.get_animation_library(&"").add_animation(LEFT_STRIKE, _mirrored(player.get_animation(STRIKE), skeleton))
+	if player.has_animation(DEATH) and not player.has_animation(OTHER_DEATH):
+		player.get_animation_library(&"").add_animation(OTHER_DEATH, _mirrored(player.get_animation(DEATH), skeleton))
 	body.free()
 
 

@@ -56,6 +56,13 @@ const SURFACES: Dictionary[Color, Kit.Surface] = {
 
 
 func _initialize() -> void:
+	# Only some of the hands: -- hands sword bow
+	var wanted := OS.get_cmdline_user_args()
+	if wanted and wanted[0] == "hands":
+		for id in wanted.slice(1):
+			_save_hand(id, (call("_held_" + id) as Kit).cover(HAND_SURFACES))
+		quit()
+		return
 	# People with bones have theirs from tools/bake_figures.gd.
 	for id: String in ["rider", "knight", "stag_rider", "wolf_rider", "spirit_wolf", "stone_guardian", "deer", "boar", "wolf", "cave_spiders", "brood_mother"]:
 		_save("units/%s" % id, call("_" + id))
@@ -78,7 +85,7 @@ func _initialize() -> void:
 		_save("cursed/%s" % id, call("_cursed_" + id))
 	for id: String in ["padded", "mail", "plate", "barrow_mail", "round_shield", "kite_shield", "oathwall"]:
 		_save("gear/%s" % id, call("_worn_" + id))
-	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club", "draw"]:
+	for id: String in ["kite", "oathwall", "sword", "axe", "hammer", "spear", "bow", "staff", "shield", "arrow", "claws", "grip", "dagger", "torch", "greatsword", "great_axe", "maul", "spell", "club", "draw", "forearm", "upper_arm"]:
 		_save_hand(id, (call("_held_" + id) as Kit).cover(HAND_SURFACES))
 	quit()
 
@@ -573,18 +580,28 @@ func _hand(kit: Kit, right := true) -> Kit:
 		kit.rod(thumb[j], thumb[j + 1], 0.0135 - j * 0.001, SKIN.lightened(0.03 * j), 8)
 		_joint(kit, thumb[j + 1], 0.0128 - j * 0.001, SKIN)
 	_joint(kit, thumb[3] + at.call(Vector3(-0.003, 0.002, 0.0)), 0.009, NAIL, Vector3(0.7, 1.0, 1.0))
-	# The wrist, and the arm down and back towards one's shoulder.
-	var wrist: Vector3 = at.call(Vector3(0.022, -0.08, 0.05))
-	var elbow: Vector3 = at.call(Vector3(0.05, -0.43, 0.33))
-	var down := (elbow - wrist).normalized()
-	_limb(kit, at.call(Vector3(0.022, -0.04, 0.035)), wrist + down * 0.03, 0.026, 0.029, SKIN)
-	_limb(kit, wrist + down * 0.02, wrist + down * 0.16, 0.032, 0.039, LEATHER, 8)
+	# The wrist, where the arm joins; see [constant ViewArm.WRIST].
+	return _joint(kit, at.call(Vector3(0.018, -0.066, 0.036)), 1.0, SKIN, Vector3(0.029, 0.03, 0.029))
+
+
+## From the wrist at the origin down to the elbow: a leather bracer with straps and a buckle, and a sleeve in the owner's colour. It is
+## turned towards the shoulder as the hand moves, by player/view_arm.gd.
+func _held_forearm() -> Kit:
+	var kit := Kit.new()
+	_joint(kit, Vector3.ZERO, 0.028, SKIN)
+	_limb(kit, Vector3.ZERO, Vector3(0, -0.04, 0), 0.027, 0.029, SKIN, 9)
+	_limb(kit, Vector3(0, -0.025, 0), Vector3(0, -0.16, 0), 0.032, 0.039, LEATHER, 9)
 	for along: float in [0.045, 0.125]:
-		_limb(kit, wrist + down * along, wrist + down * (along + 0.016), 0.036 + along * 0.05, 0.037 + along * 0.05, STRAP, 8)
-	kit.box(Vector3(0.012, 0.022, 0.016), wrist + down * 0.042 + at.call(Vector3(0.036, -0.006, 0.0)), GOLD)
-	_limb(kit, wrist + down * 0.155, wrist + down * 0.19, 0.047, 0.05, Kit.team(0.62), 10)
-	_limb(kit, wrist + down * 0.185, elbow + down * 0.12, 0.043, 0.056, Kit.team(0.8), 10)
-	return kit
+		_limb(kit, Vector3(0, -along, 0), Vector3(0, -along - 0.016, 0), 0.036 + along * 0.05, 0.037 + along * 0.05, STRAP, 9)
+	kit.box(Vector3(0.012, 0.022, 0.016), Vector3(0.037, -0.064, 0), GOLD)
+	_limb(kit, Vector3(0, -0.155, 0), Vector3(0, -0.19, 0), 0.047, 0.05, Kit.team(0.62), 12)
+	_limb(kit, Vector3(0, -0.185, 0), Vector3(0, -0.36, 0), 0.043, 0.056, Kit.team(0.8), 12)
+	return _joint(kit, Vector3(0, -0.36, 0), 0.056, Kit.team(0.8))
+
+
+## From the elbow at the origin down to the shoulder.
+func _held_upper_arm() -> Kit:
+	return _limb(Kit.new(), Vector3.ZERO, Vector3(0, -0.36, 0), 0.055, 0.074, Kit.team(0.8), 12)
 
 
 ## A rounded knuckle or joint around [param middle], or an egg of that size each way when [param size] is given.

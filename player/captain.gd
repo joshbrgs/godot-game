@@ -93,6 +93,11 @@ const GRIP: Mesh = preload("res://art/models/hands/grip.res")
 const STROKE_TIME := 0.5
 const TOOL_KEPT := 1.1
 const TOOL_CAUGHT := 0.09
+## Hands whose models have an arm of their own; how far apart two are on one haft; and how the fist is turned on a spear, which is held
+## level. See tools/build_models.gd.
+const ARMED: Array[StringName] = [&"claws", &"spell"]
+const APART: Dictionary[StringName, float] = {&"greatsword": 0.17, &"great_axe": 0.24, &"maul": 0.24}
+const SPEAR_FIST := Basis(Vector3(1, 0, 0), Vector3(0, 0.241922, 0.970296), Vector3(0, -0.970296, 0.241922))
 ## How far the view jolts, in radians: when hitting, for each tenth of all health that is lost, and at most. It settles again.
 const JOLT_HITTING := 0.014
 const JOLT_HURT := 0.03
@@ -120,63 +125,23 @@ const WOODS_STEP := 4.0
 const LEAST_CLOUDS := 0.34
 const MOST_CLOUDS := 0.5
 
-## Where each weapon is held, and how it is turned in degrees: at rest, drawn back, at the end of a blow, and
-## raised to ward one off. The grip is at the origin and the rest points up.
-const POSES: Dictionary[StringName, Array] = {
-	&"sword": [[Vector3(0.27, -0.27, -0.5), Vector3(-28, 0, 8)], [Vector3(0.36, -0.06, -0.42), Vector3(22, 0, -32)],
-		[Vector3(-0.16, -0.3, -0.56), Vector3(-80, 30, 40)], [Vector3(0.2, -0.16, -0.46), Vector3(-8, 0, 68)]],
-	&"axe": [[Vector3(0.28, -0.32, -0.52), Vector3(-24, 0, 6)], [Vector3(0.34, -0.06, -0.4), Vector3(38, 0, -20)],
-		[Vector3(-0.04, -0.4, -0.6), Vector3(-92, 14, 22)], [Vector3(0.22, -0.22, -0.46), Vector3(-8, 0, 64)]],
-	&"hammer": [[Vector3(0.28, -0.34, -0.52), Vector3(-24, 0, 6)], [Vector3(0.3, -0.04, -0.38), Vector3(46, 0, -12)],
-		[Vector3(0.02, -0.42, -0.62), Vector3(-96, 8, 14)], [Vector3(0.24, -0.24, -0.46), Vector3(-8, 0, 62)]],
-	&"spear": [[Vector3(0.26, -0.27, -0.42), Vector3(-74, 6, 0)], [Vector3(0.28, -0.2, -0.14), Vector3(-84, 5, 0)],
-		[Vector3(0.12, -0.18, -0.86), Vector3(-87, 5, 0)], [Vector3(0.26, -0.3, -0.42), Vector3(-30, 0, 48)]],
-	&"bow": [[Vector3(-0.2, -0.26, -0.55), Vector3(-6, 0, -30)], [Vector3(-0.15, -0.05, -0.6), Vector3(2, 21, -12)],
-		[Vector3(-0.16, -0.06, -0.62), Vector3(-4, 21, -12)], [Vector3(-0.1, -0.2, -0.5), Vector3(0, 0, -70)]],
-	# Aimed from the shoulder; the last is how it is held while loading.
-	&"crossbow": [[Vector3(0.17, -0.25, -0.5), Vector3(-80, 8, 0)], [Vector3(0.06, -0.15, -0.42), Vector3(-90, 0, 0)],
-		[Vector3(0.07, -0.13, -0.34), Vector3(-84, 0, 0)], [Vector3(0.14, -0.3, -0.52), Vector3(-148, 20, 0)]],
-	&"claws": [[Vector3(0.34, -0.34, -0.5), Vector3(24, 14, 10)], [Vector3(0.42, -0.08, -0.34), Vector3(62, 6, -20)],
-		[Vector3(-0.12, -0.34, -0.66), Vector3(-14, 34, 40)], [Vector3(0.16, -0.24, -0.44), Vector3(48, 40, 30)]],
-	# These two rest where a blow begins, since one goes on for a while.
-	&"woodaxe": [[Vector3(0.3, -0.24, -0.6), Vector3(12, -20, -14)], [Vector3(0.3, -0.24, -0.6), Vector3(12, -20, -14)],
-		[Vector3(-0.02, -0.32, -0.7), Vector3(-62, 40, 58)], [Vector3(0.3, -0.24, -0.6), Vector3(12, -20, -14)]],
-	&"pick": [[Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)], [Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)],
-		[Vector3(0.12, -0.34, -0.74), Vector3(-66, 6, 10)], [Vector3(0.26, -0.22, -0.6), Vector3(16, -14, -4)]],
-	&"dagger": [[Vector3(0.24, -0.25, -0.46), Vector3(-34, 0, 10)], [Vector3(0.32, -0.12, -0.34), Vector3(10, 0, -24)],
-		[Vector3(-0.08, -0.24, -0.64), Vector3(-84, 22, 24)], [Vector3(0.16, -0.16, -0.42), Vector3(-10, 0, 62)]],
-	&"torch": [[Vector3(0.36, -0.3, -0.62), Vector3(-10, 0, -8)], [Vector3(0.42, -0.1, -0.44), Vector3(28, 0, -26)],
-		[Vector3(-0.08, -0.34, -0.66), Vector3(-70, 26, 34)], [Vector3(0.24, -0.2, -0.5), Vector3(-8, 0, 50)]],
-	&"greatsword": [[Vector3(0.2, -0.25, -0.6), Vector3(-26, 0, 12)], [Vector3(0.44, -0.14, -0.56), Vector3(22, 0, -44)],
-		[Vector3(-0.32, -0.26, -0.58), Vector3(-76, 34, 62)], [Vector3(0.24, -0.14, -0.52), Vector3(-6, 0, 78)]],
-	&"great_axe": [[Vector3(0.21, -0.27, -0.62), Vector3(-22, 0, 12)], [Vector3(0.44, -0.15, -0.56), Vector3(26, 0, -40)],
-		[Vector3(-0.28, -0.32, -0.6), Vector3(-80, 30, 56)], [Vector3(0.24, -0.18, -0.52), Vector3(-6, 0, 74)]],
-	&"maul": [[Vector3(0.21, -0.27, -0.62), Vector3(-22, 0, 12)], [Vector3(0.34, -0.08, -0.54), Vector3(44, 0, -16)],
-		[Vector3(0.0, -0.46, -0.66), Vector3(-98, 6, 10)], [Vector3(0.24, -0.18, -0.52), Vector3(-6, 0, 74)]],
-	&"spell": [[Vector3(0.32, -0.34, -0.6), Vector3(-38, 0, -6)], [Vector3(0.25, -0.2, -0.58), Vector3(-8, 0, -4)],
-		[Vector3(0.12, -0.13, -0.78), Vector3(-22, 0, 4)], [Vector3(0.32, -0.34, -0.6), Vector3(-38, 0, -6)]],
-	&"staff": [[Vector3(0.27, -0.36, -0.52), Vector3(-14, 0, 4)], [Vector3(0.24, -0.24, -0.42), Vector3(12, 0, -8)],
-		[Vector3(0.12, -0.28, -0.72), Vector3(-48, 4, 8)], [Vector3(0.22, -0.3, -0.46), Vector3(-6, 0, 58)]],
-}
-## The same for blows that don't come from where that weapon's come from by nature: drawn back, and at the end.
-const STROKES: Dictionary[Swing.Side, Array] = {
-	Swing.Side.RIGHT: [[Vector3(0.38, -0.08, -0.44), Vector3(22, 0, -36)], [Vector3(-0.18, -0.3, -0.58), Vector3(-80, 30, 44)]],
-	Swing.Side.LEFT: [[Vector3(-0.2, -0.12, -0.5), Vector3(14, 0, 52)], [Vector3(0.4, -0.28, -0.6), Vector3(-78, -34, -48)]],
-	Swing.Side.ABOVE: [[Vector3(0.17, 0.03, -0.46), Vector3(48, 0, -8)], [Vector3(0.03, -0.42, -0.66), Vector3(-96, 6, 12)]],
-	Swing.Side.THRUST: [[Vector3(0.28, -0.22, -0.22), Vector3(-80, 5, 0)], [Vector3(0.1, -0.18, -0.86), Vector3(-87, 5, 0)]],
-}
-## Held up against a blow from there.
-const WARDS: Dictionary[Swing.Side, Array] = {
-	Swing.Side.RIGHT: [Vector3(0.36, -0.24, -0.56), Vector3(-4, 0, -6)],
-	Swing.Side.LEFT: [Vector3(-0.24, -0.24, -0.56), Vector3(-4, 0, 10)],
-	Swing.Side.ABOVE: [Vector3(0.32, 0.05, -0.6), Vector3(-6, 0, 84)],
-	Swing.Side.THRUST: [Vector3(0.3, -0.3, -0.56), Vector3(-10, 0, 76)],
-}
+const POSES := Strokes.POSES
+const STROKES := Strokes.STROKES
+const WARDS := Strokes.WARDS
 ## A flick of the view chooses where a blow or a guard goes: so many radians, forgotten at this rate. Once a blow is drawn
 ## this far, one can look around without changing it.
 const FLICK := 0.03
 const FLICK_FADES := 9.0
 const SETTLED := 0.6
+## How fast the hand follows a blow; how a weapon is knocked aside; radians that the head goes with a blow; and how arms go at a run,
+## with every metre.
+const STRIKING_EASE := 45.0
+const KNOCK_FADES := 9.0
+const MOST_KNOCK := 0.24
+const NOD := 0.022
+const PUMP_STEP := 2.1
+## How fast the hand that let go of the string comes back to it.
+const HAND_BACK := 2.2
 ## The light in a hand that holds a spell.
 const ORB := Vector3(0.0, 0.1, -0.03)
 ## Where one stands at the helm: how far aft, as a share of half the hull, how high one's eyes are above what is
@@ -219,12 +184,6 @@ const AIM_NEAR := 4.0
 ## Seconds that one stays ready after a blow, and how close enemies make one so.
 const READY := 3.0
 const WARY := 8.0
-## From where hands are in front of one's eyes to where they are on one's body: what is added, and then how much of it.
-## In metres of the body at its own size, which looks towards +z.
-const AT_HAND := Vector3(0.0, 1.66, 0.02)
-const AT_HAND_SIZE := Vector3(1.15, 1.35, 0.7)
-## Where on the haft the other hand of a great weapon is.
-const SECOND_HAND := Vector3(0, -0.2, 0)
 ## How a hand that casts is turned: the fingers up and the palm ahead. By whether it is the left one.
 const CASTING: Dictionary[bool, Basis] = {false: Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), true: Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))}
 
@@ -250,6 +209,9 @@ var pitch := 0.0
 ## How far the weapon is drawn back, from 0 to 1.
 var drawn := 0.0
 ## What is left of a bash, from 1 down to 0.
+var _knock := Vector3.ZERO
+var _pumping := 0.0
+var _hand_pull := 0.0
 var _bashing := 0.0
 ## Whom one could be next, the closest first, after having fallen.
 var heirs: Array[Unit] = []
@@ -276,6 +238,10 @@ var _left_side := Node3D.new()
 var _left := MeshInstance3D.new()
 ## The right hand on the bowstring, at the nock; see [method nock].
 var _string_hand := MeshInstance3D.new()
+## The arms that end in these hands: of the right one, of the left one on the same weapon, and of the left one with its own. And the fists
+## on a crossbow, which comes without.
+var _arms: Array[ViewArm] = [ViewArm.new(), ViewArm.new(), ViewArm.new()]
+var _fists: Array[MeshInstance3D] = [MeshInstance3D.new(), MeshInstance3D.new()]
 var _off := &""
 var _off_drawn := 0.0
 var _off_waiting := -1.0
@@ -373,6 +339,15 @@ func setup(game: Match, controller: PlayerController) -> void:
 	_string_hand.mesh = load(DRAW_HAND) if ResourceLoader.exists(DRAW_HAND) else null
 	_string_hand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	$Camera3D/Hand.add_child(_string_hand)
+	camera.add_child(_arms[0])
+	camera.add_child(_arms[1])
+	_left_side.add_child(_arms[2])
+	for fist in _fists:
+		fist.mesh = GRIP
+		fist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_hand.add_child(fist)
+	_fists[0].transform = Transform3D(Basis(Vector3.UP, 0.4), Vector3(0, -0.1, -0.02))
+	_fists[1].transform = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)) * Basis(Vector3.UP, 0.4), FORE_HAND)
 	for holder: MeshInstance3D in [$Camera3D/Hand, _left]:
 		var orb := MeshInstance3D.new()
 		orb.mesh = SphereMesh.new()
@@ -443,10 +418,12 @@ func _listen() -> void:
 	_game.combat.parried.connect(func(captain: Unit) -> void:
 		if captain == unit():
 			Audio.play(&"parry", -4.0)
+			_knock_hands(Vector3(0.04, 0.06, 0.07))
 			_shake(Vector3(JOLT_HITTING, 0, -JOLT_HITTING), 0.6, 0.12))
 	_game.combat.warded_off.connect(func(captain: Unit, _by: Unit) -> void:
 		if captain == unit():
 			Audio.play(&"block", -5.0)
+			_knock_hands(Vector3(0.1, 0.1, 0.16))
 			_caught = CAUGHT * 2.0)
 	_game.combat.staggered.connect(func(captain: Unit, _target: Unit, power: bool) -> void:
 		if captain == unit():
@@ -500,6 +477,8 @@ func _on_struck(captain: Unit, attacker: Unit, share: float, warded: bool) -> vo
 		return
 	Audio.play(&"block" if warded else &"hurt", -6.0)
 	var strength := minf(JOLT_HURT * (0.4 + share * 10.0), JOLT_MOST) * (0.5 if warded else 1.0)
+	if warded:
+		_knock_hands(Vector3(randf_range(-0.05, 0.05), 0.02, 0.1 + minf(share, 0.3) * 0.4))
 	# Away from where it came from.
 	var from := (attacker.global_position - captain.global_position).rotated(Vector3.UP, -yaw).normalized() if attacker else Vector3.FORWARD
 	_shake(Vector3(-from.z * strength, 0, from.x * strength), clampf(share * 6.0, 0.3, 1.0), 0.18)
@@ -1292,12 +1271,25 @@ func _follow(delta: float) -> void:
 		global_position = led().muzzle() + Vector3.UP * 0.7
 	_follow_steed(at)
 	_jolt = _jolt.lerp(Vector3.ZERO, 1.0 - exp(-SETTLING * delta))
-	camera.rotation = Vector3(pitch, yaw, 0) + _jolt
+	camera.rotation = Vector3(pitch, yaw, 0) + _jolt + _with_the_blow()
 	_sprint_eased = move_toward(_sprint_eased, 1.0 if led() and led().is_sprinting() else 0.0, delta * SPRINT_EASE)
 	camera.fov = (lerpf(VIEW, AIMED_VIEW, smoothstep(0.4, 1.0, drawn)) if _aims() else VIEW) + SPRINT_VIEW * smoothstep(0.0, 1.0, _sprint_eased)
 	_look_from_behind(delta)
 	# So that one hears, and comes back, where one is.
 	_controller.rig.position = at
+
+
+## The head goes a little with a blow, and against it as it is drawn back.
+func _with_the_blow() -> Vector3:
+	if Settings.shake == 0 or is_outside() or _aims() or Arms.is_spell(_weapon) or _tool != &"":
+		return Vector3.ZERO
+	var from := side if side != Swing.ANY else int(Swing.Side.RIGHT)
+	var way := (Strokes.force(_swing) if _swing < 1.0 else 0.0) - 0.45 * smoothstep(0.2, 1.0, drawn)
+	match from:
+		Swing.Side.RIGHT: return Vector3(-0.3, 0.5, 1.0) * way * NOD
+		Swing.Side.LEFT: return Vector3(-0.3, -0.5, -1.0) * way * NOD
+		Swing.Side.ABOVE: return Vector3(-1.2, 0, 0.2) * way * NOD
+	return Vector3(-0.4, 0.3, 0.3) * way * NOD
 
 
 ## Whether one sees oneself from outside, over the shoulder. Not on the wagon at the start, nor at an engine or a weapon on
@@ -1453,8 +1445,8 @@ func _pose_self(delta: float) -> void:
 
 
 func _pose_arms(pose: LedPose, body: Node3D, guarding: bool) -> void:
-	var right := _from_eyes(_hand.transform)
-	var left := _from_eyes(Transform3D(Basis.FLIP_X * _left.basis * Basis.FLIP_X, _left.position * Vector3(-1, 1, 1)))
+	var right := Strokes.on_body(_hand.transform)
+	var left := Strokes.on_body(Transform3D(Basis.FLIP_X * _left.basis * Basis.FLIP_X, _left.position * Vector3(-1, 1, 1)))
 	var arm := Arms.find(_weapon)
 	var casts := Arms.is_spell(_weapon) and _tool == &""
 	pose.holds[false] = weapon() != &""
@@ -1463,18 +1455,18 @@ func _pose_arms(pose: LedPose, body: Node3D, guarding: bool) -> void:
 		# Side-on, the bow held out and the other hand at the string.
 		pose.twist = -lerpf(0.35, 0.75, drawn)
 		var nocked := right * Transform3D(Basis.IDENTITY, nock() / body.scale.y)
-		pose.hands[true] = _gripped(right, RiggedSquad.BOW_GRIP)
-		pose.hands[false] = _gripped(nocked, RiggedSquad.RIGHT_GRIP)
+		pose.hands[true] = Strokes.gripped(right, RiggedSquad.BOW_GRIP)
+		pose.hands[false] = Strokes.gripped(nocked, RiggedSquad.RIGHT_GRIP)
 		pose.holds[true] = true
 		_arrow.global_transform = Transform3D((body.global_basis * right.basis).orthonormalized() * Basis.from_euler(_arrow_turn), body.global_transform * nocked.origin)
 	else:
 		pose.twist = clampf((right.origin.x + 0.28) * 1.3, -0.5, 0.6)
 		if _left.visible:
 			pose.twist += clampf((left.origin.x - 0.28) * 1.3, -0.6, 0.5)
-		pose.hands[false] = _gripped(right, Transform3D(CASTING[false], Vector3.ZERO) if casts else RiggedSquad.STOCK_GRIP if _is_crossbow() and _tool == &"" else RiggedSquad.RIGHT_GRIP)
-		pose.hands[true] = _gripped(left, Transform3D(CASTING[true], Vector3.ZERO) if Arms.is_spell(_off) else RiggedSquad.LEFT_GRIP)
+		pose.hands[false] = Strokes.gripped(right, Transform3D(CASTING[false], Vector3.ZERO) if casts else RiggedSquad.STOCK_GRIP if _is_crossbow() and _tool == &"" else RiggedSquad.RIGHT_GRIP)
+		pose.hands[true] = Strokes.gripped(left, Transform3D(CASTING[true], Vector3.ZERO) if Arms.is_spell(_off) else RiggedSquad.LEFT_GRIP)
 		if _tool != &"" or arm and arm.hands == ArmData.Hands.BOTH and not casts:
-			pose.hands[true] = _gripped(right * Transform3D(Basis.IDENTITY, FORE_HAND if _is_crossbow() else SECOND_HAND), RiggedSquad.LEFT_GRIP)
+			pose.hands[true] = Strokes.gripped(right * Transform3D(Basis.IDENTITY, FORE_HAND if _is_crossbow() else Strokes.SECOND_HAND), RiggedSquad.LEFT_GRIP)
 			if _is_crossbow() and _tool == &"":
 				_arrow.global_transform = Transform3D((body.global_basis * right.basis).orthonormalized() * Basis.from_euler(BOLT_TURN).scaled(Vector3.ONE * BOLT_SIZE * body.scale.y), body.global_transform * (right * BOLT_AT))
 			pose.holds[true] = true
@@ -1484,17 +1476,6 @@ func _pose_arms(pose: LedPose, body: Node3D, guarding: bool) -> void:
 		pose.holds[true] = false # See ShieldUp.
 	for i in 2:
 		_orbs[i].global_position = body.global_transform * (pose.hands[i == 1].origin + pose.hands[i == 1].basis.y * 0.16)
-
-
-## From in front of one's eyes to one's body, which looks the other way.
-static func _from_eyes(held: Transform3D) -> Transform3D:
-	var turned := Basis(Vector3.UP, PI)
-	return Transform3D(turned * held.basis.orthonormalized(), turned * (held.origin * AT_HAND_SIZE) + AT_HAND)
-
-
-## Where the hand is that holds something there in that way.
-static func _gripped(held: Transform3D, grip: Transform3D) -> Transform3D:
-	return held * grip.affine_inverse()
 
 
 ## The hands in front of one's eyes are still moved while one looks from outside, as one's body follows them.
@@ -1632,30 +1613,27 @@ func _pose(body: Unit, delta: float) -> void:
 	var guarding := body.led() != null and body.led().is_guarding()
 	var held_at := body.led().guard_side() if guarding else Swing.ANY
 	var from: Array = (WARDS[held_at] if held_at != Swing.ANY else poses[3]) if guarding else poses[0]
-	var place: Vector3 = (from[0] as Vector3).lerp(stroke[0][0], smoothstep(0.0, 1.0, drawn))
-	var turn: Vector3 = (from[1] as Vector3).lerp(stroke[0][1], smoothstep(0.0, 1.0, drawn))
+	var held := Strokes.held(from, stroke, drawn, _swing)
 	if _is_crossbow() and _tool == &"" and _swing >= 1.0 and body.attacker.cooldown_left > 0.15:
-		place = poses[3][0]
-		turn = poses[3][1]
-	if _swing < 1.0:
-		# Out quickly, back slowly.
-		var out := smoothstep(0.0, 0.35, _swing) * (1.0 - smoothstep(0.5, 1.0, _swing))
-		place = place.lerp(stroke[1][0], out)
-		turn = turn.lerp(stroke[1][1], out)
+		held = Strokes.pose(poses[3])
+	_run_arms(body, delta)
+	held = _while_running(held, 0.0)
+	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-KNOCK_FADES * delta))
 	var sway := Vector3(sin(_stride * 2.1) * 0.012, absf(cos(_stride * 2.1)) * 0.014, 0)
 	if drawn >= LedState.POWERED and _weapon != &"" and not _aims() and not Arms.is_spell(_weapon):
 		sway += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * STRAINING
 	# Out hard, back easily.
 	_bashing = maxf(_bashing - delta / BASH_SHOWN, 0.0)
 	var punch := BASH_PUNCH * sin(pow(1.0 - _bashing, 0.6) * PI) if _bashing > 0.0 else Vector3.ZERO
-	var ease := 1.0 - exp(-22.0 * delta)
+	var ease := 1.0 - exp(-(STRIKING_EASE if _swing < 1.0 or _off_swing < 1.0 else 22.0) * delta)
 	# Towards the middle, from either side.
 	var hilt := punch * Vector3(-1, 1, 1) if _off != Arms.SHIELD else Vector3.ZERO
-	_hand.position = _hand.position.lerp(place + sway + hilt, 1.0 if _bashing > 0.0 and hilt != Vector3.ZERO else ease)
-	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
-	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway + punch,
+	_hand.position = _hand.position.lerp(held.origin + sway + hilt + _knock, 1.0 if _bashing > 0.0 and hilt != Vector3.ZERO else ease)
+	_hand.quaternion = _hand.quaternion.slerp(Quaternion.from_euler(Vector3(-_knock.z, 0, -_knock.x) * 2.5) * held.basis.get_rotation_quaternion(), ease)
+	_shield.position = _shield.position.lerp((SHIELD_RAISED if guarding else SHIELD_REST) + sway + punch + _knock + _pumped(PI) * 0.6,
 			1.0 if _bashing > 0.0 else ease)
 	_pose_left(delta, sway, ease)
+	_reach_out()
 	_glow(_orbs[0], _weapon if _tool == &"" else &"", drawn)
 	_glow(_orbs[1], _off, _off_drawn)
 	_arrow.visible = _aims() and _tool == &"" and body.led() != null and body.led().shots_left() > 0 and body.attacker.cooldown_left <= 0.0
@@ -1664,7 +1642,9 @@ func _pose(body: Unit, delta: float) -> void:
 	_pull = pull if pull < _pull else lerpf(_pull, pull, 1.0 - exp(-30.0 * delta))
 	_arrow.transform = Transform3D(Basis.from_euler(BOLT_TURN).scaled(Vector3.ONE * BOLT_SIZE), BOLT_AT) if _is_crossbow() else Transform3D(Basis.from_euler(_arrow_turn), nock())
 	_string_hand.visible = _is_bow() and _tool == &""
-	_string_hand.position = nock()
+	# The fingers open, and the hand comes back after the string.
+	_hand_pull = pull if pull > _hand_pull or drawn > 0.0 else move_toward(_hand_pull, pull, delta * HAND_BACK)
+	_string_hand.position = Vector3(0.0, NOCK_HEIGHT, lerpf(NOCK_REST, NOCK_DRAWN, _hand_pull)) + Vector3(0.06, -0.1, 0.1) * sin(PI * clampf(_hand_pull - pull, 0.0, 1.0))
 	_show_string()
 
 
@@ -1732,14 +1712,56 @@ func _pose_left(delta: float, sway: Vector3, ease: float) -> void:
 	_off_swing = minf(_off_swing + delta / _swing_time(_off), 1.0)
 	var poses: Array = POSES[_pose_name(_off)]
 	var stroke := _stroke_of(_off, off_side, true)
-	var place: Vector3 = (poses[0][0] as Vector3).lerp(stroke[0][0], smoothstep(0.0, 1.0, _off_drawn))
-	var turn: Vector3 = (poses[0][1] as Vector3).lerp(stroke[0][1], smoothstep(0.0, 1.0, _off_drawn))
-	if _off_swing < 1.0:
-		var out := smoothstep(0.0, 0.35, _off_swing) * (1.0 - smoothstep(0.5, 1.0, _off_swing))
-		place = place.lerp(stroke[1][0], out)
-		turn = turn.lerp(stroke[1][1], out)
-	_left.position = _left.position.lerp(place + sway, ease)
-	_left.quaternion = _left.quaternion.slerp(Quaternion.from_euler(turn * PI / 180.0), ease)
+	var held := _while_running(Strokes.held(poses[0], stroke, _off_drawn, _off_swing), PI)
+	_left.position = _left.position.lerp(held.origin + sway, ease)
+	_left.quaternion = _left.quaternion.slerp(held.basis.get_rotation_quaternion(), ease)
+
+
+## Arms go with the legs at a run, unless there is something else for them to do.
+func _run_arms(body: Unit, delta: float) -> void:
+	var busy := drawn > 0.0 or _off_drawn > 0.0 or _swing < 1.0 or _off_swing < 1.0 or _bashing > 0.0 or _tool != &""
+	var runs := body.led() != null and body.led().is_sprinting() and not body.is_riding() and not busy and _going.length() > 1.0
+	_pumping = move_toward(_pumping, float(runs), delta * (4.0 if runs else 9.0))
+
+
+## How far a hand is ahead or behind, half a step later for the other one.
+func _pumped(later: float) -> Vector3:
+	var step := sin(_stride * PUMP_STEP + later)
+	return Vector3(-0.05 * absf(step), 0.05 * step - 0.04, -0.13 * step) * _pumping
+
+
+## The weapon is carried lower and across, out of the way.
+func _while_running(held: Transform3D, later: float) -> Transform3D:
+	if _pumping <= 0.0:
+		return held
+	var low := Transform3D(Basis.from_euler(Vector3(-0.35, 0.3, 0.3) * _pumping) * held.basis, held.origin)
+	low.origin += _pumped(later)
+	return low
+
+
+## The weapon, or the shield, is knocked back by what it meets, and the arm gives.
+func _knock_hands(by: Vector3) -> void:
+	_knock = (_knock + by).limit_length(MOST_KNOCK)
+
+
+## The arms go where the hands are. Those that have their own in the model are left alone.
+func _reach_out() -> void:
+	var kind := _pose_name(_weapon)
+	var bare := _tool == &"" and kind in ARMED
+	_fists[0].visible = _is_crossbow() and _tool == &""
+	_fists[1].visible = _fists[0].visible
+	_arms[0].visible = _hand.visible and not bare and not (_is_bow() and _tool == &"")
+	_arms[1].visible = _hand.visible and _tool == &"" and (APART.has(kind) or _is_bow() or _is_crossbow())
+	_arms[2].visible = _left.visible and not _pose_name(_off) in ARMED
+	if _arms[0].visible:
+		var fist := _fists[0].transform if _fists[0].visible else Transform3D(SPEAR_FIST, Vector3.ZERO) if kind == &"spear" and _tool == &"" else Transform3D.IDENTITY
+		_arms[0].reach(_hand.transform * fist * ViewArm.WRIST)
+	if _arms[1].visible:
+		var wrist := ViewArm.WRIST * Vector3(-1, 1, 1)
+		var at := _fists[1].transform * ViewArm.WRIST if _is_crossbow() else wrist if _is_bow() else Basis(Vector3.UP, 0.5) * wrist + Vector3(0, -APART[kind], 0)
+		_arms[1].reach(_hand.transform * at, true)
+	if _arms[2].visible:
+		_arms[2].reach(_left.transform * (SPEAR_FIST * ViewArm.WRIST if _pose_name(_off) == &"spear" else ViewArm.WRIST))
 
 
 ## How the hand moves for a blow from there: drawn back, and at the end. The left hand is drawn in a mirror.
@@ -1843,10 +1865,13 @@ func _arm(body: Unit, kind: StringName) -> void:
 	var worn := body.worn(GearData.Slot.SHIELD)
 	_worn_shield = worn.id if worn else &""
 	_shield.mesh = worn.held_mesh if worn else SHIELD
-	for part: MeshInstance3D in [_hand, _shield, _arrow, _left, _string_hand]:
+	var sleeves: Array[MeshInstance3D] = _fists.duplicate()
+	for reaching in _arms:
+		sleeves.append_array(reaching.parts())
+	for part: MeshInstance3D in [_hand, _shield, _arrow, _left, _string_hand] + sleeves:
 		part.material_override = _game.get_player_material(Match.LOCAL_PLAYER)
 	var skin := own_skin(body)
-	for part: MeshInstance3D in [_hand, _shield, _left, _string_hand]:
+	for part: MeshInstance3D in [_hand, _shield, _left, _string_hand] + sleeves:
 		part.set_instance_shader_parameter(&"own_skin", skin)
 	_hand.position = POSES[_pose_name(_weapon)][0][0]
 	_shield.position = SHIELD_REST

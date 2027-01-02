@@ -117,12 +117,14 @@ func test_archers_and_spearmen_fight_with_their_own_weapons() -> void:
 	var spearman := _first_body(spearmen)
 	var spear := _held(spearman)
 	_check(spear != null and spear.transform.is_equal_approx(RiggedSquad.RIGHT_GRIP), "the spear carried upright")
+	var carried := spear.global_basis.y.normalized()
 	spearmen.squad.raise_weapons(0.5, 0)
-	await _frames(1)
-	_check(_player(spearman).current_animation == &"Punch_Cross" and spear.transform.is_equal_approx(RiggedSquad.THRUSTS[&"spear"]),
-			"spearmen thrust, with the spear along the arm")
-	await _frames(40)
-	_check(spear.transform.is_equal_approx(RiggedSquad.RIGHT_GRIP), "and carry it again afterwards")
+	await _frames(9)
+	# Towards -z, where the squad looks.
+	var ahead := -spear.global_basis.y.normalized().z
+	_check(_player(spearman).current_animation == &"Punch_Cross" and ahead > 0.85, "spearmen thrust, with the spear level (%.2f)" % ahead)
+	await _frames(60)
+	_check(spear.global_basis.y.normalized().angle_to(carried) < 0.5, "and carry it again afterwards")
 
 
 
@@ -431,10 +433,45 @@ func test_monsters_look_like_what_they_are() -> void:
 	_check("hat_witch" in parts[&"witch"] and "body_robe" in parts[&"witch"], "a witch has a robe and a hat: %s" % [parts[&"witch"]])
 
 
+func test_blows_come_from_all_sides_and_arms_follow() -> void:
+	await _clear()
+	var unit := game.entities.spawn_unit(load("res://data/units/soldier.tres") as UnitData, 0, Vector3.ZERO)
+	var rig := unit.squad.rig()
+	rig.forced = true
+	await _frames(3)
+	var sides := {}
+	for i in 30:
+		rig._fights[1].begin(&"sword", false)
+		sides[rig._fights[1].side] = true
+	_check(sides.size() == 4, "a sword cuts from both sides and above, and thrusts: %s" % [sides.keys()])
+	var body := rig._bodies[1]
+	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var hand := skeleton.find_bone(RiggedSquad.RIGHT_HAND)
+	var path: Array[float] = []
+	rig._play_strike(1)
+	rig._fights[1].begin(&"sword", false)
+	rig._fights[1].side = Swing.Side.RIGHT
+	for i in 16:
+		await _frames(1)
+		path.append(skeleton.get_bone_global_pose(hand).origin.x)
+	# Its right is at -x.
+	_check(path.min() < -0.25 and path.max() > 0.0, "the hand goes right across: %.2f to %.2f" % [path.min(), path.max()])
+	# Seen through one's own eyes: wherever the hand goes, the arm comes from one's own side, below.
+	var arm := ViewArm.new()
+	for kind: StringName in Strokes.POSES:
+		for way: Array in Strokes.POSES[kind]:
+			var wrist := Strokes.pose(way) * ViewArm.WRIST
+			arm.reach(wrist)
+			var fore := arm.parts()[0].transform
+			_check(fore.origin.is_equal_approx(wrist) and (fore * Vector3(0, -ViewArm.LENGTH, 0)).y < maxf(wrist.y + 0.1, -0.1) and fore.basis.determinant() > 0.9,
+					"%s: no elbow up in the air (%s)" % [kind, fore * Vector3(0, -ViewArm.LENGTH, 0)])
+	arm.free()
+
+
 func test_figures_from_afar_are_as_tall_as_people_up_close() -> void:
 	for file in DirAccess.get_files_at("res://data/units"):
 		var data := load("res://data/units/" + file) as UnitData
-		if data.rig == null:
+		if data.rig == null or data.is_cavalry(): # Whose figures sit on horses.
 			continue
 		var mesh := data.body_mesh
 		_check(mesh.resource_path.get_file().get_basename() == file.get_basename(), "%s has a figure of its own" % file)
