@@ -3,6 +3,7 @@ extends MatchTest
 
 
 func _start_realm(size: int, map_seed: int) -> void:
+	await end_match() # Or the other one would go on beside it.
 	var settings := MatchSettings.new()
 	settings.size = size
 	settings.map_seed = map_seed
