@@ -82,6 +82,12 @@ func setup(game: Realm, controller: PlayerController) -> void:
 	_play()
 
 
+## Nobody is left frozen if the match ends in the middle of it.
+func _exit_tree() -> void:
+	if _telling:
+		get_tree().paused = false
+
+
 func _process(_delta: float) -> void:
 	_hint.text = "A: skip" if _controller.using_gamepad else "Space: skip"
 	if Input.is_action_just_pressed(&"ui_accept") and (_telling or not _controller.menu_open): # Not in the pause menu.

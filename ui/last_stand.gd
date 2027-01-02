@@ -42,6 +42,12 @@ func setup(controller: PlayerController, lines: PackedStringArray = LINES) -> vo
 	_play()
 
 
+## Nobody is left frozen if the match ends in the middle of it.
+func _exit_tree() -> void:
+	if _words.visible:
+		get_tree().paused = false
+
+
 func _process(_delta: float) -> void:
 	_hint.text = "A: skip" if _controller.using_gamepad else "Space: skip"
 	if Input.is_action_just_pressed(&"ui_accept"):
