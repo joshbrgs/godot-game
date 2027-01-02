@@ -35,6 +35,8 @@ const SHOTS := 5
 const PAUSE := 2.6
 const SHOT := 0.28
 const SEES := 19.0
+## Seconds that it roars.
+const ROARS := 1.6
 ## From its middle to its mouth.
 const MOUTH := Vector3(0, 3.0, -4.1)
 
@@ -142,7 +144,7 @@ func _physics_process(delta: float) -> void:
 		Phase.OUT:
 			if _fly(own, target, SPEED, HIGH, delta) < ARRIVES:
 				_enter(Phase.CIRCLES, own)
-				Audio.play_at(&"roar", own.global_position, 8.0)
+				_roar(own)
 		Phase.CIRCLES:
 			_circle(own, delta)
 		Phase.FIGHTS:
@@ -151,6 +153,11 @@ func _physics_process(delta: float) -> void:
 			_go_home(own, delta)
 	if phase != Phase.HOME:
 		_game.entities.set_asleep(own, false)
+
+
+func _roar(own: Unit) -> void:
+	Audio.play_at(&"roar", own.global_position, 8.0)
+	own.squad.gesture(&"roar", ROARS)
 
 
 func _sleep_on() -> void:
@@ -259,6 +266,7 @@ func _on_launched(attack: AttackData, _at: Vector3) -> void:
 	var own := unit()
 	if own == null or attack != own.data.attack:
 		return
+	own.squad.gesture(&"breath", SHOT + 0.1)
 	_shots -= 1
 	_wait = SHOT
 	if _shots <= 0:
@@ -278,7 +286,7 @@ func _fight(own: Unit, delta: float) -> void:
 		if left < 2.5 and own.global_position.y - _game.terrain.height_at(own.global_position.x, own.global_position.z) < 0.6:
 			settle_down(own)
 			_since = 0.0
-			Audio.play_at(&"roar", own.global_position, 8.0)
+			_roar(own)
 			_game.combat.blasted.emit(own.global_position, 2.5, own.owner_id)
 		return
 	own.stance = Unit.Stance.AGGRESSIVE

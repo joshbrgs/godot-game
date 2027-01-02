@@ -313,6 +313,7 @@ func _stare(beast: Beast, unit: Unit, now: float) -> void:
 		beast.staring = true
 		beast.stares_at = now + STARE_TIME
 		Audio.play_at(&"hex", unit.global_position, 4.0)
+		unit.squad.gesture(&"stare", STARE_TIME)
 		for other: Unit in before:
 			if other.led():
 				EventBus.notice.emit(other.owner_id, "It raises its head. Look away!")

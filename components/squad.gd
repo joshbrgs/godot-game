@@ -89,6 +89,8 @@ var _is_beast := false
 var _company: Companions
 ## People with bones, drawn instead of the blocks up close, for those whose data has a rig. Null otherwise.
 var _rig: RiggedSquad
+## Beasts with bones, in the same way. Null for everyone else.
+var _pack: BeastPack
 ## What the blocks are drawn on: none while the rig is.
 var _block_layers := 1
 ## Where each body stands and how large it is, as last given to the multimesh, which can't be asked reliably.
@@ -140,6 +142,10 @@ func setup(data: UnitData, health: Health, material: Material) -> void:
 		_rig = RiggedSquad.new()
 		add_child(_rig)
 		_rig.setup(self, data, material)
+	elif BeastPack.model_of(data):
+		_pack = BeastPack.new()
+		add_child(_pack)
+		_pack.setup(self, data, material)
 
 
 ## Whether the rig may stand in for the blocks: not on horseback, nor in another shape.
@@ -165,6 +171,20 @@ func is_rigged() -> bool:
 
 func rig() -> RiggedSquad:
 	return _rig
+
+
+func pack() -> BeastPack:
+	return _pack
+
+
+func ranks() -> Ranks:
+	return _ranks
+
+
+## Something that beasts show for so many seconds, like a roar; see [constant BeastBody.SHOWS].
+func gesture(what: StringName, seconds: float) -> void:
+	if _pack:
+		_pack.gesture(what, seconds)
 
 
 ## That one's mouth moves while they say it, for those with a face.
@@ -708,6 +728,8 @@ func raise_weapons(value: float, index: int, leaning := 0.0) -> void:
 			layer.set_instance_shader_parameter(&"raised", Vector3(value, index, leaning))
 		if _rig:
 			_rig.raise(value, index, leaning)
+		if _pack:
+			_pack.raise(value, index)
 
 
 ## One of them bends that way and flashes, as strongly as [param strength], from 0 to 1.
@@ -717,6 +739,8 @@ func show_flinch(index: int, strength: float, way: Vector3) -> void:
 			layer.set_instance_shader_parameter(&"struck", Vector4(index, strength, way.x, way.z))
 	if _rig:
 		_rig.flinch(index, strength)
+	if _pack:
+		_pack.flinch(index, strength, way)
 	if _ranks and _company == null:
 		_ranks.shove(index, strength, way)
 
@@ -735,6 +759,8 @@ func closest_to(point: Vector3) -> int:
 func figure(index := 0) -> Node3D:
 	if is_rigged():
 		return _rig.corpse(index)
+	if _pack and _pack.is_shown():
+		return _pack.corpse(index)
 	var body := Node3D.new()
 	for layer in _layers():
 		if layer == _horses or layer == _unhorsed or not layer.visible and layer != self:
@@ -777,6 +803,8 @@ func show_hidden(hidden: bool) -> void:
 		_set_look(&"hidden", hidden)
 		if _rig:
 			_rig.show_hidden(hidden)
+		if _pack:
+			_pack.show_hidden(hidden)
 
 
 ## Sets what one soldier can take, without healing or hurting anyone.
