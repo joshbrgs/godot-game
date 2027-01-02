@@ -83,6 +83,8 @@ func _draw() -> void:
 			_write(font, Vector2(x, TOP + 3.0), WINDS[i / 3], 17 if i % 6 == 0 else 12, Color(INK, fades * (1.0 if i % 6 == 0 else 0.65)))
 		else:
 			draw_line(Vector2(x, TOP - 4.0), Vector2(x, TOP + 1.0), Color(INK, 0.4 * fades), 1.5)
+	if game.wanderer.active and game.wanderer.unit():
+		_draw_marks(font, game.wanderer.marks())
 	if game.outlaw.active:
 		_draw_friends(font)
 		_marks = _marks.filter(func(mark: Landmarks.Mark) -> bool: return mark.kind == Landmarks.Kind.WAYPOINT)
@@ -123,6 +125,10 @@ func _draw_friends(font: Font) -> void:
 	var fire := outlaw.fire_near(who.global_position)
 	if fire:
 		marks.append([fire.global_position, OutlawView.FIRE, "Fire"])
+	_draw_marks(font, marks)
+
+
+func _draw_marks(font: Font, marks: Array[Array]) -> void:
 	for mark in marks:
 		var yaw := _yaw_to(mark[0])
 		var x: Variant = _place(yaw)

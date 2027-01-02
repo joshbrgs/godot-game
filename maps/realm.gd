@@ -20,6 +20,9 @@ func _ready() -> void:
 	plan = MapPlan.new(settings.size, settings.opponents + 1, settings.map_seed, settings.isles, settings.land, settings.coast, settings.bays, settings.gloom, settings.bogs)
 	player_count = plan.starts.size()
 	rebel_seats = REBEL_SEATS
+	if settings.start == MatchSettings.Start.WANDERER and not MatchSave.pending:
+		free_folk = plan.starts.size() + rebel_seats
+		rebel_seats += 1
 	($EconomySystem as EconomySystem).deposits = plan.ore
 	($Forest as Forest).groves = plan.groves
 	($Forest as Forest).woods = plan.woods
@@ -34,12 +37,18 @@ func _ready() -> void:
 	if _load_pending():
 		return
 	for player_id in founder_count():
+		if player_id == LOCAL_PLAYER and free_folk >= 0:
+			continue
 		var keep := plan.starts[player_id]
 		_start_journey(player_id, keep, Vector3.BACK if keep.z < 0.0 else Vector3.FORWARD)
+	if settings.sieges == MatchSettings.Sieging.LONG:
+		sieges.begin(settings.size)
 	diplomacy.begin_peace(settings.peace_days())
 	for player_id in settings.bays:
-		_start_harbour(player_id)
-	legacy.bring.call_deferred(settings.heirloom)
+		if player_id != LOCAL_PLAYER or free_folk < 0:
+			_start_harbour(player_id)
+	if free_folk < 0:
+		legacy.bring.call_deferred(settings.heirloom)
 	for i in plan.camps.size():
 		_place_camp(camps[plan.camp_kinds[i]], plan.camps[i] * Vector3(1, 0, 1), int(plan.camps[i].y))
 	for i in plan.digs.size():
@@ -48,12 +57,22 @@ func _ready() -> void:
 		delves.place(plan.delve_kinds[i] as Delve.Kind, plan.delves[i] * Vector3(1, 0, 1), plan.delve_turns[i], int(plan.delves[i].y), hash([settings.map_seed, "delve", i]))
 	for i in plan.haunts.size():
 		dark_lands.place(plan.haunts[i] * Vector3(1, 0, 1), plan.haunt_turns[i], int(plan.haunts[i].y), hash([settings.map_seed, "haunt", i]))
+	if free_folk >= 0:
+		_set_out_alone.call_deferred()
 	beasts.settle(plan, settings.map_seed)
 	drowners.settle(plan, settings.map_seed)
 	($CameraRig as CameraRig).look_at_point(plan.starts[LOCAL_PLAYER])
 	fog.update_all()
 	if MatchSettings.opening and not MatchSettings.settled:
 		($HUD as HUD).show_opening()
+
+
+## Once there is ground to walk on.
+func _set_out_alone() -> void:
+	while not navigation.is_ready():
+		await get_tree().physics_frame
+	wanderer.begin(plan.starts[LOCAL_PLAYER])
+	fog.update_all()
 
 
 ## A boathouse at the bay of those who live by the water, and somebody out fishing.

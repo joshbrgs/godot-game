@@ -81,6 +81,11 @@ var prison := PrisonSystem.new()
 var plunder := PlunderSystem.new()
 var trophies := TrophySystem.new()
 var legacy := LegacySystem.new()
+var sieges := Sieges.new()
+var town_walls := TownWalls.new()
+var wanderer := WandererSystem.new()
+## The seat of people who belong to no kingdom and are at war with nobody, or -1.
+var free_folk := -1
 var sections := Sections.new()
 var powder := PowderSystem.new()
 var renown := RenownSystem.new()
@@ -139,12 +144,15 @@ func _ready() -> void:
 		factions.append(MatchSettings.load_faction(id))
 	if MatchSave.pending:
 		rebel_seats = MatchSave.pending.get("rebel_seats", 0)
+		free_folk = MatchSave.pending.get("free_folk", -1)
 	player_count += rebel_seats
 	# Saves made before there were factions have none.
 	var chosen: Array = MatchSave.pending.get("factions", []) if MatchSave.pending else _choose_factions()
 	for player_id in player_count + 1:
 		var id: StringName = chosen[player_id] if player_id < chosen.size() else &""
 		_faction_of.append(MatchSettings.load_faction(id) if id else null)
+	if free_folk >= 0:
+		_faction_of[free_folk] = _faction_of[LOCAL_PLAYER]
 	for color in PLAYER_COLORS.slice(0, player_count) + [NEUTRAL_COLOR]:
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://shaders/model.gdshader")
@@ -204,7 +212,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Dragon", dragon], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Landmarks", landmarks], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch], ["PrisonSystem", prison], ["PlunderSystem", plunder], ["TrophySystem", trophies], ["LegacySystem", legacy]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Dragon", dragon], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Landmarks", landmarks], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch], ["PrisonSystem", prison], ["PlunderSystem", plunder], ["TrophySystem", trophies], ["LegacySystem", legacy], ["Sieges", sieges], ["TownWalls", town_walls], ["WandererSystem", wanderer]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -236,6 +244,9 @@ func _ready() -> void:
 	plunder.setup(self)
 	trophies.setup(self)
 	legacy.setup(self)
+	sieges.setup(self)
+	town_walls.setup(self)
+	wanderer.setup(self)
 	tradesfolk.name = "Tradesfolk"
 	add_child(tradesfolk)
 	tradesfolk.setup(self)
@@ -403,6 +414,10 @@ func save_state() -> Dictionary:
 		plunder = plunder.save_state(),
 		trophies = trophies.save_state(),
 		legacy = legacy.save_state(),
+		sieges = sieges.save_state(),
+		town_walls = town_walls.save_state(),
+		wanderer = wanderer.save_state(),
+		free_folk = free_folk,
 		night_raids = night_raids.save_state(),
 		fog = fog.save_state(),
 		entities = entities.save_state(),
@@ -451,8 +466,11 @@ func _load_pending() -> bool:
 	plunder.load_state(state.get("plunder", {}))
 	trophies.load_state(state.get("trophies", {}))
 	legacy.load_state(state.get("legacy", {}))
+	sieges.load_state(state.get("sieges", {}))
+	town_walls.load_state(state.get("town_walls", []))
 	quests.load_state(state.get("quests", {}))
 	folk.load_state(state.get("folk", {}))
+	wanderer.load_state(state.get("wanderer", {}))
 	outlaw.load_state(state.get("outlaw", {})) # Units want to know whether they are one.
 	entities.load_state(state.entities)
 	dark_lands.load_state(state.get("dark_lands", []))
@@ -485,6 +503,7 @@ func _load_pending() -> bool:
 			ai.load_state(state.ais[ai.player_id])
 	($CameraRig as CameraRig).load_state(state.camera)
 	outlaw.resume()
+	wanderer.resume()
 	return true
 
 

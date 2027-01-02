@@ -9,12 +9,15 @@ const NIGHTS: PackedStringArray = ["Peaceful", "Dangerous", "Deadly"]
 const CURSES: PackedStringArray = ["None", "Rare", "Common"]
 const LANDS: PackedStringArray = ["Rivers with fords", "Isles, for boats"]
 const PEACES: PackedStringArray = ["None", "Short", "Long"]
+const BEGINNINGS: PackedStringArray = ["Quick start: three wagons", "Wanderer: alone, in person"]
 const SEEDS := 9999
 
 var _settings := MatchSettings.current
 ## The button that leads to the open page.
 var _opener: Button
 var _peace: Stepper
+var _beginning: Stepper
+var _row_height := 0.0
 var _heirloom: Stepper
 ## Ids of what the house can send along.
 var _heirlooms: Array[StringName] = []
@@ -34,6 +37,7 @@ var _house_button := Button.new()
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Audio.play_music(&"menu")
+	_row_height = _nights.custom_minimum_size.y
 	_size.choices = PackedStringArray(MatchSettings.SIZES.keys())
 	_size.stepped.connect(func(i: int) -> void:
 		_settings.size = MatchSettings.SIZES.values()[i]
@@ -49,6 +53,14 @@ func _ready() -> void:
 	_nights.stepped.connect(func(i: int) -> void: _settings.nights = i as NightRaids.Danger)
 	_curses.choices = CURSES
 	_curses.stepped.connect(func(i: int) -> void: _settings.curses = i as CurseSystem.Spread)
+	if not MatchSettings.suggested:
+		MatchSettings.suggested = true
+		_settings.start = MatchSettings.Start.WANDERER
+	_beginning = _add_stepper("You begin as", func(i: int) -> void:
+		_settings.start = i as MatchSettings.Start
+		_refresh())
+	%Setup.move_child(_beginning, 1)
+	_beginning.choices = BEGINNINGS
 	_peace = _add_stepper("Peace at first", func(i: int) -> void:
 		_settings.peace = i as MatchSettings.Peace
 		_refresh())
@@ -140,6 +152,9 @@ func _refresh() -> void:
 		var days: int = MatchSettings.PEACE_DAYS[_settings.size] * i
 		_peace.choices[i] = "%s: %s" % [PEACES[i], "1 day" if days == 1 else "%d days" % days]
 	_peace.select(_settings.peace)
+	_beginning.select(_settings.start)
+	_beginning.tooltip_text = ("Chop, mine, hunt and do what people ask for, lead a few followers, found a village, and at last a keep. Only from there you see the land from above"
+			if _settings.start == MatchSettings.Start.WANDERER else "With a worker, some soldiers and the wagons for a keep, and the land to see from above at once")
 	_peace.tooltip_text = "How long nobody makes war on anybody, while the land is settled. A day takes %d minutes" % roundi(DayNight.DAY_LENGTH / 60.0)
 	var renown := House.renown()
 	_heirlooms.clear()
@@ -152,6 +167,9 @@ func _refresh() -> void:
 	_heirloom.select(_heirlooms.find(_settings.heirloom))
 	_heirloom.tooltip_text = House.STEPS[_heirlooms.find(_settings.heirloom)][4]
 	_heirloom.visible = _heirlooms.size() > 1
+	for stepper in %Setup.get_children():
+		if stepper is Stepper: # One more of them still fits on the screen.
+			stepper.custom_minimum_size.y = 36.0 if _heirloom.visible else _row_height
 	_size.select(MatchSettings.SIZES.values().find(_settings.size))
 	_land.select(int(_settings.isles))
 	_opponents.select(_settings.opponents - 1)

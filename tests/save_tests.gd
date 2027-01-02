@@ -150,6 +150,8 @@ func test_ramparts_and_their_guards_survive() -> void:
 func test_digs_go_on() -> void:
 	var data := game.get_building_data(&"dig_camp")
 	var site := game.digs.place(DigSite.Kind.BARROW, Vector3(24, 0, -24), 5)
+	# By day the sun would burn the dead between saving and comparing.
+	game.time_played += DayNight.DAY_LENGTH * fposmod(23.0 - game.day_night.hour(), 24.0) / 24.0
 	game.entities.spawn_building(data, 0, game.placement.cells_at(data, Vector3(16, 0, -24), 0).position, 0).add_work(data.build_time)
 	await _ticks(20)
 	site.depth = 4

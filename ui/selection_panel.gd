@@ -305,6 +305,10 @@ func _show_building(building: Building) -> Array[UnitData]:
 		_info.text = "The gate %s.\n" % Building.GATE_NAMES[building.gate] + _info.text
 	if seen and own and not building.is_manned():
 		_info.text = "It needs a unit on the wall next to it to fire.\n" + _info.text
+	if seen and own and building.data.build_radius > 0.0:
+		_info.text = game.town_walls.describe(building) + _info.text
+	if seen and building.data.is_base and building.is_complete():
+		_info.text = game.sieges.describe(building) + _info.text
 	if seen and building.breached:
 		_info.text = "Breached. " + ("Nothing here works until the enemy is dead or gone.\n" if own else "Beat its lord to take it.\n") + _info.text
 	if building.data.capturable:

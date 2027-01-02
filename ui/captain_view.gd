@@ -199,7 +199,7 @@ func _process(delta: float) -> void:
 		if unit.mood != Unit.Mood.STEADY:
 			parts.append(Unit.MOOD_NAMES[unit.mood])
 		var party := game.company.party_of(unit.owner_id)
-		if party.size() > 1 and not game.outlaw.active:
+		if party.size() > 1 and not game.outlaw.active and not game.wanderer.active:
 			var days := game.company.provisions(party) / maxf(game.company.eats(party), 0.1)
 			parts.append("Hungry!" if game.company.is_hungry(unit.owner_id) else "Food for %d day%s" % [floori(days), "" if floori(days) == 1 else "s"])
 		_status.text = "    ".join(parts)
@@ -450,7 +450,7 @@ func _draw_ways_out() -> void:
 	var font := get_theme_font(&"font", &"Label")
 	var ways: PackedStringArray = (["Start   Menu", "Back   From above", "A   Waypoint", "Press right stick   Your things"] if controller.using_gamepad
 			else ["Esc   Menu", "Enter   From above", "M   Map", "X   Waypoint", "I   Inventory", "T   Equipment", "L   Skills", "K   Court", "O   Notices"])
-	if game.outlaw.active:
+	if game.outlaw.active or game.wanderer.active:
 		ways.remove_at(1)
 	for i in ways.size():
 		var wide := font.get_string_size(ways[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x

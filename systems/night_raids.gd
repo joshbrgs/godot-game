@@ -146,6 +146,8 @@ func _physics_process(delta: float) -> void:
 		if hours >= PACK_HOURS[_sent]:
 			_sent += 1
 			for player_id in _game.player_count:
+				if player_id == _game.free_folk or _game.wanderer.is_active_for(player_id):
+					continue
 				var share := strength_against(player_id) / PACK_HOURS.size()
 				if share > 0.0:
 					send_pack(player_id, maxf(share, 70.0))

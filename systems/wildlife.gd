@@ -56,7 +56,7 @@ func load_state(ids: Array) -> void:
 func _physics_process(_delta: float) -> void:
 	if Engine.get_physics_frames() % INTERVAL != 0:
 		return
-	var hunter := _game.outlaw.unit()
+	var hunter := _game.outlaw.unit() if _game.outlaw.active else _game.wanderer.unit()
 	if hunter == null:
 		for animal in animals():
 			if not _game.fog.can_see(Match.LOCAL_PLAYER, animal.global_position):

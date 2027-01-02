@@ -337,6 +337,8 @@ func at_leisure(who: Unit) -> Array:
 		return []
 	if _tree_at(who) != Vector2i.MAX:
 		return ["chop wood", CHOP]
+	if _game.wanderer.has_vein(who):
+		return ["dig for ore", DIG]
 	return ["dig for ore", DIG] if not is_outlaw(who) and _vein_at(who) else []
 
 
@@ -351,10 +353,17 @@ func _vein_at(who: Unit) -> Building:
 ## A stroke of the pick.
 func _dig(who: Unit) -> void:
 	var mine := _vein_at(who)
-	if mine == null or not can_swing() or who.led() == null:
+	if (mine == null and not _game.wanderer.has_vein(who)) or not can_swing() or who.led() == null:
 		return
 	_next_swing = _game.time_played + SWING
 	who.set_sneaking(false)
+	if mine == null:
+		if _game.wanderer.packs(who):
+			_game.wanderer.gather(who, "ore", WandererSystem.LUMPS)
+		else:
+			_game.economy.account(who.owner_id).add(Account.Kind.ORE, WandererSystem.LUMPS)
+		worked.emit(who, DIG, who.global_position - who.global_basis.z * 1.1 + Vector3.UP * 0.4)
+		return
 	_game.economy.account(who.owner_id).add(Account.Kind.ORE, LUMPS * lerpf(0.4, 1.0, mine.richness))
 	worked.emit(who, DIG, who.global_position - who.global_basis.z * minf(mine.distance_to(who.global_position) + 0.2, AXE_REACH) + Vector3.UP * who.eye_height() * 0.8)
 
@@ -417,6 +426,10 @@ func _chop(who: Unit) -> void:
 	who.set_sneaking(false)
 	var at := _game.forest.position_of(cell)
 	var cut := _game.forest.chop(cell, STROKE, who.global_position)
+	if _game.wanderer.packs(who):
+		_game.wanderer.gather(who, "wood", WandererSystem.LOGS * cut / STROKE)
+		worked.emit(who, CHOP, _face_of(at, who))
+		return
 	if not is_outlaw(who): # It goes to the stores.
 		_game.economy.account(who.owner_id).add(Account.Kind.WOOD, LOGS * cut / STROKE)
 		worked.emit(who, CHOP, _face_of(at, who))

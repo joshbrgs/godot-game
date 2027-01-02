@@ -185,7 +185,7 @@ func attack_time() -> float:
 
 ## Whether it is time to go after keeps.
 func may_besiege() -> bool:
-	return time >= attack_time() * patience
+	return time >= attack_time() * patience and game.sieges.is_time(player_id, [1.5, 1.0, 0.7][difficulty])
 
 
 ## What it remembers and plans. The rest it can see for itself.

@@ -15,6 +15,8 @@ const SIZES: Dictionary[String, int] = {
 const POPULATION_LIMITS: Dictionary[int, int] = {256: 80, 512: 120, 768: 160, 1024: 200, 1536: 240, 2048: 240, 3072: 280}
 const MAX_OPPONENTS := 5
 ## How long nobody makes war on anybody while the land is settled, in days by map size; see [method DiplomacySystem.begin_peace].
+enum Start { QUICK, WANDERER }
+enum Sieging { SHORT, LONG }
 enum Peace { NONE, SHORT, LONG }
 const PEACE_DAYS: Dictionary[int, int] = {256: 1, 512: 2, 768: 3, 1024: 4, 1536: 5, 2048: 6, 3072: 7}
 ## Files in data/factions, in the order of the menu.
@@ -50,6 +52,12 @@ var bays: PackedInt32Array = []
 var nights := NightRaids.Danger.NORMAL
 var curses := CurseSystem.Spread.RARE
 var peace := Peace.SHORT
+## Whether keeps hold out for days; see [Sieges].
+var sieges := Sieging.LONG
+## How the player begins; see [WandererSystem] for the long way.
+var start := Start.QUICK
+## Whether the menu has suggested one yet.
+static var suggested := false
 ## What the player's house sends along; see [House].
 var heirloom := &""
 ## The player's own.
@@ -57,7 +65,7 @@ var faction := FACTIONS[0]
 
 
 func save_state() -> Dictionary:
-	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, gloom = gloom, bogs = bogs, bays = bays, curses = curses, peace = peace, heirloom = heirloom}
+	return {size = size, opponents = opponents, difficulty = difficulty, map_seed = map_seed, nights = nights, faction = faction, isles = isles, land = land, coast = coast, gloom = gloom, bogs = bogs, bays = bays, curses = curses, peace = peace, heirloom = heirloom, sieges = sieges, start = start}
 
 
 func load_state(state: Dictionary) -> void:
@@ -75,6 +83,8 @@ func load_state(state: Dictionary) -> void:
 	curses = state.get("curses", CurseSystem.Spread.RARE)
 	peace = state.get("peace", Peace.NONE)
 	heirloom = state.get("heirloom", &"")
+	start = state.get("start", Start.QUICK)
+	sieges = state.get("sieges", Sieging.SHORT)
 	faction = state.get("faction", FACTIONS[0])
 
 

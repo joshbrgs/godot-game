@@ -167,6 +167,17 @@ func _ask() -> void:
 		can.append(["Show me what you have." if not game.folk.is_friend(with) else "Show me what you have. (%d%% off)" % roundi((1.0 - game.folk.discount(with)) * 100.0), func() -> void:
 			close()
 			controller.captain.trading.emit(with)])
+	if game.wanderer.active and with.owner_id == game.free_folk and with.data.id in [&"tavern", &"market"]:
+		var hires := with.data.id == &"tavern"
+		var trouble := game.wanderer.hire_trouble() if hires else game.wanderer.wagon_trouble()
+		can.append([("Who would go with me? (%s)" if hires else "I need a wagon. (%s)") % (trouble if trouble else "%d gold" % (game.wanderer.hire_price() if hires else WandererSystem.WAGON)),
+			func() -> void:
+				if trouble:
+					_say("Not today. (%s)" % trouble)
+					return
+				game.commands.submit(WandererCommand.new(Match.LOCAL_PLAYER, controller.captain.unit_id, WandererSystem.HIRING if hires else WandererSystem.BUY_WAGON))
+				_say("There's one by the fire who sold the plough and kept the sword. Be good to them." if hires else "Round the back. The left wheel sings a little. You'll miss it when it stops.")
+				_later()])
 	if with.data.id == &"smithy" and with.owner_id == Match.LOCAL_PLAYER:
 		can.append(["I need arms and armour for the squad.", func() -> void:
 			close()

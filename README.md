@@ -184,6 +184,26 @@ before the wall is down.
   camera and UI only.
 - **Everything must work on a gamepad.** Use `PlayerController.pointer()`, not the mouse position.
 
+## The long way: from wanderer to ruler
+
+*You begin as* under New match says how a match opens. **Quick start** is the one above. **Wanderer** is the other, suggested at first: you are alone,
+in person, with a sword and twelve gold, and nobody has heard of you (`WandererSystem`). What to do next stands at the top left.
+
+| | How you get there | What it brings |
+| --- | --- | --- |
+| **Wanderer** | You begin as one | Chop wood at any tree, dig where there is ore in the ground, hunt, and do what the notices in the hamlet ask for. What you gather is in your pack, and the merchant buys it |
+| **Captain** | Three followers, from the innkeeper: 40 gold for the first and 20 more for each after that, and a name of 5, 10 and 15 | The merchant sells you wagons for 120 gold, once your name is worth 25 |
+| **Founder** | One wagon and 40 wood: look down on open ground, and lend a hand until the village stands | Workers who gather and build by themselves. Your pack is emptied into the stores when you come home |
+| **Lord** | Three wagons and 40 wood for a keep | The land seen from above, and everything that a quick start has. The others notice you, and wait two days |
+| **Ruler** | A name of 120 | The others listen when you offer a truce, and the hamlet swears to you |
+
+- **Your name** grows by 5 with each notice, by a quarter with each enemy beaten, by 10 with a village and 25 with a keep.
+- **The hamlet** belongs to the free folk, who are at war with nobody. It lies 50 to 95 m from the valley where you begin, and no other people
+  settles in that valley before you have a keep. Notices there are smaller, and never need an army. What you are asked to hunt is marked on the compass.
+- **Until you have a keep nobody is at war with you**, only wolves, bandits and what comes at night. You heal in the hamlet and at a camp, which you can
+  pitch at any hour by looking down.
+- **Struck down**, you wake up at the inn with half your gold and an empty pack.
+
 ## Maps
 
 `MapPlan` generates a map from a size, a number of players and a seed. Every player gets the same
@@ -1185,6 +1205,33 @@ seconds, unless one of your squads is up there with them. It is gone once it is 
 The computer uses both: if a town is closed, its army picks a section with a way down inside, and climbs. If there is none, it hacks
 its way through. On generated maps the AI walls in its first
 keep (`AiWalls`).
+
+### A wall all the way around
+Select a keep or village hall and choose **Wall it in**. That plans a palisade all around it, a gate on each side, and free workers put it up as wood comes in, a few
+sections at a time and the gates first: 6 wood for a section, 40 for a gate. The card says how far they are, and "Put the wall on hold" stops it.
+
+- It goes **around whatever stands there**, and leaves out water and cliffs, which nobody crosses anyway. Gates go where a road crosses, or near the middle of each side.
+- **Gaps are closed again** by themselves, as long as the plan isn't on hold.
+- Once it stands, **Walls of stone** and then **Fortify the walls** turn all of it, a few sections at a time, for 12 and 25 gold each.
+- **Outer wall** adds a second ring further out, with room in between. Whoever gets over it still has the first one before them.
+- The walls **come with the keep** when it changes hands.
+
+Nobody gets in on foot then without ladders, rams or engines. Computer players use the same plans, for their keeps, villages and second rings. `TownWalls` traces the ring and looks after it, `WallPlanCommand`
+orders it, and `WallPlan` is the button.
+
+### Long sieges
+Keeps don't fall in an afternoon. Each has **stores**, and as long as they last those inside mend what is broken: a keep never has less of its health left than of its stores.
+At least four enemy squads within 58 m, and no fewer than the defenders out there, make a **siege**, which empties them: after 10 hours on a small map, a day on a medium one, up to
+two on the largest. Every building with an income that burns near the keep costs it 7% more.
+
+- Once the enemies are gone, the stores **fill up again**, half as fast. Break a siege from outside, or from within.
+- Both sides are told when a siege begins, when it is lifted and when the stores are empty. The card of the keep says how long they last.
+- Whoever takes a keep finds stores for a third of that time, so it can be won back sooner.
+- **Computer players besiege nobody** before day 2 on a small map, 6 on a medium one and up to 14 on the largest, and rest for days after they have taken a keep. They camp outside
+  and storm it once the stores are empty. Hard ones come sooner and easy ones later.
+- Villages and what stands outside hold no stores, and fall as before. The valley of the quick match has none of this.
+
+The numbers are at the top of `Sieges`.
 
 **Ramparts** are thick walls (4 m) to stand on, made of stone from the start. Drag them like a palisade, put
 **Stairs** along the inner side (they hug the wall by themselves; rotate to climb the other way), and right-click the

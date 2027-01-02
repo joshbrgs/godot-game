@@ -16,9 +16,11 @@ var _dark := ColorRect.new()
 var _words := Label.new()
 var _hint := Label.new()
 var _skipped := false
+var _lines: PackedStringArray
 
 
-func setup(controller: PlayerController) -> void:
+func setup(controller: PlayerController, lines: PackedStringArray = LINES) -> void:
+	_lines = lines
 	_controller = controller
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -49,7 +51,7 @@ func _process(_delta: float) -> void:
 func _play() -> void:
 	_controller.menu_open = true # Nothing else listens until one can see.
 	get_tree().paused = true
-	for line in LINES:
+	for line in _lines:
 		var time := 0.0
 		_words.text = line
 		while time < LINE_TIME and not _skipped:

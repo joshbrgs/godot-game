@@ -72,6 +72,8 @@ func _is_resting(unit: Unit) -> bool:
 	if unit.data.is_boat:
 		var harbour := _game.economy.nearest_boathouse(unit.owner_id, unit.global_position)
 		return harbour != null and harbour.distance_to(unit.global_position) <= REST_RADIUS
+	if _game.wanderer.is_welcome(unit):
+		return true
 	if _game.rest.camp_near(unit.owner_id, unit.global_position):
 		return true
 	return _game.placement.keeps_of(unit.owner_id).any(func(keep: Building) -> bool:

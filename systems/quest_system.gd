@@ -73,13 +73,18 @@ func taken(player_id: int) -> Array[Quest]:
 
 func boards(player_id: int) -> Array[Building]:
 	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
-		return b.owner_id == player_id and b.data.id in BOARDS and b.is_complete() and not b.health.is_dead())
+		return _is_for(b, player_id) and b.data.id in BOARDS and b.is_complete() and not b.health.is_dead())
 
 
 ## Those, and the keeps, where there is a board for rewards.
 func posts(player_id: int) -> Array[Building]:
 	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
-		return b.owner_id == player_id and (b.data.id in BOARDS or b.data.is_base) and b.is_complete() and not b.health.is_dead())
+		return _is_for(b, player_id) and (b.data.id in BOARDS or b.data.is_base) and b.is_complete() and not b.health.is_dead())
+
+
+## One's own, and those of the free folk, who ask whoever comes by.
+func _is_for(board: Building, player_id: int) -> bool:
+	return board.owner_id == player_id or (board.owner_id == _game.free_folk and player_id == Match.LOCAL_PLAYER)
 
 
 ## A board that somebody who stands there can read, or null.
@@ -137,13 +142,17 @@ func deliver(player_id: int, id: int) -> void:
 	var quest := find(player_id, id)
 	if quest == null or not can_deliver(player_id, quest):
 		return
-	_game.economy.account(player_id).spend(price_of(quest))
+	if _game.wanderer.is_active_for(player_id):
+		_game.wanderer.pay(price_of(quest))
+	else:
+		_game.economy.account(player_id).spend(price_of(quest))
 	quest.done = quest.needed
 	_finish(player_id, quest)
 
 
 func can_deliver(player_id: int, quest: Quest) -> bool:
-	return quest.kind == Quest.Kind.SUPPLY and taken(player_id).has(quest) and _game.economy.account(player_id).can_afford(price_of(quest))
+	return quest.kind == Quest.Kind.SUPPLY and taken(player_id).has(quest) and (
+			_game.wanderer.can_pay(price_of(quest)) if _game.wanderer.is_active_for(player_id) else _game.economy.account(player_id).can_afford(price_of(quest)))
 
 
 static func price_of(quest: Quest) -> Cost:
@@ -287,6 +296,12 @@ func _think_of(player_id: int, board: Building) -> Quest:
 	# They ask more of somebody who has done a lot for them, and pay more for it.
 	var harder := 1.0 + minf(_finished * 0.12, 1.5)
 	var kinds: Array[Quest.Kind] = [Quest.Kind.HUNT, Quest.Kind.SUPPLY, Quest.Kind.FREE, Quest.Kind.DELVE]
+	var pays := 1.0
+	if _game.wanderer.is_active_for(player_id): # Nothing that takes an army.
+		var smaller := WandererSystem.SMALLER * (WandererSystem.ALONE + (1.0 - WandererSystem.ALONE) * _game.wanderer.followers() / WandererSystem.COMPANY)
+		harder *= smaller
+		pays = WandererSystem.PAID / smaller
+		kinds = [Quest.Kind.HUNT, Quest.Kind.SUPPLY]
 	for attempt in kinds.size():
 		var kind: Quest.Kind = kinds.pop_at(_random.randi() % kinds.size())
 		quest.kind = kind
@@ -295,11 +310,11 @@ func _think_of(player_id: int, board: Building) -> Quest:
 				var known := PREY.keys().slice(0, mini(2 + _finished / 2, PREY.size()))
 				quest.what = known[_random.randi() % known.size()]
 				quest.needed = ceili(PREY[quest.what].y * harder)
-				quest.gold = _round(quest.needed * PREY[quest.what].x)
+				quest.gold = _round(quest.needed * PREY[quest.what].x * pays)
 			Quest.Kind.SUPPLY:
 				quest.what = SUPPLIES.keys()[_random.randi() % SUPPLIES.size()]
 				quest.needed = _round(SUPPLIES[quest.what].x * harder)
-				quest.gold = _round(SUPPLIES[quest.what].y * harder * 1.3)
+				quest.gold = _round(SUPPLIES[quest.what].y * harder * 1.3 * pays)
 			Quest.Kind.FREE:
 				var place := _nearest(board, _game.entities.all_buildings().filter(func(b: Building) -> bool:
 					return b.owner_id == _game.neutral and b.data.capturable and not b.data.is_haunt and b.is_complete() and not _is_asked_for(others, kind, b.entity_id))) as Building

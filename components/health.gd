@@ -49,11 +49,15 @@ func fraction() -> float:
 	return current / maximum
 
 
+## As long as that share of it can't be beaten out of it; see [Sieges].
+var held := 0.0
+
+
 func take_damage(amount: float, attacker_id: int) -> void:
 	if is_dead() or sealed:
 		return
 	struck_by = attacker_id
-	current = maxf(current - amount * (1.0 - protection), 1.0 if stands else 0.0)
+	current = maxf(current - amount * (1.0 - protection), maxf(1.0 if stands else 0.0, minf(current, maximum * held)))
 	if current < NOTHING: # Rounding would keep somebody alive whose last soldier has fallen.
 		current = 0.0
 	changed.emit()

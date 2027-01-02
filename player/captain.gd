@@ -604,6 +604,9 @@ func let_go() -> void:
 	if _game.outlaw.is_active_for(Match.LOCAL_PLAYER) and _game.outlaw.unit():
 		EventBus.notice.emit(Match.LOCAL_PLAYER, "There is nobody left to command")
 		return
+	if _game.wanderer.unit():
+		EventBus.notice.emit(Match.LOCAL_PLAYER, "You see the land from above once you have a keep with towers")
+		return
 	var left := unit()
 	if left:
 		if _engine_id:
@@ -782,6 +785,9 @@ func at_hand() -> Array:
 	var spot := _game.outlaw.at_hand(own_unit, pitch)
 	if spot:
 		return [spot[0], _be_an_outlaw.bind(spot[1])]
+	spot = _game.wanderer.at_hand(own_unit, pitch)
+	if spot:
+		return [spot[0], func() -> void: _game.commands.submit(WandererCommand.new(Match.LOCAL_PLAYER, unit_id, spot[1]))]
 	var village := _game.plunder.target_near(own_unit.owner_id, _place)
 	if village:
 		return ["sack the village", func() -> void: _game.commands.submit(SackCommand.new(Match.LOCAL_PLAYER, village.entity_id))]
@@ -1025,7 +1031,7 @@ func _physics_process(_delta: float) -> void:
 			_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
 			_settling = 5
 			return
-		if _game.outlaw.is_outlaw(unit()):
+		if _game.outlaw.is_outlaw(unit()) or _game.wanderer.is_one(unit()):
 			_game.commands.submit(LeadCommand.new(Match.LOCAL_PLAYER, unit_id, true))
 			_settling = 5
 			return
@@ -1970,7 +1976,7 @@ func _leave_body() -> void:
 
 func _fall() -> void:
 	_leave_body()
-	if _game.outlaw.active: # That was the last one.
+	if _game.outlaw.active or _game.wanderer.active: # That was the last one, or they come to in a moment.
 		mode = Mode.AWAY
 		_controller.captain_changed()
 		return

@@ -179,6 +179,7 @@ func test_fords_let_boats_through() -> void:
 	var settings := MatchSettings.new()
 	settings.size = 256
 	settings.peace = MatchSettings.Peace.NONE
+	settings.sieges = MatchSettings.Sieging.SHORT
 	MatchSettings.current = settings
 	await _start(settings)
 	var fords := game.plan.fords
@@ -199,6 +200,7 @@ func _start_isles(fresh := true) -> void:
 
 func _start(settings: MatchSettings) -> void:
 	settings.peace = MatchSettings.Peace.NONE
+	settings.sieges = MatchSettings.Sieging.SHORT
 	MatchSettings.current = settings
 	game = preload("res://maps/realm.tscn").instantiate()
 	add_child(game)

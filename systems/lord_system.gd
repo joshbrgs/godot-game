@@ -273,6 +273,7 @@ func _fall(keep: Building, victor: int) -> void:
 	if victor < 0 or victor == _game.neutral:
 		EventBus.tell(loser, "%s has fallen, and the %s with them" % [lord, title], EventBus.Weight.GRAVE)
 		keep.refresh_stats()
+		keep.health.held = 0.0
 		keep.health.take_damage(INF, 0)
 		return
 	keep.health.restore(keep.health.maximum * TAKEN)
@@ -288,6 +289,8 @@ func _fall(keep: Building, victor: int) -> void:
 	for other in _game.entities.all_buildings():
 		if other.data.is_base and other.cells.position == at:
 			_game.spoils.put_chest(other, chest)
+			_game.sieges.taken(other, victor)
+			_game.town_walls.hand_over(other, loser)
 	_game.prison.seize_lord(who, loser, victor, Vector3(where.x, 0, where.y))
 
 

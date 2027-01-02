@@ -21,6 +21,9 @@ const LEG := 16.0
 const SKIRMISH_RADIUS := 20.0
 ## Until it may lay siege it only raids what stands further than this from a keep; see [method AiPlayer.may_besiege].
 const OUTSKIRTS := 30.0
+## How far from a keep it waits for the stores to run out, and how much of them may be left when it storms.
+const ENCAMPED := 42.0
+const STORMS := 0.03
 
 ## Raid a camp when this much stronger than its guards.
 const RAID_ODDS := 1.6
@@ -442,6 +445,8 @@ func _advance(force: Array[Unit]) -> void:
 	if target == null and (_search_goal == Vector3.INF or _ai.game.fog.can_see(_ai.player_id, _search_goal)):
 		_search_goal = _ai.scout.next_point(center, true)
 	var goal := target.position if target else _search_goal
+	if target and target.data.is_base and _encamp(force, target, center):
+		return
 	if not _ai.game.water.is_same_land(center, goal):
 		_crossing_to = goal
 		_cross(force)
@@ -599,6 +604,16 @@ func _bring_home(reserve: Array[Unit]) -> Array[Unit]:
 
 func _is_afloat(point: Vector3) -> bool:
 	return _ai.intel.visible_units().any(func(u: Unit) -> bool: return u.data.is_boat and u.global_position == point)
+
+
+## Waits around a keep that can't fall yet, out of reach of those inside. Returns whether it does.
+func _encamp(force: Array[Unit], target: BuildingSighting, center: Vector3) -> bool:
+	var keep := _ai.game.entities.get_building(target.entity_id)
+	if keep == null or _ai.game.sieges.stores(keep) <= STORMS or AiPlayer.flat_distance(center, target.position) > ENCAMPED + 14.0:
+		return false
+	var away := ((center - target.position) * Vector3(1, 0, 1)).normalized()
+	_send(force, _ai.game.navigation.closest_point(target.position + away * ENCAMPED))
+	return true
 
 
 ## The way to the goal, but no further than one leg ahead of the group's centre.

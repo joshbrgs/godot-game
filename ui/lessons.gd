@@ -25,6 +25,15 @@ const STEPS: Array[Array] = [
 	["Houses bring people and a barracks brings soldiers. Be home before dark.\nThe buttons at the top right are your captain, army, court and upgrades. Enter leads a squad in person; every key is under Controls in the menu (Esc)",
 		"Houses bring people and a barracks brings soldiers. Be home before dark.\nPress the right stick for upgrades, with LT for your army. LT + Y leads a squad in person; every button is under Controls in the menu (Start)", &"_has_read"],
 ]
+## For a [WandererSystem] start, and what is left to learn once one sees everything from above.
+const ALONE: Array[Array] = [
+	STEPS[0], STEPS[1], STEPS[2],
+	["Walk up to a tree and hold E to chop wood. Where there is ore in the ground, the same button digs for it", "Walk up to a tree and hold X to chop wood. Where there is ore in the ground, the same button digs for it", &"_has_goods"],
+	["Follow the house on the compass to the hamlet, and take a notice from the board at the tavern (O)", "Follow the house on the compass to the hamlet, and take a notice from the board at the tavern (press the right stick)", &"_has_notice"],
+	["Talk to people with E: the merchant buys what you carry, and the innkeeper knows who would go with you. Evenings are cold: pitch a camp by looking down, or sleep at the inn",
+		"Talk to people with X: the merchant buys what you carry, and the innkeeper knows who would go with you. Evenings are cold: pitch a camp by looking down, or sleep at the inn", &"_has_read"],
+]
+const FROM_ABOVE: Array[Array] = [STEPS[3], STEPS[4], STEPS[7], STEPS[8], STEPS[9], STEPS[10]]
 ## Instead of the mill, for those who eat no bread.
 const HUNT: Array[String] = ["Click your worker and build a hunting lodge (B) by the woods near the keep. Your people live on meat, and on whoever falls in battle",
 	"A on your worker, Y, and build a hunting lodge by the woods near the keep. Your people live on meat, and on whoever falls in battle"]
@@ -32,6 +41,7 @@ const HUNT: Array[String] = ["Click your worker and build a hunting lodge (B) by
 var _game: Match
 var _controller: PlayerController
 var _step := 0
+var _steps: Array[Array] = STEPS
 ## Whether it was done since it came up.
 var _met := false
 var _done_for := 0.0
@@ -45,7 +55,8 @@ var _text := Label.new()
 var _hint := Label.new()
 
 
-func setup(game: Match, controller: PlayerController) -> void:
+func setup(game: Match, controller: PlayerController, steps: Array[Array] = STEPS) -> void:
+	_steps = steps
 	_game = game
 	_controller = controller
 	position = Vector2(24, 96)
@@ -75,31 +86,31 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_watch()
-	_met = _met or _done_for <= 0.0 and call(STEPS[_step][2])
+	_met = _met or _done_for <= 0.0 and call(_steps[_step][2])
 	if _done_for > 0.0:
 		_done_for -= delta
 		if _done_for <= 0.0:
 			_step += 1
 			_forget()
-	elif _met and _time < BEFORE and _step < STEPS.size() - 1: # Nothing to learn there.
+	elif _met and _time < BEFORE and _step < _steps.size() - 1: # Nothing to learn there.
 		_step += 1
 		_forget()
 	elif _met and _time > LEAST_TIME:
-		if _step == STEPS.size() - 1:
+		if _step == _steps.size() - 1:
 			_finish()
 			return
 		_done_for = DONE_TIME
 		Audio.play(&"select")
-	if _step < STEPS.size():
-		var words: Array = HUNT if STEPS[_step][2] == &"_has_staffed" and _game.appetite.eats_meat(Match.LOCAL_PLAYER) else STEPS[_step]
+	if _step < _steps.size():
+		var words: Array = HUNT if _steps[_step][2] == &"_has_staffed" and _game.appetite.eats_meat(Match.LOCAL_PLAYER) else _steps[_step]
 		_text.text = words[1 if _controller.using_gamepad else 0]
 		_text.modulate = Color("9fd49a") if _done_for > 0.0 else Color.WHITE
-		_hint.text = "%d of %d%s" % [_step + 1, STEPS.size(), "" if _controller.using_gamepad else "   Backspace: no more of this"]
+		_hint.text = "%d of %d%s" % [_step + 1, _steps.size(), "" if _controller.using_gamepad else "   Backspace: no more of this"]
 	reset_size()
 
 
 func _finish() -> void:
-	if Settings.lessons:
+	if Settings.lessons and (_steps != ALONE or _step < _steps.size() - 1):
 		Settings.change(&"lessons", 0)
 	queue_free()
 
@@ -126,6 +137,14 @@ func _forget() -> void:
 
 func _is_above() -> bool:
 	return not _controller.captain.is_active()
+
+
+func _has_goods() -> bool:
+	return _game.wanderer.stock(Account.Kind.WOOD) + _game.wanderer.stock(Account.Kind.ORE) >= 3.0
+
+
+func _has_notice() -> bool:
+	return not _game.quests.taken(Match.LOCAL_PLAYER).is_empty()
 
 
 func _has_looked() -> bool:

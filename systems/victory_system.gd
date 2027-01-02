@@ -33,10 +33,12 @@ func _physics_process(_delta: float) -> void:
 			villages[building.owner_id] = true
 	var needed := _game.get_building_data(&"keep").caravans
 	for player_id in _game.player_count:
+		if player_id == _game.free_folk:
+			continue
 		var left: int = wagons.get(player_id, 0) + _game.entities.units_of(player_id).filter(func(u: Unit) -> bool: return u.data.is_caravan).size()
 		if left >= needed or (not _settled.has(player_id) and (left > 0 or villages.has(player_id))):
 			standing[player_id] = true
-	if _game.outlaw.active:
+	if _game.outlaw.active or _game.wanderer.active:
 		standing[Match.LOCAL_PLAYER] = true
 	elif _settled.has(Match.LOCAL_PLAYER) and not standing.has(Match.LOCAL_PLAYER) and standing and _game.outlaw.begin():
 		standing[Match.LOCAL_PLAYER] = true

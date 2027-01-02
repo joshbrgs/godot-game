@@ -74,6 +74,8 @@ func is_settling() -> bool:
 
 
 func are_enemies(a: int, b: int) -> bool:
+	if _game.free_folk >= 0 and (a == _game.free_folk or b == _game.free_folk):
+		return false
 	return a != b and (_truces.is_empty() or not _truces.has(_pair(a, b)))
 
 
@@ -94,7 +96,7 @@ func truces_broken_by(player_id: int) -> int:
 func known_rivals(player_id: int) -> Array[int]:
 	var found: Array[int] = []
 	for other in _game.player_count:
-		if other != player_id and has_met(player_id, other) and is_alive(other):
+		if other != player_id and has_met(player_id, other) and is_alive(other) and not _game.wanderer.is_active_for(other) and not _game.wanderer.is_active_for(player_id):
 			found.append(other)
 	return found
 
@@ -105,13 +107,15 @@ static func at_start(text: String) -> String:
 
 ## Boats and walls that were left behind are no kingdom.
 func is_alive(player_id: int) -> bool:
+	if player_id == _game.free_folk:
+		return false # No kingdom.
 	return _game.entities.units_of(player_id).any(func(u: Unit) -> bool: return not u.data.is_boat) or _game.entities.all_buildings().any(
 			func(b: Building) -> bool: return b.owner_id == player_id and not b.data.is_line())
 
 
 ## Whether that seat is or was somebody's.
 func is_taken(player_id: int) -> bool:
-	return player_id < _game.founder_count() or _names.has(player_id)
+	return player_id == _game.free_folk or player_id < _game.founder_count() or _names.has(player_id)
 
 
 ## A new kingdom, which everybody knows whom [param from] knows.
@@ -124,10 +128,28 @@ func introduce(player_id: int, from: int, called: String) -> void:
 	changed.emit()
 
 
+## Nobody minds that player for now: to the others they are nobody.
+func overlook(player_id: int) -> void:
+	for other in _game.founder_count():
+		if other != player_id:
+			_truces[_pair(player_id, other)] = INF
+	changed.emit()
+
+
+## Now they do, and leave them alone for so many more days.
+func notice_someone(player_id: int, days: float) -> void:
+	for pair: Vector2i in _truces:
+		if player_id in [pair.x, pair.y] and _truces[pair] == INF:
+			_truces[pair] = maxf(_peace_until, _game.time_played + days * DayNight.DAY_LENGTH)
+	changed.emit()
+
+
 ## What that player is called, in the middle of a sentence.
 func name_of(player_id: int) -> String:
 	if _names.has(player_id):
 		return _names[player_id]
+	if player_id == _game.free_folk:
+		return "the free folk"
 	var faction := _game.faction_of(player_id)
 	return faction.display_name.replace("The ", "the ") if faction else "Player %d" % (player_id + 1)
 
@@ -145,6 +167,8 @@ func trouble(from: int, to: int, gold: int) -> String:
 		return "Nobody to talk to"
 	if _game.outlaw.is_active_for(from) or _game.outlaw.is_active_for(to):
 		return "Nobody makes peace with an outlaw"
+	if _game.wanderer.is_upstart(from) or _game.wanderer.is_upstart(to):
+		return "They don't deal with upstarts. Your name is worth %d, and a ruler's %d" % [_game.wanderer.fame, WandererSystem.RECOGNISED]
 	if not are_enemies(from, to):
 		return "There is a truce already"
 	if _game.time_played < _ended.get(_pair(from, to), -INF) + RESPITE:

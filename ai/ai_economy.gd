@@ -32,6 +32,10 @@ const CHOPPERS := 0.4
 ## When gold lies around and something else is scarcer than that, merchants fetch it; for no more than that share of the gold.
 const SCARCE: Dictionary[Account.Kind, float] = {Account.Kind.WOOD: 250.0, Account.Kind.ORE: 120.0, Account.Kind.FOOD: 120.0}
 const FOR_MERCHANTS := 0.3
+## When it begins to think of walls all around, and what it wants to have by then.
+const WALLED_AFTER := 600.0
+const WALL_WOOD := 120.0
+const WALL_GOLD := 500.0
 ## A purchase that didn't cost anything so many times in a row isn't happening, and is left alone for so many seconds.
 const TRIES := 4
 const LEFT_ALONE := 90.0
@@ -126,6 +130,7 @@ func think() -> void:
 		return
 	_review_projects()
 	_buy_goods()
+	_order_walls()
 	_staff_building_sites()
 	_staff_lines()
 	_repair_something()
@@ -159,6 +164,31 @@ func _notice_failure(option: Option) -> void:
 	if _tries >= TRIES:
 		_tries = 0
 		_given_up[key] = _ai.time + LEFT_ALONE
+
+
+## All the way around, one place at a time: at home once the rampart stands, then around villages and other keeps, then stone, and a
+## second ring for whoever can't spend what they have.
+func _order_walls() -> void:
+	var town := _ai.game.town_walls
+	var account := _ai.account()
+	if _ai.time < WALLED_AFTER or not walls.is_wanted() or account.wood < WALL_WOOD \
+			or town.rings.any(func(r: TownWalls.Ring) -> bool: return r.owner_id == _ai.player_id and not r.paused and not town.is_done(r)):
+		return
+	for centre in _ai.buildings():
+		if not TownWalls.can_have(centre):
+			continue
+		if centre == _ai.home() and town.rings_of(centre).is_empty() and (walls.next_ramparts() or walls.next_stretch() or walls.unfinished()):
+			continue
+		for plan in town.plans(centre):
+			var wanted := false
+			match plan.id:
+				&"ring", &"resume": wanted = true
+				&"stone": wanted = account.gold > WALL_GOLD
+				&"fortify": wanted = account.gold > WALL_GOLD * 2.0 and _ai.game.economy.base_tier(_ai.player_id) > 1
+				&"outer": wanted = account.gold > WALL_GOLD * 2.0 and centre.data.is_base
+			if wanted:
+				_ai.submit(WallPlanCommand.new(_ai.player_id, centre.entity_id, plan.id))
+				return
 
 
 ## One load at a time.
@@ -640,7 +670,8 @@ func _is_avoided(point: Vector3) -> bool:
 	for place in _avoid:
 		if AiPlayer.flat_distance(place, point) < AVOID_RADIUS:
 			return true
-	return walls.is_in_the_way(point)
+	var cell := Vector2i((Vector2(point.x, point.z) / PlacementSystem.CELL).floor())
+	return walls.is_in_the_way(point) or _ai.game.wanderer.is_reserved(point) or _ai.game.town_walls.is_on_ring(_ai.player_id, Rect2i(cell, Vector2i.ONE).grow(1))
 
 
 ## Notices new building sites, and those that were finished, lost or are taking too long.

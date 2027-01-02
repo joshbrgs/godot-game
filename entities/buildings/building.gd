@@ -578,7 +578,8 @@ func _on_upgraded(project: Resource) -> void:
 	if (technology and technology.is_fitting) or data.row_models:
 		_entities.update_joints(self)
 	_economy.refresh_income()
-	EventBus.tell(owner_id, "%s finished" % project.display_name, EventBus.Weight.SMALL)
+	if not data.is_wall: # There are so many of those.
+		EventBus.tell(owner_id, "%s finished" % project.display_name, EventBus.Weight.SMALL)
 
 
 ## Call when a wall or stairs next to this one appear, go, or have something else on them.

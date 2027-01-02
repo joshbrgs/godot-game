@@ -81,6 +81,7 @@ func _ready() -> void:
 	add_child(compass)
 	move_child(compass, %CaptainView.get_index() + 1)
 	add_child(OutlawView.new(game, controller))
+	add_child(WandererView.new(game, controller))
 	_add_army_bar()
 	var cards := SectionCards.new()
 	add_child(cards)
@@ -105,6 +106,9 @@ func _ready() -> void:
 	$Right.move_child(_jobs, _build_panel.get_index())
 	game.ready.connect(_jobs.setup.bind(game, controller))
 	game.ready.connect(func() -> void: game.outlaw.began.connect(_on_last_stand))
+	game.ready.connect(func() -> void:
+		game.wanderer.came_to.connect(_on_came_to)
+		game.wanderer.changed.connect(_on_risen))
 	add_child(_loading)
 	_loading.setup(controller)
 	_add_heading()
@@ -164,6 +168,9 @@ func _builds() -> bool:
 
 
 ## For a new match: the road there, and then the basics.
+var _taught := false
+
+
 func show_opening() -> void:
 	var opening := Opening.new()
 	_opening = opening
@@ -172,8 +179,23 @@ func show_opening() -> void:
 		if Settings.lessons:
 			var lessons := Lessons.new()
 			add_child(lessons)
-			lessons.setup(game, controller))
+			lessons.setup(game, controller, Lessons.ALONE if game.wanderer.active else Lessons.STEPS))
 	opening.setup(game as Realm, controller)
+
+
+func _on_came_to() -> void:
+	var words := LastStand.new()
+	add_child(words)
+	words.setup(controller, ["Somebody carried you back to the inn.\nSomebody also went through your pockets."])
+
+
+## The view from above has lessons of its own, for whoever gets there the long way.
+func _on_risen() -> void:
+	if game.wanderer.stage == WandererSystem.Stage.LORD and not _taught and Settings.lessons:
+		_taught = true
+		var lessons := Lessons.new()
+		add_child(lessons)
+		lessons.setup(game, controller, Lessons.FROM_ABOVE)
 
 
 func _process(delta: float) -> void:

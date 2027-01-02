@@ -91,6 +91,9 @@ func _process(_delta: float) -> void:
 func _play() -> void:
 	_controller.menu_open = true # Nothing else listens until one can see.
 	var captain := _controller.captain
+	if _game.free_folk >= 0:
+		await _wake_up_alone(captain)
+		return
 	var wagon := await _game.come_by_road()
 	var own := _game.entities.units_of(Match.LOCAL_PLAYER).filter(func(u: Unit) -> bool: return u.data.can_be_led())
 	if wagon and own:
@@ -109,6 +112,10 @@ func _play() -> void:
 		_game.commands.submit(CallCommand.new(Match.LOCAL_PLAYER, captain.unit_id, CallCommand.Call.FOLLOW)) # The others come along.
 		await _walk(wagon)
 	captain.guide = null
+	_leave()
+
+
+func _leave() -> void:
 	_dark.hide()
 	_hint.hide()
 	_words.hide()
@@ -119,6 +126,30 @@ func _play() -> void:
 		tween.tween_property(bar, ^"modulate:a", 0.0, 0.8)
 	await tween.finished
 	queue_free()
+
+
+## The long way: nobody else, no wagons, and no hurry.
+func _wake_up_alone(captain: Captain) -> void:
+	while _game.wanderer.unit() == null:
+		await get_tree().process_frame
+	captain.take_over(_game.wanderer.unit())
+	(_title.get_child(1) as Label).text = "Everybody begins as nobody"
+	await get_tree().create_timer(0.3).timeout
+	get_tree().paused = true
+	var faction := _game.faction_of(Match.LOCAL_PLAYER)
+	for line: String in [STORIES.get(faction.id if faction else &"", "The old hall is gone."), "You have a sword, a few coins and two good hands.\nThere is smoke beyond the trees. Somebody lives there."]:
+		await _say(line)
+	get_tree().paused = false
+	_telling = false
+	_controller.menu_open = false
+	var time := 0.0
+	while time < TITLE_AT + TITLE_TIME and not _skipped:
+		_dark.modulate.a = 1.0 - smoothstep(0.0, FADE_IN, time)
+		_title.modulate.a = smoothstep(TITLE_AT, TITLE_AT + 1.2, time) * (1.0 - smoothstep(TITLE_AT + TITLE_TIME - 1.2, TITLE_AT + TITLE_TIME, time))
+		await get_tree().process_frame
+		if not get_tree().paused:
+			time += get_process_delta_time()
+	_leave()
 
 
 func _say(line: String) -> void:
