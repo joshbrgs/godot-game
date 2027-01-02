@@ -89,7 +89,7 @@ func search(radius := maxf(unit.data.sight, unit.attacker.full_reach())) -> void
 func fight(target: Health, delta: float) -> bool:
 	var mover := unit.mover
 	var other := target.entity as Unit
-	if other and other.data.is_boat and not unit.attacker.reaches_boats():
+	if other and (other.data.is_boat or other.aloft) and not unit.attacker.reaches_boats():
 		return false
 	if unit.attacker.is_raising(): # Nobody can change his mind halfway.
 		mover.stop()

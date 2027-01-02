@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Texture2D" path="res://art/icons/units/cockatrice.png" id="icon"]
+[ext_resource type="ArrayMesh" path="res://art/models/units/cockatrice.res" id="model"]
+[ext_resource type="Script" path="res://entities/units/unit_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://entities/units/unit.tscn" id="2"]
+[ext_resource type="Script" path="res://components/attack_data.gd" id="3"]
+[ext_resource type="Script" path="res://economy/cost.gd" id="20"]
+[ext_resource type="Resource" path="res://data/loot/beast_hoard.tres" id="hoard"]
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("3")
+damage = 22.0
+kind = 0
+cooldown = 1.2
+reach = 1.2
+splash = 1.2
+multipliers = Dictionary[int, float]({})
+launch_sound = &"shriek"
+hit_sound = &"bite"
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("20")
+gold = 600
+
+[resource]
+script = ExtResource("1")
+id = &"cockatrice"
+has_nothing = true
+fearless = true
+display_name = "Cockatrice"
+description = "Half cock, half serpent. Who meets its eyes turns to stone, so go round it. Its feathers turn arrows and its blood drinks spells; a blade goes straight through."
+icon = ExtResource("icon")
+scene = ExtResource("2")
+soldiers = 1
+body_mesh = ExtResource("model")
+averts = Dictionary[int, float]({0: -0.35, 1: 0.45, 2: 0.6})
+loot = ExtResource("hoard")
+speed = 5.6
+max_health = 520.0
+armor = 0
+radius = 0.9
+soldier_scale = 1.1
+sight = 14.0
+vision = 18.0
+attack = SubResource("attack")
+cost = SubResource("cost")

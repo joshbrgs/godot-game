@@ -208,7 +208,7 @@ func can_touch(target: Health) -> bool:
 	if attack == null or not _combat.are_enemies(_owner_id, target.owner_id):
 		return false
 	var unit := target.entity as Unit
-	if unit and unit.data.is_boat and not reaches_boats():
+	if unit and (unit.data.is_boat or unit.aloft) and not reaches_boats():
 		return false
 	return (attack.projectile_speed > 0.0 or unit == null
 			or absf(target.entity.global_position.y - _entity.global_position.y) < ARMS_LENGTH)

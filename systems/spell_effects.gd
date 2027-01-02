@@ -54,6 +54,11 @@ func _learn(ability: Ability) -> void:
 		_looks[ability.strike] = ability.look as Look
 
 
+## Dragons have no spell to go by.
+func _look_of(attack: AttackData) -> Look:
+	return _looks.get(attack, Look.FIRE if attack.launch_sound == &"breath" else Look.GLOW)
+
+
 func _show(ability: Ability, at: Vector3) -> void:
 	_learn(ability)
 	if not _game.fog.can_see(Match.LOCAL_PLAYER, at):
@@ -73,7 +78,7 @@ func _process(_delta: float) -> void:
 		still[projectile] = true
 		var at := projectile.position_at(projectile.time + ahead)
 		if not _flying.has(projectile):
-			_flying[projectile] = _bolt(_looks.get(projectile.attack, Look.GLOW), projectile.attack.projectile_scale, at)
+			_flying[projectile] = _bolt(_look_of(projectile.attack), projectile.attack.projectile_scale, at)
 		var bolt := _flying[projectile]
 		bolt.visible = _game.fog.can_see(Match.LOCAL_PLAYER, at)
 		var way: Vector3 = at - _last_seen.get(projectile, projectile.from)
@@ -90,7 +95,7 @@ func _process(_delta: float) -> void:
 		var bolt := _flying[projectile]
 		var attack: AttackData = projectile.get(&"attack")
 		if bolt.visible:
-			_burst(_looks.get(attack, Look.GLOW), bolt.global_position, attack.splash, attack.projectile_scale)
+			_burst(_look_of(attack), bolt.global_position, attack.splash, attack.projectile_scale)
 		_let_go(bolt)
 		_flying.erase(projectile)
 		_last_seen.erase(projectile)

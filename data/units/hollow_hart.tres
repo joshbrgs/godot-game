@@ -10,7 +10,7 @@
 
 [sub_resource type="Resource" id="attack"]
 script = ExtResource("3")
-damage = 34.0
+damage = 24.0
 kind = 0
 cooldown = 1.2
 reach = 1.1

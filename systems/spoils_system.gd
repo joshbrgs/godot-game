@@ -556,7 +556,7 @@ static func portrait(unit: Unit, yaw: float) -> Dictionary:
 ## Each of them lies where they stood, with their part of what the squad had.
 func _on_fell(count: int, unit: Unit) -> void:
 	just_fell.clear()
-	if not _leaves_body(unit):
+	if _game.beasts.petrifies or not _leaves_body(unit):
 		return
 	var squad := unit.squad
 	var before := squad.alive + count

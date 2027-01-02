@@ -564,7 +564,32 @@ that the land is wide, each of another kind. A lair shows as a red dot on the ma
 - Whoever kills it finds its hoard, which often has a weapon with a name in it, and keeps a **trophy** for the rest of the match: 8% more health
   for the army, 6% more speed, or 12% more damage for archers.
 
+- **Rewards** hang at the notice board closest to the lair, at an inn or beside a keep, from the second day on, and stay until somebody earns them.
+
 `Beasts` keeps them. Trophies are `Technology` resources that no building teaches.
+
+### The cockatrice
+
+Some foothills have a **nest** of branches and egg shells, with statues around it that were people once. From morning to evening the **cockatrice** is at home.
+
+- It hurts like any beast, but every eight seconds it lifts its head and **stares**. A moment later one soldier of each squad that still looks at it
+  turns to stone and stays there as a statue, and the rest are stiff for a while. Squads that come from behind or turn away feel nothing.
+- In person, **look away** when the warning comes, or it costs you a third of your health.
+- Six squads of soldiers can do it, and lose about half. Blades hurt it most; arrows and spells hardly do.
+- It pays 600 gold, and its trophy makes spells do 15% less harm to your army.
+
+### The dragon
+
+One sleeps under scorched rock at the foot of a mountain on most maps, on a heap of gold. Nobody can wake it early.
+
+- **On the fifth day** smoke rises. **On the seventh** it wakes, and from then on it flies out every day or two to **burn** a town, the
+  larger the likelier, circles over it for a while, and flies home.
+- **In the air** only arrows, bolts, towers and spells reach it. Crossbows and ballista towers hurt it most; spells hardly do.
+- **When hurt enough** it lands and fights on the ground, where blades can reach it.
+- Bring a real army: fourteen squads of crossbows at its lair won, and most of them didn't come home.
+- It pays 2500 gold on top of its hoard, and its trophy makes the whole army hit 12% harder.
+
+With nights set to none it stays in its lair. `Dragon` flies it, `Beasts` keeps its lair.
 
 ### Swamps and drowners
 

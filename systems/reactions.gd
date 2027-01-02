@@ -32,6 +32,8 @@ class Flinch:
 	var way: Vector3
 	var left := FLINCH
 	var held := 0.0
+	## Great beasts hardly feel it.
+	var share := 1.0
 
 
 var bodies: Array[Node3D] = []
@@ -57,6 +59,7 @@ func _on_landed(_attack: AttackData, target: Health, _at: Vector3) -> void:
 	var squad := unit.squad
 	var flinch := Flinch.new()
 	flinch.squad = squad
+	flinch.share = minf(1.0 / (unit.data.radius * unit.data.radius), 1.0) if squad.size == 1 else 1.0
 	flinch.held = CAUGHT if squad.struck >= 0 else 0.0
 	flinch.index = squad.struck if squad.struck >= 0 else randi_range(0, squad.alive - 1)
 	flinch.way = _away(unit) * squad.facing(flinch.index) # Seen from where they stand.
@@ -78,14 +81,14 @@ func _process(delta: float) -> void:
 		else:
 			flinch.left -= delta
 		var strength := clampf(flinch.left / FLINCH, 0.0, 1.0)
-		flinch.squad.show_flinch(flinch.index, strength * strength, flinch.way)
+		flinch.squad.show_flinch(flinch.index, strength * strength * flinch.share, flinch.way)
 		if flinch.left <= 0.0:
 			_flinches.erase(flinch)
 
 
 func _on_fell(count: int, unit: Unit) -> void:
 	var squad := unit.squad
-	if unit.data.is_machine() or not _is_seen(unit):
+	if unit.data.is_machine() or not _is_seen(unit) or _game.beasts.petrifies:
 		return
 	var before := squad.alive + count
 	for i in count:

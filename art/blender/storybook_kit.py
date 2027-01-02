@@ -97,12 +97,15 @@ class Model:
 
 	def moving(self, kind="", up=0.0, along=0.0, swing=0.0):
 		"""What is added from now on turns about a point that high and that far along y: LEG_A, LEG_B, ARM, or WHEEL, whose swing is
-		how far it turns in a second. Nothing for what stands still."""
+		how far it turns in a second. WING, made as it is when spread out, folds and beats from that far off the middle, which is its swing.
+		Nothing for what stands still."""
 		if not kind:
 			self.part = 0
 			return
 		if kind == "WHEEL":
 			kind, swing = "LEG_A", 100.0 + swing
+		if kind == "WING":
+			kind, swing = "LEG_A", 200.0 + swing
 		part = ({"LEG_A": 1, "LEG_B": 2, "ARM": 3}[kind], up, -along, swing)
 		if part not in self.parts:
 			self.parts.append(part)

@@ -54,6 +54,8 @@ instance uniform float cursed = 0.0;
 instance uniform vec4 own_skin = vec4(0.0);
 // How far a fitting's arm is wound back, or its pot tipped, from 0 to 1 (FittingEffects).
 instance uniform float thrown = 0.0;
+// How far its wings are spread, from 0 to 1. They beat as long as they are.
+instance uniform float aloft = 0.0;
 
 varying vec2 world;
 // Windows, fires and eyes: whatever has the colour of embers shines in the dark.
@@ -118,7 +120,17 @@ void vertex() {
 	wear = weathered > 0.5 ? fract(UV2.y) : 0.0;
 	float blow = alone ? INSTANCE_CUSTOM.z : abs(float(INSTANCE_ID) - raised.y) < 0.5 ? raised.x : 0.0;
 	vec2 pivot = vec2(UV.y, UV2.x);
-	if (part == 1 && UV2.y > 50.0) {
+	if (part == 1 && UV2.y > 150.0) {
+		// Wings are made spread out. They lie along the back when folded, and the tips follow late when they beat.
+		float side = sign(VERTEX.x);
+		float out_there = max(abs(VERTEX.x) - (UV2.y - 200.0), 0.0);
+		float open = max(aloft, fights * 0.45);
+		float low = VERTEX.y - pivot.x;
+		vec3 folded = vec3(side * (UV2.y - 200.0 + out_there * 0.16 + abs(low) * 0.12), pivot.x + low * 0.55 + out_there * 0.12, VERTEX.z + out_there * 0.5);
+		float lifts = sin(TIME * mix(9.0, 4.2, aloft) - out_there * 0.35) * 0.55 + 0.12;
+		vec3 spread = vec3(side * (UV2.y - 200.0 + out_there * cos(lifts)) - side * low * sin(lifts), pivot.x + low * cos(lifts) + out_there * sin(lifts), VERTEX.z);
+		VERTEX = mix(folded, spread, open);
+	} else if (part == 1 && UV2.y > 50.0) {
 		// A wheel, which turns on for as long as it rolls.
 		VERTEX = swing(VERTEX, pivot, -TIME * (UV2.y - 100.0) * step(0.25, walks));
 	} else if (part == 1) {

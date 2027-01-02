@@ -20,8 +20,10 @@ const STAYS := 2.5
 ## How close to a board one has to be in person to read it, in metres.
 const READING := 9.0
 const LESSON := 30.0
-## For one of the [Beasts].
-const BOUNTY := 450
+## Rewards for the [Beasts] hang at the closest of these and the keeps, from that day on and until somebody earns them, if it is no further than so many
+## metres. Everybody pays for the dragon.
+const BOUNTY_DAY := 2
+const NEARBY := 260.0
 ## What can be hunted, with the gold for each and how many at first. The first ones come first.
 const PREY: Dictionary[StringName, Vector2i] = {&"wolf": Vector2i(9, 8), &"bandit": Vector2i(11, 8), &"goblin": Vector2i(10, 8), &"troll": Vector2i(70, 2)}
 const SUPPLIES: Dictionary[StringName, Vector2i] = {&"food": Vector2i(150, 90), &"wood": Vector2i(150, 80), &"ore": Vector2i(100, 95)}
@@ -74,9 +76,15 @@ func boards(player_id: int) -> Array[Building]:
 		return b.owner_id == player_id and b.data.id in BOARDS and b.is_complete() and not b.health.is_dead())
 
 
+## Those, and the keeps, where there is a board for rewards.
+func posts(player_id: int) -> Array[Building]:
+	return _game.entities.all_buildings().filter(func(b: Building) -> bool:
+		return b.owner_id == player_id and (b.data.id in BOARDS or b.data.is_base) and b.is_complete() and not b.health.is_dead())
+
+
 ## A board that somebody who stands there can read, or null.
 func board_near(player_id: int, point: Vector3) -> Building:
-	for building in boards(player_id):
+	for building in posts(player_id):
 		if building.distance_to(_game.interiors.outside(point)) < READING:
 			return building
 	return null
@@ -209,26 +217,62 @@ func refresh(player_id: int) -> void:
 	for quest in taken(player_id):
 		_look_after(player_id, quest)
 	var own := boards(player_id)
+	var all := posts(player_id)
 	for quest in pinned(player_id):
-		var is_over := _game.time_played > quest.until or not own.any(func(b: Building) -> bool: return b.entity_id == quest.board)
+		var is_over := _game.time_played > quest.until or not all.any(func(b: Building) -> bool: return b.entity_id == quest.board)
 		if is_over or (quest.has_place() and not _is_open(player_id, quest)):
 			_pinned[player_id].erase(quest)
 			changed.emit()
+	_post_rewards(player_id, all)
 	var most := mini(own.size() * PER_BOARD, MOST_PINNED)
-	if pinned(player_id).size() >= most or _game.time_played < _next.get(player_id, 0.0):
+	if _favours(player_id) >= most or _game.time_played < _next.get(player_id, 0.0):
 		return
 	var quest := _think_of(player_id, own[_random.randi() % own.size()])
 	if quest:
 		_pin(player_id, quest)
 		# The first board has something on it at once.
-		_next[player_id] = _game.time_played + (NEXT * DayNight.DAY_LENGTH if pinned(player_id).size() >= PER_BOARD else 0.0)
+		_next[player_id] = _game.time_played + (NEXT * DayNight.DAY_LENGTH if _favours(player_id) >= PER_BOARD else 0.0)
+		changed.emit()
+
+
+## How many notices there are besides the rewards.
+func _favours(player_id: int) -> int:
+	return pinned(player_id).filter(func(q: Quest) -> bool: return q.kind != Quest.Kind.SLAY).size()
+
+
+func _post_rewards(player_id: int, places: Array[Building]) -> void:
+	if places.is_empty() or _game.day_night.day() < BOUNTY_DAY:
+		return
+	var others: Array = pinned(player_id) + taken(player_id)
+	for i in _game.beasts.all.size():
+		var beast := _game.beasts.all[i]
+		if beast.unit_id == 0 or _is_asked_for(others, Quest.Kind.SLAY, i):
+			continue
+		var closest: Building = null
+		for place in places:
+			if closest == null or place.distance_to(beast.lair) < closest.distance_to(beast.lair):
+				closest = place
+		if beast.kind != Beasts.Kind.DRAGON and closest.distance_to(beast.lair) > NEARBY:
+			continue
+		var quest := Quest.new()
+		_last_id += 1
+		quest.id = _last_id
+		quest.kind = Quest.Kind.SLAY
+		quest.board = closest.entity_id
+		quest.giver = "The steward" if closest.data.is_base else _game.folk.title_of(closest)
+		quest.target = i
+		quest.what = Beasts.IDS[beast.kind]
+		quest.position = beast.lair
+		quest.gold = Beasts.BOUNTIES[beast.kind]
+		_pin(player_id, quest)
+		EventBus.notice.emit(player_id, "%d gold for the %s, says the board at the %s" % [quest.gold, _game.get_unit_data(quest.what).display_name.to_lower(), closest.title().to_lower()])
 		changed.emit()
 
 
 func _pin(player_id: int, quest: Quest) -> void:
 	if not _pinned.has(player_id):
 		_pinned[player_id] = []
-	quest.until = _game.time_played + STAYS * DayNight.DAY_LENGTH
+	quest.until = INF if quest.kind == Quest.Kind.SLAY else _game.time_played + STAYS * DayNight.DAY_LENGTH
 	_pinned[player_id].append(quest)
 
 
@@ -242,7 +286,7 @@ func _think_of(player_id: int, board: Building) -> Quest:
 	var others: Array = pinned(player_id) + taken(player_id)
 	# They ask more of somebody who has done a lot for them, and pay more for it.
 	var harder := 1.0 + minf(_finished * 0.12, 1.5)
-	var kinds: Array[Quest.Kind] = [Quest.Kind.HUNT, Quest.Kind.SUPPLY, Quest.Kind.FREE, Quest.Kind.DELVE, Quest.Kind.SLAY]
+	var kinds: Array[Quest.Kind] = [Quest.Kind.HUNT, Quest.Kind.SUPPLY, Quest.Kind.FREE, Quest.Kind.DELVE]
 	for attempt in kinds.size():
 		var kind: Quest.Kind = kinds.pop_at(_random.randi() % kinds.size())
 		quest.kind = kind
@@ -276,18 +320,6 @@ func _think_of(player_id: int, board: Building) -> Quest:
 				quest.target = _game.delves.id_of(closest)
 				quest.position = closest.position
 				quest.gold = 150 + 100 * closest.level
-			Quest.Kind.SLAY:
-				var nearest := -1
-				for i in _game.beasts.all.size():
-					var beast := _game.beasts.all[i]
-					if beast.unit_id and not _is_asked_for(others, kind, i) and (nearest < 0 or board.distance_to(beast.lair) < board.distance_to(_game.beasts.all[nearest].lair)):
-						nearest = i
-				if nearest < 0:
-					continue
-				quest.target = nearest
-				quest.what = Beasts.IDS[_game.beasts.all[nearest].kind]
-				quest.position = _game.beasts.all[nearest].lair
-				quest.gold = BOUNTY
 		if not others.any(func(q: Quest) -> bool: 
 				return q.kind == quest.kind and (kind == Quest.Kind.SUPPLY or (q.what == quest.what and q.target == quest.target))):
 			return quest

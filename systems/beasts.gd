@@ -1,22 +1,27 @@
 class_name Beasts
 extends Node3D
-## The monsters of the deep woods: one of a kind each, old and strong, with a lair under rocks and roots. Each has hours at
+## The great monsters of the land. Three of them live in the deep woods, one of a kind each, old and strong, with a lair under rocks and roots. Each has hours at
 ## which it is out, a habit that makes it hard to kill, and something that it can't stand, which the notice boards know and
 ## which shows while fighting it. From the second night on they come for workers who are too close. Whoever kills one
-## keeps a trophy of it, which is a [Technology] that no building teaches.
+## keeps a trophy of it, which is a [Technology] that no building teaches. Cockatrices nest in the foothills, and under one mountain lies the
+## [Dragon], which sleeps until late.
 
-enum Kind { MOSSBACK, HOLLOW_HART, FENWYRM }
+enum Kind { MOSSBACK, HOLLOW_HART, FENWYRM, COCKATRICE, DRAGON }
 
 const INTERVAL := 10
-const IDS: Array[StringName] = [&"mossback", &"hollow_hart", &"fenwyrm"]
+const IDS: Array[StringName] = [&"mossback", &"hollow_hart", &"fenwyrm", &"cockatrice", &"dragon"]
 ## From and until which hour each is out.
-const HOURS: Dictionary[Kind, Vector2] = {Kind.MOSSBACK: Vector2(8, 19), Kind.HOLLOW_HART: Vector2(20, 5), Kind.FENWYRM: Vector2(17, 9)}
+const HOURS: Dictionary[Kind, Vector2] = {Kind.MOSSBACK: Vector2(8, 19), Kind.HOLLOW_HART: Vector2(20, 5), Kind.FENWYRM: Vector2(17, 9), Kind.COCKATRICE: Vector2(6, 20), Kind.DRAGON: Vector2(0, 0)}
 ## What is pinned to notice boards about them.
 const RUMOURS: Dictionary[Kind, String] = {
 	Kind.MOSSBACK: "The hill by our clearing got up and walked off with the cow. Among trees it heals; out in the open its hide cracks. They say it can't stand witchcraft.",
 	Kind.HOLLOW_HART: "A stag with no meat on it, and a light where the heart was. Arrows go right through. A hammer wouldn't. By day it has nowhere to go.",
 	Kind.FENWYRM: "It spits. What it hits stays where it is. Cut it and it closes up again, so don't stop, and bring every bow you have.",
+	Kind.COCKATRICE: "There are new statues up by the rocks, and we have no mason. Don't meet its eyes! Look away when it stares, go round it, and use a good blade.",
+	Kind.DRAGON: "It sleeps on all the gold there ever was. Steel bolts go through its hide, from a crossbow or a ballista. Little else does, and fire makes it laugh.",
 }
+## What the notice boards pay for each.
+const BOUNTIES: Dictionary[Kind, int] = {Kind.MOSSBACK: 450, Kind.HOLLOW_HART: 450, Kind.FENWYRM: 450, Kind.COCKATRICE: 600, Kind.DRAGON: 2500}
 const KINDS_OF_HARM: PackedStringArray = ["Blades", "Arrows", "Spells", "Heavy blows"]
 
 ## How far from where somebody starts, from each other, and from everything else they live, in metres.
@@ -29,8 +34,26 @@ const WIDTH := 256
 const AMONG := 13.0
 const DEEP := 14
 const AREA := Vector2(6.0, 5.0)
+const DRAGONS_AREA := Vector2(11.0, 10.0)
 ## Where it lies, before the rocks.
 const BEFORE := 4.0
+const DRAGON_BEFORE := 7.0
+## Cockatrices: how likely there is one on the smallest maps, and one more for each so many metres.
+const NESTS := 0.65
+const NEST_WIDTH := 512
+## Foothills begin and end so far from where a mountain does, whose foot is up to this much further out than its size.
+const FOOTHILLS := Vector2(4.0, 30.0)
+const FOOT := 1.26
+const SEARCHES := 2500
+## The stare of a cockatrice: how often, how far, how long it takes, and how long those stay stiff who met it. One of a squad turns to stone, and
+## a captain loses this share of his health. Those who look away feel nothing.
+const STARES := 8.0
+const STARE_REACH := 10.0
+const STARE_TIME := 1.3
+const STIFF := 3.5
+const MEETS := 0.25
+const CAPTAINS_SHARE := 0.35
+const MOST_STATUES := 24
 ## Whoever comes this close wakes it. It gives up so far from its lair, and goes after workers within so much of it.
 const WAKES := 8.0
 const LEASH := 72.0
@@ -68,19 +91,30 @@ class Beast:
 	## The night in which it last faded, and last called its wolves.
 	var faded := 0
 	var called := 0
+	## When it stares next, and whether it is about to.
+	var stares_at := 0.0
+	var staring := false
 	## What everybody who fought it has been told already.
 	var told: Dictionary[StringName, bool] = {}
 	var model: MeshInstance3D
 
 
 	func bed() -> Vector3:
-		return lair + Vector3.BACK.rotated(Vector3.UP, facing) * BEFORE
+		return lair + Vector3.BACK.rotated(Vector3.UP, facing) * (DRAGON_BEFORE if kind == Kind.DRAGON else BEFORE)
+
+
+	func area() -> Vector2:
+		return DRAGONS_AREA if kind == Kind.DRAGON else AREA
 
 
 ## Loaded here, as units know of everything that knows of this.
-var kinds: Array[UnitData] = [load("res://data/units/mossback.tres"), load("res://data/units/hollow_hart.tres"), load("res://data/units/fenwyrm.tres")]
+var kinds: Array[UnitData] = [load("res://data/units/mossback.tres"), load("res://data/units/hollow_hart.tres"), load("res://data/units/fenwyrm.tres"), load("res://data/units/cockatrice.tres"), load("res://data/units/dragon.tres")]
 var wolf: UnitData = load("res://data/units/wolf.tres")
 var all: Array[Beast] = []
+## Those who met its eyes, and where they stand.
+var statues: Array[Transform3D] = []
+## Set while somebody turns to stone: then no body falls, and nothing is left to take.
+var petrifies := false
 
 var _game: Match
 var _by_unit: Dictionary[int, Beast] = {}
@@ -110,26 +144,43 @@ func settle(plan: MapPlan, map_seed: int) -> void:
 		var at: Variant = _find_lair(plan, kind, dice)
 		if at != null:
 			place(kind, at, dice.randf() * TAU)
+	# After the others, which are where they were before there were any of these.
+	var under: Variant = _find_foothill(plan, DRAGONS_AREA, dice)
+	if under != null:
+		place(Kind.DRAGON, under, _away_from_mountain(plan, under), false)
+	var nests := plan.land_size / NEST_WIDTH + int(dice.randf() < NESTS)
+	for i in nests:
+		var at: Variant = _find_foothill(plan, AREA, dice)
+		if at != null:
+			place(Kind.COCKATRICE, at, _away_from_mountain(plan, at))
 
 
-func place(kind: Kind, at: Vector3, facing: float) -> Beast:
+## The dragon's lair is there from the start, without it: [param lives] is false until it wakes.
+func place(kind: Kind, at: Vector3, facing: float, lives := true) -> Beast:
 	var beast := Beast.new()
 	beast.kind = kind
 	beast.lair = Vector3(at.x, _game.terrain.height_at(at.x, at.z), at.z)
 	beast.facing = facing
-	var cells := Rect2i(Vector2i(((Vector2(at.x, at.z) - AREA / 2.0) / PlacementSystem.CELL).floor()), Vector2i((AREA / PlacementSystem.CELL).ceil()))
+	var cells := Rect2i(Vector2i(((Vector2(at.x, at.z) - beast.area() / 2.0) / PlacementSystem.CELL).floor()), Vector2i((beast.area() / PlacementSystem.CELL).ceil()))
 	_game.forest.clear(cells)
 	_game.scenery.clear(cells)
 	var bed := beast.bed()
 	_game.forest.clear(Rect2i(Vector2i((Vector2(bed.x, bed.z) / PlacementSystem.CELL).floor()) - Vector2i.ONE, Vector2i.ONE * 3))
+	if kind == Kind.DRAGON: # Nothing grows where it turns around.
+		_game.forest.clear(Rect2i(Vector2i((Vector2(bed.x, bed.z) / PlacementSystem.CELL).floor()) - Vector2i.ONE * 4, Vector2i.ONE * 9))
 	_add(beast)
-	var unit := _game.entities.spawn_unit(kinds[kind], _game.neutral, bed)
+	if lives:
+		rouse(beast)
+	return beast
+
+
+func rouse(beast: Beast) -> void:
+	var unit := _game.entities.spawn_unit(kinds[beast.kind], _game.neutral, beast.bed())
 	unit.stance = Unit.Stance.HOLD
-	unit.rotation.y = facing + PI
+	unit.rotation.y = beast.facing + PI
 	unit.reset_physics_interpolation()
 	beast.unit_id = unit.entity_id
 	_by_unit[unit.entity_id] = beast
-	return beast
 
 
 func is_resting(unit_id: int) -> bool:
@@ -152,7 +203,7 @@ func is_in_woods(at: Vector3) -> bool:
 
 ## Whether a lair is in the way of that.
 func covers(area: Rect2) -> bool:
-	return all.any(func(b: Beast) -> bool: return Rect2(b.lair.x, b.lair.z, 0, 0).grow(AREA.x / 2.0).intersects(area))
+	return all.any(func(b: Beast) -> bool: return Rect2(b.lair.x, b.lair.z, 0, 0).grow(b.area().x / 2.0).intersects(area))
 
 
 func trophy_of(kind: Kind) -> Technology:
@@ -184,12 +235,12 @@ func load_state(states: Array) -> void:
 func _add(beast: Beast) -> void:
 	all.append(beast)
 	beast.model = MeshInstance3D.new()
-	beast.model.mesh = load("res://art/models/nature/beast_lair.res")
+	beast.model.mesh = load("res://art/models/nature/%s.res" % {Kind.DRAGON: "dragon_lair", Kind.COCKATRICE: "cockatrice_nest"}.get(beast.kind, "beast_lair"))
 	beast.model.material_override = _game.get_player_material(_game.neutral)
 	add_child(beast.model)
 	beast.model.global_transform = Transform3D(Basis(Vector3.UP, beast.facing + PI).scaled(Vector3.ONE * 1.25), beast.lair + Vector3.DOWN * 0.15)
 	beast.model.visible = false
-	var side := 3.4
+	var side := 8.0 if beast.kind == Kind.DRAGON else 3.4
 	_game.navigation.set_obstacle(-2000 - all.size(), Rect2(beast.lair.x - side / 2.0, beast.lair.z - side / 2.0, side, side))
 
 
@@ -200,9 +251,11 @@ func _physics_process(_delta: float) -> void:
 		if not beast.model.visible and _game.fog.is_explored(Match.LOCAL_PLAYER, beast.lair):
 			beast.model.visible = true
 			if beast.unit_id and _game.fog.enabled:
-				EventBus.notice.emit(Match.LOCAL_PLAYER, "Bones before a hole under the roots. Something large lives here")
+				EventBus.notice.emit(Match.LOCAL_PLAYER, "Statues around a nest. They look frightened" if beast.kind == Kind.COCKATRICE else "Scorched rock, and a heap of gold. Something breathes in there" if beast.kind == Kind.DRAGON else "Bones before a hole under the roots. Something large lives here")
+			elif beast.kind == Kind.DRAGON and beast.slain_by < 0 and _game.fog.enabled:
+				EventBus.notice.emit(Match.LOCAL_PLAYER, "Scorched rock, and gold under it that nobody could lift. It is warm here. Something sleeps, deep down")
 		var unit := _game.entities.get_unit(beast.unit_id) if beast.unit_id else null
-		if unit and not unit.health.is_dead():
+		if unit and not unit.health.is_dead() and not (beast.kind == Kind.DRAGON and _game.dragon.is_out()):
 			_live(beast, unit, INTERVAL / float(Engine.physics_ticks_per_second))
 
 
@@ -218,6 +271,8 @@ func _live(beast: Beast, unit: Unit, seconds: float) -> void:
 	_mend(beast, unit, now, seconds)
 	if beast.kind == Kind.HOLLOW_HART and _haunt(beast, unit):
 		return
+	if beast.kind == Kind.COCKATRICE and not beast.resting:
+		_stare(beast, unit, now)
 	if from_home > LEASH:
 		beast.up_until = 0.0
 		unit.stance = Unit.Stance.DEFENSIVE
@@ -242,6 +297,68 @@ func _mend(beast: Beast, unit: Unit, now: float, seconds: float) -> void:
 	if now - unit.last_hurt > MENDS_AFTER or unit.last_hurt <= 0.0:
 		var rate := MENDS if among or beast.kind == Kind.FENWYRM else RESTS if beast.resting else 0.0
 		unit.health.heal(unit.health.maximum * rate * seconds)
+
+
+## It raises its head and looks at whoever stands before it; a moment later those are stiff who still look back.
+func _stare(beast: Beast, unit: Unit, now: float) -> void:
+	if now < beast.stares_at:
+		return
+	var before := _game.combat.units_near(unit.global_position, STARE_REACH).filter(func(u: Unit) -> bool:
+		return (u.owner_id != _game.neutral and not u.health.is_dead() and not u.is_hidden() and not u.data.is_machine() and not u.data.is_boat
+				and CombatSystem.ahead_of(unit, u.global_position) > MEETS))
+	if before.is_empty():
+		beast.staring = false
+		return
+	if not beast.staring:
+		beast.staring = true
+		beast.stares_at = now + STARE_TIME
+		Audio.play_at(&"hex", unit.global_position, 4.0)
+		for other: Unit in before:
+			if other.led():
+				EventBus.notice.emit(other.owner_id, "It raises its head. Look away!")
+		return
+	beast.staring = false
+	beast.stares_at = now + STARES
+	for other: Unit in before:
+		if CombatSystem.ahead_of(other, unit.global_position) <= MEETS:
+			continue
+		other.ensnare(STIFF, "You met its eyes!")
+		if other.led() and other.squad.alive == 1:
+			other.health.take_damage(other.health.maximum * CAPTAINS_SHARE, unit.entity_id)
+		else:
+			_petrify(other, unit)
+
+
+## One of them, the closest but for a captain.
+func _petrify(squad_of: Unit, by: Unit) -> void:
+	var squad := squad_of.squad
+	var index := squad.closest_to(by.global_position)
+	if index == 0 and squad_of.led():
+		index = squad.alive - 1
+	var stands := Transform3D(squad.facing(index).orthonormalized(), squad.stands_at(index))
+	petrifies = true
+	squad.struck = index
+	squad.struck_mount = false
+	var before := squad.alive
+	squad_of.health.take_damage(squad.wounds[index] + 0.01, by.entity_id)
+	petrifies = false
+	if is_instance_valid(squad_of) and squad.alive == before:
+		return
+	_tell(beast_of(by.entity_id), squad_of.owner_id, &"stone", "Turned to stone! Go round it, where it can't look at you")
+	_stand_still(stands)
+
+
+func _stand_still(at: Transform3D) -> void:
+	statues.append(at)
+	var model := MeshInstance3D.new()
+	model.mesh = load("res://art/models/nature/stone_soldier.res")
+	model.material_override = _game.get_player_material(_game.neutral)
+	model.add_to_group(&"statues")
+	add_child(model)
+	model.global_transform = at
+	if statues.size() > MOST_STATUES:
+		statues.pop_front()
+		get_children().filter(func(n: Node) -> bool: return n.is_in_group(&"statues"))[0].queue_free()
 
 
 ## Wolves, dread, and being gone again. Returns whether it is gone.
@@ -287,7 +404,7 @@ func _prowl(beast: Beast, unit: Unit) -> void:
 		unit.issue_order(UnitOrder.attack_move(_game.navigation.closest_point(prey.global_position)))
 		return
 	var at := _game.navigation.closest_point(beast.lair + Vector3.BACK.rotated(Vector3.UP, _random.randf() * TAU) * _random.randf_range(5.0, ROAMS))
-	if is_in_woods(at) and _game.water.is_same_land(beast.lair, at):
+	if (beast.kind == Kind.COCKATRICE or is_in_woods(at)) and _game.water.is_same_land(beast.lair, at):
 		unit.issue_order(UnitOrder.attack_move(at))
 
 
@@ -366,6 +483,43 @@ func _find_lair(plan: MapPlan, kind: Kind, dice: RandomNumberGenerator) -> Varia
 			most = worth
 			best = at
 	return best
+
+
+## On level ground at the foot of a mountain, out of everybody's way. Less level, and less far away, the longer it takes to find any.
+func _find_foothill(plan: MapPlan, area: Vector2, dice: RandomNumberGenerator) -> Variant:
+	if plan.mountains.is_empty():
+		return null
+	for attempt in SEARCHES:
+		var patience := 1.0 - attempt / float(SEARCHES)
+		var mountain := plan.mountains[dice.randi() % plan.mountains.size()]
+		var flat := Vector2(mountain.x, mountain.z) + Vector2.from_angle(dice.randf() * TAU) * (mountain.y * FOOT + area.x / 2.0 + dice.randf_range(FOOTHILLS.x, FOOTHILLS.y))
+		if maxf(absf(flat.x), absf(flat.y)) > plan.land_size / 2.0 - 16.0 or plan.is_near_start(flat, lerpf(FROM_STARTS * 0.65, FROM_STARTS, patience)) or not _has_room(plan, flat):
+			continue
+		if _is_on_foot(plan, flat, area.x / 2.0 + 1.0):
+			continue
+		var heights := _game.terrain.height_range(Rect2(flat - area / 2.0, area))
+		var at := Vector3(flat.x, 0, flat.y)
+		if heights.y - heights.x > lerpf(4.0 if area == DRAGONS_AREA else 2.2, 1.5, patience) or heights.x < Terrain.WATER_LEVEL + 0.3 or not _game.water.is_same_land(plan.starts[0], at):
+			continue
+		return at
+	return null
+
+
+static func _is_on_foot(plan: MapPlan, at: Vector2, margin: float) -> bool:
+	for mountain in plan.mountains:
+		if Vector2(mountain.x, mountain.z).distance_to(at) < mountain.y * FOOT + margin:
+			return true
+	return false
+
+
+## With the rock behind it.
+static func _away_from_mountain(plan: MapPlan, at: Vector3) -> float:
+	var closest := plan.mountains[0]
+	for mountain in plan.mountains:
+		if _flat(mountain).distance_to(_flat(at)) - mountain.y < _flat(closest).distance_to(_flat(at)) - closest.y:
+			closest = mountain
+	var way := _flat(at) - _flat(closest)
+	return atan2(way.x, way.y)
 
 
 func _has_room(plan: MapPlan, at: Vector2) -> bool:

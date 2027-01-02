@@ -50,11 +50,12 @@ func inherit(from: int, to: int) -> void:
 	_visions[to].load_state(_visions[from].save_state(), _game)
 
 
+## The wild side always does: they don't plan, and how far each of them looks for a fight is up to its own sight.
 func can_see(player_id: int, point: Vector3) -> bool:
 	if _game.terrain.is_indoors(point.x):
 		return _game.interiors.can_see(player_id, point)
 	var vision := _visions[player_id]
-	return not enabled or vision.is_visible(vision.cell_of(point))
+	return not enabled or player_id == _game.neutral or vision.is_visible(vision.cell_of(point))
 
 
 ## False for those who hide, too.
@@ -77,7 +78,7 @@ func texture() -> Texture2D:
 
 ## Whether any part of [param area] is in view.
 func can_see_area(player_id: int, area: Rect2) -> bool:
-	return not enabled or _any_visible(area, _visions[player_id])
+	return not enabled or player_id == _game.neutral or _any_visible(area, _visions[player_id])
 
 
 ## Whether the player may target this: in view, or a building they remember.
@@ -162,7 +163,7 @@ func _set_shader(parameter: StringName, value: Variant) -> void:
 
 func _update(player_id: int) -> void:
 	if player_id == _game.neutral:
-		return # They don't plan, so nobody asks what they see.
+		return # They know no fog; see [method can_see].
 	var vision := _visions[player_id]
 	if enabled:
 		if player_id != Match.LOCAL_PLAYER and not _game.diplomacy.is_taken(player_id):

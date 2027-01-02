@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 0
+amount = 0.12
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("1")
+id = &"dragon_trophy"
+display_name = "Dragon's head"
+description = "the army does 12% more damage"
+shared = true
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

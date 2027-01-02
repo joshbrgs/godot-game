@@ -259,7 +259,7 @@ func _on_map_changed(map: RID) -> void:
 
 
 func _on_velocity_computed(safe_velocity: Vector3) -> void:
-	if not _navmesh_ready():
+	if not is_physics_processing() or not _navmesh_ready(): # In the air.
 		return
 	if steered or (slips and _moving and _flat_offset(_target).length() < SLIPS_WITHIN):
 		safe_velocity = velocity

@@ -89,8 +89,8 @@ func _refresh() -> void:
 		_rows_by_id[id].self_modulate = CHOSEN if id == _chosen else Color.WHITE
 	var in_person := controller.captain.is_active()
 	var is_there := not in_person or game.quests.board_near(Match.LOCAL_PLAYER, controller.captain.unit().global_position) != null
-	_hint.text = ("Every tavern and village has a board. Build one first" if game.quests.boards(Match.LOCAL_PLAYER).is_empty()
-			else "Go to the board at a tavern or village to take one" if not is_there else "")
+	_hint.text = ("Every tavern, village and keep has a board. Build one first" if game.quests.posts(Match.LOCAL_PLAYER).is_empty()
+			else "Go to the board at a tavern, village or keep to take one" if not is_there else "")
 	_hint.visible = _hint.text != ""
 	_show_note(_quest(), in_person, is_there)
 

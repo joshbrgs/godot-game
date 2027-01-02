@@ -155,7 +155,7 @@ func are_enemies(a: int, b: int) -> bool:
 	return _game.diplomacy.are_enemies(a, b)
 
 
-## Nearest enemy within [param radius]. Units come before buildings, since they fight back. Leaves out boats
+## Nearest enemy within [param radius]. Units come before buildings, since they fight back. Leaves out boats and what flies
 ## unless [param boats] is set.
 ## Those who run away count only within [param running].
 func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionary[int, bool] = {}, boats := true, running := INF) -> Health:
@@ -163,7 +163,7 @@ func find_target(owner_id: int, from: Vector3, radius: float, ignored: Dictionar
 	var best_distance := radius
 	for id in _grid.query(from, radius):
 		var unit := _game.entities.get_unit(id)
-		if unit == null or not are_enemies(unit.owner_id, owner_id) or unit.is_hidden() or ignored.has(id) or (unit.data.is_boat and not boats) \
+		if unit == null or not are_enemies(unit.owner_id, owner_id) or unit.is_hidden() or ignored.has(id) or ((unit.data.is_boat or unit.aloft) and not boats) \
 				or (_game.terrain.is_indoors(from.x) and not _game.interiors.is_clear(from, unit.global_position)):
 			continue
 		var distance := unit.health.distance_to(from)

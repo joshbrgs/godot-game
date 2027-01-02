@@ -62,6 +62,7 @@ var groves := ElderGroves.new()
 var dark_lands := DarkLands.new()
 var stalkers := Stalkers.new()
 var beasts := Beasts.new()
+var dragon := Dragon.new()
 var drowners := Drowners.new()
 var swamp_air := SwampAir.new()
 var refuge := Refuge.new()
@@ -198,7 +199,7 @@ func _ready() -> void:
 	town_dressing.name = "TownDressing"
 	add_child(town_dressing)
 	town_dressing.setup(self)
-	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch]]:
+	for each: Array in [["ClimbSystem", climbs], ["AppetiteSystem", appetite], ["Blight", blight], ["ElderGroves", groves], ["DarkLands", dark_lands], ["Stalkers", stalkers], ["Beasts", beasts], ["Dragon", dragon], ["Drowners", drowners], ["SwampAir", swamp_air], ["Refuge", refuge], ["Kraken", kraken], ["TradeSystem", trade], ["CompanySystem", company], ["Feats", feats], ["Ravens", ravens], ["Marches", marches], ["PowderSystem", powder], ["RenownSystem", renown], ["QuestSystem", quests], ["Folk", folk], ["Training", training], ["Bouts", bouts], ["Watch", watch]]:
 		each[1].name = each[0]
 		add_child(each[1])
 	climbs.setup(self)
@@ -208,6 +209,7 @@ func _ready() -> void:
 	dark_lands.setup(self)
 	stalkers.setup(self)
 	beasts.setup(self)
+	dragon.setup(self)
 	drowners.setup(self)
 	swamp_air.setup(self)
 	refuge.setup(self)
@@ -370,6 +372,8 @@ func save_state() -> Dictionary:
 		dark_lands = dark_lands.save_state(),
 		stalkers = stalkers.save_state(),
 		beasts = beasts.save_state(),
+		dragon = dragon.save_state(),
+		statues = beasts.statues,
 		drowners = drowners.save_state(),
 		kraken = kraken.save_state(),
 		trade = trade.save_state(),
@@ -441,6 +445,9 @@ func _load_pending() -> bool:
 	night_raids.load_state(state.night_raids)
 	stalkers.load_state(state.get("stalkers", {}))
 	beasts.load_state(state.get("beasts", []))
+	for stands: Transform3D in state.get("statues", []):
+		beasts._stand_still(stands)
+	dragon.load_state(state.get("dragon", {}))
 	drowners.load_state(state.get("drowners", []))
 	kraken.load_state(state.get("kraken", {}))
 	trade.load_state(state.get("trade", {}))

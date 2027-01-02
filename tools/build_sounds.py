@@ -316,6 +316,19 @@ def growl():
     return growl_voice(0.9, some(70, 95)) * swell(0.9, 0.12, 0.55)
 
 
+def roar():
+    """Something as large as a hall, and not pleased."""
+    seconds = 2.6
+    t = time(seconds)
+    pitch = np.interp(t, [0, 0.35, 1.4, 2.6], [70, 118, 92, 48])
+    voice = growl_voice(seconds, pitch) + 0.7 * band(noise(seconds), 200, 1400) * (1 + 0.5 * np.sin(2 * np.pi * 23 * t))
+    return room((voice + 0.8 * tone(pitch / 2, seconds)) * swell(seconds, 0.3, 1.2), 0.5, 2.2)
+
+
+def breath():
+    return band(noise(0.7), 90, 1100) * swell(0.7, 0.12, 0.4) + 0.4 * band(noise(0.7), 1500, 5000) * swell(0.7, 0.1, 0.25)
+
+
 def howl():
     seconds = 3.0
     t = time(seconds)
@@ -744,7 +757,7 @@ EFFECTS = {
     # Versions, and how loud the loudest moment is.
     blade: (4, 0.6), swing: (3, 0.5), parry: (2, 0.65), block: (3, 0.65), hurt: (3, 0.75), club: (3, 0.8), bite: (3, 0.6), bow: (3, 0.45), crossbow: (3, 0.5), arrow_hit: (3, 0.5), spell: (3, 0.6), hex: (2, 0.6),
     catapult: (2, 0.8), crash: (3, 0.95), collapse: (2, 0.95), blast: (2, 0.95), fuse: (1, 0.4), pour: (2, 0.6), splash: (2, 0.6), door: (2, 0.6), fall: (3, 0.6), hammer: (4, 0.45), chop: (3, 0.55), timber: (2, 0.6), thud: (3, 0.8),
-    pick: (3, 0.45), growl: (3, 0.7), neigh: (2, 0.6), howl: (2, 0.6), shriek: (3, 0.55), whisper: (3, 0.35), creak: (3, 0.4), raven: (3, 0.45), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
+    pick: (3, 0.45), growl: (3, 0.7), roar: (2, 0.9), breath: (3, 0.5), neigh: (2, 0.6), howl: (2, 0.6), shriek: (3, 0.55), whisper: (3, 0.35), creak: (3, 0.4), raven: (3, 0.45), horn: (1, 0.6), shield_wall: (2, 0.6), volley: (2, 0.55), charge: (2, 0.65), bell: (1, 0.5), click: (2, 0.3),
     select: (2, 0.35), order: (2, 0.4), place: (2, 0.7), notice: (1, 0.35), finished: (1, 0.5), coins: (2, 0.35),
     victory: (1, 0.85), defeat: (1, 0.85),
 }

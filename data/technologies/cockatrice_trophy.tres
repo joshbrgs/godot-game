@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Technology" format=3]
+
+[ext_resource type="Script" path="res://progression/technology.gd" id="1"]
+[ext_resource type="Script" path="res://progression/tech_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2")
+stat = 13
+amount = 0.15
+applies_to = Array[StringName]([&"soldier", &"rider", &"ironguard", &"archer", &"stormcaller", &"mender", &"sellsword", &"militia"])
+
+[resource]
+script = ExtResource("1")
+id = &"cockatrice_trophy"
+display_name = "Cockatrice's comb"
+description = "spells do the army 15% less harm"
+shared = true
+effects = Array[ExtResource("2")]([SubResource("effect_0")])

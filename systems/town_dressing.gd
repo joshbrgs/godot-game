@@ -131,7 +131,7 @@ func _dress(town: Array) -> void:
 		var many := mini(each + (2 if building == centre else 0), kinds.size())
 		var cells := _around(building.cells, 1)
 		_shuffle(cells, building.cells.position)
-		if building.data.id in QuestSystem.BOARDS:
+		if building.data.id in QuestSystem.BOARDS or building.data.is_base:
 			_put_board(building)
 		var placed := 0
 		for cell in cells:

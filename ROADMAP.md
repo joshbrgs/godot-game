@@ -45,7 +45,7 @@ The castles, their villages and the nights are [done](README.md#the-dark-lands),
 [monsters of the deep woods](README.md#monsters-of-the-deep-woods), [workers who run from danger](README.md#workers-in-danger) and the
 [kraken](README.md#the-kraken), and the [swamps with their drowners](README.md#swamps-and-drowners). Still to come:
 
-- **More monsters**, and a place in the hall for their trophies.
+- **More monsters** besides the [cockatrice](README.md#the-cockatrice) and the [dragon](README.md#the-dragon): a griffin, a hill giant. And a place in the hall for their trophies.
 - **A way to drive the kraken off**, for warships that are brave enough.
 
 ## Battles, to build

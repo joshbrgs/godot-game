@@ -675,6 +675,15 @@ func take_surprise(target: Health) -> float:
 
 
 ## From everyone but its owner.
+## In the air, where only what flies reaches it. See [Dragon].
+var aloft := false:
+	set(value):
+		if value != aloft:
+			aloft = value
+			_states.set_physics_process(not value) # Whoever flies it knows where to.
+			create_tween().tween_method(func(share: float) -> void: squad.set_instance_shader_parameter(&"aloft", share), 1.0 - float(value), float(value), 0.8)
+
+
 func is_hidden() -> bool:
 	return sheltered or (active != null and active.hides)
 
